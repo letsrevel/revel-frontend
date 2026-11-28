@@ -381,12 +381,14 @@ describe('SeriesPassForm — backend 400/422 messages reach the user (#1602)', (
 			response: { ok: false, status } as Response
 		}) as never;
 
-	async function submitEdit() {
-		renderForm();
+	const freePass = { ...pass, payment_method: 'free', price: '5.00' } as SeriesPassAdminSchema;
+
+	async function submitEdit(p: SeriesPassAdminSchema = pass) {
+		renderForm(p);
 		await userEvent.click(screen.getByRole('button', { name: /save/i }));
 	}
 
-	async function submitCreate() {
+	async function submitCreate(opts: { free?: boolean } = {}) {
 		const events = ['a', 'b'].map((id, i) => ({
 			id: `evt-${id}`,
 			name: `Week ${id}`,
@@ -428,14 +430,21 @@ describe('SeriesPassForm — backend 400/422 messages reach the user (#1602)', (
 		});
 		await fireEvent.input(screen.getByLabelText(/^Name/), { target: { value: 'Season' } });
 		await fireEvent.input(screen.getByLabelText(/^Price/), { target: { value: '5' } });
-		await fireEvent.input(document.getElementById('pass-discount') as HTMLElement, {
+		await fireEvent.input(screen.getByLabelText(/^Pro-rata discount/), {
 			target: { value: '0' }
 		});
-		// Wait until the mapping section has loaded the tiers and picked them.
-		await waitFor(() => expect(eventadminticketsListTicketTiers).toHaveBeenCalledTimes(2));
-		const create = screen.getByRole('button', { name: /^create/i });
-		await waitFor(() => expect(create).toBeEnabled());
-		await userEvent.click(create);
+		if (opts.free) {
+			await userEvent.selectOptions(screen.getByLabelText('Payment method'), 'free');
+		}
+		// Wait for the OUTCOME of the default tier pick: both events checked.
+		const mapping = screen.getByTestId('pass-tier-mapping');
+		await waitFor(() => {
+			const boxes = within(mapping).getAllByRole('checkbox');
+			expect(boxes).toHaveLength(2);
+			boxes.forEach((box) => expect(box).toBeChecked());
+		});
+		await userEvent.click(screen.getByRole('button', { name: /^create/i }));
+		await waitFor(() => expect(seriespassadminCreateSeriesPass).toHaveBeenCalled());
 		return { onClose };
 	}
 
@@ -454,8 +463,12 @@ describe('SeriesPassForm — backend 400/422 messages reach the user (#1602)', (
 		vi.mocked(seriespassadminUpdateSeriesPass).mockResolvedValue(
 			reject({ errors: { price: [msg] } }, 400)
 		);
-		await submitEdit();
+		await submitEdit(freePass);
+		expect(screen.getByLabelText('Payment method')).toHaveValue('free');
 		expect(await screen.findByText(msg)).toBeInTheDocument();
+		expect(vi.mocked(seriespassadminUpdateSeriesPass).mock.calls[0][0].body).toMatchObject({
+			payment_method: 'free'
+		});
 		expect(screen.getAllByText(msg)).toHaveLength(1);
 		expect(screen.getByLabelText(/^Price/).closest('div')?.parentElement).toHaveTextContent(msg);
 	});
@@ -498,8 +511,11 @@ describe('SeriesPassForm — backend 400/422 messages reach the user (#1602)', (
 		vi.mocked(seriespassadminCreateSeriesPass).mockResolvedValue(
 			reject({ errors: { price: [msg] } }, 400)
 		);
-		await submitCreate();
+		await submitCreate({ free: true });
 		expect(await screen.findByText(msg)).toBeInTheDocument();
+		expect(vi.mocked(seriespassadminCreateSeriesPass).mock.calls[0][0].body).toMatchObject({
+			payment_method: 'free'
+		});
 		expect(screen.getAllByText(msg)).toHaveLength(1);
 	});
 

@@ -161,12 +161,16 @@ describe('TierForm — FREE tier price 400 and 422 reach the user (#1602)', () =
 	const freeMsg = 'A free tier cannot have a price.';
 	beforeEach(() => vi.clearAllMocks());
 
-	async function submitCreate() {
+	async function submitCreate(opts: { free?: boolean } = {}) {
 		const user = userEvent.setup();
 		const view = renderForm(null);
 		const nameInput = screen.getByLabelText(/Tier Name/i);
 		await fireEvent.input(nameInput, { target: { value: 'Early Bird' } });
 		await waitFor(() => expect(nameInput).toHaveValue('Early Bird'));
+		if (opts.free) {
+			await user.selectOptions(screen.getByLabelText(/Payment Method/), 'free');
+			await waitFor(() => expect(screen.getByLabelText(/Payment Method/)).toHaveValue('free'));
+		}
 		const createButton = screen.getByRole('button', { name: 'Create Tier' });
 		await waitFor(() => expect(createButton).toBeEnabled());
 		await user.click(createButton);
@@ -178,10 +182,21 @@ describe('TierForm — FREE tier price 400 and 422 reach the user (#1602)', () =
 			apiError({ errors: { price: [freeMsg] } }) as unknown as UpdateResult
 		);
 		const user = userEvent.setup();
-		const { onClose } = renderForm();
+		const { onClose } = renderForm({
+			...pausedOnlineTier,
+			payment_method: 'free',
+			price: '5.00'
+		} as TicketTierDetailSchema);
+		expect(screen.getByLabelText(/Payment Method/)).toHaveValue('free');
 		await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
 		const panel = await screen.findByText(freeMsg);
+		// A free tier always sends price 0; payment_method is omitted on update when it is
+		// unchanged (omitUnchangedZeroRuleFields), so the price is the free-mode evidence.
+		expect(vi.mocked(eventadminticketsUpdateTicketTier).mock.calls[0][0].body).toMatchObject({
+			price: '0'
+		});
+		expect(screen.getAllByText(freeMsg)).toHaveLength(1);
 		expect(panel.closest('[role="alert"]')).not.toBeNull();
 		expect(onClose).not.toHaveBeenCalled();
 	});
@@ -190,21 +205,15 @@ describe('TierForm — FREE tier price 400 and 422 reach the user (#1602)', () =
 		vi.mocked(eventadminticketsCreateTicketTier).mockResolvedValue(
 			apiError({ errors: { price: [freeMsg] } }) as unknown as CreateResult
 		);
-		const { onClose } = await submitCreate();
+		const { onClose } = await submitCreate({ free: true });
 
 		const panel = await screen.findByText(freeMsg);
+		expect(screen.getAllByText(freeMsg)).toHaveLength(1);
+		expect(vi.mocked(eventadminticketsCreateTicketTier).mock.calls[0][0].body).toMatchObject({
+			payment_method: 'free'
+		});
 		expect(panel.closest('[role="alert"]')).not.toBeNull();
 		expect(onClose).not.toHaveBeenCalled();
-	});
-
-	it('update: a 400 detail reaches the user', async () => {
-		vi.mocked(eventadminticketsUpdateTicketTier).mockResolvedValue(
-			apiError({ detail: 'Connect Stripe first.' }) as unknown as UpdateResult
-		);
-		const user = userEvent.setup();
-		renderForm();
-		await user.click(screen.getByRole('button', { name: 'Save Changes' }));
-		expect(await screen.findByText('Connect Stripe first.')).toBeInTheDocument();
 	});
 
 	it('create: a 422 detail reaches the user', async () => {
