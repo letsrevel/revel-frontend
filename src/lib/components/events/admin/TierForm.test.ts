@@ -155,6 +155,77 @@ describe('TierForm API error surfacing', () => {
 	});
 });
 
+// BE #1643 (#1602, rule D2): a FREE tier with price > 0 answers 400 `{errors:{price:[msg]}}`;
+// the tier endpoints also answer 422 `{detail}` (billing info, country rules).
+describe('TierForm — FREE tier price 400 and 422 reach the user (#1602)', () => {
+	const freeMsg = 'A free tier cannot have a price.';
+	beforeEach(() => vi.clearAllMocks());
+
+	async function submitCreate() {
+		const user = userEvent.setup();
+		const view = renderForm(null);
+		const nameInput = screen.getByLabelText(/Tier Name/i);
+		await fireEvent.input(nameInput, { target: { value: 'Early Bird' } });
+		await waitFor(() => expect(nameInput).toHaveValue('Early Bird'));
+		const createButton = screen.getByRole('button', { name: 'Create Tier' });
+		await waitFor(() => expect(createButton).toBeEnabled());
+		await user.click(createButton);
+		return view;
+	}
+
+	it('update: shows the backend price message in the error panel, dialog stays open', async () => {
+		vi.mocked(eventadminticketsUpdateTicketTier).mockResolvedValue(
+			apiError({ errors: { price: [freeMsg] } }) as unknown as UpdateResult
+		);
+		const user = userEvent.setup();
+		const { onClose } = renderForm();
+		await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+		const panel = await screen.findByText(freeMsg);
+		expect(panel.closest('[role="alert"]')).not.toBeNull();
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it('create: shows the backend price message in the error panel', async () => {
+		vi.mocked(eventadminticketsCreateTicketTier).mockResolvedValue(
+			apiError({ errors: { price: [freeMsg] } }) as unknown as CreateResult
+		);
+		const { onClose } = await submitCreate();
+
+		const panel = await screen.findByText(freeMsg);
+		expect(panel.closest('[role="alert"]')).not.toBeNull();
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it('update: a 400 detail reaches the user', async () => {
+		vi.mocked(eventadminticketsUpdateTicketTier).mockResolvedValue(
+			apiError({ detail: 'Connect Stripe first.' }) as unknown as UpdateResult
+		);
+		const user = userEvent.setup();
+		renderForm();
+		await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+		expect(await screen.findByText('Connect Stripe first.')).toBeInTheDocument();
+	});
+
+	it('create: a 422 detail reaches the user', async () => {
+		vi.mocked(eventadminticketsCreateTicketTier).mockResolvedValue(
+			apiError({ detail: 'Complete the billing information.' }, 422) as unknown as CreateResult
+		);
+		await submitCreate();
+		expect(await screen.findByText('Complete the billing information.')).toBeInTheDocument();
+	});
+
+	it('update: a 422 detail reaches the user', async () => {
+		vi.mocked(eventadminticketsUpdateTicketTier).mockResolvedValue(
+			apiError({ detail: 'Online payments are blocked here.' }, 422) as unknown as UpdateResult
+		);
+		const user = userEvent.setup();
+		renderForm();
+		await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+		expect(await screen.findByText('Online payments are blocked here.')).toBeInTheDocument();
+	});
+});
+
 // #1001: with the event's country rules still loading (or failed), a card tier
 // can't be vouched for — its save waits; a known-blocked legacy card tier still
 // saves (rename / pause are allowed, Journey 29.3).

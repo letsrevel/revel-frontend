@@ -16,7 +16,11 @@ vi.mock('$lib/api', async (importOriginal) => ({
 	seriespassadminCreateSeriesPass: vi.fn(),
 	eventadminticketsListTicketTiers: vi.fn()
 }));
-import { seriespassadminUpdateSeriesPass, eventadminticketsListTicketTiers } from '$lib/api';
+import {
+	seriespassadminUpdateSeriesPass,
+	seriespassadminCreateSeriesPass,
+	eventadminticketsListTicketTiers
+} from '$lib/api';
 
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -361,5 +365,155 @@ describe('SeriesPassForm — setting warnings (#1314)', () => {
 			expect(within(list).getByText('Pass costs more than the tickets')).toBeInTheDocument()
 		);
 		expect(within(list).queryByText('Pass cannot be bought now')).toBeNull();
+	});
+});
+
+// BE #1643 (#1602): pass create/update answer 400 `{errors:{<model field>:[msg]}}`
+// (`sales_end_at`, `price`), 400 `{detail}` and 422 `{detail}`. The user must read the
+// backend text, never only the generic fallback.
+describe('SeriesPassForm — backend 400/422 messages reach the user (#1602)', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	const reject = (error: unknown, status: number) =>
+		({
+			data: undefined,
+			error,
+			response: { ok: false, status } as Response
+		}) as never;
+
+	async function submitEdit() {
+		renderForm();
+		await userEvent.click(screen.getByRole('button', { name: /save/i }));
+	}
+
+	async function submitCreate() {
+		const events = ['a', 'b'].map((id, i) => ({
+			id: `evt-${id}`,
+			name: `Week ${id}`,
+			start: `2027-0${i + 2}-01T18:00:00Z`
+		})) as unknown as EventInListSchema[];
+		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue({
+			data: {
+				results: [
+					{
+						id: 'tier-x',
+						name: 'GA',
+						price: '10.00',
+						currency: 'EUR',
+						seat_assignment_mode: 'none',
+						price_type: 'fixed',
+						purchasable_by: 'public',
+						restricted_to_membership_tiers: []
+					} as unknown as TicketTierDetailSchema
+				]
+			},
+			error: undefined,
+			response: { ok: true } as Response
+		} as never);
+		const onClose = vi.fn();
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient({
+					defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
+				}),
+				component: SeriesPassForm,
+				componentProps: {
+					seriesId: 'series-1',
+					accessToken: 'tok',
+					pass: null,
+					upcomingEvents: events,
+					onClose
+				}
+			}
+		});
+		await fireEvent.input(screen.getByLabelText(/^Name/), { target: { value: 'Season' } });
+		await fireEvent.input(screen.getByLabelText(/^Price/), { target: { value: '5' } });
+		await fireEvent.input(document.getElementById('pass-discount') as HTMLElement, {
+			target: { value: '0' }
+		});
+		// Wait until the mapping section has loaded the tiers and picked them.
+		await waitFor(() => expect(eventadminticketsListTicketTiers).toHaveBeenCalledTimes(2));
+		const create = screen.getByRole('button', { name: /^create/i });
+		await waitFor(() => expect(create).toBeEnabled());
+		await userEvent.click(create);
+		return { onClose };
+	}
+
+	it('edit: 400 sales_end_at error shows the backend message at form level', async () => {
+		const msg = 'Pass sales end time must be after the sales start time.';
+		vi.mocked(seriespassadminUpdateSeriesPass).mockResolvedValue(
+			reject({ errors: { sales_end_at: [msg] } }, 400)
+		);
+		await submitEdit();
+		// `sales_end_at` has no inline slot, so it reaches the alert (not lost).
+		expect(await screen.findByRole('alert')).toHaveTextContent(msg);
+	});
+
+	it('edit: 400 price error for a FREE pass shows once, beside the price field', async () => {
+		const msg = 'A free pass cannot have a price.';
+		vi.mocked(seriespassadminUpdateSeriesPass).mockResolvedValue(
+			reject({ errors: { price: [msg] } }, 400)
+		);
+		await submitEdit();
+		expect(await screen.findByText(msg)).toBeInTheDocument();
+		expect(screen.getAllByText(msg)).toHaveLength(1);
+		expect(screen.getByLabelText(/^Price/).closest('div')?.parentElement).toHaveTextContent(msg);
+	});
+
+	it('edit: 400 detail (online pass without Stripe) shows the detail text', async () => {
+		const msg = 'Connect Stripe before selling online passes.';
+		vi.mocked(seriespassadminUpdateSeriesPass).mockResolvedValue(reject({ detail: msg }, 400));
+		await submitEdit();
+		expect(await screen.findByRole('alert')).toHaveTextContent(msg);
+	});
+
+	it('edit: 422 detail (billing info) shows the detail text', async () => {
+		const msg = 'Complete your billing information first.';
+		vi.mocked(seriespassadminUpdateSeriesPass).mockResolvedValue(reject({ detail: msg }, 422));
+		await submitEdit();
+		expect(await screen.findByRole('alert')).toHaveTextContent(msg);
+	});
+
+	it('edit: an unrendered or non-field error key still reaches the user', async () => {
+		const msg = 'Something is wrong with the whole pass.';
+		vi.mocked(seriespassadminUpdateSeriesPass).mockResolvedValue(
+			reject({ errors: { __all__: [msg] } }, 400)
+		);
+		await submitEdit();
+		expect(await screen.findByRole('alert')).toHaveTextContent(msg);
+	});
+
+	it('create: 400 sales_end_at error shows the backend message', async () => {
+		const msg = 'Pass sales end time must be after the sales start time.';
+		vi.mocked(seriespassadminCreateSeriesPass).mockResolvedValue(
+			reject({ errors: { sales_end_at: [msg] } }, 400)
+		);
+		const { onClose } = await submitCreate();
+		expect(await screen.findByRole('alert')).toHaveTextContent(msg);
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it('create: 400 price error for a FREE pass shows beside the price field', async () => {
+		const msg = 'A free pass cannot have a price.';
+		vi.mocked(seriespassadminCreateSeriesPass).mockResolvedValue(
+			reject({ errors: { price: [msg] } }, 400)
+		);
+		await submitCreate();
+		expect(await screen.findByText(msg)).toBeInTheDocument();
+		expect(screen.getAllByText(msg)).toHaveLength(1);
+	});
+
+	it('create: 400 detail shows the detail text', async () => {
+		const msg = 'Connect Stripe before selling online passes.';
+		vi.mocked(seriespassadminCreateSeriesPass).mockResolvedValue(reject({ detail: msg }, 400));
+		await submitCreate();
+		expect(await screen.findByRole('alert')).toHaveTextContent(msg);
+	});
+
+	it('create: 422 detail shows the detail text', async () => {
+		const msg = 'Complete your billing information first.';
+		vi.mocked(seriespassadminCreateSeriesPass).mockResolvedValue(reject({ detail: msg }, 422));
+		await submitCreate();
+		expect(await screen.findByRole('alert')).toHaveTextContent(msg);
 	});
 });
