@@ -69,6 +69,10 @@
 			}
 			return response.data;
 		},
+		// Refetch whenever the tab is shown: the pass warnings (#1314) read each covered
+		// event's status and visibility, which change on other pages (event editor, events
+		// list, cancel dialog) without touching this query key.
+		staleTime: 0,
 		enabled: !!accessToken
 	}));
 

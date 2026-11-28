@@ -196,3 +196,32 @@ describe('SeriesPassesTab setting warnings (#1314)', () => {
 		expect(within(list).queryByRole('list')).toBeNull();
 	});
 });
+
+describe('SeriesPassesTab data freshness (#1314)', () => {
+	it('refetches the passes when the tab mounts again, even within the global stale time', async () => {
+		vi.clearAllMocks();
+		mockPasses([]);
+		const client = new QueryClient({
+			defaultOptions: { queries: { retry: false, staleTime: 60_000 } }
+		});
+		const mount = () =>
+			render(QueryClientTestWrapper, {
+				props: {
+					client,
+					component: SeriesPassesTab,
+					componentProps: {
+						seriesId: 'series-1',
+						accessToken: 'tok',
+						canEdit: true,
+						upcomingEvents: [],
+						now: NOW
+					}
+				}
+			});
+		const first = mount();
+		await waitFor(() => expect(seriespassadminListSeriesPasses).toHaveBeenCalledTimes(1));
+		first.unmount();
+		mount();
+		await waitFor(() => expect(seriespassadminListSeriesPasses).toHaveBeenCalledTimes(2));
+	});
+});
