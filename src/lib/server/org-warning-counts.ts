@@ -9,6 +9,7 @@
  */
 import { eventpublicdiscoveryListEvents } from '$lib/api/generated';
 import { log } from '$lib/server/logger';
+import { ADVISORY_REQUEST_TIMEOUT_MS } from '$lib/server/advisory';
 
 export interface OrgWarningCounts {
 	/** Upcoming rows with visibility public|unlisted and status open|closed. */
@@ -26,9 +27,6 @@ export interface LoadOrgWarningCountsOptions {
 }
 
 /** One list call (upcoming only, the default). Returns `null` on any failure (fail open). */
-/** Deadline for advisory (warning-only) server requests; on timeout they fail open. */
-export const ADVISORY_REQUEST_TIMEOUT_MS = 3000;
-
 export async function loadOrgWarningCounts(
 	opts: LoadOrgWarningCountsOptions
 ): Promise<OrgWarningCounts | null> {

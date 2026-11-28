@@ -135,11 +135,16 @@ describe('questionnaire page admin warnings', () => {
 		await fireEvent.click(within(list).getByRole('button', { name: 'Publish' }));
 		await fireEvent.click(await screen.findByTestId('confirm-dialog-confirm'));
 		await waitFor(() => expect(questionnaireUpdateQuestionnaireStatus).toHaveBeenCalledTimes(1));
-		// The first request is still pending: a second Publish opens no confirmation.
-		await fireEvent.click(within(list).getByRole('button', { name: 'Publish' }));
+		// The first request is still pending: the warning's Publish is disabled, and a
+		// click on it opens no confirmation.
+		const again = within(list).getByRole('button', { name: 'Publish' });
+		expect(again).toBeDisabled();
+		await fireEvent.click(again);
 		await new Promise((r) => setTimeout(r, 20));
 		expect(screen.queryByTestId('confirm-dialog-confirm')).toBeNull();
 		expect(questionnaireUpdateQuestionnaireStatus).toHaveBeenCalledTimes(1);
 		release({});
+		// Let the status change finish before the test tears the page down.
+		await waitFor(() => expect(document.getElementById('questionnaire-status-bar')).toHaveFocus());
 	});
 });

@@ -18,6 +18,8 @@ export interface AdminWarningAction {
 	label: () => string;
 	/** Extra screen-reader context after the label, e.g. the tier name ("Edit tier (VIP)"). */
 	srContext?: () => string;
+	/** True while the action cannot run (e.g. a status change is in flight). */
+	disabled?: () => boolean;
 	run: () => void | Promise<void>;
 }
 

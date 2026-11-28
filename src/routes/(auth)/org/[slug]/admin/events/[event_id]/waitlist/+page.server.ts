@@ -1,7 +1,7 @@
 import { error, isHttpError } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { eventadminwaitlistListWaitlist, eventpublicdetailsGetEvent } from '$lib/api';
-import { ADVISORY_REQUEST_TIMEOUT_MS } from '$lib/server/org-warning-counts';
+import { ADVISORY_REQUEST_TIMEOUT_MS } from '$lib/server/advisory';
 import { extractErrorMessage } from '$lib/utils/errors';
 import { log } from '$lib/server/logger';
 import * as m from '$lib/paraglide/messages.js';

@@ -143,7 +143,9 @@
 		if (!questionnaire) return [];
 		const publish = {
 			label: () => m['adminWarnings.questionnairePublish'](),
-			run: () => changeStatus('published')
+			run: () => changeStatus('published'),
+			// Shown as disabled while a status change runs (changeStatus ignores it then).
+			disabled: () => isChangingStatus
 		};
 		const f1 = admissionQuestionnaireNotPublished({
 			questionnaire_type: questionnaire.questionnaire_type,

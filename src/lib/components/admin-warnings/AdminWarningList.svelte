@@ -139,6 +139,7 @@
 			action: {
 				label: action.label,
 				srContext: action.srContext,
+				disabled: action.disabled,
 				run: async () => {
 					await action.run();
 					await tick();

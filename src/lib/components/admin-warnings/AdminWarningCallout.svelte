@@ -20,7 +20,7 @@
 	const { warning, messageId, onDismiss }: Props = $props();
 
 	const CONTROL_CLASS =
-		'rounded-sm font-medium underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+		'rounded-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 	function focusTarget(event: MouseEvent, target: string): void {
 		const el = document.getElementById(target);
@@ -64,6 +64,7 @@
 							type="button"
 							class={CONTROL_CLASS}
 							data-admin-warning-control
+							disabled={action.disabled?.() ?? false}
 							aria-label={action.srContext
 								? `${action.label()} (${action.srContext()})`
 								: undefined}
