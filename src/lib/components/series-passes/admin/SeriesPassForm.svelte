@@ -35,6 +35,7 @@
 	import { formatDateTimeReadback } from '$lib/utils/date';
 	import PassTierMappingSection from './PassTierMappingSection.svelte';
 	import { toPassFieldErrors } from './pass-field-errors';
+	import { coveredEventsFromLinks } from './pass-covered-events';
 	import { toast } from 'svelte-sonner';
 	import AdminWarningList from '$lib/components/admin-warnings/AdminWarningList.svelte';
 	import { compactWarnings, withFix } from '$lib/utils/admin-warnings/types';
@@ -44,7 +45,10 @@
 		passSalesStartTooLate,
 		passOnlineWithoutStripe,
 		passDiscountCoversPrice,
-		passPriceAboveTiersSum
+		passPriceAboveTiersSum,
+		passCoveredEventNotOpen,
+		passCoversHiddenEvent,
+		passLinkSkipsAccessChecks
 	} from '$lib/utils/admin-warnings/series-pass';
 
 	interface Props {
@@ -101,9 +105,15 @@
 	const settingWarnings = $derived.by(() => {
 		const selected = upcomingEvents.filter((e) => typeof tierSelections[e.id] === 'string');
 		const base = {
-			coveredEventStarts: isEdit
-				? (pass?.tier_links ?? []).map((l) => l.event_start)
-				: selected.map((e) => e.start),
+			coveredEvents: isEdit
+				? coveredEventsFromLinks(pass?.tier_links ?? [])
+				: selected.map((e) => ({
+						start: e.start,
+						status: e.status,
+						event_id: e.id,
+						visibility: e.visibility,
+						event_type: e.event_type
+					})),
 			now: now ?? Date.now(),
 			...(isEdit ? { is_active: pass?.is_active } : {})
 		};
@@ -132,13 +142,26 @@
 						return tier ? { price: tier.price, currency: tier.currency } : null;
 					})
 				});
+		// E6 and E7 in edit mode read the SAVED rule: the live select is not saved yet.
+		// E5 is edit mode only: the backend refuses to CREATE a pass over a non-open event.
+		const e5 = isEdit ? passCoveredEventNotOpen(base) : null;
+		const e6 = passCoversHiddenEvent({
+			...base,
+			purchasable_by: isEdit ? pass?.purchasable_by : purchasableBy
+		});
+		const e7 = isEdit
+			? passLinkSkipsAccessChecks({ ...base, purchasable_by: pass?.purchasable_by })
+			: null;
 		return compactWarnings([
 			a3 && withFix(a3, 'pass-visibility', () => m['adminWarnings.fixVisibility']()),
 			e1Order && withFix(e1Order, 'pass-sales-end', () => m['adminWarnings.fixPassSalesEnd']()),
 			e1Late && withFix(e1Late, 'pass-sales-start', () => m['adminWarnings.fixPassSalesStart']()),
 			e3 && withFix(e3, 'pass-payment-method', () => m['adminWarnings.fixPassPaymentMethod']()),
 			e4a && withFix(e4a, 'pass-discount', () => m['adminWarnings.fixPassDiscount']()),
-			e4b && withFix(e4b, 'pass-price', () => m['adminWarnings.fixPassPrice']())
+			e4b && withFix(e4b, 'pass-price', () => m['adminWarnings.fixPassPrice']()),
+			e5,
+			e6,
+			e7
 		]);
 	});
 
@@ -502,7 +525,11 @@
 						type="datetime-local"
 						bind:value={salesEndAt}
 						disabled={isPending}
+						aria-describedby="pass-sales-end-help"
 					/>
+					<p id="pass-sales-end-help" class="mt-1 text-xs text-muted-foreground">
+						{m['adminWarnings.seriesPassSalesEndHelp']()}
+					</p>
 					{#if salesEndAt}
 						<p class="mt-1 text-xs text-muted-foreground">
 							{formatDateTimeReadback(salesEndAt)}

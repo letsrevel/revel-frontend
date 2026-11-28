@@ -3,6 +3,7 @@ import { effectiveEventCapacity } from '$lib/components/events/admin/event-capac
 import type { AdminWarning } from './types';
 
 export * from './event-schedule';
+export * from './event-access';
 
 type Visibility = 'public' | 'unlisted' | 'private' | 'members-only' | 'staff-only';
 type EventType = 'public' | 'private' | 'members-only';

@@ -39,7 +39,14 @@
 	// The pass row from the admin list is a snapshot; after an extend/remove the
 	// list is invalidated, but this dialog instance keeps the stale prop. Track
 	// local overlays so the covered list reflects mutations immediately.
-	let addedLinks = $state<SeriesPassAdminSchema['tier_links']>([]);
+	// Links added in this dialog, shown before the passes query refetches. Only the
+	// fields this list renders: the full admin link also carries event/tier details
+	// (#1314) that the add endpoint does not return.
+	type CoverageLink = Pick<
+		SeriesPassAdminSchema['tier_links'][number],
+		'event_id' | 'event_name' | 'event_start' | 'tier_id' | 'tier_name'
+	>;
+	let addedLinks = $state<CoverageLink[]>([]);
 	let removedEventIds = $state<Set<string>>(new Set());
 
 	const coveredLinks = $derived(

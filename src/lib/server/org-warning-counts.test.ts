@@ -63,7 +63,9 @@ describe('loadOrgWarningCounts', () => {
 		listEvents.mockResolvedValue({
 			data: { results: [row('public', 'open')], next: 'http://x/?page=2' }
 		});
-		expect(await loadOrgWarningCounts(opts)).toMatchObject({ publicEventCount: 1, partial: true });
+		const result = await loadOrgWarningCounts(opts);
+		expect(result).toMatchObject({ publicEventCount: 1, partial: true });
+		expect(listEvents).toHaveBeenCalledTimes(1);
 	});
 
 	it('returns null on an API error', async () => {
@@ -75,5 +77,77 @@ describe('loadOrgWarningCounts', () => {
 	it('returns null when the call throws', async () => {
 		listEvents.mockRejectedValue(new Error('boom'));
 		expect(await loadOrgWarningCounts(opts)).toBeNull();
+	});
+
+	describe('first page with no visible rows and a next page', () => {
+		const first = { data: { results: [row('private', 'open')], next: 'http://x/?page=2' } };
+		const count = (n: number) => ({ data: { count: n, results: [], next: null } });
+
+		it('makes four page_size 1 count calls, one per visibility and status', async () => {
+			listEvents.mockResolvedValueOnce(first).mockResolvedValue(count(1));
+			await loadOrgWarningCounts(opts);
+			expect(listEvents).toHaveBeenCalledTimes(5);
+			const queries = listEvents.mock.calls.slice(1).map((c) => c[0].query);
+			for (const q of queries) {
+				expect(q).toMatchObject({ organization: 'org-1', page_size: 1 });
+			}
+			expect(queries.map((q) => `${q.visibility}/${q.status}`).sort()).toEqual([
+				'public/closed',
+				'public/open',
+				'unlisted/closed',
+				'unlisted/open'
+			]);
+		});
+
+		it('sums the counts exactly and reports no series and no partial', async () => {
+			listEvents
+				.mockResolvedValueOnce(first)
+				.mockResolvedValueOnce(count(3))
+				.mockResolvedValueOnce(count(0))
+				.mockResolvedValueOnce(count(5))
+				.mockResolvedValueOnce(count(2));
+			expect(await loadOrgWarningCounts(opts)).toEqual({
+				publicEventCount: 10,
+				inSeriesCount: 0,
+				partial: false
+			});
+		});
+
+		it('returns null when one count call fails, never a partial sum', async () => {
+			listEvents
+				.mockResolvedValueOnce(first)
+				.mockResolvedValueOnce(count(3))
+				.mockResolvedValueOnce({ error: { detail: 'x' }, data: undefined })
+				.mockResolvedValueOnce(count(5))
+				.mockResolvedValueOnce(count(2));
+			expect(await loadOrgWarningCounts(opts)).toBeNull();
+			expect(logError).toHaveBeenCalled();
+		});
+
+		it('returns null when one count call throws', async () => {
+			listEvents
+				.mockResolvedValueOnce(first)
+				.mockResolvedValue(count(1))
+				.mockRejectedValueOnce(new Error('boom'));
+			expect(await loadOrgWarningCounts(opts)).toBeNull();
+		});
+
+		it('passes one shared AbortSignal to the page call and every count call', async () => {
+			listEvents.mockResolvedValueOnce(first).mockResolvedValue(count(1));
+			await loadOrgWarningCounts(opts);
+			const signals = listEvents.mock.calls.map((c) => c[0].signal);
+			expect(signals).toHaveLength(5);
+			expect(signals[0]).toBeInstanceOf(AbortSignal);
+			expect(new Set(signals).size).toBe(1);
+		});
+
+		it('does not count when the first page has visible rows or no next page', async () => {
+			listEvents.mockResolvedValue({ data: { results: [row('private', 'open')], next: null } });
+			expect(await loadOrgWarningCounts(opts)).toMatchObject({
+				publicEventCount: 0,
+				partial: false
+			});
+			expect(listEvents).toHaveBeenCalledTimes(1);
+		});
 	});
 });

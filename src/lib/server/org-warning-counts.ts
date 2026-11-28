@@ -26,18 +26,37 @@ export interface LoadOrgWarningCountsOptions {
 	fetch: typeof fetch;
 }
 
-/** One list call (upcoming only, the default). Returns `null` on any failure (fail open). */
+type PublicVisibility = 'public' | 'unlisted';
+type VisibleStatus = 'open' | 'closed';
+
+const COUNT_FILTERS: ReadonlyArray<{ visibility: PublicVisibility; status: VisibleStatus }> = [
+	{ visibility: 'public', status: 'open' },
+	{ visibility: 'public', status: 'closed' },
+	{ visibility: 'unlisted', status: 'open' },
+	{ visibility: 'unlisted', status: 'closed' }
+];
+
+/**
+ * One list call (upcoming only, the default). Returns `null` on any failure (fail open).
+ *
+ * The page has 100 rows in event order. When none of them is visitor-visible but
+ * a next page exists, visible events may sit later, so four `page_size: 1` calls
+ * count them (the endpoint takes one visibility and one status per call). One
+ * shared deadline covers every call.
+ */
 export async function loadOrgWarningCounts(
 	opts: LoadOrgWarningCountsOptions
 ): Promise<OrgWarningCounts | null> {
 	const { orgId, accessToken, fetch: fetchFn } = opts;
 	try {
+		const headers = { Authorization: `Bearer ${accessToken}` };
+		// Advisory only: a stalled request must not hold the page (fails open below).
+		const signal = AbortSignal.timeout(ADVISORY_REQUEST_TIMEOUT_MS);
 		const res = await eventpublicdiscoveryListEvents({
 			fetch: fetchFn,
 			query: { organization: orgId, page_size: 100, order_by: 'start' },
-			headers: { Authorization: `Bearer ${accessToken}` },
-			// Advisory only: a stalled request must not hold the page (fails open below).
-			signal: AbortSignal.timeout(ADVISORY_REQUEST_TIMEOUT_MS)
+			headers,
+			signal
 		});
 		if (res.error || !res.data) {
 			log.error('org_warning_counts_failed', { error: res.error, orgId });
@@ -48,6 +67,13 @@ export async function loadOrgWarningCounts(
 				(e.visibility === 'public' || e.visibility === 'unlisted') &&
 				(e.status === 'open' || e.status === 'closed')
 		);
+		if (rows.length === 0 && res.data.next != null) {
+			const counted = await countVisibleEvents({ orgId, headers, fetchFn, signal });
+			if (counted === null) return null;
+			// The counts are exact, so `partial` is false. The series are unknown: the
+			// count calls return no rows, so `inSeriesCount` stays 0 (no series sentence).
+			return { publicEventCount: counted, inSeriesCount: 0, partial: false };
+		}
 		return {
 			publicEventCount: rows.length,
 			inSeriesCount: rows.filter((e) => e.event_series != null).length,
@@ -57,4 +83,32 @@ export async function loadOrgWarningCounts(
 		log.error('org_warning_counts_failed', { error, orgId });
 		return null;
 	}
+}
+
+/** Sum of four exact counts, or `null` when any call fails (never a partial sum). */
+async function countVisibleEvents(args: {
+	orgId: string;
+	headers: { Authorization: string };
+	fetchFn: typeof fetch;
+	signal: AbortSignal;
+}): Promise<number | null> {
+	const results = await Promise.all(
+		COUNT_FILTERS.map((filter) =>
+			eventpublicdiscoveryListEvents({
+				fetch: args.fetchFn,
+				query: { organization: args.orgId, ...filter, page_size: 1 },
+				headers: args.headers,
+				signal: args.signal
+			})
+		)
+	);
+	let total = 0;
+	for (const r of results) {
+		if (r.error || !r.data) {
+			log.error('org_warning_counts_failed', { error: r.error, orgId: args.orgId });
+			return null;
+		}
+		total += r.data.count;
+	}
+	return total;
 }

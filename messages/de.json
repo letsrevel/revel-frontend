@@ -12041,7 +12041,7 @@
 		"orgA1Message": "Diese Organisation ist nicht öffentlich, aber einige ihrer kommenden Events sind es. Besucher*innen können diese Events öffnen. Die Organisationsseite, „Folgen“ und „Mitglied werden“ zeigen ihnen „Nicht gefunden“ an.",
 		"orgA1Count": "Kommende Events, die Besucher*innen sehen können: {count}.",
 		"orgA1CountPartial": "Kommende Events, die Besucher*innen sehen können: mindestens {count}.",
-		"orgA1Series": "Einige dieser Events gehören zu einer Eventreihe. Besucher*innen, die die Reihe von einem solchen Event aus öffnen, sehen eventuell eine Seite „Nicht gefunden“. Die Reihe erscheint nicht in Listen und in der Suche.",
+		"orgA1Series": "Einige dieser Events gehören zu einer Eventreihe. Besucher*innen können die Reihenseite von einem solchen Event aus öffnen, aber die Reihe erscheint nicht in Listen und in der Suche, und ihre Pässe bleiben versteckt.",
 		"orgA4Title": "Mitgliedschaftsanfragen sind nicht erreichbar",
 		"orgA4Message": "Die Organisation nimmt Mitgliedschaftsanfragen an, ist aber nicht öffentlich. Die meisten Besucher*innen können die Organisationsseite nicht öffnen und daher keine Anfrage senden. Nur Personen mit einem Einladungslink können beitreten. Mache die Organisation öffentlich oder nicht gelistet oder deaktiviere die Anfragen.",
 		"orgA5Title": "Die eigene Domain zeigt eine versteckte Organisation",
@@ -12064,7 +12064,7 @@
 		"fixResultVisibility": "Sichtbarkeit der Ergebnisse ändern",
 		"fixVoteVisibility": "Sichtbarkeit der Abstimmung ändern",
 		"seriesPassA3Title": "Pass, den die meisten nicht sehen können",
-		"seriesPassA3Message": "Der Pass ist öffentlich oder nicht gelistet, die Organisation ist aber nicht öffentlich. Nur Mitglieder können ihn sehen und kaufen, auch mit dem Link. Bei Organisationen nur für das Team sehen ihn nur Mitarbeiter*innen. Mache die Organisation öffentlich oder blende den Pass aus.",
+		"seriesPassA3Message": "Der Pass ist öffentlich oder nicht gelistet, die Organisation ist aber nicht öffentlich. Nur Mitglieder können ihn sehen und kaufen, auch mit dem Link. Bei Organisationen nur für das Team sehen ihn nur Mitarbeiter*innen. Mache die Organisation öffentlich oder nicht gelistet, oder blende den Pass aus.",
 		"seriesPassE1OrderTitle": "Der Verkauf endet vor dem Start",
 		"seriesPassE1OrderMessage": "Das Verkaufsende liegt nicht nach dem Verkaufsbeginn. Käufer*innen sehen den Pass nie im Verkauf. Ändere eines der beiden Daten.",
 		"seriesPassE1LateTitle": "Der Verkauf startet zu spät",
@@ -12090,6 +12090,15 @@
 		"fixPassCoverage": "Abdeckung ändern",
 		"fixOpenQuestionnaires": "Fragebögen öffnen",
 		"attentionOpenSettings": "Einstellungen öffnen",
-		"pollG2bVoteClosedMessage": "Diese Organisation ist nicht öffentlich, aber die Umfrage ist es. Alle können sie sehen, auch Personen außerhalb der Organisation. Die Umfrage ist geschlossen. Wenn du sie wieder öffnest, können alle abstimmen."
+		"pollG2bVoteClosedMessage": "Diese Organisation ist nicht öffentlich, aber die Umfrage ist es. Alle können sie sehen, auch Personen außerhalb der Organisation. Die Umfrage ist geschlossen. Wenn du sie wieder öffnest, können alle abstimmen.",
+		"eventB3Title": "Niemand kann Mitglied werden",
+		"eventB3Message": "Personen, die keine Mitglieder sind, können nicht Mitglied werden. Sie sehen daher keinen Weg, an diesem Event teilzunehmen. Nur das Team, Mitgliedseinladungen oder Eventeinladungen, die die Mitgliedschaft erlassen, lassen Personen hinein. Aktiviere Mitgliedschaftsanfragen oder ändere, wer teilnehmen darf.",
+		"seriesPassE5Title": "Pass ist jetzt nicht kaufbar",
+		"seriesPassE5Message": "Käufer*innen können den Pass nicht kaufen, solange ein abgedecktes Event nicht offen ist. Testkäufe von Inhaber*innen und Mitarbeiter*innen funktionieren weiterhin.",
+		"seriesPassE6Title": "Pass deckt ein verstecktes Event ab",
+		"seriesPassE6Message": "Ein abgedecktes Event ist für einige Käufer*innen versteckt. Sie erhalten ein Ticket für ein Event, das sie selbst nicht sehen können.",
+		"seriesPassE7Title": "Verknüpftes Event oder verknüpfte Ticketstufe hat strengere Zugangsregeln",
+		"seriesPassE7Message": "Diese Verknüpfung ist älter als die aktuellen Regeln. Der Pass verkauft das Ticket ohne die Zugangsregeln des Events oder der Ticketstufe.",
+		"seriesPassSalesEndHelp": "Der Verkauf endet, wenn weniger als zwei abgedeckte Events übrig sind, auch vor diesem Datum."
 	}
 }

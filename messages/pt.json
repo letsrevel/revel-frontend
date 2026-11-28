@@ -12041,7 +12041,7 @@
 		"orgA1Message": "Esta organização não é pública, mas alguns dos seus próximos eventos são. Os visitantes podem abrir esses eventos. A página da organização, \"Seguir\" e \"Torna-te membro\" mostram-lhes \"não encontrado\".",
 		"orgA1Count": "Próximos eventos que os visitantes podem ver: {count}.",
 		"orgA1CountPartial": "Próximos eventos que os visitantes podem ver: pelo menos {count}.",
-		"orgA1Series": "Alguns destes eventos estão numa série. As pessoas que abrem a série a partir de um destes eventos podem ver uma página \"não encontrado\". A série não aparece nas listas nem na pesquisa.",
+		"orgA1Series": "Alguns destes eventos estão numa série. Os visitantes podem abrir a página da série a partir de um destes eventos, mas a série não aparece nas listas nem na pesquisa, e os seus passes ficam escondidos.",
 		"orgA4Title": "Os pedidos de adesão não estão acessíveis",
 		"orgA4Message": "A organização aceita pedidos de adesão, mas não é pública. A maioria das pessoas não consegue abrir a página da organização, por isso não pode enviar um pedido. Só quem tem um link de convite pode aderir. Torna a organização pública ou não listada, ou desativa os pedidos.",
 		"orgA5Title": "O domínio próprio mostra uma organização oculta",
@@ -12064,7 +12064,7 @@
 		"fixResultVisibility": "Alterar visibilidade dos resultados",
 		"fixVoteVisibility": "Alterar visibilidade do voto",
 		"seriesPassA3Title": "Passe que a maioria não consegue ver",
-		"seriesPassA3Message": "O passe é público ou não listado, mas a organização não é pública. Só os membros o podem ver e comprar, mesmo com a ligação. As organizações só para staff mostram-no apenas ao staff. Torna a organização pública ou esconde o passe.",
+		"seriesPassA3Message": "O passe é público ou não listado, mas a organização não é pública. Só os membros o podem ver e comprar, mesmo com a ligação. As organizações só para staff mostram-no apenas ao staff. Torna a organização pública ou não listada, ou esconde o passe.",
 		"seriesPassE1OrderTitle": "As vendas terminam antes de começar",
 		"seriesPassE1OrderMessage": "O fim das vendas não é posterior ao início das vendas. Quem compra nunca vê o passe à venda. Altera uma das duas datas.",
 		"seriesPassE1LateTitle": "As vendas começam demasiado tarde",
@@ -12090,6 +12090,15 @@
 		"fixPassCoverage": "Alterar cobertura",
 		"fixOpenQuestionnaires": "Abrir questionários",
 		"attentionOpenSettings": "Abrir definições",
-		"pollG2bVoteClosedMessage": "Esta organização não é pública, mas a sondagem é. Todos podem vê-la, também as pessoas de fora da organização. A sondagem está fechada. Se a voltares a abrir, todos podem votar."
+		"pollG2bVoteClosedMessage": "Esta organização não é pública, mas a sondagem é. Todos podem vê-la, também as pessoas de fora da organização. A sondagem está fechada. Se a voltares a abrir, todos podem votar.",
+		"eventB3Title": "Ninguém pode tornar-se membro",
+		"eventB3Message": "As pessoas que não são membros não podem tornar-se membros, por isso não veem forma de entrar neste evento. Só entram o staff, os convites de membro ou os convites para o evento que dispensam a adesão. Ativa os pedidos de adesão ou altera quem pode participar.",
+		"seriesPassE5Title": "O passe não pode ser comprado agora",
+		"seriesPassE5Message": "Ninguém pode comprar o passe enquanto um evento incluído não estiver aberto. As compras de teste das pessoas proprietárias e do staff continuam a funcionar.",
+		"seriesPassE6Title": "O passe inclui um evento escondido",
+		"seriesPassE6Message": "Um evento incluído está escondido para algumas pessoas. Recebem um bilhete para um evento que não conseguem ver por si.",
+		"seriesPassE7Title": "O evento ou o tipo de bilhete ligado tem um acesso mais restrito",
+		"seriesPassE7Message": "Esta ligação é anterior às regras atuais. O passe vende o bilhete sem as regras de acesso do evento ou do tipo de bilhete.",
+		"seriesPassSalesEndHelp": "As vendas param quando restam menos de dois eventos incluídos, mesmo antes desta data."
 	}
 }

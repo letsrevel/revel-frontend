@@ -140,6 +140,42 @@ describe('AccessSection admin warnings', () => {
 		expect(warnIn('B4')).not.toBeNull();
 	});
 
+	describe('B3 (members-only event, no membership requests)', () => {
+		const future = '2099-01-01T10:00:00Z';
+		const props = {
+			...baseProps,
+			formData: {
+				visibility: 'public' as const,
+				event_type: 'members-only' as const,
+				start: future
+			},
+			ticketingLocked: false,
+			organizationSlug: 'acme'
+		};
+
+		it('fires without requests, with a settings link in edit mode', () => {
+			render(AccessSection, { props: { ...props, mode: 'edit', acceptMembershipRequests: false } });
+			expect(warnIn('B3')).toHaveTextContent('Nobody can become a member');
+			expect(screen.getByRole('link', { name: 'Change membership requests' })).toHaveAttribute(
+				'href',
+				'/org/acme/admin/settings#accept_membership_requests'
+			);
+		});
+
+		it('has no link in create mode', () => {
+			render(AccessSection, {
+				props: { ...props, mode: 'create', acceptMembershipRequests: false }
+			});
+			expect(warnIn('B3')).not.toBeNull();
+			expect(screen.queryByRole('link', { name: 'Change membership requests' })).toBeNull();
+		});
+
+		it('is silent when the organization accepts requests', () => {
+			render(AccessSection, { props: { ...props, mode: 'edit', acceptMembershipRequests: true } });
+			expect(warnIn('B3')).toBeNull();
+		});
+	});
+
 	it('B5a renders after the existing guest alert', () => {
 		render(AccessSection, {
 			props: {

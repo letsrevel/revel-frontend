@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**Deployment notes:** Deploy after backend 3.3.0. The pass warnings are safe on any backend version (they stay silent without the new fields), but the hidden-organization series sentence describes backend 3.3.0 behaviour. Production runs backend 3.1.0 today.
+
+### Added
+- Even more setting warnings for organizers (#1314):
+  - Event editor: a members-only event in an organization that does not accept membership requests, so non-members see no way to join.
+  - Series passes: a covered event that is not open (nobody can buy the pass), a pass that covers a private, members-only or staff-only event, and old pass links that skip today's access rules. The pass form explains that sales stop when fewer than two covered events remain.
+
+### Changed
+- Setting warnings: cancelled covered events no longer count as remaining events of a series pass. The hidden-organization warning counts visitor-visible events exactly when the first page has none, and its series sentence says that the series page now opens for visitors, but the series stays out of lists and search and its passes stay hidden. (#1314)
+
 ## [2.42.0] - 2026-11-28
 
 **Deployment notes:** Safe with backend 3.1.0 (production), 3.2.0, 3.2.1 and 3.3.0. No deploy order is needed. The API contract is the same for all four. The admin warnings need no field from backend PR #1636, which is not released yet.

@@ -11,7 +11,9 @@
 	import TicketingModeField from './TicketingModeField.svelte';
 	import type { EditorFormData, EditorMode, EditorUpdate } from '../types';
 	import AdminWarningList from '$lib/components/admin-warnings/AdminWarningList.svelte';
-	import { compactWarnings, withFix } from '$lib/utils/admin-warnings/types';
+	import { compactWarnings, withFix, withLink } from '$lib/utils/admin-warnings/types';
+	import { resolve } from '$app/paths';
+	import { membersOnlyEventUnreachable } from '$lib/utils/admin-warnings/event-access';
 	import {
 		guestFullProfileWarning,
 		guestNeedsInvitationWarning,
@@ -34,6 +36,8 @@
 		accessToken?: string;
 		/** Saved event status. Unset in create mode, which switches the hidden-open-event hint off. */
 		status?: string;
+		/** From the organization; unset = unknown (no members-only hint). */
+		acceptMembershipRequests?: boolean;
 	}
 
 	const {
@@ -46,7 +50,8 @@
 		organizationId = '',
 		organizationSlug = '',
 		accessToken = '',
-		status
+		status,
+		acceptMembershipRequests
 	}: Props = $props();
 
 	let isQuestionnaireModalOpen = $state(false);
@@ -71,11 +76,30 @@
 		const b1 = invitationRequestsOffWarning(formData);
 		const b2 = invitationRequestsIgnoredWarning(formData);
 		const b4 = hiddenOpenEventWarning({ ...formData, status });
+		const b3 =
+			acceptMembershipRequests === undefined
+				? null
+				: membersOnlyEventUnreachable({
+						event_type: formData.event_type,
+						accept_membership_requests: acceptMembershipRequests,
+						status,
+						start: formData.start,
+						end: formData.end,
+						now: Date.now()
+					});
 		const b5a = guestFullProfileWarning(guest);
 		const b5b = guestNeedsInvitationWarning(guest);
 		return compactWarnings([
 			b1 && (edit ? withFix(b1, 'accept-invitation-requests', fixAllowRequests) : b1),
 			b2 && withFix(b2, 'access-event-type', fixEventType),
+			b3 &&
+				(edit && organizationSlug
+					? withLink(
+							b3,
+							`${resolve('/(auth)/org/[slug]/admin/settings', { slug: organizationSlug })}#accept_membership_requests`,
+							() => m['adminWarnings.fixMembershipRequests']()
+						)
+					: b3),
 			b4 && withFix(b4, 'access-visibility', fixVisibility),
 			b5a && (edit ? withFix(b5a, 'requires-full-profile', fixFullProfile) : b5a),
 			b5b && withFix(b5b, 'can-attend-without-login', fixGuest)

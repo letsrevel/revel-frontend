@@ -12041,7 +12041,7 @@
 		"orgA1Message": "Cette organisation n'est pas publique, mais certains de ses prochains événements le sont. Les visiteurs peuvent ouvrir ces événements. La page de l'organisation, « Suivre » et « Devenir membre » leur affichent « introuvable ».",
 		"orgA1Count": "Prochains événements que les visiteurs peuvent voir : {count}.",
 		"orgA1CountPartial": "Prochains événements que les visiteurs peuvent voir : au moins {count}.",
-		"orgA1Series": "Certains de ces événements font partie d'une série. Les personnes qui ouvrent la série depuis un tel événement peuvent voir une page « introuvable ». La série n'apparaît pas dans les listes ni dans la recherche.",
+		"orgA1Series": "Certains de ces événements font partie d'une série. Les visiteurs peuvent ouvrir la page de la série depuis un tel événement, mais la série n'apparaît pas dans les listes ni dans la recherche, et ses pass restent masqués.",
 		"orgA4Title": "Les demandes d'adhésion sont inaccessibles",
 		"orgA4Message": "L'organisation accepte les demandes d'adhésion, mais elle n'est pas publique. La plupart des gens ne peuvent pas ouvrir la page de l'organisation, donc ils ne peuvent pas envoyer de demande. Seules les personnes qui ont un lien d'invitation peuvent adhérer. Rends l'organisation publique ou non répertoriée, ou désactive les demandes.",
 		"orgA5Title": "Le domaine personnalisé affiche une organisation masquée",
@@ -12064,7 +12064,7 @@
 		"fixResultVisibility": "Modifier la visibilité des résultats",
 		"fixVoteVisibility": "Modifier la visibilité du vote",
 		"seriesPassA3Title": "Pass que la plupart des gens ne peuvent pas voir",
-		"seriesPassA3Message": "Le pass est public ou non répertorié, mais l'organisation n'est pas publique. Seuls les membres peuvent le voir et l'acheter, même avec le lien. Les organisations réservées au personnel ne le montrent qu'au personnel. Rends l'organisation publique ou masque le pass.",
+		"seriesPassA3Message": "Le pass est public ou non répertorié, mais l'organisation n'est pas publique. Seuls les membres peuvent le voir et l'acheter, même avec le lien. Les organisations réservées au personnel ne le montrent qu'au personnel. Rends l'organisation publique ou non répertoriée, ou masque le pass.",
 		"seriesPassE1OrderTitle": "La vente se termine avant de commencer",
 		"seriesPassE1OrderMessage": "La date de fin des ventes n'est pas après la date de début des ventes. Les personnes acheteuses ne voient jamais le pass en vente. Modifie l'une des deux dates.",
 		"seriesPassE1LateTitle": "La vente commence trop tard",
@@ -12090,6 +12090,15 @@
 		"fixPassCoverage": "Modifier la couverture",
 		"fixOpenQuestionnaires": "Ouvrir les questionnaires",
 		"attentionOpenSettings": "Ouvrir les paramètres",
-		"pollG2bVoteClosedMessage": "Cette organisation n'est pas publique, mais le sondage l'est. Tout le monde peut le voir, y compris les personnes extérieures à l'organisation. Le sondage est fermé. Si tu le rouvres, tout le monde peut voter."
+		"pollG2bVoteClosedMessage": "Cette organisation n'est pas publique, mais le sondage l'est. Tout le monde peut le voir, y compris les personnes extérieures à l'organisation. Le sondage est fermé. Si tu le rouvres, tout le monde peut voter.",
+		"eventB3Title": "Personne ne peut devenir membre",
+		"eventB3Message": "Les personnes non membres ne peuvent pas devenir membres, donc elles ne voient aucun moyen de rejoindre cet événement. Seuls le personnel, les invitations de membre ou les invitations à l'événement qui dispensent de l'adhésion donnent accès. Active les demandes d'adhésion ou change qui peut participer.",
+		"seriesPassE5Title": "Le pass ne peut pas être acheté maintenant",
+		"seriesPassE5Message": "Les personnes acheteuses ne peuvent pas acheter le pass tant qu'un événement couvert n'est pas ouvert. Les achats de test des propriétaires et du personnel fonctionnent quand même.",
+		"seriesPassE6Title": "Le pass couvre un événement masqué",
+		"seriesPassE6Message": "Un événement couvert est masqué pour certaines personnes. Elles reçoivent un billet pour un événement qu'elles ne peuvent pas voir elles-mêmes.",
+		"seriesPassE7Title": "L'événement ou la catégorie liée a un accès plus strict",
+		"seriesPassE7Message": "Ce lien est plus ancien que les règles actuelles. Le pass vend le billet sans les règles d'accès de l'événement ou de la catégorie.",
+		"seriesPassSalesEndHelp": "La vente s'arrête quand il reste moins de deux événements couverts, même avant cette date."
 	}
 }

@@ -3413,8 +3413,20 @@ export const organizationadminblacklistListBlacklist = <ThrowOnError extends boo
  * Provide individual fields (email, telegram_username, phone_number, names).
  * At least one identifier or name is required.
  *
- * If the provided identifiers match an existing registered user, the entry
- * will be automatically linked to them.
+ * A manual entry links an account only by the verified email of an active, non-guest account.
+ *
+ * **Both modes:**
+ * When the account is verified and not a guest, an unlinked entry of the organization that holds its
+ * email is linked and returned instead of a new row (status 201). Its reason is kept. An empty reason is
+ * filled with the given reason. In manual mode, a typed phone number or Telegram username fills the entry
+ * when the entry has none. Names are not applied to the existing entry.
+ *
+ * Returns 400 when:
+ * - No identifier or name is given (manual mode).
+ * - The account already has an entry in the organization.
+ * - A linked entry of another account (for example an erased one) holds the account's verified email.
+ * - A typed identifier is held by another entry.
+ * - A typed phone number or Telegram username differs from the one on the linked entry.
  *
  * Only the organization owner can create an entry that matches a current
  * staff member (by account, email, phone or telegram). Others get 403.
@@ -7742,7 +7754,9 @@ export const eventseriesGetEventSeries = <ThrowOnError extends boolean = false>(
  *
  * Returns documents, links, or media files that apply to all events in the series.
  * Resources may be public or restricted based on visibility settings. Supports filtering
- * by type and text search.
+ * by type and text search. Resources follow the organization's visibility rule: a user who
+ * can see the series only through a visible event of a private organization gets an empty
+ * list, not a 404.
  */
 export const eventseriesListResources = <ThrowOnError extends boolean = false>(options: Options<EventseriesListResourcesData, ThrowOnError>): RequestResult<EventseriesListResourcesResponses, EventseriesListResourcesErrors, ThrowOnError> => (options.client ?? client).get<EventseriesListResourcesResponses, EventseriesListResourcesErrors, ThrowOnError>({
     security: [{
@@ -8241,9 +8255,10 @@ export const seriespassadminListSeriesPasses = <ThrowOnError extends boolean = f
  * Every event named in ``tier_links`` must pass the enable-time coverage gate
  * (open, ticketed, PUBLIC — neither invitation-only nor members-only — event on a
  * non-recurring series) — 400 otherwise. Admission questionnaires do not block coverage;
- * pass purchase requires them.
- * Requires 'edit_event_series'
- * permission.
+ * pass purchase requires them. An ONLINE pass needs Stripe Connect on the organization — 400
+ * otherwise, or 422 when platform fees apply and the billing info is incomplete. A sales end at
+ * or before the sales start, and a FREE pass with a price above 0, are also 400.
+ * Requires 'edit_event_series' permission.
  */
 export const seriespassadminCreateSeriesPass = <ThrowOnError extends boolean = false>(options: Options<SeriespassadminCreateSeriesPassData, ThrowOnError>): RequestResult<SeriespassadminCreateSeriesPassResponses, SeriespassadminCreateSeriesPassErrors, ThrowOnError> => (options.client ?? client).post<SeriespassadminCreateSeriesPassResponses, SeriespassadminCreateSeriesPassErrors, ThrowOnError>({
     security: [{
@@ -8284,7 +8299,8 @@ export const seriespassadminDeleteSeriesPass = <ThrowOnError extends boolean = f
  *
  * Only unset fields are left untouched (``exclude_unset``). Price/discount changes
  * affect future quotes only — already-issued held passes keep their locked-in
- * ``price_paid``. Requires 'edit_event_series' permission.
+ * ``price_paid``. Setting the payment method to ONLINE needs Stripe Connect on the organization
+ * (400 otherwise, 422 when billing info is incomplete). Requires 'edit_event_series' permission.
  */
 export const seriespassadminUpdateSeriesPass = <ThrowOnError extends boolean = false>(options: Options<SeriespassadminUpdateSeriesPassData, ThrowOnError>): RequestResult<SeriespassadminUpdateSeriesPassResponses, SeriespassadminUpdateSeriesPassErrors, ThrowOnError> => (options.client ?? client).patch<SeriespassadminUpdateSeriesPassResponses, SeriespassadminUpdateSeriesPassErrors, ThrowOnError>({
     security: [{

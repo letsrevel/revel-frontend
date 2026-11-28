@@ -12,6 +12,7 @@
 	import { formatPrice } from '$lib/utils/format';
 	import { getPaymentMethodLabel } from '$lib/utils/ticket-helpers';
 	import { purchasableByLabel } from './pass-purchase-rules';
+	import { coveredEventsFromLinks } from './pass-covered-events';
 	import { formatDateTime } from '$lib/utils/date';
 	import { extractErrorMessage } from '$lib/utils/errors';
 	import { Plus, Users, Pencil, Trash2, Loader2, Ticket, CalendarRange } from '@lucide/svelte';
@@ -24,7 +25,10 @@
 		passSalesStartTooLate,
 		passFewUpcomingEvents,
 		passOnlineWithoutStripe,
-		passDiscountCoversPrice
+		passDiscountCoversPrice,
+		passCoveredEventNotOpen,
+		passCoversHiddenEvent,
+		passLinkSkipsAccessChecks
 	} from '$lib/utils/admin-warnings/series-pass';
 
 	interface Props {
@@ -65,6 +69,10 @@
 			}
 			return response.data;
 		},
+		// Refetch whenever the tab is shown: the pass warnings (#1314) read each covered
+		// event's status and visibility, which change on other pages (event editor, events
+		// list, cancel dialog) without touching this query key.
+		staleTime: 0,
 		enabled: !!accessToken
 	}));
 
@@ -79,7 +87,7 @@
 	function passWarnings(pass: SeriesPassAdminSchema): AdminWarning[] {
 		const base = {
 			is_active: pass.is_active,
-			coveredEventStarts: pass.tier_links.map((l) => l.event_start),
+			coveredEvents: coveredEventsFromLinks(pass.tier_links),
 			now: now ?? Date.now()
 		};
 		const e2 = passFewUpcomingEvents(base);
@@ -117,7 +125,10 @@
 				...base,
 				price: pass.price,
 				pro_rata_discount: pass.pro_rata_discount
-			})
+			}),
+			passCoveredEventNotOpen(base),
+			passCoversHiddenEvent({ ...base, purchasable_by: pass.purchasable_by }),
+			passLinkSkipsAccessChecks({ ...base, purchasable_by: pass.purchasable_by })
 		]);
 	}
 

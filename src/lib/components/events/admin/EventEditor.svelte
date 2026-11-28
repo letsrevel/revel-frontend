@@ -584,8 +584,7 @@
 		onUpdateImages={updateImages}
 		{eventId}
 		eventSlug={existingEvent?.slug}
-		organizationId={organization.id}
-		organizationSlug={organization.slug}
+		{organization}
 		accessToken={authStore.accessToken ?? undefined}
 		{eventSeries}
 		questionnaires={assignedQuestionnaires}

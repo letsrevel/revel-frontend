@@ -4807,6 +4807,10 @@ export type OrganizationAdminDetailSchema = {
      */
     platform_fee_reverse_charge: boolean;
     compliance: OrganizationComplianceSchema;
+    /**
+     * Has Membership Plans
+     */
+    has_membership_plans: boolean;
 };
 
 /**
@@ -15930,6 +15934,9 @@ export type SeriesPassTierLinkAdminSchema = {
      * Event Start
      */
     event_start: string;
+    event_type: EventType;
+    event_visibility: Visibility;
+    event_status: EventStatus;
     /**
      * Tier Id
      */
@@ -15938,6 +15945,7 @@ export type SeriesPassTierLinkAdminSchema = {
      * Tier Name
      */
     tier_name: string;
+    tier_purchasable_by: PurchasableBy;
 };
 
 /**
@@ -36950,7 +36958,7 @@ export type SeriespassadminCreateSeriesPassErrors = {
     /**
      * Unprocessable Content
      */
-    422: RequestValidationError;
+    422: ErrorDetail | RequestValidationError;
 };
 
 export type SeriespassadminCreateSeriesPassError = SeriespassadminCreateSeriesPassErrors[keyof SeriespassadminCreateSeriesPassErrors];
@@ -37024,9 +37032,11 @@ export type SeriespassadminUpdateSeriesPassData = {
 
 export type SeriespassadminUpdateSeriesPassErrors = {
     /**
+     * Response
+     *
      * Bad Request
      */
-    400: ValidationErrorResponse;
+    400: ValidationErrorResponse | ErrorDetail;
     /**
      * Unauthorized
      */
@@ -37038,7 +37048,7 @@ export type SeriespassadminUpdateSeriesPassErrors = {
     /**
      * Unprocessable Content
      */
-    422: RequestValidationError;
+    422: ErrorDetail | RequestValidationError;
 };
 
 export type SeriespassadminUpdateSeriesPassError = SeriespassadminUpdateSeriesPassErrors[keyof SeriespassadminUpdateSeriesPassErrors];

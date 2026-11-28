@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/svelte-query';
+import { seriesPassQueryKeys } from './series-passes';
 
 // Canonical query-key vocabulary for the event-series admin surface.
 //
@@ -49,7 +50,9 @@ export async function invalidateSeries(
 		queryClient.invalidateQueries({
 			queryKey: ['event-series', 'occurrences', seriesId],
 			exact: false
-		})
+		}),
+		// The pass editor shows each link's event status and visibility.
+		queryClient.invalidateQueries({ queryKey: seriesPassQueryKeys.adminList(seriesId) })
 	]);
 }
 
@@ -78,6 +81,7 @@ export async function invalidateOccurrences(
 		queryClient.invalidateQueries({
 			queryKey: seriesQueryKeys.recurrenceDetail(slug, seriesId)
 		}),
-		queryClient.invalidateQueries({ queryKey: seriesQueryKeys.drift(slug, seriesId) })
+		queryClient.invalidateQueries({ queryKey: seriesQueryKeys.drift(slug, seriesId) }),
+		queryClient.invalidateQueries({ queryKey: seriesPassQueryKeys.adminList(seriesId) })
 	]);
 }
