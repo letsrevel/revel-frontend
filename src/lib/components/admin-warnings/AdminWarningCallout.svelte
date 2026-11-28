@@ -20,7 +20,7 @@
 	const { warning, messageId, onDismiss }: Props = $props();
 
 	const CONTROL_CLASS =
-		'rounded-sm font-medium underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+		'rounded-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 	function focusTarget(event: MouseEvent, target: string): void {
 		const el = document.getElementById(target);
@@ -40,7 +40,7 @@
 		<div class="min-w-0 flex-1 space-y-1">
 			<p class="font-semibold">{warning.title()}</p>
 			<p id={messageId}>{warning.message()}</p>
-			{#if (warning.fixTarget && warning.fixLabel) || warning.action}
+			{#if (warning.fixTarget && warning.fixLabel) || (warning.fixHref && warning.fixLabel) || warning.action}
 				<div class="flex flex-wrap gap-x-4 gap-y-1 pt-1">
 					{#if warning.fixTarget && warning.fixLabel}
 						{@const target = warning.fixTarget}
@@ -51,12 +51,20 @@
 							onclick={(e) => focusTarget(e, target)}>{warning.fixLabel()}</a
 						>
 					{/if}
+					{#if warning.fixHref && warning.fixLabel}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller builds fixHref with resolve() -->
+						<a href={warning.fixHref} class={CONTROL_CLASS} data-admin-warning-control
+							>{warning.fixLabel()}</a
+						>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{/if}
 					{#if warning.action}
 						{@const action = warning.action}
 						<button
 							type="button"
 							class={CONTROL_CLASS}
 							data-admin-warning-control
+							disabled={action.disabled?.() ?? false}
 							aria-label={action.srContext
 								? `${action.label()} (${action.srContext()})`
 								: undefined}
