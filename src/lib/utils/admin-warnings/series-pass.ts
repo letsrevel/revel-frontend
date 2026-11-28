@@ -293,14 +293,15 @@ export function passCoversHiddenEvent(input: PassPurchasableByInput): AdminWarni
 /**
  * E7 (info, legacy rows): a link whose event is not public, or whose tier is
  * stricter than the pass. The backend refuses such new links (purchase_rules.py),
- * so only old rows show it. Known false negative: the link data has no
+ * so only old rows show it. Like E5 and E6 it scans the remaining events only
+ * (past and cancelled links are silent). Known false negative: the link data has no
  * `restricted_to_membership_tiers`, so a tier that is stricter only because of a
  * membership-tier restriction is not detected (passed as `false` below).
  */
 export function passLinkSkipsAccessChecks(input: PassPurchasableByInput): AdminWarning | null {
 	if (outOfScope(input)) return null;
 	const passRule = input.purchasable_by;
-	const legacy = input.coveredEvents.some(
+	const legacy = remainingEvents(input).some(
 		(e) =>
 			(typeof e.event_type === 'string' && e.event_type !== 'public') ||
 			(typeof passRule === 'string' &&

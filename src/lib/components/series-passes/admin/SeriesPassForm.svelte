@@ -143,7 +143,8 @@
 					})
 				});
 		// E6 and E7 in edit mode read the SAVED rule: the live select is not saved yet.
-		const e5 = passCoveredEventNotOpen(base);
+		// E5 is edit mode only: the backend refuses to CREATE a pass over a non-open event.
+		const e5 = isEdit ? passCoveredEventNotOpen(base) : null;
 		const e6 = passCoversHiddenEvent({
 			...base,
 			purchasable_by: isEdit ? pass?.purchasable_by : purchasableBy

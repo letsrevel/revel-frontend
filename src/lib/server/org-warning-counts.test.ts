@@ -63,7 +63,9 @@ describe('loadOrgWarningCounts', () => {
 		listEvents.mockResolvedValue({
 			data: { results: [row('public', 'open')], next: 'http://x/?page=2' }
 		});
-		expect(await loadOrgWarningCounts(opts)).toMatchObject({ publicEventCount: 1, partial: true });
+		const result = await loadOrgWarningCounts(opts);
+		expect(result).toMatchObject({ publicEventCount: 1, partial: true });
+		expect(listEvents).toHaveBeenCalledTimes(1);
 	});
 
 	it('returns null on an API error', async () => {

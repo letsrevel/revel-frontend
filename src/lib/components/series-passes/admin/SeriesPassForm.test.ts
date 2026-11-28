@@ -327,4 +327,39 @@ describe('SeriesPassForm — setting warnings (#1314)', () => {
 		// Create mode: unsaved, so Info warnings carry no dismiss button.
 		expect(within(list).queryByRole('button', { name: /Dismiss/ })).toBeNull();
 	});
+
+	it('does not show E5 in create mode for selected draft events', async () => {
+		const events = ['a', 'b'].map((id, i) => ({
+			id: `evt-${id}`,
+			name: `Week ${id}`,
+			status: 'draft',
+			start: `2027-0${i + 2}-01T18:00:00Z`
+		})) as unknown as EventInListSchema[];
+		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue({
+			data: {
+				results: [
+					{
+						id: 'tier-x',
+						name: 'GA',
+						price: '10.00',
+						currency: 'EUR',
+						seat_assignment_mode: 'none',
+						price_type: 'fixed',
+						purchasable_by: 'public',
+						restricted_to_membership_tiers: []
+					} as unknown as TicketTierDetailSchema
+				]
+			},
+			error: undefined,
+			response: { ok: true } as Response
+		} as never);
+		renderWarnForm({ pass: null, upcomingEvents: events });
+		const list = screen.getByTestId('series-pass-form-warnings');
+		// Wait until the tiers are selected (E4b shows with a high price), then check E5 is absent.
+		await fireEvent.input(screen.getByLabelText(/^Price/), { target: { value: '50' } });
+		await waitFor(() =>
+			expect(within(list).getByText('Pass costs more than the tickets')).toBeInTheDocument()
+		);
+		expect(within(list).queryByText('Pass cannot be bought now')).toBeNull();
+	});
 });

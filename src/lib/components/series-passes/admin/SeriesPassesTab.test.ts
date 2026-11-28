@@ -165,6 +165,29 @@ describe('SeriesPassesTab setting warnings (#1314)', () => {
 		);
 	});
 
+	it('shows no E5, E6 or E7 callout for old-shape links (fields absent)', async () => {
+		const oldLink = (id: string, event_start: string) => ({
+			id,
+			event_id: `e-${id}`,
+			tier_id: `t-${id}`,
+			event_start
+		});
+		mockPasses([
+			makePass({
+				tier_links: [
+					oldLink('1', '2027-02-01T18:00:00Z'),
+					oldLink('2', '2027-03-01T18:00:00Z'),
+					oldLink('3', '2027-04-01T18:00:00Z')
+				]
+			})
+		]);
+		renderTab();
+		await screen.findByText('Season');
+		expect(screen.queryByText('Pass cannot be bought now')).toBeNull();
+		expect(screen.queryByText('Pass covers a hidden event')).toBeNull();
+		expect(screen.queryByText('Linked event or tier has stricter access')).toBeNull();
+	});
+
 	it('shows no warning for a healthy pass with the optional props unset', async () => {
 		mockPasses([makePass()]);
 		renderTab();

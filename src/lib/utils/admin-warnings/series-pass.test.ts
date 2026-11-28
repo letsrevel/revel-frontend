@@ -449,3 +449,42 @@ describe('E7 passLinkSkipsAccessChecks', () => {
 		).toBeNull();
 	});
 });
+
+describe('E7 scans remaining events only', () => {
+	const legacy = (start: string, status = 'open') => ({
+		start,
+		status,
+		event_type: 'private',
+		tier_purchasable_by: 'public'
+	});
+	const run = (events: ReturnType<typeof legacy>[]) =>
+		passLinkSkipsAccessChecks({ now: NOW, purchasable_by: 'public', coveredEvents: events });
+	it('is silent for a legacy link on a past event or a cancelled event', () => {
+		expect(run([legacy(past), { ...legacy(d2), event_type: 'public' }])).toBeNull();
+		expect(run([legacy(d1, 'cancelled'), { ...legacy(d2), event_type: 'public' }])).toBeNull();
+	});
+	it('fires for a legacy link on an upcoming event', () => {
+		expect(run([legacy(d1)])?.id).toBe('E7');
+	});
+});
+
+describe('old API shape: new link fields absent (deploy-order safety)', () => {
+	// Production backends before BE #1603 do not return these fields: they are undefined at runtime.
+	const oldLinks = [{ start: d1 }, { start: d2 }, { start: d3 }] as unknown as Parameters<
+		typeof passCoveredEventNotOpen
+	>[0]['coveredEvents'];
+	const input = { now: NOW, coveredEvents: oldLinks };
+	it('E5, E6 and E7 do not fire', () => {
+		expect(passCoveredEventNotOpen(input)).toBeNull();
+		expect(passCoversHiddenEvent({ ...input, purchasable_by: 'public' })).toBeNull();
+		expect(passLinkSkipsAccessChecks({ ...input, purchasable_by: 'public' })).toBeNull();
+	});
+	it('E2 and E4a match the result for links with no new fields (PR2 behaviour)', () => {
+		const few = [{ start: d1 }, { start: past }] as unknown as typeof oldLinks;
+		expect(passFewUpcomingEvents({ now: NOW, coveredEvents: few })?.id).toBe('E2');
+		expect(passFewUpcomingEvents(input)).toBeNull();
+		const disc = { ...input, price: '30', pro_rata_discount: '30' };
+		expect(passDiscountCoversPrice(disc)?.id).toBe('E4a');
+		expect(passDiscountCoversPrice({ ...disc, pro_rata_discount: '1' })).toBeNull();
+	});
+});
