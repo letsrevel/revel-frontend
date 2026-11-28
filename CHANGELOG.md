@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.42.0] - 2026-11-28
+
+**Deployment notes:** Safe with backend 3.1.0 (production), 3.2.0, 3.2.1 and 3.3.0. No deploy order is needed. The API contract is the same for all four. The admin warnings need no field from backend PR #1636, which is not released yet.
+
 ### Added
 - The event editor and the ticketing tab show warnings for settings that are allowed but probably unwanted. Examples: a public private event that does not accept invitation requests, an open waitlist without a capacity limit, deadlines after the event end, an open ticketed event with no tier on sale, an online tier without a connected Stripe account, and an offline tier without payment instructions. Each warning says what attendees experience, and most link to the field that fixes it. Warnings never block a save. Amber warnings always show; blue info hints can be dismissed in this browser. (#1314)
 - More setting warnings for organizers (#1314):
