@@ -26,6 +26,9 @@ export interface LoadOrgWarningCountsOptions {
 }
 
 /** One list call (upcoming only, the default). Returns `null` on any failure (fail open). */
+/** Deadline for advisory (warning-only) server requests; on timeout they fail open. */
+export const ADVISORY_REQUEST_TIMEOUT_MS = 3000;
+
 export async function loadOrgWarningCounts(
 	opts: LoadOrgWarningCountsOptions
 ): Promise<OrgWarningCounts | null> {
@@ -34,7 +37,9 @@ export async function loadOrgWarningCounts(
 		const res = await eventpublicdiscoveryListEvents({
 			fetch: fetchFn,
 			query: { organization: orgId, page_size: 100, order_by: 'start' },
-			headers: { Authorization: `Bearer ${accessToken}` }
+			headers: { Authorization: `Bearer ${accessToken}` },
+			// Advisory only: a stalled request must not hold the page (fails open below).
+			signal: AbortSignal.timeout(ADVISORY_REQUEST_TIMEOUT_MS)
 		});
 		if (res.error || !res.data) {
 			log.error('org_warning_counts_failed', { error: res.error, orgId });

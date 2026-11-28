@@ -12089,6 +12089,7 @@
 		"fixPassPrice": "Preis ändern",
 		"fixPassCoverage": "Abdeckung ändern",
 		"fixOpenQuestionnaires": "Fragebögen öffnen",
-		"attentionOpenSettings": "Einstellungen öffnen"
+		"attentionOpenSettings": "Einstellungen öffnen",
+		"pollG2bVoteClosedMessage": "Diese Organisation ist nicht öffentlich, aber die Umfrage ist es. Alle können sie sehen, auch Personen außerhalb der Organisation. Die Umfrage ist geschlossen. Wenn du sie wieder öffnest, können alle abstimmen."
 	}
 }

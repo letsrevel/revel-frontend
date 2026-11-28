@@ -124,4 +124,22 @@ describe('questionnaire page admin warnings', () => {
 		);
 		await waitFor(() => expect(document.getElementById('questionnaire-status-bar')).toHaveFocus());
 	});
+
+	it('ignores a second Publish while a status change is still running', async () => {
+		let release: (v: unknown) => void = () => undefined;
+		vi.mocked(questionnaireUpdateQuestionnaireStatus).mockReturnValue(
+			new Promise((r) => (release = r)) as never
+		);
+		setup(questionnaire({ events: [{ id: 'e1', start: future }] }));
+		const list = await screen.findByTestId('questionnaire-warnings');
+		await fireEvent.click(within(list).getByRole('button', { name: 'Publish' }));
+		await fireEvent.click(await screen.findByTestId('confirm-dialog-confirm'));
+		await waitFor(() => expect(questionnaireUpdateQuestionnaireStatus).toHaveBeenCalledTimes(1));
+		// The first request is still pending: a second Publish opens no confirmation.
+		await fireEvent.click(within(list).getByRole('button', { name: 'Publish' }));
+		await new Promise((r) => setTimeout(r, 20));
+		expect(screen.queryByTestId('confirm-dialog-confirm')).toBeNull();
+		expect(questionnaireUpdateQuestionnaireStatus).toHaveBeenCalledTimes(1);
+		release({});
+	});
 });

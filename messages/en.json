@@ -12089,6 +12089,7 @@
 		"fixPassPrice": "Change price",
 		"fixPassCoverage": "Change coverage",
 		"fixOpenQuestionnaires": "Open questionnaires",
-		"attentionOpenSettings": "Open settings"
+		"attentionOpenSettings": "Open settings",
+		"pollG2bVoteClosedMessage": "This organization is not public, but the poll is. Everyone can see it, also people outside the organization. The poll is closed. If you open it again, everyone can vote."
 	}
 }

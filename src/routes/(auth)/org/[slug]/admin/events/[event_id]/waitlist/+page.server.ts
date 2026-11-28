@@ -1,6 +1,7 @@
 import { error, isHttpError } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { eventadminwaitlistListWaitlist, eventpublicdetailsGetEvent } from '$lib/api';
+import { ADVISORY_REQUEST_TIMEOUT_MS } from '$lib/server/org-warning-counts';
 import { extractErrorMessage } from '$lib/utils/errors';
 import { log } from '$lib/server/logger';
 import * as m from '$lib/paraglide/messages.js';
@@ -21,7 +22,8 @@ export const load: PageServerLoad = async ({ params, locals, fetch }) => {
 	const eventPromise = eventpublicdetailsGetEvent({
 		fetch,
 		path: { event_id: params.event_id },
-		headers
+		headers,
+		signal: AbortSignal.timeout(ADVISORY_REQUEST_TIMEOUT_MS)
 	})
 		.then((res) =>
 			res.data

@@ -27,6 +27,8 @@ export function pollPublicResultsNeverShown(input: PollResultsNeverInput): Admin
 export interface PollResultsVisibleInput {
 	orgVisibility: string | null | undefined;
 	result_visibility: string | null | undefined;
+	/** With `never`, only staff ever see the results (G2a says so), so this rule stays silent. */
+	result_timing?: string | null | undefined;
 	/** Poll status; `draft` adds "after you open the poll". */
 	status?: string | null | undefined;
 }
@@ -34,6 +36,7 @@ export interface PollResultsVisibleInput {
 /** G2b-visible: a restricted organization, but everyone can see the results. */
 export function pollResultsVisibleToEveryone(input: PollResultsVisibleInput): AdminWarning | null {
 	if (!isOrgRestricted(input.orgVisibility) || !isEveryone(input.result_visibility)) return null;
+	if (input.result_timing === 'never') return null;
 	const draft = input.status === 'draft';
 	return {
 		id: 'G2b-visible',
@@ -52,15 +55,24 @@ export interface PollVoteVisibleInput {
 	status?: string | null | undefined;
 }
 
-/** G2b-vote: a restricted organization, but everyone can see the poll and vote. */
+/**
+ * G2b-vote: a restricted organization, but everyone can see the poll and vote.
+ * A closed poll accepts no votes (BE PollNotOpenError), so its text says that
+ * everyone can see it and could vote after a reopen.
+ */
 export function pollVotableByEveryone(input: PollVoteVisibleInput): AdminWarning | null {
 	if (!isOrgRestricted(input.orgVisibility) || !isEveryone(input.vote_visibility)) return null;
 	const draft = input.status === 'draft';
+	const closed = input.status === 'closed';
 	return {
 		id: 'G2b-vote',
 		level: 'info',
 		title: () => m['adminWarnings.pollG2bVoteTitle'](),
 		message: () =>
-			draft ? m['adminWarnings.pollG2bVoteDraftMessage']() : m['adminWarnings.pollG2bVoteMessage']()
+			draft
+				? m['adminWarnings.pollG2bVoteDraftMessage']()
+				: closed
+					? m['adminWarnings.pollG2bVoteClosedMessage']()
+					: m['adminWarnings.pollG2bVoteMessage']()
 	};
 }

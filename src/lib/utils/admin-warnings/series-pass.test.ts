@@ -243,3 +243,27 @@ describe('E4b passPriceAboveTiersSum', () => {
 		expect(passPriceAboveTiersSum({ ...input, coveredEventStarts: [past, past] })).toBeNull();
 	});
 });
+
+describe('E4 money comparisons in cents (CodeRabbit #1341)', () => {
+	it('E4b: a pass price equal to the tier sum does not fire (0.10 + 0.70 = 0.80)', () => {
+		const input = {
+			...base,
+			price: '0.80',
+			currency: 'EUR',
+			selectedTiers: [
+				{ price: '0.10', currency: 'EUR' },
+				{ price: '0.70', currency: 'EUR' }
+			]
+		};
+		expect(passPriceAboveTiersSum(input)).toBeNull();
+		expect(passPriceAboveTiersSum({ ...input, price: '0.81' })?.id).toBe('E4b');
+	});
+
+	it('E4a: a discount that exactly reaches the price fires (0.30 × 3 vs 0.90)', () => {
+		// In floats 0.3 * 3 is 0.8999999999999999 < 0.9, which would miss the warning.
+		const five = [d1, d2, d3, new Date('2026-12-01T18:00:00Z'), new Date('2026-12-02T18:00:00Z')];
+		const input = { ...base, coveredEventStarts: five, price: '0.90', pro_rata_discount: '0.30' };
+		expect(passDiscountCoversPrice(input)?.id).toBe('E4a');
+		expect(passDiscountCoversPrice({ ...input, pro_rata_discount: '0.29' })).toBeNull();
+	});
+});

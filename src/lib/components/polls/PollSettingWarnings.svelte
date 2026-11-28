@@ -39,6 +39,7 @@
 				const w = pollResultsVisibleToEveryone({
 					orgVisibility,
 					result_visibility: resultVisibility,
+					result_timing: resultTiming,
 					status
 				});
 				return w && withFix(w, 'result-visibility', () => m['adminWarnings.fixResultVisibility']());

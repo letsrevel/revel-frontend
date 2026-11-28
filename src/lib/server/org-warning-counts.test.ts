@@ -28,8 +28,14 @@ describe('loadOrgWarningCounts', () => {
 		expect(listEvents).toHaveBeenCalledWith({
 			fetch: fetchStub,
 			query: { organization: 'org-1', page_size: 100, order_by: 'start' },
-			headers: { Authorization: 'Bearer tok' }
+			headers: { Authorization: 'Bearer tok' },
+			signal: expect.any(AbortSignal)
 		});
+	});
+
+	it('fails open (null) when the advisory request times out', async () => {
+		listEvents.mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError'));
+		expect(await loadOrgWarningCounts(opts)).toBeNull();
 	});
 
 	it('counts only public/unlisted rows with status open/closed', async () => {

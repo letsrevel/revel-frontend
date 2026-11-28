@@ -12089,6 +12089,7 @@
 		"fixPassPrice": "Alterar preço",
 		"fixPassCoverage": "Alterar cobertura",
 		"fixOpenQuestionnaires": "Abrir questionários",
-		"attentionOpenSettings": "Abrir definições"
+		"attentionOpenSettings": "Abrir definições",
+		"pollG2bVoteClosedMessage": "Esta organização não é pública, mas a sondagem é. Todos podem vê-la, também as pessoas de fora da organização. A sondagem está fechada. Se a voltares a abrir, todos podem votar."
 	}
 }

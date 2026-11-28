@@ -49,7 +49,7 @@ describe('G2b-visible pollResultsVisibleToEveryone', () => {
 });
 
 describe('G2b-vote pollVotableByEveryone', () => {
-	const base = { orgVisibility: 'members-only', vote_visibility: 'unlisted', status: 'closed' };
+	const base = { orgVisibility: 'members-only', vote_visibility: 'unlisted', status: 'open' };
 	it('is an Info hint for a restricted organization', () => {
 		const w = pollVotableByEveryone(base);
 		expect(w?.id).toBe('G2b-vote');
@@ -67,5 +67,26 @@ describe('G2b-vote pollVotableByEveryone', () => {
 	});
 	it('is silent when only the results are public', () => {
 		expect(pollVotableByEveryone({ ...base, vote_visibility: 'private' })).toBeNull();
+	});
+});
+
+describe('G2b with result timing and a closed poll (CodeRabbit #1341)', () => {
+	it('G2b-visible stays silent when results are never shown (G2a covers it)', () => {
+		const input = { orgVisibility: 'private', result_visibility: 'public' };
+		expect(pollResultsVisibleToEveryone({ ...input, result_timing: 'never' })).toBeNull();
+		expect(pollResultsVisibleToEveryone({ ...input, result_timing: 'after_close' })?.id).toBe(
+			'G2b-visible'
+		);
+	});
+
+	it('G2b-vote on a closed poll does not claim that everyone can vote now', () => {
+		const w = pollVotableByEveryone({
+			orgVisibility: 'private',
+			vote_visibility: 'public',
+			status: 'closed'
+		});
+		expect(w?.id).toBe('G2b-vote');
+		expect(w?.message()).toContain('The poll is closed');
+		expect(w?.message()).not.toContain('can see it and vote');
 	});
 });

@@ -192,6 +192,8 @@
 	let pendingStatus = $state<QuestionnaireStatus | null>(null);
 
 	function changeStatus(newStatus: QuestionnaireStatus) {
+		// The warning's Publish action calls this too; ignore it while a change runs.
+		if (isChangingStatus) return;
 		pendingStatus = newStatus;
 	}
 

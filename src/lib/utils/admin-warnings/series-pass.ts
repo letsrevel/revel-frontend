@@ -53,6 +53,11 @@ export interface PassPriceVsTiersInput extends SeriesPassRuleInput {
 	selectedTiers: ReadonlyArray<PassTierPrice | null | undefined>;
 }
 
+/** Money in integer cents, so sums and comparisons have no binary float rounding. */
+function toCents(value: string | number | null | undefined): number {
+	return Math.round(toNumber(value) * 100);
+}
+
 function toNumber(value: string | number | null | undefined): number {
 	if (typeof value === 'number') return value;
 	const parsed = parseFloat((value ?? '').toString().trim().replace(',', '.'));
@@ -165,8 +170,8 @@ export function passOnlineWithoutStripe(input: PassOnlinePaymentInput): AdminWar
 /** E4a: the pro-rata discount takes the whole price off once two events remain. */
 export function passDiscountCoversPrice(input: PassDiscountInput): AdminWarning | null {
 	if (outOfScope(input)) return null;
-	const price = toNumber(input.price);
-	const discount = toNumber(input.pro_rata_discount);
+	const price = toCents(input.price);
+	const discount = toCents(input.pro_rata_discount);
 	const covered = input.coveredEventStarts.length;
 	if (!(price > 0) || !(discount > 0) || covered < 3) return null;
 	if (discount * (covered - 2) < price) return null;
@@ -190,9 +195,9 @@ export function passPriceAboveTiersSum(input: PassPriceVsTiersInput): AdminWarni
 	let sum = 0;
 	for (const tier of tiers) {
 		if (!tier || (tier.currency ?? '').toUpperCase() !== currency) return null;
-		sum += toNumber(tier.price);
+		sum += toCents(tier.price);
 	}
-	if (!(toNumber(input.price) > sum)) return null;
+	if (!(toCents(input.price) > sum)) return null;
 	return {
 		id: 'E4b',
 		level: 'info',
