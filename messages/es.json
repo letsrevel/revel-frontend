@@ -12041,7 +12041,7 @@
 		"orgA1Message": "Esta organización no es pública, pero algunos de sus próximos eventos sí lo son. Los visitantes pueden abrir esos eventos. La página de la organización, \"Seguir\" y \"Hazte miembro\" les muestran \"no encontrado\".",
 		"orgA1Count": "Próximos eventos que los visitantes pueden ver: {count}.",
 		"orgA1CountPartial": "Próximos eventos que los visitantes pueden ver: al menos {count}.",
-		"orgA1Series": "Algunos de estos eventos están en una serie. Las personas que abren la serie desde uno de esos eventos pueden ver una página \"no encontrado\". La serie no aparece en las listas ni en la búsqueda.",
+		"orgA1Series": "Algunos de estos eventos están en una serie. Los visitantes pueden abrir la página de la serie desde uno de esos eventos, pero la serie no aparece en las listas ni en la búsqueda, y sus abonos siguen ocultos.",
 		"orgA4Title": "Las solicitudes de membresía no son accesibles",
 		"orgA4Message": "La organización acepta solicitudes de membresía, pero no es pública. La mayoría de la gente no puede abrir la página de la organización, así que no puede enviar una solicitud. Solo las personas con un enlace de invitación pueden unirse. Haz pública la organización o márcala como no listada, o desactiva las solicitudes.",
 		"orgA5Title": "El dominio propio muestra una organización oculta",
@@ -12064,7 +12064,7 @@
 		"fixResultVisibility": "Cambiar visibilidad de los resultados",
 		"fixVoteVisibility": "Cambiar visibilidad del voto",
 		"seriesPassA3Title": "Abono que la mayoría no puede ver",
-		"seriesPassA3Message": "El abono es público o no listado, pero la organización no es pública. Solo los miembros pueden verlo y comprarlo, incluso con el enlace. Las organizaciones solo para staff lo muestran únicamente al staff. Haz pública la organización u oculta el abono.",
+		"seriesPassA3Message": "El abono es público o no listado, pero la organización no es pública. Solo los miembros pueden verlo y comprarlo, incluso con el enlace. Las organizaciones solo para staff lo muestran únicamente al staff. Haz la organización pública o no listada, u oculta el abono.",
 		"seriesPassE1OrderTitle": "Las ventas terminan antes de empezar",
 		"seriesPassE1OrderMessage": "El fin de las ventas no es posterior al inicio de las ventas. Quienes compran nunca ven el abono a la venta. Cambia una de las dos fechas.",
 		"seriesPassE1LateTitle": "Las ventas empiezan demasiado tarde",
@@ -12090,6 +12090,15 @@
 		"fixPassCoverage": "Cambiar cobertura",
 		"fixOpenQuestionnaires": "Abrir cuestionarios",
 		"attentionOpenSettings": "Abrir ajustes",
-		"pollG2bVoteClosedMessage": "Esta organización no es pública, pero la encuesta sí. Todos pueden verla, también las personas ajenas a la organización. La encuesta está cerrada. Si la vuelves a abrir, todos pueden votar."
+		"pollG2bVoteClosedMessage": "Esta organización no es pública, pero la encuesta sí. Todos pueden verla, también las personas ajenas a la organización. La encuesta está cerrada. Si la vuelves a abrir, todos pueden votar.",
+		"eventB3Title": "Nadie puede hacerse miembro",
+		"eventB3Message": "Las personas que no son miembros no pueden hacerse miembros, así que no ven ninguna forma de unirse a este evento. Solo entran el staff, las invitaciones de miembro o las invitaciones al evento que eximen de la membresía. Activa las solicitudes de membresía o cambia quién puede asistir.",
+		"seriesPassE5Title": "El abono no se puede comprar ahora",
+		"seriesPassE5Message": "Nadie puede comprar el abono mientras un evento incluido no esté abierto. Las compras de prueba de las personas propietarias y del staff sí funcionan.",
+		"seriesPassE6Title": "El abono incluye un evento oculto",
+		"seriesPassE6Message": "Un evento incluido está oculto para algunas personas. Reciben una entrada para un evento que no pueden ver por sí mismas.",
+		"seriesPassE7Title": "El evento o el tipo de entrada vinculado tiene un acceso más estricto",
+		"seriesPassE7Message": "Este vínculo es anterior a las reglas actuales. El abono vende la entrada sin las reglas de acceso del evento o del tipo de entrada.",
+		"seriesPassSalesEndHelp": "Las ventas se detienen cuando quedan menos de dos eventos incluidos, incluso antes de esta fecha."
 	}
 }
