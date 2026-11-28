@@ -12041,7 +12041,7 @@
 		"orgA1Message": "This organization is not public, but some of its upcoming events are. Visitors can open those events. The organization page, Follow and \"Become a member\" show \"not found\" to them.",
 		"orgA1Count": "Upcoming events that visitors can see: {count}.",
 		"orgA1CountPartial": "Upcoming events that visitors can see: at least {count}.",
-		"orgA1Series": "Some of these events are in a series. Visitors who open the series from such an event may get a \"not found\" page. The series does not show in lists or search.",
+		"orgA1Series": "Some of these events are in a series. Visitors can open the series page from such an event, but the series does not show in lists or search, and its passes stay hidden.",
 		"orgA4Title": "Membership requests are not reachable",
 		"orgA4Message": "The organization accepts membership requests, but it is not public. Most visitors cannot open the organization page, so they cannot send a request. Only people with an invitation link can join. Make the organization public or unlisted, or turn off requests.",
 		"orgA5Title": "The custom domain shows a hidden organization",
@@ -12064,7 +12064,7 @@
 		"fixResultVisibility": "Change result visibility",
 		"fixVoteVisibility": "Change vote visibility",
 		"seriesPassA3Title": "Pass that most people cannot see",
-		"seriesPassA3Message": "The pass is set to public or unlisted, but the organization is not public. Only members can see and buy it, even with the link. Staff-only organizations show it to staff only. Make the organization public, or hide the pass.",
+		"seriesPassA3Message": "The pass is set to public or unlisted, but the organization is not public. Only members can see and buy it, even with the link. Staff-only organizations show it to staff only. Make the organization public or unlisted, or hide the pass.",
 		"seriesPassE1OrderTitle": "Sales end before they start",
 		"seriesPassE1OrderMessage": "The sales end date is not after the sales start date. Buyers never see the pass on sale. Change one of the dates.",
 		"seriesPassE1LateTitle": "Sales open too late",
@@ -12090,6 +12090,15 @@
 		"fixPassCoverage": "Change coverage",
 		"fixOpenQuestionnaires": "Open questionnaires",
 		"attentionOpenSettings": "Open settings",
-		"pollG2bVoteClosedMessage": "This organization is not public, but the poll is. Everyone can see it, also people outside the organization. The poll is closed. If you open it again, everyone can vote."
+		"pollG2bVoteClosedMessage": "This organization is not public, but the poll is. Everyone can see it, also people outside the organization. The poll is closed. If you open it again, everyone can vote.",
+		"eventB3Title": "Nobody can become a member",
+		"eventB3Message": "Non-members cannot become members, so they see no way to join this event. Only staff, member invitations, or event invitations that waive the membership rule let people in. Turn on membership requests or change who can attend.",
+		"seriesPassE5Title": "Pass cannot be bought now",
+		"seriesPassE5Message": "Buyers cannot buy the pass while a covered event is not open. Owner and staff test purchases still go through.",
+		"seriesPassE6Title": "Pass covers a hidden event",
+		"seriesPassE6Message": "A covered event is hidden from some buyers. They get a ticket for an event that they cannot see on their own.",
+		"seriesPassE7Title": "Linked event or tier has stricter access",
+		"seriesPassE7Message": "This link is older than the current rules. The pass sells the ticket without the access rules of the event or the tier.",
+		"seriesPassSalesEndHelp": "Sales stop when fewer than two covered events remain, even before this date."
 	}
 }

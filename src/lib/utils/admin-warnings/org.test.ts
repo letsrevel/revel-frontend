@@ -36,6 +36,14 @@ describe('A1 orgHiddenWithPublicEvents', () => {
 		const w = orgHiddenWithPublicEvents({ ...base, inSeriesCount: 1 });
 		expect(w?.message()).toContain('Some of these events are in a series.');
 	});
+	it('fires from an exact count (partial false) without the series sentence', () => {
+		// The server helper returns this shape when it sums the four count calls.
+		const w = orgHiddenWithPublicEvents({ ...base, publicEventCount: 10, inSeriesCount: 0 });
+		expect(w?.id).toBe('A1');
+		expect(w?.message()).toContain('Upcoming events that visitors can see: 10.');
+		expect(w?.message()).not.toContain('at least');
+		expect(w?.message()).not.toContain('series');
+	});
 	it('uses "at least" when the count is partial', () => {
 		const w = orgHiddenWithPublicEvents({ ...base, publicEventCount: 100, partial: true });
 		expect(w?.message()).toContain('at least 100');
