@@ -4807,6 +4807,10 @@ export type OrganizationAdminDetailSchema = {
      */
     platform_fee_reverse_charge: boolean;
     compliance: OrganizationComplianceSchema;
+    /**
+     * Has Membership Plans
+     */
+    has_membership_plans: boolean;
 };
 
 /**
@@ -15930,6 +15934,9 @@ export type SeriesPassTierLinkAdminSchema = {
      * Event Start
      */
     event_start: string;
+    event_type: EventType;
+    event_visibility: Visibility;
+    event_status: EventStatus;
     /**
      * Tier Id
      */
@@ -15938,6 +15945,7 @@ export type SeriesPassTierLinkAdminSchema = {
      * Tier Name
      */
     tier_name: string;
+    tier_purchasable_by: PurchasableBy;
 };
 
 /**

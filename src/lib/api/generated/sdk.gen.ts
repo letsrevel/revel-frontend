@@ -3413,8 +3413,20 @@ export const organizationadminblacklistListBlacklist = <ThrowOnError extends boo
  * Provide individual fields (email, telegram_username, phone_number, names).
  * At least one identifier or name is required.
  *
- * If the provided identifiers match an existing registered user, the entry
- * will be automatically linked to them.
+ * A manual entry links an account only by the verified email of an active, non-guest account.
+ *
+ * **Both modes:**
+ * When the account is verified and not a guest, an unlinked entry of the organization that holds its
+ * email is linked and returned instead of a new row (status 201). Its reason is kept. An empty reason is
+ * filled with the given reason. In manual mode, a typed phone number or Telegram username fills the entry
+ * when the entry has none. Names are not applied to the existing entry.
+ *
+ * Returns 400 when:
+ * - No identifier or name is given (manual mode).
+ * - The account already has an entry in the organization.
+ * - A linked entry of another account (for example an erased one) holds the account's verified email.
+ * - A typed identifier is held by another entry.
+ * - A typed phone number or Telegram username differs from the one on the linked entry.
  *
  * Only the organization owner can create an entry that matches a current
  * staff member (by account, email, phone or telegram). Others get 403.
@@ -7742,7 +7754,9 @@ export const eventseriesGetEventSeries = <ThrowOnError extends boolean = false>(
  *
  * Returns documents, links, or media files that apply to all events in the series.
  * Resources may be public or restricted based on visibility settings. Supports filtering
- * by type and text search.
+ * by type and text search. Resources follow the organization's visibility rule: a user who
+ * can see the series only through a visible event of a private organization gets an empty
+ * list, not a 404.
  */
 export const eventseriesListResources = <ThrowOnError extends boolean = false>(options: Options<EventseriesListResourcesData, ThrowOnError>): RequestResult<EventseriesListResourcesResponses, EventseriesListResourcesErrors, ThrowOnError> => (options.client ?? client).get<EventseriesListResourcesResponses, EventseriesListResourcesErrors, ThrowOnError>({
     security: [{
