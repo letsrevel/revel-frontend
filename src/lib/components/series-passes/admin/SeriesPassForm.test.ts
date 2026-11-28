@@ -144,11 +144,16 @@ describe('SeriesPassForm — setting warnings (#1314)', () => {
 	beforeEach(() => vi.clearAllMocks());
 
 	const NOW = Date.parse('2027-01-01T00:00:00Z');
-	const link = (id: string, event_start: string) => ({
+	const link = (id: string, event_start: string, extra: Record<string, unknown> = {}) => ({
 		id,
 		event_id: `e-${id}`,
 		tier_id: `t-${id}`,
-		event_start
+		event_start,
+		event_status: 'open',
+		event_visibility: 'public',
+		event_type: 'public',
+		tier_purchasable_by: 'public',
+		...extra
 	});
 	const threeLinks = [
 		link('1', '2027-02-01T18:00:00Z'),
@@ -194,6 +199,73 @@ describe('SeriesPassForm — setting warnings (#1314)', () => {
 			'href',
 			'#pass-sales-end'
 		);
+	});
+
+	it('shows E5 for a saved pass with a draft covered event', () => {
+		renderWarnForm({
+			pass: {
+				...pass,
+				tier_links: [
+					threeLinks[0],
+					threeLinks[1],
+					link('3', '2027-04-01T18:00:00Z', { event_status: 'draft' })
+				]
+			}
+		});
+		const list = screen.getByTestId('series-pass-form-warnings');
+		expect(within(list).getByText('Pass cannot be bought now')).toBeInTheDocument();
+	});
+
+	it('shows E6 for a private covered event', () => {
+		renderWarnForm({
+			pass: {
+				...pass,
+				tier_links: [
+					threeLinks[0],
+					threeLinks[1],
+					link('3', '2027-04-01T18:00:00Z', { event_visibility: 'private' })
+				]
+			}
+		});
+		const list = screen.getByTestId('series-pass-form-warnings');
+		expect(within(list).getByText('Pass covers a hidden event')).toBeInTheDocument();
+	});
+
+	it('E7 uses the saved purchasable_by, not the live select', async () => {
+		// Saved rule "public" with a members-only tier link: stricter -> E7 fires.
+		renderWarnForm({
+			pass: {
+				...pass,
+				purchasable_by: 'public',
+				tier_links: [
+					threeLinks[0],
+					threeLinks[1],
+					link('3', '2027-04-01T18:00:00Z', { tier_purchasable_by: 'members' })
+				]
+			}
+		});
+		const list = screen.getByTestId('series-pass-form-warnings');
+		expect(within(list).getByText('Linked event or tier has stricter access')).toBeInTheDocument();
+
+		// Changing the live select to "members" must not change E7 (still the saved rule).
+		await userEvent.selectOptions(screen.getByLabelText('Who can buy'), 'members');
+		expect(within(list).getByText('Linked event or tier has stricter access')).toBeInTheDocument();
+	});
+
+	it('E7 stays silent for a legacy-free pass even when the live select changes', async () => {
+		renderWarnForm({ pass: { ...pass, tier_links: threeLinks } });
+		const list = screen.getByTestId('series-pass-form-warnings');
+		await userEvent.selectOptions(screen.getByLabelText('Who can buy'), 'members');
+		expect(within(list).queryByText('Linked event or tier has stricter access')).toBeNull();
+	});
+
+	it('explains the sales-end rule and links the text with aria-describedby', () => {
+		renderWarnForm({ pass: { ...pass, tier_links: threeLinks } });
+		const help = screen.getByText(
+			'Sales stop when fewer than two covered events remain, even before this date.'
+		);
+		const input = screen.getByLabelText('Sales end');
+		expect(input.getAttribute('aria-describedby')).toContain(help.id);
 	});
 
 	it('shows E3 when the organization has no Stripe account', () => {

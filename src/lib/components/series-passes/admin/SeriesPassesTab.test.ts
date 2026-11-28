@@ -17,8 +17,18 @@ vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } })
 
 const NOW = Date.parse('2027-01-01T00:00:00Z');
 
-function link(id: string, event_start: string) {
-	return { id, event_id: `e-${id}`, tier_id: `t-${id}`, event_start };
+function link(id: string, event_start: string, extra: Record<string, unknown> = {}) {
+	return {
+		id,
+		event_id: `e-${id}`,
+		tier_id: `t-${id}`,
+		event_start,
+		event_status: 'open',
+		event_visibility: 'public',
+		event_type: 'public',
+		tier_purchasable_by: 'public',
+		...extra
+	};
 }
 
 function makePass(overrides: Record<string, unknown> = {}): SeriesPassAdminSchema {
@@ -107,6 +117,52 @@ describe('SeriesPassesTab setting warnings (#1314)', () => {
 			expect(within(list).getByText('Discount can take off the whole price')).toBeInTheDocument()
 		);
 		expect(within(list).getByRole('button', { name: /Dismiss/ })).toBeInTheDocument();
+	});
+
+	it('shows E5 (Warn) when a remaining covered event is a draft', async () => {
+		mockPasses([
+			makePass({
+				tier_links: [
+					link('1', '2027-02-01T18:00:00Z'),
+					link('2', '2027-03-01T18:00:00Z', { event_status: 'draft' })
+				]
+			})
+		]);
+		renderTab();
+		const list = await screen.findByTestId('series-pass-warnings-pass-1');
+		await waitFor(() => expect(within(list).getByText('Pass cannot be bought now')).toBeVisible());
+		expect(within(list).queryByRole('button', { name: /Dismiss/ })).toBeNull();
+	});
+
+	it('shows E6 (Info) when a covered event is private', async () => {
+		mockPasses([
+			makePass({
+				tier_links: [
+					link('1', '2027-02-01T18:00:00Z'),
+					link('2', '2027-03-01T18:00:00Z', { event_visibility: 'private' })
+				]
+			})
+		]);
+		renderTab();
+		const list = await screen.findByTestId('series-pass-warnings-pass-1');
+		await waitFor(() => expect(within(list).getByText('Pass covers a hidden event')).toBeVisible());
+		expect(within(list).getByRole('button', { name: /Dismiss/ })).toBeInTheDocument();
+	});
+
+	it('shows E7 (Info) for a legacy link to a private event', async () => {
+		mockPasses([
+			makePass({
+				tier_links: [
+					link('1', '2027-02-01T18:00:00Z'),
+					link('2', '2027-03-01T18:00:00Z', { event_type: 'private' })
+				]
+			})
+		]);
+		renderTab();
+		const list = await screen.findByTestId('series-pass-warnings-pass-1');
+		await waitFor(() =>
+			expect(within(list).getByText('Linked event or tier has stricter access')).toBeVisible()
+		);
 	});
 
 	it('shows no warning for a healthy pass with the optional props unset', async () => {

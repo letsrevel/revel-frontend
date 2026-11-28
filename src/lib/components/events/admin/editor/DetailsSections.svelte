@@ -2,6 +2,7 @@
 	import type {
 		CitySchema,
 		EventSeriesRetrieveSchema,
+		OrganizationRetrieveSchema,
 		VenueDetailSchema
 	} from '$lib/api/generated/types.gen';
 	import type { OrganizationQuestionnaireInListSchema } from '$lib/api/generated';
@@ -30,8 +31,7 @@
 		onUpdateImages: ImageUpdate;
 		eventId: string | null;
 		eventSlug?: string;
-		organizationId: string;
-		organizationSlug: string;
+		organization: OrganizationRetrieveSchema;
 		accessToken?: string;
 		eventSeries: EventSeriesRetrieveSchema[];
 		questionnaires: OrganizationQuestionnaireInListSchema[];
@@ -59,8 +59,7 @@
 		onUpdateImages,
 		eventId,
 		eventSlug,
-		organizationId,
-		organizationSlug,
+		organization,
 		accessToken,
 		eventSeries,
 		questionnaires,
@@ -76,6 +75,9 @@
 		disabled,
 		status
 	}: Props = $props();
+
+	const organizationId = $derived(organization.id);
+	const organizationSlug = $derived(organization.slug);
 </script>
 
 <!-- Always-expanded sections, in the order of the organizer's questions:
@@ -128,6 +130,7 @@
 		{organizationSlug}
 		{accessToken}
 		{status}
+		acceptMembershipRequests={organization.accept_membership_requests}
 	/>
 
 	{#if mode === 'edit'}
