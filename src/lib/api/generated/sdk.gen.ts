@@ -8255,9 +8255,10 @@ export const seriespassadminListSeriesPasses = <ThrowOnError extends boolean = f
  * Every event named in ``tier_links`` must pass the enable-time coverage gate
  * (open, ticketed, PUBLIC — neither invitation-only nor members-only — event on a
  * non-recurring series) — 400 otherwise. Admission questionnaires do not block coverage;
- * pass purchase requires them.
- * Requires 'edit_event_series'
- * permission.
+ * pass purchase requires them. An ONLINE pass needs Stripe Connect on the organization — 400
+ * otherwise, or 422 when platform fees apply and the billing info is incomplete. A sales end at
+ * or before the sales start, and a FREE pass with a price above 0, are also 400.
+ * Requires 'edit_event_series' permission.
  */
 export const seriespassadminCreateSeriesPass = <ThrowOnError extends boolean = false>(options: Options<SeriespassadminCreateSeriesPassData, ThrowOnError>): RequestResult<SeriespassadminCreateSeriesPassResponses, SeriespassadminCreateSeriesPassErrors, ThrowOnError> => (options.client ?? client).post<SeriespassadminCreateSeriesPassResponses, SeriespassadminCreateSeriesPassErrors, ThrowOnError>({
     security: [{
@@ -8298,7 +8299,8 @@ export const seriespassadminDeleteSeriesPass = <ThrowOnError extends boolean = f
  *
  * Only unset fields are left untouched (``exclude_unset``). Price/discount changes
  * affect future quotes only — already-issued held passes keep their locked-in
- * ``price_paid``. Requires 'edit_event_series' permission.
+ * ``price_paid``. Setting the payment method to ONLINE needs Stripe Connect on the organization
+ * (400 otherwise, 422 when billing info is incomplete). Requires 'edit_event_series' permission.
  */
 export const seriespassadminUpdateSeriesPass = <ThrowOnError extends boolean = false>(options: Options<SeriespassadminUpdateSeriesPassData, ThrowOnError>): RequestResult<SeriespassadminUpdateSeriesPassResponses, SeriespassadminUpdateSeriesPassErrors, ThrowOnError> => (options.client ?? client).patch<SeriespassadminUpdateSeriesPassResponses, SeriespassadminUpdateSeriesPassErrors, ThrowOnError>({
     security: [{

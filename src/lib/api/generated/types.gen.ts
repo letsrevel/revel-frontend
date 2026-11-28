@@ -36958,7 +36958,7 @@ export type SeriespassadminCreateSeriesPassErrors = {
     /**
      * Unprocessable Content
      */
-    422: RequestValidationError;
+    422: ErrorDetail | RequestValidationError;
 };
 
 export type SeriespassadminCreateSeriesPassError = SeriespassadminCreateSeriesPassErrors[keyof SeriespassadminCreateSeriesPassErrors];
@@ -37032,9 +37032,11 @@ export type SeriespassadminUpdateSeriesPassData = {
 
 export type SeriespassadminUpdateSeriesPassErrors = {
     /**
+     * Response
+     *
      * Bad Request
      */
-    400: ValidationErrorResponse;
+    400: ValidationErrorResponse | ErrorDetail;
     /**
      * Unauthorized
      */
@@ -37046,7 +37048,7 @@ export type SeriespassadminUpdateSeriesPassErrors = {
     /**
      * Unprocessable Content
      */
-    422: RequestValidationError;
+    422: ErrorDetail | RequestValidationError;
 };
 
 export type SeriespassadminUpdateSeriesPassError = SeriespassadminUpdateSeriesPassErrors[keyof SeriespassadminUpdateSeriesPassErrors];
