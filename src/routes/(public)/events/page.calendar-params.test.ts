@@ -7,9 +7,17 @@ import type { PageData } from './$types';
 
 const h = vi.hoisted(() => ({
 	goto: vi.fn(),
+	viewport: { current: 1000 as number | undefined },
 	store: { ref: null as null | { set: (v: unknown) => void } }
 }));
 
+vi.mock('svelte/reactivity/window', () => ({
+	innerHeight: {
+		get current() {
+			return h.viewport.current;
+		}
+	}
+}));
 vi.mock('$app/navigation', () => ({ goto: h.goto }));
 vi.mock('$app/paths', () => ({ resolve: (p: string) => (p.includes('events') ? '/events' : p) }));
 vi.mock('$app/stores', async () => {
@@ -102,5 +110,43 @@ describe('Browse Events calendar params (#1322, #1281)', () => {
 		const t = lastTarget();
 		expect(t.searchParams.has('viewMode')).toBe(false);
 		expect(t.searchParams.has('view')).toBe(false);
+	});
+});
+
+describe('Browse Events filter column stickiness (#1281)', () => {
+	function mockColumnHeight(height: number): void {
+		Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+			configurable: true,
+			get: () => height
+		});
+	}
+	const column = (): HTMLElement =>
+		screen.getByRole('button', { name: 'stub-clear-all' }).parentElement as HTMLElement;
+
+	beforeEach(() => {
+		h.store.ref?.set({ url: new URL('http://localhost/events'), data: {} });
+	});
+
+	it('is sticky when the column plus offset fits the viewport', () => {
+		mockColumnHeight(800);
+		h.viewport.current = 900; // 800 + 96 <= 900
+		renderPage();
+		expect(column().className).toContain('lg:sticky');
+		expect(column().className).toContain('z-30');
+	});
+
+	it('is not sticky when the column is too tall', () => {
+		mockColumnHeight(1375);
+		h.viewport.current = 1313; // the #1281 case
+		renderPage();
+		expect(column().className).not.toContain('lg:sticky');
+		expect(column().className).toContain('z-30');
+	});
+
+	it('is not sticky before the viewport height is known', () => {
+		mockColumnHeight(800);
+		h.viewport.current = undefined;
+		renderPage();
+		expect(column().className).not.toContain('lg:sticky');
 	});
 });

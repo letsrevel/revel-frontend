@@ -28,13 +28,7 @@ export default {
 			// (The org-admin header block itself no longer sticks at all —
 			// unstuck 2026-08-13 — so it's no longer part of this stack.)
 			screens: {
-				tall: { raw: '(min-height: 640px)' },
-				// Sticky desktop filter columns. Each is sticky only when the whole column
-				// plus the 5rem top offset fits the viewport; otherwise its lower sections
-				// would stay off screen. Measured at lg width: /organizations column 592px
-				// (needs 672px), /events column 1122px (needs 1202px).
-				'lg-h720': { raw: '(min-width: 1024px) and (min-height: 720px)' },
-				'lg-h1240': { raw: '(min-width: 1024px) and (min-height: 1240px)' }
+				tall: { raw: '(min-height: 640px)' }
 			},
 			// Nata Sans is the brand font (imported in app.css); preflight picks
 			// this up, so it applies app-wide without per-component classes.
