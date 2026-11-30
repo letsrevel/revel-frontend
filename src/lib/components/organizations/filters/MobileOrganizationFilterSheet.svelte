@@ -163,6 +163,7 @@
 						>{m['mobileOrganizationFilterSheet.search']()}</label
 					>
 					<SearchInput
+						flushOnDestroy
 						id="mobile-organization-search"
 						value={filters.search ?? ''}
 						onSearch={handleSearch}

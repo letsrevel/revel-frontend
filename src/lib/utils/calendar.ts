@@ -390,7 +390,11 @@ export function formatAgendaDate(dateString: string, timeZone?: string): string 
 	}).format(new Date(dateString));
 }
 
-/** URL params that describe the open calendar view. */
+/**
+ * URL params that describe the open calendar view. `CALENDAR_PRESERVED_PARAMS`
+ * (filters.ts) is the filter half of the same idea: a new calendar URL param
+ * belongs in the right list.
+ */
 const CALENDAR_VIEW_PARAMS = ['viewMode', 'view', 'year', 'month', 'week'] as const;
 
 /**
