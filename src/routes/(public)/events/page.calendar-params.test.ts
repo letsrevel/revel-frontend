@@ -21,16 +21,16 @@ vi.mock('$app/stores', async () => {
 vi.mock('$lib/api/generated/sdk.gen', () => ({
 	eventpublicdiscoveryCalendarEvents: vi.fn().mockResolvedValue({ data: [] })
 }));
-vi.mock('$lib/seo', () => ({ SeoHead: () => {} }));
-vi.mock('$lib/components/events', () => ({ EventCard: () => {} }));
+vi.mock('$lib/seo', () => ({ SeoHead: () => undefined }));
+vi.mock('$lib/components/events', () => ({ EventCard: () => undefined }));
 vi.mock('$lib/components/calendar', () => ({
-	CalendarView: () => {},
-	CalendarControls: () => {},
-	EventModal: () => {}
+	CalendarView: () => undefined,
+	CalendarControls: () => undefined,
+	EventModal: () => undefined
 }));
 vi.mock('$lib/components/events/filters', async () => ({
 	EventFilters: (await import('./test-stubs/FiltersStub.svelte')).default,
-	MobileFilterSheet: () => {}
+	MobileFilterSheet: () => undefined
 }));
 
 import Page from './+page.svelte';
