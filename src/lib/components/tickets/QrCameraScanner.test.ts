@@ -272,9 +272,23 @@ describe('QrCameraScanner', () => {
 				await getCb()('CODE');
 				await getCb()('CODE');
 				expect(onScan).toHaveBeenCalledTimes(1);
-				await vi.advanceTimersByTimeAsync(2100);
+				// Resume after 1200 ms, then a full window from the camera being live.
+				await vi.advanceTimersByTimeAsync(3500);
 				await getCb()('CODE');
 				expect(onScan).toHaveBeenCalledTimes(2);
+			});
+
+			it('ignores a card still in frame right after the camera resumes (continuous)', async () => {
+				// #1320: the resume delay (1200 ms) is shorter than the window (2000 ms)
+				// and the viewfinder was off, so the same code was handled twice.
+				const getCb = captureCb();
+				render(QrCameraScanner, { props: { active: true, continuous: true, onScan } });
+				await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+				await getCb()('CODE');
+				await vi.advanceTimersByTimeAsync(1300);
+				await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+				await getCb()('CODE');
+				expect(onScan).toHaveBeenCalledTimes(1);
 			});
 
 			it('resumes 2000 ms after a failure even when not continuous', async () => {

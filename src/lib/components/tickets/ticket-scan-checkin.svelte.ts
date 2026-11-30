@@ -45,6 +45,14 @@ export function createTicketScanCheckIn(opts: Options) {
 	/** Set while a specific ticket row inside the member report is being resolved. */
 	let pendingMemberTicketId = $state<string | null>(null);
 
+	/**
+	 * True only while a scan-initiated check-in (pass or member code) runs. The
+	 * scanner shows its own error for that failure, so the mutation toast is skipped.
+	 */
+	let scanCheckInActive = false;
+	/** Bumped on every lookup start and scanner close, so a stale lookup can be spotted. */
+	let lookupToken = 0;
+
 	const checkInTicketMutation = createMutation(() => ({
 		// `code` is a ticket UUID, a series-pass payload (`series:<uuid>`), or a
 		// membership card (`member:<uuid>`). The backend resolves pass codes to the
@@ -91,6 +99,8 @@ export function createTicketScanCheckIn(opts: Options) {
 			invalidateAll();
 		},
 		onError: (err) => {
+			// Scan-initiated: the scanner shows its own error; a toast would be a second one.
+			if (scanCheckInActive) return;
 			const message = err instanceof Error ? err.message : m['eventTicketsAdmin.checkInError']();
 			// The dialog stays open on failure, so it shows the reason inline;
 			// the toast still covers scan-initiated check-ins with no dialog.
@@ -130,41 +140,56 @@ export function createTicketScanCheckIn(opts: Options) {
 	 * Series-pass and membership QRs have no preview endpoint, so they go straight
 	 * to the check-in endpoint, which decides what (if anything) to burn.
 	 */
+	/** Close the scanner and invalidate any lookup still in flight. */
+	function closeScanner(): void {
+		lookupToken++;
+		showQRScanner = false;
+	}
+
+	/**
+	 * Check in by a pass or member code. The scanner closes only after a success;
+	 * a failure rethrows so QrCameraScanner shows its error and keeps scanning.
+	 */
+	async function checkInByScan(
+		code: string,
+		successMessage: (name: string) => string
+	): Promise<void> {
+		let data: unknown;
+		scanCheckInActive = true;
+		try {
+			data = await checkInTicketMutation.mutateAsync({ code });
+		} catch (err) {
+			throw new Error('Check-in failed', { cause: err });
+		} finally {
+			scanCheckInActive = false;
+		}
+		closeScanner();
+		routeScanOutcome(data, successMessage);
+	}
+
 	async function handleQRScan(code: string): Promise<void> {
 		if (isMemberCode(code)) {
-			showQRScanner = false;
-			checkInTicketMutation.mutate(
-				{ code: normalizeMemberCode(code) },
-				{
-					onSuccess: (data) => {
-						routeScanOutcome(data, (name) => m['memberScan.checkedInSuccess']({ name }));
-					}
-				}
+			return checkInByScan(normalizeMemberCode(code), (name) =>
+				m['memberScan.checkedInSuccess']({ name })
 			);
-			return;
 		}
 
 		if (isSeriesPassCode(code)) {
-			showQRScanner = false;
-			checkInTicketMutation.mutate(
-				{ code },
-				{
-					onSuccess: (data) => {
-						routeScanOutcome(data, (name) => m['eventTicketsAdmin.passCheckInSuccess']({ name }));
-					}
-				}
-			);
-			return;
+			return checkInByScan(code, (name) => m['eventTicketsAdmin.passCheckInSuccess']({ name }));
 		}
 
 		// No catch here: a failed lookup must reject. QrCameraScanner treats a
 		// resolved onScan as a success ("Scan successful", camera left stopped); a
 		// rejection makes it log the error, show its processing error and resume
 		// the camera (#1305).
+		const token = ++lookupToken;
 		const response = await eventadminticketsGetTicket({
 			path: { event_id: opts.getEventId(), ticket_id: code },
 			headers: { Authorization: `Bearer ${opts.getAccessToken()}` }
 		});
+
+		// The scanner was closed (or reopened for a newer lookup) meanwhile: drop it.
+		if (token !== lookupToken) return;
 
 		if (response.error || !response.data) {
 			throw new Error('Ticket not found', { cause: response.error });
@@ -173,7 +198,7 @@ export function createTicketScanCheckIn(opts: Options) {
 		ticketToCheckIn = toCheckInTicket(response.data);
 		checkInDialogError = null;
 		showCheckInDialog = true;
-		showQRScanner = false;
+		closeScanner();
 	}
 
 	/** Open the confirm dialog for a ticket picked from the table. */
@@ -252,6 +277,7 @@ export function createTicketScanCheckIn(opts: Options) {
 			return showQRScanner;
 		},
 		set showQRScanner(value: boolean) {
+			if (!value) lookupToken++;
 			showQRScanner = value;
 		},
 		get showCheckInDialog() {

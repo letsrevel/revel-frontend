@@ -287,7 +287,8 @@
 			processError = processFailedMessage();
 		} finally {
 			lastHandled = { text: code, at: Date.now(), failed: !ok };
-			reanchorDedupeOnResume = !ok && !manual;
+			// A success in continuous mode needs it too: the card is still in frame at resume.
+			reanchorDedupeOnResume = !manual && (!ok || continuous);
 			handlingScan = false;
 			if (!destroyed && (ok ? continuous : true)) {
 				scheduleResume(ok ? RESUME_AFTER_SUCCESS_MS : RESUME_AFTER_FAILURE_MS);
