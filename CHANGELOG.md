@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 **Deployment notes:** Deploy after backend 3.3.0. The pass warnings are safe on any backend version (they stay silent without the new fields), but the hidden-organization series sentence describes backend 3.3.0 behaviour. Production runs backend 3.1.0 today.
 
+### Fixed
+- Ticket scanner (#1317, #1318, #1320):
+  - A failed series-pass or member-card scan keeps the scanner open and the camera resumes. The scanner closes only after a success. A failed check-in shows one message, not two.
+  - Closing the scanner while a ticket lookup runs no longer opens the confirm dialog when the lookup ends.
+  - In continuous mode (Verify members), a card that stays in front of the camera after a success is not handled a second time.
+
 ### Added
 - Even more setting warnings for organizers (#1314):
   - Event editor: a members-only event in an organization that does not accept membership requests, so non-members see no way to join.
