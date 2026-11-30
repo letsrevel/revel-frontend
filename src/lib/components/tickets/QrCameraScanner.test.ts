@@ -279,16 +279,32 @@ describe('QrCameraScanner', () => {
 			});
 
 			it('ignores a card still in frame right after the camera resumes (continuous)', async () => {
-				// #1320: the resume delay (1200 ms) is shorter than the window (2000 ms)
-				// and the viewfinder was off, so the same code was handled twice.
-				const getCb = captureCb();
+				// #1320: the camera takes 1000 ms to come back, so the first frame arrives
+				// more than DEDUPE_WINDOW_MS after the scan, and the same card was handled
+				// twice. The window must count from the moment the camera is live.
+				let cb: (text: string) => Promise<void> = async () => undefined;
+				start.mockImplementation(
+					(_c: unknown, _o: unknown, onSuccess: (text: string) => Promise<void>) => {
+						cb = onSuccess;
+						return start.mock.calls.length === 1
+							? Promise.resolve()
+							: new Promise<void>((resolve) => setTimeout(resolve, 1000));
+					}
+				);
 				render(QrCameraScanner, { props: { active: true, continuous: true, onScan } });
 				await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
-				await getCb()('CODE');
+				await cb('CODE');
+				// Resume at 1200 ms; the camera is live at about 2200 ms.
 				await vi.advanceTimersByTimeAsync(1300);
 				await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
-				await getCb()('CODE');
+				await cb('CODE');
 				expect(onScan).toHaveBeenCalledTimes(1);
+				await vi.advanceTimersByTimeAsync(1500);
+				await cb('CODE');
+				expect(onScan).toHaveBeenCalledTimes(1);
+				await vi.advanceTimersByTimeAsync(1500);
+				await cb('CODE');
+				expect(onScan).toHaveBeenCalledTimes(2);
 			});
 
 			it('resumes 2000 ms after a failure even when not continuous', async () => {
