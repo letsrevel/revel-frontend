@@ -183,6 +183,7 @@
 					? currentFilters.pageSize
 					: 20
 		});
+		keepCalendarParams(params, $page.url);
 		const target = `${resolve('/(public)/events', {})}${params.toString() ? `?${params}` : ''}`;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() validates the route id; the appended query string cannot be expressed through resolve()
 		goto(withUtmParams(target, $page.url), { replaceState: false });
@@ -310,9 +311,9 @@
 					     the result cards (their stretched link is z-10, badges z-20) or they
 					     cover the sort-order help tooltip. The site header is z-50. top-20
 					     clears that header (h-16). Sticky only when the viewport fits the column
-					     (lg-tall); on shorter screens it scrolls with the page, so its lower
+					     (lg-h1240); on shorter screens it scrolls with the page, so its lower
 					     sections stay reachable. No overflow clip: it would cut the tooltip. -->
-					<div class="relative z-30 lg-tall:sticky lg-tall:top-20">
+					<div class="relative z-30 lg-h1240:sticky lg-h1240:top-20">
 						<EventFilters
 							filters={currentFilters}
 							onUpdateFilters={handleUpdateFilters}
