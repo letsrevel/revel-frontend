@@ -29,6 +29,11 @@
 	let inputValue = $derived(value);
 	let debounceTimeout: ReturnType<typeof setTimeout> | null = null;
 
+	// A pending search must not fire after the input is gone (#1322).
+	$effect(() => () => {
+		if (debounceTimeout) clearTimeout(debounceTimeout);
+	});
+
 	function handleInput(event: Event): void {
 		const target = event.target as HTMLInputElement;
 		inputValue = target.value;

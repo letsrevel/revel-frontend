@@ -149,8 +149,10 @@
 					<!-- z-30: sticky starts a stacking context, so the column must sit above
 					     the result cards (their stretched link is z-10, badges z-20) or they
 					     cover the sort-order help tooltip. The site header is z-50. top-20
-					     clears that header (h-16). -->
-					<div class="sticky top-20 z-30">
+					     clears that header (h-16). Sticky only when the viewport fits the column
+					     (lg-tall); on shorter screens it scrolls with the page, so its lower
+					     sections stay reachable. No overflow clip: it would cut the tooltip. -->
+					<div class="relative z-30 lg-tall:sticky lg-tall:top-20">
 						<OrganizationFilters
 							filters={currentFilters}
 							onUpdateFilters={handleUpdateFilters}

@@ -20,7 +20,7 @@
 		CALENDAR_PRESERVED_PARAMS
 	} from '$lib/utils/filters';
 	import type { EventFilters as FilterState } from '$lib/utils/filters';
-	import { parseCalendarParams, getCurrentPeriod } from '$lib/utils/calendar';
+	import { parseCalendarParams, getCurrentPeriod, keepCalendarParams } from '$lib/utils/calendar';
 	import { withUtmParams } from '$lib/utils/attribution';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
@@ -164,7 +164,7 @@
 			newFilters.page = 1;
 		}
 
-		const params = filtersToParams(newFilters);
+		const params = keepCalendarParams(filtersToParams(newFilters), $page.url);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() validates the route id; the appended query string cannot be expressed through resolve()
 		goto(withUtmParams(`${resolve('/(public)/events', {})}?${params}`, $page.url), {
 			replaceState: false,
@@ -309,8 +309,10 @@
 					<!-- z-30: sticky starts a stacking context, so the column must sit above
 					     the result cards (their stretched link is z-10, badges z-20) or they
 					     cover the sort-order help tooltip. The site header is z-50. top-20
-					     clears that header (h-16). -->
-					<div class="sticky top-20 z-30">
+					     clears that header (h-16). Sticky only when the viewport fits the column
+					     (lg-tall); on shorter screens it scrolls with the page, so its lower
+					     sections stay reachable. No overflow clip: it would cut the tooltip. -->
+					<div class="relative z-30 lg-tall:sticky lg-tall:top-20">
 						<EventFilters
 							filters={currentFilters}
 							onUpdateFilters={handleUpdateFilters}

@@ -11,6 +11,7 @@
 	} from '$lib/utils/calendar';
 	import { Button } from '$lib/components/ui/button';
 	import { ChevronLeft, ChevronRight, Calendar } from '@lucide/svelte';
+	import { withUtmParams } from '$lib/utils/attribution';
 	import * as m from '$lib/paraglide/messages.js';
 
 	interface Props {
@@ -48,7 +49,10 @@
 		}
 
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- target is derived from the live page URL (base path already applied); resolve() cannot express search params
-		goto(`${baseUrl}?${params.toString()}`, { keepFocus: true, replaceState: false });
+		goto(withUtmParams(`${baseUrl}?${params.toString()}`, url), {
+			keepFocus: true,
+			replaceState: false
+		});
 	}
 
 	function handlePrevious() {
