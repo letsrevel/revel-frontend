@@ -3,6 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/stores';
+	import { innerHeight } from 'svelte/reactivity/window';
+	import { cn } from '$lib/utils/cn';
 	import { OrganizationCard } from '$lib/components/organizations';
 	import {
 		OrganizationFilters,
@@ -29,6 +31,14 @@
 	}
 
 	const { data }: Props = $props();
+
+	// The desktop filter column sticks only when the whole column (plus the top-20
+	// offset, 80px, and 16px of air = 96px) fits the viewport; otherwise its lower
+	// sections would stay off screen. Until it is measured (SSR, hidden below lg, first paint) it is not sticky.
+	let filterColumnHeight = $state(0);
+	const filterColumnFits = $derived(
+		filterColumnHeight > 0 && filterColumnHeight + 96 <= (innerHeight.current ?? 0)
+	);
 
 	// Derived state from server load data
 	const organizations = $derived(data.organizations);
@@ -149,8 +159,13 @@
 					<!-- z-30: sticky starts a stacking context, so the column must sit above
 					     the result cards (their stretched link is z-10, badges z-20) or they
 					     cover the sort-order help tooltip. The site header is z-50. top-20
-					     clears that header (h-16). -->
-					<div class="sticky top-20 z-30">
+					     clears that header (h-16). Sticky only when the measured column fits the viewport
+					     (filterColumnFits); otherwise it scrolls with the page, so its lower
+					     sections stay reachable. No overflow clip: it would cut the tooltip. -->
+					<div
+						bind:clientHeight={filterColumnHeight}
+						class={cn('relative z-30', filterColumnFits && 'lg:sticky lg:top-20')}
+					>
 						<OrganizationFilters
 							filters={currentFilters}
 							onUpdateFilters={handleUpdateFilters}

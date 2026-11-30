@@ -389,3 +389,24 @@ export function formatAgendaDate(dateString: string, timeZone?: string): string 
 		timeZone
 	}).format(new Date(dateString));
 }
+
+/**
+ * URL params that describe the open calendar view. `CALENDAR_PRESERVED_PARAMS`
+ * (filters.ts) is the filter half of the same idea: a new calendar URL param
+ * belongs in the right list.
+ */
+const CALENDAR_VIEW_PARAMS = ['viewMode', 'view', 'year', 'month', 'week'] as const;
+
+/**
+ * Copy the calendar view params that are present in `current` onto `params`
+ * (#1322, #1281), so a filter change keeps the calendar open on the same
+ * period. Params that are absent stay absent: no defaults are invented.
+ * Mutates and returns `params`.
+ */
+export function keepCalendarParams(params: URLSearchParams, current: URL): URLSearchParams {
+	for (const key of CALENDAR_VIEW_PARAMS) {
+		const value = current.searchParams.get(key);
+		if (value !== null) params.set(key, value);
+	}
+	return params;
+}

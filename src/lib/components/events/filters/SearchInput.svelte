@@ -11,6 +11,8 @@
 		/** id for the input, so an external visible <label for=...> can associate. */
 		id?: string;
 		debounceMs?: number;
+		/** Apply a pending search when the input unmounts (a sheet closing) instead of dropping it. */
+		flushOnDestroy?: boolean;
 		class?: string;
 	}
 
@@ -21,6 +23,7 @@
 		ariaLabel = m['filters.search.eventsLabel'](),
 		id,
 		debounceMs = 300,
+		flushOnDestroy = false,
 		class: className
 	}: Props = $props();
 
@@ -28,6 +31,14 @@
 	// with the external value, but locally reassignable on every keystroke.
 	let inputValue = $derived(value);
 	let debounceTimeout: ReturnType<typeof setTimeout> | null = null;
+
+	// A pending search must not fire after the input is gone (#1322), unless the
+	// caller asks to keep it: a closing filter sheet must still apply the typed search.
+	$effect(() => () => {
+		if (!debounceTimeout) return;
+		clearTimeout(debounceTimeout);
+		if (flushOnDestroy) onSearch(inputValue.trim());
+	});
 
 	function handleInput(event: Event): void {
 		const target = event.target as HTMLInputElement;
@@ -40,6 +51,7 @@
 
 		// Debounce the search callback
 		debounceTimeout = setTimeout(() => {
+			debounceTimeout = null;
 			onSearch(inputValue.trim());
 		}, debounceMs);
 	}
@@ -49,6 +61,7 @@
 		onSearch('');
 		if (debounceTimeout) {
 			clearTimeout(debounceTimeout);
+			debounceTimeout = null;
 		}
 	}
 </script>

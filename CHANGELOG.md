@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Event editor: a members-only event in an organization that does not accept membership requests, so non-members see no way to join.
   - Series passes: a covered event that is not open (nobody can buy the pass), a pass that covers a private, members-only or staff-only event, and old pass links that skip today's access rules. The pass form explains that sales stop when fewer than two covered events remain.
 
+### Fixed
+- Browse Events: changing or clearing a filter in calendar view keeps the calendar open on the same period. A search typed just before a switch to calendar view no longer flips the page back to the list. Calendar navigation keeps campaign tags. The desktop filter column no longer hides its lower sections on short screens. (#1322, #1281)
+
 ### Changed
 - Setting warnings: cancelled covered events no longer count as remaining events of a series pass. The hidden-organization warning counts visitor-visible events exactly when the first page has none, and its series sentence says that the series page now opens for visitors, but the series stays out of lists and search and its passes stay hidden. (#1314)
 
