@@ -45,11 +45,6 @@ export function createTicketScanCheckIn(opts: Options) {
 	/** Set while a specific ticket row inside the member report is being resolved. */
 	let pendingMemberTicketId = $state<string | null>(null);
 
-	/**
-	 * True only while a scan-initiated check-in (pass or member code) runs. The
-	 * scanner shows its own error for that failure, so the mutation toast is skipped.
-	 */
-	let scanCheckInActive = false;
 	/** Bumped on every lookup start and scanner close, so a stale lookup can be spotted. */
 	let lookupToken = 0;
 
@@ -58,7 +53,15 @@ export function createTicketScanCheckIn(opts: Options) {
 		// membership card (`member:<uuid>`). The backend resolves pass codes to the
 		// holder's ticket for this event; membership cards are report-only unless
 		// the member holds exactly one non-cancelled ticket.
-		mutationFn: async ({ code, pricePaid }: { code: string; pricePaid?: string }) => {
+		// `fromScan`: the scanner shows its own error, so `onError` skips the toast.
+		mutationFn: async ({
+			code,
+			pricePaid
+		}: {
+			code: string;
+			pricePaid?: string;
+			fromScan?: boolean;
+		}) => {
 			const response = await eventadminticketsCheckInTicket({
 				path: { event_id: opts.getEventId(), code },
 				body: pricePaid ? { price_paid: pricePaid } : undefined,
@@ -98,9 +101,9 @@ export function createTicketScanCheckIn(opts: Options) {
 			checkInDialogError = null;
 			invalidateAll();
 		},
-		onError: (err) => {
+		onError: (err, variables) => {
 			// Scan-initiated: the scanner shows its own error; a toast would be a second one.
-			if (scanCheckInActive) return;
+			if (variables.fromScan) return;
 			const message = err instanceof Error ? err.message : m['eventTicketsAdmin.checkInError']();
 			// The dialog stays open on failure, so it shows the reason inline;
 			// the toast still covers scan-initiated check-ins with no dialog.
@@ -133,13 +136,6 @@ export function createTicketScanCheckIn(opts: Options) {
 		toast.success(m['eventTicketsAdmin.checkInSuccessGeneric']());
 	}
 
-	/**
-	 * Handle a scanned or hand-typed code.
-	 *
-	 * Ticket QRs carry a bare UUID we can preview via GET before confirming.
-	 * Series-pass and membership QRs have no preview endpoint, so they go straight
-	 * to the check-in endpoint, which decides what (if anything) to burn.
-	 */
 	/** Close the scanner and invalidate any lookup still in flight. */
 	function closeScanner(): void {
 		lookupToken++;
@@ -154,19 +150,30 @@ export function createTicketScanCheckIn(opts: Options) {
 		code: string,
 		successMessage: (name: string) => string
 	): Promise<void> {
+		const token = lookupToken;
 		let data: unknown;
-		scanCheckInActive = true;
 		try {
-			data = await checkInTicketMutation.mutateAsync({ code });
+			data = await checkInTicketMutation.mutateAsync({ code, fromScan: true });
 		} catch (err) {
+			// The scanner is gone, so its error is unseen: the toast is the only feedback.
+			if (token !== lookupToken) {
+				toast.error(err instanceof Error ? err.message : m['eventTicketsAdmin.checkInError']());
+			}
 			throw new Error('Check-in failed', { cause: err });
-		} finally {
-			scanCheckInActive = false;
 		}
-		closeScanner();
+		// Staff closed or reopened the scanner meanwhile: leave the newer session
+		// alone. The check-in happened, so its result is still shown.
+		if (token === lookupToken) closeScanner();
 		routeScanOutcome(data, successMessage);
 	}
 
+	/**
+	 * Handle a scanned or hand-typed code.
+	 *
+	 * Ticket QRs carry a bare UUID we can preview via GET before confirming.
+	 * Series-pass and membership QRs have no preview endpoint, so they go straight
+	 * to the check-in endpoint, which decides what (if anything) to burn.
+	 */
 	async function handleQRScan(code: string): Promise<void> {
 		if (isMemberCode(code)) {
 			return checkInByScan(normalizeMemberCode(code), (name) =>

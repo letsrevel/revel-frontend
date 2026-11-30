@@ -16,21 +16,21 @@ vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn() }));
 // fires the mutation-level then the call-level onSuccess, like TanStack does.
 vi.mock('@tanstack/svelte-query', () => ({
 	createMutation: (
-		build: () => { onSuccess: (d: unknown) => void; onError: (e: unknown) => void }
+		build: () => { onSuccess: (d: unknown) => void; onError: (e: unknown, v: unknown) => void }
 	) => ({
 		isPending: false,
-		mutateAsync: async () => {
+		mutateAsync: async (vars: unknown) => {
 			if (mutationError.current) {
-				build().onError(mutationError.current);
+				build().onError(mutationError.current, vars);
 				throw mutationError.current;
 			}
 			const data = payloadMock();
 			build().onSuccess(data);
 			return data;
 		},
-		mutate: async (_vars: unknown, callOpts?: { onSuccess?: (d: unknown) => void }) => {
+		mutate: async (vars: unknown, callOpts?: { onSuccess?: (d: unknown) => void }) => {
 			if (mutationError.current) {
-				build().onError(mutationError.current);
+				build().onError(mutationError.current, vars);
 				return;
 			}
 			const data = payloadMock();
@@ -202,6 +202,32 @@ describe('createTicketScanCheckIn failed pass scan', () => {
 	});
 });
 
+it('leaves a reopened scanner open when an old pass check-in succeeds late', async () => {
+	mutationError.current = null;
+	toastSuccess.mockReset();
+	payloadMock.mockReturnValue(checkedIn({}));
+	const flow = make();
+	flow.showQRScanner = true;
+	const pending = flow.handleQRScan(SERIES_SCAN);
+	flow.showQRScanner = false;
+	flow.showQRScanner = true;
+	await pending;
+	expect(flow.showQRScanner).toBe(true);
+	expect(toastSuccess).toHaveBeenCalledTimes(1);
+});
+
+it('toasts a pass check-in failure when the scanner was closed meanwhile', async () => {
+	toastError.mockReset();
+	mutationError.current = new Error('Not allowed');
+	const flow = make();
+	flow.showQRScanner = true;
+	const pending = flow.handleQRScan(SERIES_SCAN);
+	flow.showQRScanner = false;
+	await expect(pending).rejects.toThrow();
+	expect(toastError).toHaveBeenCalledWith('Not allowed');
+	mutationError.current = null;
+});
+
 // #1318: a lookup that ends after the scanner closed must not open the dialog.
 describe('createTicketScanCheckIn stale lookup', () => {
 	const TICKET_SCAN = '22222222-2222-4222-8222-222222222222';
@@ -236,5 +262,22 @@ describe('createTicketScanCheckIn stale lookup', () => {
 		resolveOld(found(TICKET_SCAN));
 		await old;
 		expect(flow.showCheckInDialog).toBe(false);
+	});
+	it('keeps the newest lookup when an older one resolves last', async () => {
+		const TICKET_B = '33333333-3333-4333-8333-333333333333';
+		let resolveA: (v: never) => void = () => undefined;
+		let resolveB: (v: never) => void = () => undefined;
+		vi.mocked(eventadminticketsGetTicket)
+			.mockReturnValueOnce(new Promise((r) => (resolveA = r as never)) as never)
+			.mockReturnValueOnce(new Promise((r) => (resolveB = r as never)) as never);
+		const flow = make();
+		flow.showQRScanner = true;
+		const a = flow.handleQRScan(TICKET_SCAN);
+		const b = flow.handleQRScan(TICKET_B);
+		resolveB(found(TICKET_B));
+		await b;
+		resolveA(found(TICKET_SCAN));
+		await a;
+		expect(flow.ticketToCheckIn?.id).toBe(TICKET_B);
 	});
 });
