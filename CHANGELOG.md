@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.43.0] - 2026-11-30
 
-**Deployment notes:** Deploy after backend 3.3.0. The pass warnings are safe on any backend version (they stay silent without the new fields), but the hidden-organization series sentence describes backend 3.3.0 behaviour. Production runs backend 3.1.0 today.
+**Deployment notes:** Deploy after backend 3.3.0. The pass warnings are safe on any backend version (they stay silent without the new fields), but the hidden-organization series sentence describes backend 3.3.0 behaviour. Production runs backend 3.3.1, which meets this.
 
 ### Added
 - Even more setting warnings for organizers (#1314):
