@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import type { PageData } from './$types';
@@ -114,12 +114,18 @@ describe('Browse Events calendar params (#1322, #1281)', () => {
 });
 
 describe('Browse Events filter column stickiness (#1281)', () => {
+	const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
 	function mockColumnHeight(height: number): void {
 		Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
 			configurable: true,
 			get: () => height
 		});
 	}
+	afterEach(() => {
+		if (original) Object.defineProperty(HTMLElement.prototype, 'clientHeight', original);
+		else delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientHeight;
+		h.viewport.current = 1000;
+	});
 	const column = (): HTMLElement =>
 		screen.getByRole('button', { name: 'stub-clear-all' }).parentElement as HTMLElement;
 
@@ -146,6 +152,27 @@ describe('Browse Events filter column stickiness (#1281)', () => {
 	it('is not sticky before the viewport height is known', () => {
 		mockColumnHeight(800);
 		h.viewport.current = undefined;
+		renderPage();
+		expect(column().className).not.toContain('lg:sticky');
+	});
+
+	it('keeps the 96px offset: 850 + 96 > 900 is not sticky', () => {
+		mockColumnHeight(850);
+		h.viewport.current = 900;
+		renderPage();
+		expect(column().className).not.toContain('lg:sticky');
+	});
+
+	it('keeps the 96px offset: 804 + 96 = 900 is sticky', () => {
+		mockColumnHeight(804);
+		h.viewport.current = 900;
+		renderPage();
+		expect(column().className).toContain('lg:sticky');
+	});
+
+	it('is not sticky while the column is unmeasured (height 0)', () => {
+		mockColumnHeight(0);
+		h.viewport.current = 900;
 		renderPage();
 		expect(column().className).not.toContain('lg:sticky');
 	});

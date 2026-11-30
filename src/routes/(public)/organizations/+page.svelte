@@ -32,11 +32,13 @@
 
 	const { data }: Props = $props();
 
-	// The desktop filter column sticks only when the whole column (plus the 6rem
-	// = 96px top offset and a little air) fits the viewport; otherwise its lower
-	// sections would stay off screen. Before measurement (SSR) it is not sticky.
+	// The desktop filter column sticks only when the whole column (plus the top-20
+	// offset, 80px, and 16px of air = 96px) fits the viewport; otherwise its lower
+	// sections would stay off screen. Until it is measured (SSR, hidden below lg, first paint) it is not sticky.
 	let filterColumnHeight = $state(0);
-	const filterColumnFits = $derived(filterColumnHeight + 96 <= (innerHeight.current ?? 0));
+	const filterColumnFits = $derived(
+		filterColumnHeight > 0 && filterColumnHeight + 96 <= (innerHeight.current ?? 0)
+	);
 
 	// Derived state from server load data
 	const organizations = $derived(data.organizations);
