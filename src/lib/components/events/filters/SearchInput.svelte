@@ -51,6 +51,7 @@
 
 		// Debounce the search callback
 		debounceTimeout = setTimeout(() => {
+			debounceTimeout = null;
 			onSearch(inputValue.trim());
 		}, debounceMs);
 	}
@@ -60,6 +61,7 @@
 		onSearch('');
 		if (debounceTimeout) {
 			clearTimeout(debounceTimeout);
+			debounceTimeout = null;
 		}
 	}
 </script>

@@ -46,4 +46,34 @@ describe('SearchInput', () => {
 		vi.advanceTimersByTime(1000);
 		expect(onSearch).toHaveBeenCalledTimes(1);
 	});
+
+	it('does not flush again on unmount once the debounce has fired', async () => {
+		vi.useFakeTimers();
+		const onSearch = vi.fn();
+		const { unmount } = render(SearchInput, {
+			props: { value: '', onSearch, debounceMs: 300, flushOnDestroy: true }
+		});
+		await userEvent
+			.setup({ advanceTimers: vi.advanceTimersByTime })
+			.type(screen.getByRole('searchbox'), 'jazz');
+		vi.advanceTimersByTime(300);
+		expect(onSearch).toHaveBeenCalledTimes(1);
+		unmount();
+		expect(onSearch).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not flush on unmount after the input was cleared', async () => {
+		vi.useFakeTimers();
+		const onSearch = vi.fn();
+		const { unmount } = render(SearchInput, {
+			props: { value: '', onSearch, debounceMs: 300, flushOnDestroy: true }
+		});
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		await user.type(screen.getByRole('searchbox'), 'jazz');
+		await user.click(screen.getByRole('button'));
+		expect(onSearch).toHaveBeenCalledTimes(1);
+		expect(onSearch).toHaveBeenLastCalledWith('');
+		unmount();
+		expect(onSearch).toHaveBeenCalledTimes(1);
+	});
 });
