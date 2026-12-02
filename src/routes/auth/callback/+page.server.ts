@@ -2,12 +2,8 @@ import { fail, redirect, isRedirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { authOidcExchange } from '$lib/api/client';
 import { establishSession, sessionRememberMe } from '$lib/server/session';
-import {
-	completeOtpChallenge,
-	isOtpChallenge,
-	otpPageHeaders,
-	textField
-} from '$lib/server/otp-challenge';
+import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
+import { textField } from '$lib/server/form';
 import { dropClaimedEventToken } from '$lib/server/token-claim';
 import { safeReturnUrl } from '$lib/utils/safe-redirect';
 import { log } from '$lib/server/logger';

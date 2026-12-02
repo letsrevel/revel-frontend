@@ -9,12 +9,8 @@ import {
 } from '$lib/utils/api-error-detail';
 import { log } from '$lib/server/logger';
 import { sessionRememberMe } from '$lib/server/session';
-import {
-	completeOtpChallenge,
-	isOtpChallenge,
-	otpPageHeaders,
-	textField
-} from '$lib/server/otp-challenge';
+import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
+import { textField } from '$lib/server/form';
 import * as m from '$lib/paraglide/messages.js';
 import { resolveReturnTarget } from '$lib/server/tenant-canonical';
 
@@ -151,6 +147,7 @@ export const actions: Actions = {
 					fetch
 				});
 				user = me.data;
+				if (me.error) log.error('email_change_otp_me_error', { status: me.response?.status });
 			} catch (error) {
 				log.error('email_change_otp_me_error', { error });
 			}

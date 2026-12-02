@@ -20,6 +20,7 @@ vi.mock('$lib/server/logger', () => ({
 import { accountEmailChangeConfirm, accountMe } from '$lib/api/generated/sdk.gen';
 import { authObtainTokenWithOtp } from '$lib/api/client';
 import { actions } from './+page.server';
+import { log } from '$lib/server/logger';
 
 function args(fields: Record<string, string>) {
 	const body = new FormData();
@@ -109,6 +110,22 @@ describe('confirm-email-change 2FA challenge', () => {
 		expect(result).toMatchObject({ success: true, access_token: 'a2' });
 		expect(result.user).toBeUndefined();
 		expect(a.cookies.set).toHaveBeenCalledWith('access_token', 'a2', expect.anything());
+	});
+
+	it('logs (without tokens) when /me answers with an error', async () => {
+		vi.mocked(log.error).mockClear();
+		otpReply(200, { access: 'a2', refresh: 'r2' });
+		vi.mocked(accountMe).mockResolvedValue({
+			data: undefined,
+			error: { detail: 'down' },
+			response: { status: 500 }
+		} as never);
+		const a = args({ tempToken: 'tmp-1', code: '123456', new_email: 'new@example.com' });
+		const result = (await actions.otp(a.event as never)) as Record<string, unknown>;
+		expect(result).toMatchObject({ success: true, access_token: 'a2' });
+		expect(result.user).toBeUndefined();
+		expect(log.error).toHaveBeenCalledWith('email_change_otp_me_error', { status: 500 });
+		expect(JSON.stringify(vi.mocked(log.error).mock.calls)).not.toContain('a2');
 	});
 
 	it('asks to sign in again after a wrong code, with no cookies', async () => {

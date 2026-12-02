@@ -39,6 +39,16 @@ describe('OtpChallengeStep', () => {
 		for (const input of inputs) expect(input.getAttribute('aria-invalid')).toBe('true');
 	});
 
+	it('describes each code input with the error text', () => {
+		const { container } = render(OtpChallengeStep, { props: { ...base, error: 'Bad code' } });
+		const inputs = container.querySelectorAll('input[inputmode="numeric"]');
+		for (const input of inputs) {
+			const id = input.getAttribute('aria-describedby');
+			expect(id).toBeTruthy();
+			expect(container.querySelector(`#${id}`)?.textContent).toBe('Bad code');
+		}
+	});
+
 	it('has no alert and a disabled submit before a code is typed', () => {
 		render(OtpChallengeStep, { props: base });
 		expect(screen.queryByRole('alert')).toBeNull();

@@ -103,21 +103,15 @@ describe.each([
 		expect(api).not.toHaveBeenCalled();
 	});
 
-	it('a 400 from the backend lands on the right field for the action', async () => {
+	it('a 400 from the backend lands under the password field', async () => {
 		vi.mocked(api).mockResolvedValue({
 			response: { ok: false, status: 400, headers: new Headers() },
 			error: { detail: 'Backend detail.' }
 		} as never);
 		const result = await run();
 		expect(result.status).toBe(400);
-		if (name === 'verify') {
-			// Enable: a 400 can be "already enabled", which is not a password problem.
-			expect(result.data.errors.form).toBe('Backend detail.');
-			expect(result.data.errors.password).toBeUndefined();
-		} else {
-			expect(result.data.errors.password).toBe('Backend detail.');
-			expect(result.data.errors.form).toBeUndefined();
-		}
+		expect(result.data.errors.password).toBe('Backend detail.');
+		expect(result.data.errors.form).toBeUndefined();
 	});
 
 	it('password_locked -> 429 lock result with retryAfterSeconds', async () => {

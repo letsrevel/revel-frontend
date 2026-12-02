@@ -13,7 +13,7 @@ import { establishSession, sessionRememberMe } from '$lib/server/session';
 import { dropClaimedEventToken } from '$lib/server/token-claim';
 import { getDemoMode, getSsoProviders } from '$lib/server/features';
 import { log } from '$lib/server/logger';
-import { textField } from '$lib/server/otp-challenge';
+import { textField } from '$lib/server/form';
 import { buildSeo } from '$lib/seo';
 import { resolveLang } from '$lib/seo/server';
 import { registrationReturnUrl, safeReturnUrl } from '$lib/utils/safe-redirect';
@@ -33,7 +33,6 @@ function isEmailNotVerified(response: Response | undefined, error: unknown): boo
 	);
 }
 
-/** A text form field; multipart `File` values (or a missing field) count as empty. */
 export const load: PageServerLoad = async ({ url, request, fetch, locals }) => {
 	const lang = resolveLang(request);
 	const seo = buildSeo({ kind: 'auth', url, lang, page: 'login', tenant: locals.tenant });

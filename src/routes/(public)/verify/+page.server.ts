@@ -14,12 +14,8 @@ import {
 } from '$lib/server/token-claim';
 import { log } from '$lib/server/logger';
 import { sessionRememberMe } from '$lib/server/session';
-import {
-	completeOtpChallenge,
-	isOtpChallenge,
-	otpPageHeaders,
-	textField
-} from '$lib/server/otp-challenge';
+import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
+import { textField } from '$lib/server/form';
 import { resolveReturnTarget } from '$lib/server/tenant-canonical';
 import { buildSeo } from '$lib/seo';
 import { resolveLang } from '$lib/seo/server';

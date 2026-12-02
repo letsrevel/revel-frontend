@@ -69,13 +69,6 @@ async function confirmOtp<S extends object>(
 		success: S;
 		failedMessage: string;
 		logName: string;
-		/**
-		 * Where a backend 400 is shown. Disable: a 400 means the password was
-		 * wrong or unusable, so 'password'. Enable: a 400 can also be "2FA is
-		 * already on" (no code to branch on), which is not a password problem,
-		 * so 'form'.
-		 */
-		badRequestField: 'password' | 'form';
 	}
 ) {
 	const accessToken = cookies.get('access_token');
@@ -118,11 +111,15 @@ async function confirmOtp<S extends object>(
 		if (rateFailure) return rateFailure;
 
 		if (response.error) {
-			// The backend detail is already localized; see `badRequestField`.
+			// 400: wrong password, no usable password, or (enable) 2FA already on.
+			// The backend sends no code to tell them apart; the wrong password is by
+			// far the most common, so the (already localized) detail goes under the
+			// password field.
 			if (status === 400) {
-				const message = extractErrorMessage(response.error, m['totpLock.passwordRejected']());
 				return fail(400, {
-					errors: { [opts.badRequestField]: message } as Record<string, string>
+					errors: {
+						password: extractErrorMessage(response.error, m['totpLock.passwordRejected']())
+					}
 				});
 			}
 			return fail(403, {
@@ -248,8 +245,7 @@ export const actions: Actions = {
 				message: m['serverErrors.account.twoFaEnabled']()
 			},
 			failedMessage: m['serverErrors.account.verifyCodeFailed'](),
-			logName: 'totp_verify_failed',
-			badRequestField: 'form'
+			logName: 'totp_verify_failed'
 		}),
 
 	/**
@@ -263,8 +259,7 @@ export const actions: Actions = {
 				message: m['serverErrors.account.twoFaDisabled']()
 			},
 			failedMessage: m['serverErrors.account.disable2faFailed'](),
-			logName: 'totp_disable_failed',
-			badRequestField: 'password'
+			logName: 'totp_disable_failed'
 		}),
 
 	/**

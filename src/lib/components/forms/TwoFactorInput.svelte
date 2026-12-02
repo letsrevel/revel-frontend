@@ -100,6 +100,7 @@
 				onpaste={i === 0 ? handlePaste : undefined}
 				aria-label={m['twoFactorInput.digitAriaLabel']({ position: i + 1 })}
 				aria-invalid={!!error}
+				aria-describedby={error ? 'otp-input-error' : undefined}
 				class="h-12 w-12 rounded-md border-2 {error
 					? 'border-destructive'
 					: 'border-gray-300 dark:border-gray-600'} bg-white text-center text-lg font-semibold text-gray-900 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gray-800 dark:text-gray-100"
@@ -108,7 +109,7 @@
 	</div>
 
 	{#if error}
-		<p class="text-sm text-destructive" role="alert">{error}</p>
+		<p id="otp-input-error" class="text-sm text-destructive" role="alert">{error}</p>
 	{/if}
 
 	<p class="text-sm text-muted-foreground">{m['twoFactorInput.enterCode']()}</p>
