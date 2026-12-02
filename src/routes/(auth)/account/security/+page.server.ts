@@ -20,6 +20,7 @@ import { isImpersonatedSessionError } from '$lib/utils/impersonation';
 import { emailChangeRequestSchema } from '$lib/schemas/auth';
 import { log } from '$lib/server/logger';
 import { plainOrNull } from '$lib/utils/plain-data';
+import { textField } from '$lib/server/form';
 
 /**
  * Map a 429 from the enable/disable OTP routes: `totp_locked` is the
@@ -78,8 +79,8 @@ async function confirmOtp<S extends object>(
 	}
 
 	const formData = await request.formData();
-	const code = formData.get('code') as string;
-	const password = formData.get('password');
+	const code = textField(formData, 'code');
+	const password = textField(formData, 'password');
 
 	const codeSchema = z.string().length(6, m['serverErrors.account.codeMustBe6Digits']());
 	const validation = codeSchema.safeParse(code);
@@ -90,7 +91,7 @@ async function confirmOtp<S extends object>(
 		});
 	}
 
-	if (typeof password !== 'string' || password.length === 0) {
+	if (password.length === 0) {
 		return fail(400, { errors: { password: m['totpLock.passwordRequired']() } });
 	}
 

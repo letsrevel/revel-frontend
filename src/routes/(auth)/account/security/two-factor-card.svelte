@@ -213,7 +213,12 @@
 
 {#snippet credentialFields(idPrefix: string)}
 	<div class="mt-4">
-		<TwoFactorInput bind:value={otpCode} disabled={lockField === 'code'} />
+		<TwoFactorInput
+			bind:value={otpCode}
+			disabled={lockField === 'code'}
+			invalid={!lockExpired && !!errors.code}
+			describedBy={!lockExpired && errors.code ? 'totp-code-error' : undefined}
+		/>
 		{#if !lockExpired && errors.code}
 			<p
 				id="totp-code-error"

@@ -125,7 +125,8 @@ describe('confirm-email-change 2FA challenge', () => {
 		expect(result).toMatchObject({ success: true, access_token: 'a2' });
 		expect(result.user).toBeUndefined();
 		expect(log.error).toHaveBeenCalledWith('email_change_otp_me_error', { status: 500 });
-		expect(JSON.stringify(vi.mocked(log.error).mock.calls)).not.toContain('a2');
+		const logged = JSON.stringify(vi.mocked(log.error).mock.calls);
+		for (const secret of ['a2', 'r2', 'tmp-1']) expect(logged).not.toContain(secret);
 	});
 
 	it('asks to sign in again after a wrong code, with no cookies', async () => {

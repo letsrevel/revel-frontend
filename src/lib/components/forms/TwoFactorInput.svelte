@@ -5,9 +5,25 @@
 		error?: string;
 		disabled?: boolean;
 		onInput?: (value: string) => void;
+		/** For a caller that renders the code error itself: marks the inputs invalid. */
+		invalid?: boolean;
+		/** For a caller that renders the code error itself: the id of that message. */
+		describedBy?: string;
 	}
 
-	let { value = $bindable(''), error, disabled = false, onInput }: Props = $props();
+	let {
+		value = $bindable(''),
+		error,
+		disabled = false,
+		onInput,
+		invalid,
+		describedBy
+	}: Props = $props();
+
+	const uid = $props.id();
+	const errorId = `${uid}-error`;
+	const isInvalid = $derived(invalid ?? !!error);
+	const describedById = $derived(describedBy ?? (error ? errorId : undefined));
 
 	const inputs: HTMLInputElement[] = [];
 
@@ -99,17 +115,17 @@
 				onkeydown={(e) => handleKeydown(i, e)}
 				onpaste={i === 0 ? handlePaste : undefined}
 				aria-label={m['twoFactorInput.digitAriaLabel']({ position: i + 1 })}
-				aria-invalid={!!error}
-				aria-describedby={error ? 'otp-input-error' : undefined}
-				class="h-12 w-12 rounded-md border-2 {error
+				aria-invalid={isInvalid}
+				aria-describedby={describedById}
+				class="h-12 w-12 rounded-md border-2 {isInvalid
 					? 'border-destructive'
-					: 'border-gray-300 dark:border-gray-600'} bg-white text-center text-lg font-semibold text-gray-900 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gray-800 dark:text-gray-100"
+					: 'border-input'} bg-background text-center text-lg font-semibold text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 			/>
 		{/each}
 	</div>
 
 	{#if error}
-		<p id="otp-input-error" class="text-sm text-destructive" role="alert">{error}</p>
+		<p id={errorId} class="text-sm text-destructive" role="alert">{error}</p>
 	{/if}
 
 	<p class="text-sm text-muted-foreground">{m['twoFactorInput.enterCode']()}</p>

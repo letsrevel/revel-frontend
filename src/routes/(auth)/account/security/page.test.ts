@@ -64,6 +64,16 @@ describe('security page: enable flow keeps its setup UI after a failed verify', 
 		await waitFor(() => expect(document.activeElement).toBe(message));
 	});
 
+	it('links a wrong-code error to the digit inputs and marks them invalid', async () => {
+		const { rerender } = render(Page, { data, form: { success: true, provisioningUri: uri } });
+		await screen.findByRole('button', { name: /cancel/i });
+		await rerender({ data, form: { errors: { code: 'Invalid code' } } });
+		for (const input of digitInputs()) {
+			expect(input).toHaveAttribute('aria-invalid', 'true');
+			expect(input).toHaveAccessibleDescription('Invalid code');
+		}
+	});
+
 	it('a plain error keeps role=alert', async () => {
 		const { rerender } = render(Page, { data, form: { success: true, provisioningUri: uri } });
 		await screen.findByRole('button', { name: /cancel/i });
