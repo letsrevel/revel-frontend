@@ -6,6 +6,15 @@ const revert = vi.hoisted(() => vi.fn());
 const pageUrl = vi.hoisted(() => ({
 	value: 'http://localhost/account/email-change-revert?token=t'
 }));
+type SubmitFn = (opts: { cancel: () => void }) => unknown;
+const submits = vi.hoisted((): SubmitFn[] => []);
+vi.mock('$app/forms', () => ({
+	enhance: (_node: HTMLFormElement, submit: SubmitFn) => {
+		submits.push(submit);
+		return { destroy: () => undefined };
+	},
+	applyAction: vi.fn()
+}));
 vi.mock('$lib/api/generated/sdk.gen', () => ({ accountEmailChangeRevert: revert }));
 vi.mock('$lib/server/logger', () => ({ log: { error: vi.fn() } }));
 vi.mock('$app/stores', () => ({
@@ -87,6 +96,17 @@ describe('email-change-revert action', () => {
 });
 
 describe('email-change-revert page', () => {
+	it('cancels a second submit while the first one runs', () => {
+		submits.length = 0;
+		render(Page, { props: { form: null as never } });
+		const first = vi.fn();
+		expect(submits[0]({ cancel: first })).toBeTypeOf('function');
+		expect(first).not.toHaveBeenCalled();
+		const second = vi.fn();
+		expect(submits[0]({ cancel: second })).toBeUndefined();
+		expect(second).toHaveBeenCalledOnce();
+	});
+
 	it('shows a confirm button and does not post on load', () => {
 		render(Page, { props: { form: null as never } });
 		expect(

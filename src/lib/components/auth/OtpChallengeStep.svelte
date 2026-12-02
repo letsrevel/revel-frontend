@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance, applyAction } from '$app/forms';
 	import type { ActionResult } from '@sveltejs/kit';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { Loader2 } from '@lucide/svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import TwoFactorInput from '$lib/components/forms/TwoFactorInput.svelte';
@@ -31,23 +31,40 @@
 	let isSubmitting = $state(false);
 	let formEl: HTMLFormElement | undefined = $state();
 
-	onMount(() => {
+	function focusCode(): void {
 		formEl?.querySelector<HTMLInputElement>('input[inputmode="numeric"]')?.focus();
-	});
+	}
+
+	onMount(focusCode);
 </script>
 
 <form
 	bind:this={formEl}
 	method="POST"
 	{action}
-	use:enhance={() => {
-		if (isSubmitting) return;
+	use:enhance={({ cancel }) => {
+		if (isSubmitting) {
+			cancel();
+			return;
+		}
 		isSubmitting = true;
 		return async ({ result }) => {
 			isSubmitting = false;
+			// Full page load, as on /login (#485): a client-side redirect after
+			// sign-in leaves the navbar in its signed-out state.
+			if (result.type === 'redirect') {
+				window.location.href = result.location;
+				return;
+			}
 			if (result.type === 'failure') code = '';
 			await applyAction(result);
 			await onResult?.(result);
+			if (result.type === 'failure') {
+				// The inputs were disabled during the submit, so focus fell to
+				// <body>: put it back on the code.
+				await tick();
+				focusCode();
+			}
 		};
 	}}
 	class="space-y-6 rounded-lg border-2 border-border bg-card p-4 shadow-poster sm:p-6"

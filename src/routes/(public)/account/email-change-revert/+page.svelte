@@ -151,8 +151,11 @@
 		<form
 			method="POST"
 			action="?/revert&token={encodeURIComponent(token)}"
-			use:enhance={() => {
-				if (isSubmitting) return;
+			use:enhance={({ cancel }) => {
+				if (isSubmitting) {
+					cancel();
+					return;
+				}
 				isSubmitting = true;
 				return async ({ result }) => {
 					isSubmitting = false;

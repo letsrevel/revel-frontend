@@ -1,5 +1,20 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
+import type { ActionResult } from '@sveltejs/kit';
+
+type After = (opts: { result: ActionResult }) => Promise<void>;
+type SubmitFn = (opts: { cancel: () => void }) => After | void;
+
+const submits = vi.hoisted((): SubmitFn[] => []);
+const applyAction = vi.hoisted(() => vi.fn());
+vi.mock('$app/forms', () => ({
+	enhance: (_node: HTMLFormElement, submit: SubmitFn) => {
+		submits.push(submit);
+		return { destroy: () => undefined };
+	},
+	applyAction
+}));
+
 import OtpChallengeStep from './OtpChallengeStep.svelte';
 
 const base = {
@@ -9,6 +24,10 @@ const base = {
 };
 
 describe('OtpChallengeStep', () => {
+	beforeEach(() => {
+		submits.length = 0;
+		applyAction.mockReset();
+	});
 	it('renders the hidden inputs and posts to the action', () => {
 		const { container } = render(OtpChallengeStep, { props: base });
 		const form = container.querySelector('form') as HTMLFormElement;
@@ -53,5 +72,55 @@ describe('OtpChallengeStep', () => {
 		render(OtpChallengeStep, { props: base });
 		expect(screen.queryByRole('alert')).toBeNull();
 		expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true);
+	});
+
+	describe('submit', () => {
+		let originalLocation: Location;
+		beforeEach(() => {
+			// jsdom refuses real navigation: swap in a writable stand-in.
+			originalLocation = window.location;
+			Object.defineProperty(window, 'location', {
+				configurable: true,
+				writable: true,
+				value: { href: '' } as Location
+			});
+		});
+		afterEach(() => {
+			Object.defineProperty(window, 'location', {
+				configurable: true,
+				writable: true,
+				value: originalLocation
+			});
+		});
+
+		it('cancels a second submit while the first one runs', () => {
+			render(OtpChallengeStep, { props: base });
+			const first = vi.fn();
+			expect(submits[0]({ cancel: first })).toBeTypeOf('function');
+			expect(first).not.toHaveBeenCalled();
+			const second = vi.fn();
+			expect(submits[0]({ cancel: second })).toBeUndefined();
+			expect(second).toHaveBeenCalledOnce();
+		});
+
+		it('puts focus back on the code after a failed code', async () => {
+			render(OtpChallengeStep, { props: base });
+			const after = submits[0]({ cancel: vi.fn() }) as After;
+			(document.activeElement as HTMLElement | null)?.blur();
+			expect(document.activeElement).toBe(document.body);
+			await after({ result: { type: 'failure', status: 400, data: {} } });
+			expect(applyAction).toHaveBeenCalledOnce();
+			expect(document.activeElement).toBe(document.getElementById('otp-input-0'));
+		});
+
+		it('follows a redirect with a full page load, not applyAction', async () => {
+			const onResult = vi.fn();
+			render(OtpChallengeStep, { props: { ...base, onResult } });
+			const after = submits[0]({ cancel: vi.fn() }) as After;
+			await after({ result: { type: 'redirect', status: 303, location: '/dashboard' } });
+			expect(window.location.href).toBe('/dashboard');
+			expect(applyAction).not.toHaveBeenCalled();
+			expect(onResult).not.toHaveBeenCalled();
+		});
 	});
 });
