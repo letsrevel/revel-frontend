@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 import type { ActionResult } from '@sveltejs/kit';
+import { tick } from 'svelte';
 
 type After = (opts: { result: ActionResult }) => Promise<void>;
 type SubmitFn = (opts: { cancel: () => void }) => After | void;
@@ -103,14 +104,22 @@ describe('OtpChallengeStep', () => {
 			expect(second).toHaveBeenCalledOnce();
 		});
 
-		it('puts focus back on the code after a failed code', async () => {
+		it.each([
+			['failure', { type: 'failure', status: 400, data: {} }],
+			['error', { type: 'error', status: 500, error: new Error('down') }]
+		] as const)('puts focus back on the code after a %s result', async (_name, result) => {
 			render(OtpChallengeStep, { props: base });
-			const after = submits[0]({ cancel: vi.fn() }) as After;
-			(document.activeElement as HTMLElement | null)?.blur();
+			const first = document.getElementById('otp-input-0') as HTMLInputElement;
+			// A browser drops focus to <body> when the focused input is disabled.
+			first.blur();
 			expect(document.activeElement).toBe(document.body);
-			await after({ result: { type: 'failure', status: 400, data: {} } });
+			const after = submits[0]({ cancel: vi.fn() }) as After;
+			// The inputs render disabled during the submit.
+			await tick();
+			expect(first.disabled).toBe(true);
+			await after({ result: result as ActionResult });
 			expect(applyAction).toHaveBeenCalledOnce();
-			expect(document.activeElement).toBe(document.getElementById('otp-input-0'));
+			expect(document.activeElement).toBe(first);
 		});
 
 		it('follows a redirect with a full page load, not applyAction', async () => {
@@ -121,6 +130,10 @@ describe('OtpChallengeStep', () => {
 			expect(window.location.href).toBe('/dashboard');
 			expect(applyAction).not.toHaveBeenCalled();
 			expect(onResult).not.toHaveBeenCalled();
+			// Stays disabled while the page loads: no second post of a spent token.
+			await tick();
+			expect((document.getElementById('otp-input-0') as HTMLInputElement).disabled).toBe(true);
+			expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true);
 		});
 	});
 });

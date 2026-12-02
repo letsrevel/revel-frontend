@@ -49,22 +49,23 @@
 		}
 		isSubmitting = true;
 		return async ({ result }) => {
-			isSubmitting = false;
 			// Full page load, as on /login (#485): a client-side redirect after
-			// sign-in leaves the navbar in its signed-out state.
+			// sign-in leaves the navbar in its signed-out state. The form stays
+			// disabled while the page loads, so the spent token is not posted again.
 			if (result.type === 'redirect') {
 				window.location.href = result.location;
 				return;
 			}
+			isSubmitting = false;
 			if (result.type === 'failure') code = '';
 			await applyAction(result);
-			await onResult?.(result);
-			if (result.type === 'failure') {
+			if (result.type === 'failure' || result.type === 'error') {
 				// The inputs were disabled during the submit, so focus fell to
-				// <body>: put it back on the code.
+				// <body>: put it back on the code once they are enabled again.
 				await tick();
 				focusCode();
 			}
+			await onResult?.(result);
 		};
 	}}
 	class="space-y-6 rounded-lg border-2 border-border bg-card p-4 shadow-poster sm:p-6"
