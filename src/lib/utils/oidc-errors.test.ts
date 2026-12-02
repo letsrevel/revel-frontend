@@ -8,7 +8,9 @@ const KNOWN_CODES = [
 	'oidc_unverified_email',
 	'oidc_no_email',
 	'oidc_banned',
-	'oidc_inactive'
+	'oidc_inactive',
+	'oidc_otp',
+	'oidc_otp_locked'
 ];
 
 describe('oidcErrorMessage', () => {

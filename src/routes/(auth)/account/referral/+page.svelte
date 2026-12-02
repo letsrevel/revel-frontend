@@ -2,6 +2,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { onMount } from 'svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
+	import { isImpersonatedSessionError } from '$lib/utils/impersonation';
 	import { createQuery, createMutation } from '@tanstack/svelte-query';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -86,7 +87,13 @@
 			const response = await referralstripeConnect({
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
-			if (response.error || !response.data) throw new Error(m['referral.forbidden']());
+			if (response.error || !response.data) {
+				// An impersonated session is refused with its own code: say so.
+				if (isImpersonatedSessionError(response.error)) {
+					throw new Error(m['impersonation.actionUnavailable']());
+				}
+				throw new Error(m['referral.forbidden']());
+			}
 			return response.data;
 		},
 		onSuccess: (data) => {

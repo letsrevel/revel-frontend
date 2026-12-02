@@ -114,6 +114,23 @@ describe('requestDeletion when the API returns an error result (#1226)', () => {
 		expect(result).not.toHaveProperty('success');
 	});
 
+	it('shows the backend detail for the code-less recent-email-change 400', async () => {
+		const detail =
+			'You cannot delete your account while a recent email change can still be undone.';
+		accountDeleteAccountRequest.mockResolvedValue(errorResult(400, { detail }));
+		expect(await runDeletion()).toMatchObject({ status: 400, data: { errors: { form: detail } } });
+	});
+
+	it('shows the impersonation message for a 403 impersonated_session', async () => {
+		accountDeleteAccountRequest.mockResolvedValue(
+			errorResult(403, { detail: 'Not allowed.', code: 'impersonated_session' })
+		);
+		expect(await runDeletion()).toMatchObject({
+			status: 403,
+			data: { errors: { form: m['impersonation.actionUnavailable']() } }
+		});
+	});
+
 	it('reports a 403 with the active-orgs message', async () => {
 		accountDeleteAccountRequest.mockResolvedValue(errorResult(403, undefined));
 		expect(await runDeletion()).toMatchObject({

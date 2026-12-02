@@ -402,3 +402,27 @@ describe('apps builders', () => {
 		});
 	});
 });
+
+describe('impersonated sessions', () => {
+	it('updateApp throws the impersonation body (not the unverified-email sentinel) on a 403 impersonated_session', async () => {
+		const body = { detail: 'Translated.', code: 'impersonated_session' };
+		updateAppMock.mockResolvedValue({ data: undefined, error: body, response: { status: 403 } });
+		const err = await updateApp()
+			.mutationFn({ id: 'app-1', body: { description: 'x' } })
+			.catch((e: unknown) => e);
+		expect(isEmailUnverified(err)).toBe(false);
+		expect(err).toMatchObject({ code: 'impersonated_session' });
+	});
+
+	it('a code-less 403 is still the unverified-email sentinel', async () => {
+		updateAppMock.mockResolvedValue({
+			data: undefined,
+			error: { detail: 'x' },
+			response: { status: 403 }
+		});
+		const err = await updateApp()
+			.mutationFn({ id: 'app-1', body: { description: 'x' } })
+			.catch((e: unknown) => e);
+		expect(isEmailUnverified(err)).toBe(true);
+	});
+});

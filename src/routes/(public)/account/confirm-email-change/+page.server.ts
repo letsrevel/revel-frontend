@@ -1,5 +1,5 @@
-import { fail, type Actions } from '@sveltejs/kit';
-import { accountEmailChangeConfirm } from '$lib/api/generated/sdk.gen';
+import { fail, type Actions, type Cookies } from '@sveltejs/kit';
+import { accountEmailChangeConfirm, accountMe } from '$lib/api/generated/sdk.gen';
 import { emailChangeConfirmSchema } from '$lib/schemas/auth';
 import { getAccessTokenCookieOptions, getRefreshTokenCookieOptions } from '$lib/utils/cookies';
 import {
@@ -9,10 +9,32 @@ import {
 } from '$lib/utils/api-error-detail';
 import { log } from '$lib/server/logger';
 import { sessionRememberMe } from '$lib/server/session';
+import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
+import { textField } from '$lib/server/form';
+import * as m from '$lib/paraglide/messages.js';
 import { resolveReturnTarget } from '$lib/server/tenant-canonical';
 
+/**
+ * Honour the user's existing remember_me preference so a session-only login
+ * doesn't get silently upgraded to a 30-day persistent cookie after they
+ * confirm an email change. Defaults to false if absent.
+ */
+function setSessionCookies(
+	cookies: Cookies,
+	tokens: { access?: string; refresh?: string },
+	locals: { tenant?: unknown }
+): void {
+	const rememberMe = sessionRememberMe(cookies.get('remember_me') === 'true', locals);
+	if (tokens.access) {
+		cookies.set('access_token', tokens.access, getAccessTokenCookieOptions(rememberMe));
+	}
+	if (tokens.refresh) {
+		cookies.set('refresh_token', tokens.refresh, getRefreshTokenCookieOptions(rememberMe));
+	}
+}
+
 export const actions: Actions = {
-	confirmEmailChange: async ({ request, cookies, fetch, locals }) => {
+	confirmEmailChange: async ({ request, cookies, fetch, locals, setHeaders }) => {
 		const formData = await request.formData();
 		const validation = emailChangeConfirmSchema.safeParse({
 			token: formData.get('token')
@@ -29,19 +51,24 @@ export const actions: Actions = {
 			});
 
 			if (response.response?.ok && response.data) {
-				const tokens = response.data.token as { access: string; refresh: string };
-				// Honour the user's existing remember_me preference so a session-only
-				// login doesn't get silently upgraded to a 30-day persistent cookie
-				// after they confirm an email change. Defaults to false if absent.
-				const rememberMe = sessionRememberMe(cookies.get('remember_me') === 'true', locals);
-				if (tokens?.access) {
-					cookies.set('access_token', tokens.access, getAccessTokenCookieOptions(rememberMe));
-				}
-				if (tokens?.refresh) {
-					cookies.set('refresh_token', tokens.refresh, getRefreshTokenCookieOptions(rememberMe));
+				const tokens = response.data.token;
+				const newEmail = response.data.user?.email ?? '';
+
+				// The account has 2FA: the address change is applied, but the session
+				// is withheld until the code is given. No cookies here; the temp token
+				// lives only in the rendered form.
+				if (isOtpChallenge(tokens)) {
+					otpPageHeaders(setHeaders);
+					return {
+						success: true,
+						otp: { tempToken: tokens.token },
+						new_email: newEmail,
+						returnHost: formData.get('return_host')?.toString() ?? ''
+					};
 				}
 
-				const newEmail = response.data.user?.email ?? '';
+				const pair = 'access' in tokens ? tokens : null;
+				setSessionCookies(cookies, { access: pair?.access, refresh: pair?.refresh }, locals);
 
 				// Started on a custom domain (#1070): its login is the way back (the
 				// tenant host holds no session). Re-validated here.
@@ -52,7 +79,7 @@ export const actions: Actions = {
 					returnTo,
 					new_email: newEmail,
 					user: response.data.user,
-					access_token: tokens?.access ?? null
+					access_token: pair?.access ?? null
 				};
 			}
 
@@ -92,5 +119,65 @@ export const actions: Actions = {
 			log.error('email_change_confirm_error', { error });
 			return fail(500, { errors: { form: 'generic' } });
 		}
+	},
+
+	// Second step of an email change that was answered with a 2FA challenge.
+	otp: async ({ request, cookies, fetch, locals, setHeaders }) => {
+		const formData = await request.formData();
+		const tempToken = textField(formData, 'tempToken');
+		const newEmail = textField(formData, 'new_email');
+		const returnHost = textField(formData, 'return_host');
+
+		const result = await completeOtpChallenge(tempToken, textField(formData, 'code'), fetch);
+
+		if (result.ok) {
+			setSessionCookies(cookies, { access: result.access, refresh: result.refresh }, locals);
+			let returnTo = null;
+			try {
+				returnTo = await resolveReturnTarget(returnHost, fetch);
+			} catch (error) {
+				log.error('email_change_otp_return_target_error', { error });
+			}
+			// The 2FA path has no user in the confirm reply: fetch it so the page can
+			// refresh the signed-in user's address. A failure must not fail the action.
+			let user: Awaited<ReturnType<typeof accountMe>>['data'];
+			try {
+				const me = await accountMe({
+					headers: { Authorization: `Bearer ${result.access}` },
+					fetch
+				});
+				user = me.data;
+				if (me.error) log.error('email_change_otp_me_error', { status: me.response?.status });
+			} catch (error) {
+				log.error('email_change_otp_me_error', { error });
+			}
+			return {
+				success: true,
+				returnTo,
+				new_email: newEmail,
+				...(user ? { user } : {}),
+				access_token: result.access
+			};
+		}
+
+		// The temp token is spent: the address is changed, signing in is next.
+		if (result.kind === 'wrong' || result.kind === 'locked' || result.kind === 'error') {
+			return { success: true, otpRestart: true, new_email: newEmail };
+		}
+
+		// throttled / invalid_code_format: the token is intact, stay on the step.
+		otpPageHeaders(setHeaders);
+		return fail(result.kind === 'throttled' ? 429 : 400, {
+			success: true,
+			otp: { tempToken },
+			new_email: newEmail,
+			returnHost,
+			errors: {
+				code:
+					result.kind === 'throttled'
+						? m['totpLock.rateLimited']()
+						: (result.message ?? m['authValidation.otpLength']())
+			}
+		});
 	}
 };

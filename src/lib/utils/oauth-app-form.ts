@@ -2,6 +2,7 @@ import { z } from 'zod';
 import * as m from '$lib/paraglide/messages.js';
 import type { OAuthAppSchema, OAuthAppUpdatePayload } from '$lib/api/generated/types.gen';
 import { extractFieldErrors } from '$lib/utils/errors';
+import { isImpersonatedSessionError } from '$lib/utils/impersonation';
 
 export type ClientType = OAuthAppSchema['client_type'];
 
@@ -175,6 +176,9 @@ export function fieldErrorsFrom(error: unknown): {
 			? (error as { __status?: number }).__status
 			: undefined;
 	if (status === 409) return { fields, form: m['oauth.developer.errors.limit']() };
+	if (isImpersonatedSessionError(error)) {
+		return { fields, form: m['impersonation.actionUnavailable']() };
+	}
 	const place = (path: string, message: string) => {
 		const key = formFieldKey(path);
 		if (key) fields[key] ??= message;

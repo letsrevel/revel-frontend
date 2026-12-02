@@ -290,6 +290,23 @@ describe('Developer app detail page', () => {
 		expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
 	});
 
+	it('403 impersonated_session on rotate → the impersonation toast, not the generic one', async () => {
+		sdk.oauthappRotateSecret.mockResolvedValue(
+			failed(403, { code: 'impersonated_session', detail: 'translated detail' })
+		);
+		renderPage();
+		const user = await ready();
+		await user.click(screen.getByRole('button', { name: 'Rotate secret' }));
+		await user.click(
+			within(await screen.findByRole('dialog')).getByRole('button', { name: 'Rotate secret' })
+		);
+		await waitFor(() => expect(toast.error).toHaveBeenCalled());
+		expect(toast.error).toHaveBeenLastCalledWith(
+			expect.stringMatching(/not available while you are impersonating/i)
+		);
+		expect(screen.queryByText('Verify your email address to register apps')).toBeNull();
+	});
+
 	it('a public app has no Rotate action', async () => {
 		sdk.oauthappGetApp.mockResolvedValue(ok(app({ client_type: 'public' })));
 		renderPage();

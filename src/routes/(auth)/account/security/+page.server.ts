@@ -1,5 +1,5 @@
 import * as m from '$lib/paraglide/messages.js';
-import { fail, type Actions } from '@sveltejs/kit';
+import { fail, type Actions, type RequestEvent } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import {
 	otpSetupOtp,
@@ -10,10 +10,17 @@ import {
 } from '$lib/api/client';
 import { z } from 'zod';
 import { extractErrorMessage } from '$lib/utils/errors';
-import { classifyOtpFailure, retryAfterToSeconds, totpLockedMessage } from '$lib/utils/totp-lock';
+import {
+	classifyOtpFailure,
+	passwordLockedMessage,
+	retryAfterToSeconds,
+	totpLockedMessage
+} from '$lib/utils/totp-lock';
+import { isImpersonatedSessionError } from '$lib/utils/impersonation';
 import { emailChangeRequestSchema } from '$lib/schemas/auth';
 import { log } from '$lib/server/logger';
 import { plainOrNull } from '$lib/utils/plain-data';
+import { textField } from '$lib/server/form';
 
 /**
  * Map a 429 from the enable/disable OTP routes: `totp_locked` is the
@@ -22,6 +29,13 @@ import { plainOrNull } from '$lib/utils/plain-data';
  */
 function otpRateFailure(response: Response | undefined, error: unknown) {
 	const kind = classifyOtpFailure(response, error);
+	if (kind === 'passwordLocked') {
+		return fail(429, {
+			errors: { password: passwordLockedMessage(response) },
+			passwordLocked: true,
+			retryAfterSeconds: retryAfterToSeconds(response?.headers?.get('Retry-After'))
+		});
+	}
 	if (kind === 'locked') {
 		return fail(429, {
 			errors: { code: totpLockedMessage(response) },
@@ -34,6 +48,94 @@ function otpRateFailure(response: Response | undefined, error: unknown) {
 		return fail(429, { errors: { code: m['totpLock.rateLimited']() } });
 	}
 	return null;
+}
+
+/** Not allowed in an impersonated (admin) session: its own message, never "invalid code". */
+function impersonatedFailure() {
+	return fail(403, {
+		errors: { form: m['impersonation.actionUnavailable']() },
+		impersonated: true
+	});
+}
+
+/**
+ * Validate the form (6-digit code + non-empty password), call the confirm
+ * route and map every answer. `enable` and `disable` share this, so a new
+ * backend answer is handled in both.
+ */
+async function confirmOtp<S extends object>(
+	{ request, cookies }: Pick<RequestEvent, 'request' | 'cookies'>,
+	call: typeof otpEnableOtp,
+	opts: {
+		success: S;
+		failedMessage: string;
+		logName: string;
+	}
+) {
+	const accessToken = cookies.get('access_token');
+
+	if (!accessToken) {
+		return fail(401, { errors: { form: m['serverErrors.common.unauthorized']() } });
+	}
+
+	const formData = await request.formData();
+	const code = textField(formData, 'code');
+	const password = textField(formData, 'password');
+
+	const codeSchema = z.string().length(6, m['serverErrors.account.codeMustBe6Digits']());
+	const validation = codeSchema.safeParse(code);
+
+	if (!validation.success) {
+		return fail(400, {
+			errors: { code: validation.error.issues[0].message }
+		});
+	}
+
+	if (password.length === 0) {
+		return fail(400, { errors: { password: m['totpLock.passwordRequired']() } });
+	}
+
+	try {
+		const response = await call({
+			body: { otp: validation.data, password },
+			headers: { Authorization: `Bearer ${accessToken}` }
+		});
+
+		if (response.data) return opts.success;
+
+		const status = response.response?.status;
+
+		// Before the generic 403 branch: an impersonated session is also a 403.
+		if (isImpersonatedSessionError(response.error)) return impersonatedFailure();
+
+		const rateFailure = otpRateFailure(response.response, response.error);
+		if (rateFailure) return rateFailure;
+
+		if (response.error) {
+			// 400: wrong password, no usable password, or (enable) 2FA already on.
+			// The backend sends no code to tell them apart; the wrong password is by
+			// far the most common, so the (already localized) detail goes under the
+			// password field.
+			if (status === 400) {
+				return fail(400, {
+					errors: {
+						password: extractErrorMessage(response.error, m['totpLock.passwordRejected']())
+					}
+				});
+			}
+			return fail(403, {
+				errors: {
+					code: extractErrorMessage(response.error, m['serverErrors.account.invalidCodeTryAgain']())
+				}
+			});
+		}
+
+		return fail(500, { errors: { code: opts.failedMessage } });
+	} catch (error) {
+		log.error(opts.logName, { error });
+		const errorMessage = extractErrorMessage(error, m['serverErrors.account.unexpectedError']());
+		return fail(500, { errors: { code: errorMessage } });
+	}
 }
 
 /**
@@ -107,6 +209,8 @@ export const actions: Actions = {
 				return result;
 			}
 
+			if (isImpersonatedSessionError(response.error)) return impersonatedFailure();
+
 			if (response.error) {
 				log.warning('totp_setup_error_response');
 				const errorMessage = extractErrorMessage(
@@ -132,136 +236,32 @@ export const actions: Actions = {
 	},
 
 	/**
-	 * Verify TOTP code and activate 2FA
+	 * Verify TOTP code (and the account password) and activate 2FA
 	 */
-	verify: async ({ request, cookies }) => {
-		const accessToken = cookies.get('access_token');
-
-		if (!accessToken) {
-			return fail(401, { errors: { form: m['serverErrors.common.unauthorized']() } });
-		}
-
-		const formData = await request.formData();
-		const code = formData.get('code') as string;
-
-		// Validate code
-		const codeSchema = z.string().length(6, m['serverErrors.account.codeMustBe6Digits']());
-		const validation = codeSchema.safeParse(code);
-
-		if (!validation.success) {
-			return fail(400, {
-				errors: { code: validation.error.issues[0].message }
-			});
-		}
-
-		try {
-			const response = await otpEnableOtp({
-				body: {
-					otp: validation.data
-				},
-				headers: {
-					Authorization: `Bearer ${accessToken}`
-				}
-			});
-
-			if (response.data) {
-				return {
-					success: true,
-					verified: true,
-					message: m['serverErrors.account.twoFaEnabled']()
-				};
-			}
-
-			const rateFailure = otpRateFailure(response.response, response.error);
-			if (rateFailure) return rateFailure;
-
-			if (response.error) {
-				const errorMessage = extractErrorMessage(
-					response.error,
-					m['serverErrors.account.invalidCodeTryAgain']()
-				);
-				return fail(403, {
-					errors: { code: errorMessage }
-				});
-			}
-
-			return fail(500, {
-				errors: { code: m['serverErrors.account.verifyCodeFailed']() }
-			});
-		} catch (error) {
-			log.error('totp_verify_failed', { error });
-			const errorMessage = extractErrorMessage(error, m['serverErrors.account.unexpectedError']());
-			return fail(500, {
-				errors: { code: errorMessage }
-			});
-		}
-	},
+	verify: (event: RequestEvent) =>
+		confirmOtp(event, otpEnableOtp, {
+			success: {
+				success: true,
+				verified: true,
+				message: m['serverErrors.account.twoFaEnabled']()
+			},
+			failedMessage: m['serverErrors.account.verifyCodeFailed'](),
+			logName: 'totp_verify_failed'
+		}),
 
 	/**
-	 * Disable 2FA after verifying current TOTP code
+	 * Disable 2FA after verifying the current TOTP code and the account password
 	 */
-	disable: async ({ request, cookies }) => {
-		const accessToken = cookies.get('access_token');
-
-		if (!accessToken) {
-			return fail(401, { errors: { form: m['serverErrors.common.unauthorized']() } });
-		}
-
-		const formData = await request.formData();
-		const code = formData.get('code') as string;
-
-		// Validate code
-		const codeSchema = z.string().length(6, m['serverErrors.account.codeMustBe6Digits']());
-		const validation = codeSchema.safeParse(code);
-
-		if (!validation.success) {
-			return fail(400, {
-				errors: { code: validation.error.issues[0].message }
-			});
-		}
-
-		try {
-			const response = await otpDisableOtp({
-				body: {
-					otp: validation.data
-				},
-				headers: {
-					Authorization: `Bearer ${accessToken}`
-				}
-			});
-
-			if (response.data) {
-				return {
-					success: true,
-					disabled: true,
-					message: m['serverErrors.account.twoFaDisabled']()
-				};
-			}
-
-			const rateFailure = otpRateFailure(response.response, response.error);
-			if (rateFailure) return rateFailure;
-
-			if (response.error) {
-				const errorMessage = extractErrorMessage(
-					response.error,
-					m['serverErrors.account.invalidCodeTryAgain']()
-				);
-				return fail(403, {
-					errors: { code: errorMessage }
-				});
-			}
-
-			return fail(500, {
-				errors: { code: m['serverErrors.account.disable2faFailed']() }
-			});
-		} catch (error) {
-			log.error('totp_disable_failed', { error });
-			const errorMessage = extractErrorMessage(error, m['serverErrors.account.unexpectedError']());
-			return fail(500, {
-				errors: { code: errorMessage }
-			});
-		}
-	},
+	disable: (event: RequestEvent) =>
+		confirmOtp(event, otpDisableOtp, {
+			success: {
+				success: true,
+				disabled: true,
+				message: m['serverErrors.account.twoFaDisabled']()
+			},
+			failedMessage: m['serverErrors.account.disable2faFailed'](),
+			logName: 'totp_disable_failed'
+		}),
 
 	/**
 	 * Request a self-served email change.
@@ -274,7 +274,10 @@ export const actions: Actions = {
 		const accessToken = cookies.get('access_token');
 
 		if (!accessToken) {
-			return fail(401, { errors: { form: m['serverErrors.common.unauthorized']() } });
+			return fail(401, {
+				errors: { form: m['serverErrors.common.unauthorized']() },
+				emailChange: { failed: true }
+			});
 		}
 
 		const formData = await request.formData();
@@ -288,7 +291,7 @@ export const actions: Actions = {
 			validation.error.issues.forEach((e) => {
 				if (e.path[0]) errors[e.path[0].toString()] = e.message;
 			});
-			return fail(400, { errors });
+			return fail(400, { errors, emailChange: { failed: true } });
 		}
 
 		try {
@@ -312,6 +315,14 @@ export const actions: Actions = {
 						new_email: validation.data.new_email
 					}
 				};
+			}
+
+			if (isImpersonatedSessionError(response.error)) {
+				return fail(403, {
+					errors: { form: m['impersonation.actionUnavailable']() },
+					impersonated: true,
+					emailChange: { failed: true }
+				});
 			}
 
 			// Map backend 400 errors back to field-specific errors.

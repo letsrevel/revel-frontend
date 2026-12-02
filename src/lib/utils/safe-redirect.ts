@@ -84,7 +84,7 @@ export function loginHrefFor(
 // loop or a dead end, and copying their `?token=` into a returnUrl would leak
 // a single-use secret into a login URL.
 const AUTH_FLOW_PATH =
-	/^\/(login|register|logout|password-reset|verify|unsubscribe|account\/confirm-email-change|account\/confirm-deletion|org\/[^/]+\/verify-contact-email|events\/confirm-action)(\/|$)/;
+	/^\/(login|register|logout|password-reset|verify|unsubscribe|account\/confirm-email-change|account\/email-change-revert|account\/confirm-deletion|org\/[^/]+\/verify-contact-email|events\/confirm-action)(\/|$)/;
 
 /**
  * The header/nav "Log in" link. Returns to the current page, except:

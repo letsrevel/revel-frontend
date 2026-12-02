@@ -11,6 +11,7 @@
 	import { appStore } from '$lib/stores/app.svelte';
 	import { Toaster, toast } from 'svelte-sonner';
 	import { extractErrorMessage, isAuthError } from '$lib/utils/errors';
+	import { isImpersonatedSessionError } from '$lib/utils/impersonation';
 	import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 	import SkipLink from '$lib/components/common/SkipLink.svelte';
 	import DemoBanner from '$lib/components/common/DemoBanner.svelte';
@@ -55,6 +56,15 @@
 				// Global error handler for all mutations
 				// Individual mutations can override this with their own onError
 				onError: (error: unknown) => {
+					// An impersonated session refused by a guarded route is a 403, but the
+					// auth interceptor does not handle it: tell the user why.
+					if (isImpersonatedSessionError(error)) {
+						toast.error(m['rootLayout.actionFailed'](), {
+							description: m['impersonation.actionUnavailable']()
+						});
+						return;
+					}
+
 					// Skip auth errors (401/403) - these are handled by the auth interceptor
 					if (isAuthError(error)) {
 						return;

@@ -152,3 +152,24 @@ describe('decideAuthorization', () => {
 		});
 	});
 });
+
+describe('impersonated sessions', () => {
+	const body = { detail: 'Translated.', code: 'impersonated_session' };
+
+	it('maps a 403 impersonated_session on describe to the impersonated result', async () => {
+		fetchMock.mockResolvedValue(jsonResponse(403, body));
+		expect(await describeAuthorization(SEARCH)).toEqual({ kind: 'impersonated' });
+	});
+
+	it('maps a 403 impersonated_session on decide to the impersonated result', async () => {
+		fetchMock.mockResolvedValue(jsonResponse(403, body));
+		expect(await decideAuthorization(SEARCH, { allow: true, consent_ticket: 't' })).toEqual({
+			kind: 'impersonated'
+		});
+	});
+
+	it('keeps any other 403 a plain failure', async () => {
+		fetchMock.mockResolvedValue(jsonResponse(403, { detail: 'Nope.' }));
+		expect(await describeAuthorization(SEARCH)).toEqual({ kind: 'failure' });
+	});
+});

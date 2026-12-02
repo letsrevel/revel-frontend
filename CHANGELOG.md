@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Account protection (#1355):
+  - Turning two-factor authentication on or off in the security settings asks for your password. The page explains why a two-factor lock is active and when it ends.
+  - After you sign in through an identity provider, verify your email address, or confirm an email change, an account with two-factor authentication asks for its code before the session starts.
+  - New page `/account/email-change-revert`, opened from the link in the message that goes to your old address. A button restores the old email address. The page never acts on load. After the restore, it explains that all devices and connected apps are signed out, that a link to set a new password was sent to the restored address, and that Telegram was disconnected and can be connected again after sign in.
+  - While an admin impersonates a user, actions that the session may not do (connected apps, OAuth consent, Telegram, linked sign-in methods, referral payouts, account deletion) show one clear message instead of a generic error.
+
+### Changed
+- Account deletion: when a recent email change can still be undone, the deletion request and the confirmation page show the reason from the backend.
+
 ## [2.43.0] - 2026-11-30
 
 **Deployment notes:** Deploy after backend 3.3.0. The pass warnings are safe on any backend version (they stay silent without the new fields), but the hidden-organization series sentence describes backend 3.3.0 behaviour. Production runs backend 3.3.1, which meets this.
