@@ -11955,6 +11955,22 @@
 	"totpLock.pausedNoTime": "A verificação em dois passos está em pausa para a tua segurança. Tenta novamente mais tarde.",
 	"totpLock.wrongCodeRestart": "Não funcionou. Inicia sessão novamente.",
 	"totpLock.rateLimited": "Demasiadas tentativas. Aguarda um momento e tenta novamente.",
+	"totpLock.passwordLabel": "Palavra-passe da conta",
+	"totpLock.passwordHint": "Introduz a palavra-passe da tua conta para confirmar.",
+	"totpLock.passwordRequired": "Introduz a tua palavra-passe.",
+	"totpLock.passwordRejected": "A palavra-passe não foi aceite.",
+	"totpLock.passwordPaused": [
+		{
+			"declarations": ["input minutes", "local minutesPlural = minutes: plural"],
+			"selectors": ["minutesPlural"],
+			"match": {
+				"minutesPlural=one": "A introdução da palavra-passe está em pausa para a tua segurança. Tenta novamente dentro de {minutes} minuto.",
+				"minutesPlural=*": "A introdução da palavra-passe está em pausa para a tua segurança. Tenta novamente dentro de {minutes} minutos."
+			}
+		}
+	],
+	"totpLock.passwordPausedNoTime": "A introdução da palavra-passe está em pausa para a tua segurança. Tenta novamente mais tarde.",
+	"impersonation.actionUnavailable": "Esta ação não está disponível enquanto estás a personificar um utilizador.",
 	"moreTags.label": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],

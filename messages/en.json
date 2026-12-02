@@ -11955,6 +11955,22 @@
 	"totpLock.pausedNoTime": "Two-factor verification is paused for your security. Please try again later.",
 	"totpLock.wrongCodeRestart": "That didn't work. Please sign in again.",
 	"totpLock.rateLimited": "Too many attempts. Please wait a moment and try again.",
+	"totpLock.passwordLabel": "Account password",
+	"totpLock.passwordHint": "Enter your account password to confirm.",
+	"totpLock.passwordRequired": "Enter your password.",
+	"totpLock.passwordRejected": "The password was not accepted.",
+	"totpLock.passwordPaused": [
+		{
+			"declarations": ["input minutes", "local minutesPlural = minutes: plural"],
+			"selectors": ["minutesPlural"],
+			"match": {
+				"minutesPlural=one": "Password entry is paused for your security. Try again in {minutes} minute.",
+				"minutesPlural=*": "Password entry is paused for your security. Try again in {minutes} minutes."
+			}
+		}
+	],
+	"totpLock.passwordPausedNoTime": "Password entry is paused for your security. Please try again later.",
+	"impersonation.actionUnavailable": "This action is not available while you are impersonating a user.",
 	"moreTags.label": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],

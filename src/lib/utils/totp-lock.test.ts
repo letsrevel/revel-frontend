@@ -3,7 +3,8 @@ import {
 	retryAfterToSeconds,
 	retryAfterToMinutes,
 	classifyOtpFailure,
-	totpLockedMessage
+	totpLockedMessage,
+	passwordLockedMessage
 } from './totp-lock';
 
 describe('retryAfterToMinutes', () => {
@@ -72,5 +73,18 @@ describe('retryAfterToSeconds', () => {
 	});
 	it.each([null, undefined, '', '0', 'abc', '999999999'])('returns null for %s', (input) => {
 		expect(retryAfterToSeconds(input)).toBeNull();
+	});
+});
+
+describe('password_locked', () => {
+	it('is classified apart from totp_locked', () => {
+		expect(classifyOtpFailure({ status: 429 }, { code: 'password_locked' })).toBe('passwordLocked');
+		expect(classifyOtpFailure({ status: 500 }, { code: 'password_locked' })).toBeNull();
+	});
+	it('includes minutes from Retry-After', () => {
+		expect(passwordLockedMessage({ headers: new Headers({ 'Retry-After': '300' }) })).toContain(
+			'5 minutes'
+		);
+		expect(passwordLockedMessage({ headers: new Headers() })).not.toMatch(/\d/);
 	});
 });

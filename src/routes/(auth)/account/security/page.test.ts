@@ -3,8 +3,16 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import Page from './+page.svelte';
 
+const submitted: string[] = [];
 vi.mock('$app/forms', () => ({
-	enhance: () => ({ destroy: () => undefined }),
+	enhance: (node: HTMLFormElement) => {
+		const onSubmit = (e: Event) => {
+			e.preventDefault();
+			submitted.push(node.getAttribute('action') ?? '');
+		};
+		node.addEventListener('submit', onSubmit);
+		return { destroy: () => node.removeEventListener('submit', onSubmit) };
+	},
 	applyAction: vi.fn()
 }));
 vi.mock('$app/navigation', () => ({ invalidate: vi.fn() }));
@@ -28,6 +36,7 @@ function digitInputs(): HTMLInputElement[] {
 }
 
 afterEach(() => {
+	submitted.length = 0;
 	vi.useRealTimers();
 });
 
@@ -106,5 +115,73 @@ describe('security page: lock recovery', () => {
 		const before = vi.getTimerCount();
 		unmount();
 		expect(vi.getTimerCount()).toBeLessThan(before);
+	});
+});
+
+describe('security page: password field', () => {
+	it('asks for the account password in the enable form, linked to its error', async () => {
+		const { rerender } = render(Page, { data, form: { success: true, provisioningUri: uri } });
+		await screen.findByRole('button', { name: /cancel/i });
+		const input = screen.getByLabelText(/account password/i);
+		expect(input).toHaveAttribute('type', 'password');
+		expect(input).toHaveAttribute('autocomplete', 'current-password');
+		expect(input).toBeRequired();
+		await rerender({ data, form: { errors: { password: 'Wrong password' } } });
+		const err = screen.getByText('Wrong password');
+		expect(err).toHaveAttribute('role', 'alert');
+		expect(screen.getByLabelText(/account password/i)).toHaveAttribute('aria-describedby', err.id);
+	});
+
+	it('asks for the account password in the disable form', async () => {
+		const ev = userEvent.setup();
+		render(Page, { data: { totpActive: true, user } as never, form: null });
+		await ev.click(screen.getByRole('button', { name: /disable/i }));
+		expect(screen.getByLabelText(/account password/i)).toBeRequired();
+	});
+
+	it('disables the password field and submit after password_locked', async () => {
+		const { rerender } = render(Page, { data, form: { success: true, provisioningUri: uri } });
+		await screen.findByRole('button', { name: /cancel/i });
+		await rerender({
+			data,
+			form: {
+				errors: { password: 'Password entry is paused for your security. Try again in 5 minutes.' },
+				passwordLocked: true,
+				retryAfterSeconds: 300
+			}
+		});
+		await waitFor(() => expect(screen.getByLabelText(/account password/i)).toBeDisabled());
+		expect(screen.getByRole('button', { name: /verify/i })).toBeDisabled();
+	});
+
+	it('shows the impersonation message as an alert', async () => {
+		render(Page, {
+			data,
+			form: { errors: { form: 'This action is not available while you are impersonating a user.' } }
+		});
+		expect(screen.getByRole('alert')).toHaveTextContent(/impersonating/i);
+	});
+
+	it('does not show the email-change password error in the 2FA card', async () => {
+		render(Page, {
+			data: { totpActive: true, user } as never,
+			form: { errors: { password: 'wrongPassword' }, emailChange: { failed: true } } as never
+		});
+		expect(screen.queryByText('wrongPassword')).toBeNull();
+	});
+});
+
+describe('security page: setup is not repeated', () => {
+	it('calls setup once; no setup button while the QR shows, even after a failed verify', async () => {
+		const ev = userEvent.setup();
+		const { rerender } = render(Page, { data, form: null });
+		await ev.click(screen.getByRole('button', { name: /^enable/i }));
+		expect(submitted.filter((a) => a === '?/setup')).toHaveLength(1);
+		await rerender({ data, form: { success: true, provisioningUri: uri } });
+		await screen.findByRole('button', { name: /cancel/i });
+		await rerender({ data, form: { errors: { code: 'Invalid code' } } });
+		expect(screen.queryByRole('button', { name: /^enable/i })).toBeNull();
+		expect(document.querySelector('form[action="?/setup"]')).toBeNull();
+		expect(submitted.filter((a) => a === '?/setup')).toHaveLength(1);
 	});
 });

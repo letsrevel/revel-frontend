@@ -11955,6 +11955,22 @@
 	"totpLock.pausedNoTime": "La verifica in due passaggi è in pausa per la tua sicurezza. Riprova più tardi.",
 	"totpLock.wrongCodeRestart": "Non ha funzionato. Accedi di nuovo.",
 	"totpLock.rateLimited": "Troppi tentativi. Attendi un momento e riprova.",
+	"totpLock.passwordLabel": "Password dell'account",
+	"totpLock.passwordHint": "Inserisci la password dell'account per confermare.",
+	"totpLock.passwordRequired": "Inserisci la tua password.",
+	"totpLock.passwordRejected": "La password non è stata accettata.",
+	"totpLock.passwordPaused": [
+		{
+			"declarations": ["input minutes", "local minutesPlural = minutes: plural"],
+			"selectors": ["minutesPlural"],
+			"match": {
+				"minutesPlural=one": "L'inserimento della password è in pausa per la tua sicurezza. Riprova tra {minutes} minuto.",
+				"minutesPlural=*": "L'inserimento della password è in pausa per la tua sicurezza. Riprova tra {minutes} minuti."
+			}
+		}
+	],
+	"totpLock.passwordPausedNoTime": "L'inserimento della password è in pausa per la tua sicurezza. Riprova più tardi.",
+	"impersonation.actionUnavailable": "Questa azione non è disponibile mentre impersoni un utente.",
 	"moreTags.label": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],

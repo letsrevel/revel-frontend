@@ -139,3 +139,17 @@ export function isTokenExpired(token: string | null, bufferMs = 0): boolean {
 
 	return Date.now() + bufferMs >= expiration;
 }
+
+/**
+ * True when an API error body is the backend's "not allowed in an impersonated
+ * session" answer (`code: "impersonated_session"`). Branch on the code, never
+ * on the translated `detail`.
+ */
+export function isImpersonatedSessionError(error: unknown): boolean {
+	return (
+		typeof error === 'object' &&
+		error !== null &&
+		'code' in error &&
+		(error as { code: unknown }).code === 'impersonated_session'
+	);
+}

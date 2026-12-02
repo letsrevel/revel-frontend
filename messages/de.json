@@ -11955,6 +11955,22 @@
 	"totpLock.pausedNoTime": "Die Zwei-Faktor-Bestätigung ist zu deiner Sicherheit pausiert. Bitte versuche es später erneut.",
 	"totpLock.wrongCodeRestart": "Das hat nicht geklappt. Melde dich bitte erneut an.",
 	"totpLock.rateLimited": "Zu viele Versuche. Bitte warte einen Moment und versuche es dann erneut.",
+	"totpLock.passwordLabel": "Kontopasswort",
+	"totpLock.passwordHint": "Gib zur Bestätigung dein Kontopasswort ein.",
+	"totpLock.passwordRequired": "Gib dein Passwort ein.",
+	"totpLock.passwordRejected": "Das Passwort wurde nicht akzeptiert.",
+	"totpLock.passwordPaused": [
+		{
+			"declarations": ["input minutes", "local minutesPlural = minutes: plural"],
+			"selectors": ["minutesPlural"],
+			"match": {
+				"minutesPlural=one": "Die Passworteingabe ist zu deiner Sicherheit pausiert. Versuche es in {minutes} Minute erneut.",
+				"minutesPlural=*": "Die Passworteingabe ist zu deiner Sicherheit pausiert. Versuche es in {minutes} Minuten erneut."
+			}
+		}
+	],
+	"totpLock.passwordPausedNoTime": "Die Passworteingabe ist zu deiner Sicherheit pausiert. Bitte versuche es später erneut.",
+	"impersonation.actionUnavailable": "Diese Aktion ist nicht verfügbar, solange du eine Person imitierst.",
 	"moreTags.label": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
