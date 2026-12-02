@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.44.0] - 2026-12-02
+
 ### Added
 - Account protection (#1355):
   - Turning two-factor authentication on or off in the security settings asks for your password. The page explains why a two-factor lock is active and when it ends.
