@@ -146,6 +146,8 @@
 			</div>
 		{/if}
 
+		<!-- The action reads the hidden `token` field. The query copy only keeps the
+		     page on its token after a submit without JavaScript. -->
 		<form
 			method="POST"
 			action="?/revert&token={encodeURIComponent(token)}"

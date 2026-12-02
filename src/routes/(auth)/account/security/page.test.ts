@@ -50,6 +50,7 @@ function digitInputs(): HTMLInputElement[] {
 afterEach(() => {
 	submitted.length = 0;
 	enhanceResult = null;
+	vi.mocked(toast.error).mockClear();
 	vi.useRealTimers();
 });
 
