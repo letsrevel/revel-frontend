@@ -2,6 +2,7 @@ import * as m from '$lib/paraglide/messages.js';
 import { fail, type Actions } from '@sveltejs/kit';
 import { accountDeleteAccountRequest, accountExportData } from '$lib/api/generated';
 import { backendMessage } from '$lib/utils/api-error-detail';
+import { isImpersonatedSessionError } from '$lib/utils/impersonation';
 import { log } from '$lib/server/logger';
 import { getApiFailure } from '$lib/server/api-result';
 
@@ -114,6 +115,10 @@ export const actions: Actions = {
 				}
 
 				if (failure.status === 403) {
+					// An impersonated session may not delete the account: branch on the code.
+					if (isImpersonatedSessionError(failure.body)) {
+						return fail(403, { errors: { form: m['impersonation.actionUnavailable']() } });
+					}
 					return fail(403, {
 						errors: {
 							form:

@@ -104,6 +104,29 @@ describe('LinkedIdentitiesCard', () => {
 		});
 	});
 
+	it('shows the impersonation message when the unlink is refused for an impersonated session', async () => {
+		const user = userEvent.setup({ pointerEventsCheck: PointerEventsCheckLevel.Never });
+		vi.mocked(accountListIdentities).mockResolvedValue({
+			data: identities,
+			error: undefined,
+			response: { ok: true }
+		} as never);
+		vi.mocked(accountUnlinkIdentity).mockResolvedValue({
+			data: undefined,
+			error: { detail: 'Translated backend text.', code: 'impersonated_session' },
+			response: { ok: false, status: 403 }
+		} as never);
+
+		renderCard();
+
+		await user.click(await screen.findByRole('button', { name: 'Unlink Keycloak (e2e)' }));
+		await user.click(await screen.findByRole('button', { name: 'Unlink', exact: true }));
+
+		expect(
+			await screen.findByText('This action is not available while you are impersonating a user.')
+		).toBeTruthy();
+	});
+
 	it('can cancel the unlink dialog without mutating', async () => {
 		const user = userEvent.setup({ pointerEventsCheck: PointerEventsCheckLevel.Never });
 		vi.mocked(accountListIdentities).mockResolvedValue({

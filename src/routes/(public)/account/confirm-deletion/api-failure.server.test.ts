@@ -108,6 +108,16 @@ describe('confirmDeletion when the API returns an error result (#1226)', () => {
 		});
 	});
 
+	it('shows the recent-email-change detail for a code-less 400, without offering a new link', async () => {
+		const detail =
+			'You cannot delete your account while a recent email change can still be undone.';
+		resolvesWithError(400, { detail });
+		expect(await run()).toMatchObject({
+			status: 400,
+			data: { errors: { form: detail }, offerNewLink: false }
+		});
+	});
+
 	it('still shows the owns-organizations refusal (400 detail)', async () => {
 		resolvesWithError(400, {
 			detail: 'You cannot delete your account while you own organizations.'

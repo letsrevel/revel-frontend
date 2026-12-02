@@ -1,4 +1,5 @@
 import * as m from '$lib/paraglide/messages.js';
+import { isImpersonatedSessionError } from '$lib/utils/impersonation';
 /**
  * Error handling utilities for API errors
  *
@@ -39,6 +40,15 @@ export function extractErrorMessage(
 	// Handle null/undefined
 	if (!error) {
 		return fallbackMessage;
+	}
+
+	// A guarded route refused an impersonated session: show our own copy, never
+	// the translated `detail`. Branch on the code only.
+	if (
+		isImpersonatedSessionError(error) ||
+		(typeof error === 'object' && isImpersonatedSessionError((error as { body?: unknown }).body))
+	) {
+		return m['impersonation.actionUnavailable']();
 	}
 
 	// First, try to extract from plain object (most common for API errors)

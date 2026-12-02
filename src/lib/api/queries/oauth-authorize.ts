@@ -6,6 +6,7 @@ import type {
 	AuthorizeRedirectResponse
 } from '$lib/api/generated/types.gen';
 import { parseAuthorizationError } from '$lib/utils/oauth-errors';
+import { isImpersonatedSessionError } from '$lib/utils/impersonation';
 
 /**
  * The two consent calls, with the page's own query string appended VERBATIM.
@@ -23,6 +24,8 @@ export type AuthorizeResult =
 	| { kind: 'redirect'; redirectTo: string }
 	/** 400 `{detail, error}`: shown on Revel; never followed anywhere. */
 	| { kind: 'error'; code: string; detail: string }
+	/** 403 `code: impersonated_session`: an impersonated session may not grant access. Not retryable. */
+	| { kind: 'impersonated' }
 	/** 401 that survived the client's refresh path: the session is gone. */
 	| { kind: 'unauthenticated' }
 	/** Network failure, 404 (provider off), 429, 5xx: retryable. */
@@ -61,6 +64,7 @@ function classify(res: {
 	}
 	const status = res.response?.status;
 	if (status === 401) return { kind: 'unauthenticated' };
+	if (status === 403 && isImpersonatedSessionError(res.error)) return { kind: 'impersonated' };
 	if (status === 400) {
 		const parsed = parseAuthorizationError(res.error);
 		if (parsed) return { kind: 'error', code: parsed.code, detail: parsed.detail };

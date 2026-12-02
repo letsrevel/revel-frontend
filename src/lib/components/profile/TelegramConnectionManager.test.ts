@@ -70,4 +70,25 @@ describe('TelegramConnectionManager connect error handling', () => {
 		);
 		expect(screen.getByRole('dialog')).toBeInTheDocument();
 	});
+
+	it('shows the impersonation message when an impersonated session is refused', async () => {
+		vi.mocked(telegramConnectAccount).mockResolvedValue({
+			data: undefined,
+			error: { detail: 'Translated backend text.', code: 'impersonated_session' },
+			response: { ok: false, status: 403 } as Response
+		} as unknown as ConnectResult);
+		const user = userEvent.setup();
+		renderManager();
+
+		await user.click(await screen.findByRole('button', { name: 'Connect Telegram' }));
+		const dialog = await screen.findByRole('dialog');
+		await user.type(within(dialog).getByLabelText('Verification Code'), '123456789');
+		await user.click(within(dialog).getByRole('button', { name: 'Connect Telegram' }));
+
+		await waitFor(() =>
+			expect(screen.getByRole('alert')).toHaveTextContent(
+				'This action is not available while you are impersonating a user.'
+			)
+		);
+	});
 });

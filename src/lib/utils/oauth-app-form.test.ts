@@ -219,3 +219,12 @@ describe('fieldErrorsFrom', () => {
 		expect(fieldErrorsFrom(null).fields).toEqual({});
 	});
 });
+
+describe('fieldErrorsFrom: impersonated sessions', () => {
+	it('shows the impersonation message for a 403 impersonated_session body', () => {
+		expect(fieldErrorsFrom({ detail: 'Translated.', code: 'impersonated_session' })).toEqual({
+			fields: {},
+			form: m['impersonation.actionUnavailable']()
+		});
+	});
+});

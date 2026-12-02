@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import * as m from '$lib/paraglide/messages.js';
 import type { AuthorizeDescribeResponse } from '$lib/api/generated/types.gen';
 
 const describeMock = vi.hoisted(() => vi.fn());
@@ -143,6 +144,23 @@ describe('/oauth/authorize page', () => {
 		);
 		expect(screen.getByText('Scope org:nope is unknown.')).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+		expect(navigateMock).not.toHaveBeenCalled();
+	});
+
+	it('shows the impersonation message when describe is refused, with no retry', async () => {
+		describeMock.mockResolvedValue({ kind: 'impersonated' });
+		render(Page);
+		expect(await screen.findByText(m['impersonation.actionUnavailable']())).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+		expect(navigateMock).not.toHaveBeenCalled();
+	});
+
+	it('shows the impersonation message when the decision is refused', async () => {
+		describeMock.mockResolvedValue({ kind: 'describe', data: description() });
+		decideMock.mockResolvedValue({ kind: 'impersonated' });
+		render(Page);
+		await userEvent.click(await screen.findByRole('button', { name: 'Allow' }));
+		expect(await screen.findByText(m['impersonation.actionUnavailable']())).toBeInTheDocument();
 		expect(navigateMock).not.toHaveBeenCalled();
 	});
 

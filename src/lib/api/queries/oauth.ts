@@ -1,3 +1,4 @@
+import { isImpersonatedSessionError } from '$lib/utils/impersonation';
 import {
 	oauthappActivate as activate,
 	oauthappCreateApp as createAppRequest,
@@ -111,6 +112,10 @@ export function withStatus<T extends object>(body: T, status: number | undefined
  */
 export function throwOAuthError(res: { error: unknown; response?: Response }): never {
 	const status = statusOf(res);
+	// An impersonated session also gets a 403: keep its body so the UI can say why.
+	if (status === 403 && isImpersonatedSessionError(res.error)) {
+		throw withStatus(res.error as object, status);
+	}
 	if (status === 403) throw new EmailUnverifiedError();
 	if (status === 404) throw new NotFoundError();
 	if (typeof res.error === 'object' && res.error !== null) throw withStatus(res.error, status);

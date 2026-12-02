@@ -91,7 +91,13 @@
 	function fail(result: Exclude<AuthorizeResult, { kind: 'describe' }>, retry: () => void) {
 		if (result.kind === 'redirect') return follow(result.redirectTo);
 		if (result.kind === 'unauthenticated') return toLogin();
-		if (result.kind === 'error') {
+		if (result.kind === 'impersonated') {
+			error = {
+				headline: m['oauth.consent.errorFallbackHeadline'](),
+				detail: m['impersonation.actionUnavailable'](),
+				retry: null
+			};
+		} else if (result.kind === 'error') {
 			error = {
 				headline: oauthErrorHeadline(result.code),
 				detail: result.detail || null,
