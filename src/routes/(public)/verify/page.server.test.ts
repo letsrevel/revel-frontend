@@ -4,6 +4,7 @@ import * as m from '$lib/paraglide/messages.js';
 vi.mock('$lib/api/generated/sdk.gen', () => ({
 	accountVerifyEmail: vi.fn()
 }));
+vi.mock('$lib/api/client', () => ({ authObtainTokenWithOtp: vi.fn() }));
 vi.mock('$lib/utils/cookies', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/utils/cookies')>()),
 	getAccessTokenCookieOptions: () => ({ path: '/' }),
@@ -22,7 +23,8 @@ vi.mock('$lib/seo/server', () => ({ resolveLang: () => 'en' }));
 
 import { accountVerifyEmail } from '$lib/api/generated/sdk.gen';
 import { claimPendingTokens } from '$lib/server/token-claim';
-import { load } from './+page.server';
+import { authObtainTokenWithOtp } from '$lib/api/client';
+import { load, actions } from './+page.server';
 
 const mockedVerify = vi.mocked(accountVerifyEmail);
 
@@ -190,5 +192,87 @@ describe('/verify typed link-token errors (BE #1373)', () => {
 			success: false,
 			error: m['serverErrors.public.unexpectedErrorVerification']()
 		});
+	});
+});
+
+describe('/verify 2FA challenge', () => {
+	function otpEvent(fields: Record<string, string>) {
+		const body = new FormData();
+		for (const [k, v] of Object.entries(fields)) body.set(k, v);
+		const cookies = { set: vi.fn(), get: vi.fn(), delete: vi.fn() };
+		return {
+			cookies,
+			event: {
+				request: { formData: async () => body },
+				cookies,
+				fetch: vi.fn(),
+				locals: { tenant: null },
+				setHeaders: vi.fn()
+			} as unknown as Parameters<typeof actions.otp>[0]
+		};
+	}
+
+	async function runOtp(fields: Record<string, string>) {
+		const { cookies, event } = otpEvent(fields);
+		try {
+			return { cookies, result: await actions.otp(event) };
+		} catch (err) {
+			const r = err as { status?: number; location?: string };
+			if (typeof r.location === 'string') return { cookies, redirect: r.location };
+			throw err;
+		}
+	}
+
+	function otpReply(status: number, data?: unknown, error?: unknown) {
+		vi.mocked(authObtainTokenWithOtp).mockResolvedValue({
+			data,
+			error,
+			response: new Response(null, { status })
+		} as never);
+	}
+
+	it('returns the challenge and sets no cookies', async () => {
+		mockedVerify.mockResolvedValue({
+			data: { user: { id: 'u' }, token: { token: 'tmp-1', type: 'otp' } },
+			error: undefined,
+			response: { ok: true, status: 200 }
+		} as never);
+		const args = {
+			...loadArgs('?token=t&returnUrl=%2Fx&return_host=h.example'),
+			setHeaders: vi.fn()
+		};
+		const result = await load(args as never);
+		expect(result).toMatchObject({
+			success: true,
+			otp: { tempToken: 'tmp-1' },
+			returnUrl: '/x',
+			returnHost: 'h.example'
+		});
+		expect(args.cookies.set).not.toHaveBeenCalled();
+		expect(args.setHeaders).toHaveBeenCalledWith({
+			'Cache-Control': 'no-store',
+			'Referrer-Policy': 'no-referrer'
+		});
+	});
+
+	it('sets the cookies and redirects after the right code', async () => {
+		otpReply(200, { access: 'a2', refresh: 'r2' });
+		const out = await runOtp({ tempToken: 'tmp-1', code: '123456', returnUrl: '/events' });
+		expect(out.redirect).toBe('/events');
+		expect(out.cookies.set).toHaveBeenCalledWith('access_token', 'a2', expect.anything());
+		expect(out.cookies.set).toHaveBeenCalledWith('refresh_token', 'r2', expect.anything());
+	});
+
+	it('falls back to the profile page for an unsafe hidden returnUrl', async () => {
+		otpReply(200, { access: 'a2', refresh: 'r2' });
+		const out = await runOtp({ tempToken: 'tmp-1', code: '123456', returnUrl: '//evil.example' });
+		expect(out.redirect).toBe('/account/profile');
+	});
+
+	it('asks to sign in after a wrong code, with no cookies', async () => {
+		otpReply(401, undefined, { detail: 'no' });
+		const out = await runOtp({ tempToken: 'tmp-1', code: '123456' });
+		expect(out.result).toMatchObject({ success: true, otpRestart: true });
+		expect(out.cookies.set).not.toHaveBeenCalled();
 	});
 });

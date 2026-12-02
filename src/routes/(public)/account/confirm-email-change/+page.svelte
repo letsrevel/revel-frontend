@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { enhance, applyAction } from '$app/forms';
+	import type { ActionResult } from '@sveltejs/kit';
+	import { loginHref } from '$lib/utils/safe-redirect';
+	import OtpChallengeStep from '$lib/components/auth/OtpChallengeStep.svelte';
 	import { page } from '$app/stores';
 	import { invalidateAll } from '$app/navigation';
 	import { brandName } from '$lib/seo/tenant';
@@ -26,7 +29,39 @@
 	const newEmail = $derived(form?.new_email ?? '');
 	const errors = $derived((form?.errors ?? {}) as Record<string, string>);
 
+	const otpRestart = $derived(form?.otpRestart === true);
+	// The 2FA step: the email change is applied, the session waits for the code.
+	const otp = $derived(
+		!otpRestart && form?.otp && typeof form.otp.tempToken === 'string'
+			? (form.otp as { tempToken: string })
+			: null
+	);
+	const otpReturnHost = $derived((form?.returnHost as string | undefined) ?? returnHost);
+	const otpCodeError = $derived(
+		otp ? ((form?.errors as Record<string, string> | undefined)?.code ?? null) : null
+	);
+
 	let isSubmitting = $state(false);
+
+	// The backend rotated our token pair. Update the auth store eagerly so the
+	// in-memory access token + refresh timer match the new cookies we just wrote.
+	// Without this we depend on the layout's auth-sync effect, which is racy.
+	async function afterTokensRotated(result: ActionResult): Promise<void> {
+		if (result.type !== 'success') return;
+		const data = result.data as
+			{ access_token?: string | null; user?: RevelUserSchema; otp?: unknown } | undefined;
+		if (data?.otp) return; // 2FA step: nothing rotated yet
+		if (data?.access_token) {
+			authStore.setAccessToken(data.access_token);
+		}
+		// initialize() is idempotent and would skip refetching while a user object
+		// is cached, so push the fresh user object directly.
+		if (data?.user) {
+			authStore.setUser(data.user);
+		}
+		// Refresh SSR data (e.g. the profile page's data.user).
+		await invalidateAll();
+	}
 
 	const formErrorMessage = $derived.by(() => {
 		const key = errors.form;
@@ -84,7 +119,41 @@
 	</span>
 {/snippet}
 
-{#if success}
+{#if otpRestart}
+	<AuthBandLayout
+		width="lg"
+		status
+		chip={successChip}
+		title={m['confirmEmailChange.success_heading']()}
+		subtitle={m['otpChallenge.emailChangeRestart']()}
+	>
+		<div class="rounded-lg border-2 border-border bg-card p-6 text-center shadow-poster">
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- loginHref() wraps resolve(); it only appends the query -->
+			<a
+				href={loginHref(null, { email: newEmail })}
+				class="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+			>
+				{m['otpChallenge.signInCta']()}
+			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		</div>
+	</AuthBandLayout>
+{:else if otp}
+	<AuthBandLayout
+		width="lg"
+		status
+		chip={successChip}
+		title={m['confirmEmailChange.success_heading']()}
+		subtitle={m['otpChallenge.emailChangeIntro']()}
+	>
+		<OtpChallengeStep
+			action="?/otp"
+			hidden={{ tempToken: otp.tempToken, new_email: newEmail, return_host: otpReturnHost }}
+			error={otpCodeError}
+			onResult={afterTokensRotated}
+		/>
+	</AuthBandLayout>
+{:else if success}
 	<AuthBandLayout
 		width="lg"
 		status
@@ -198,26 +267,7 @@
 				return async ({ result }) => {
 					isSubmitting = false;
 					await applyAction(result);
-					if (result.type === 'success') {
-						// The backend rotated our token pair. Update the auth store
-						// eagerly so the in-memory access token + refresh timer match
-						// the new cookies we just wrote. Without this we depend on the
-						// layout's auth-sync effect, which is racy — any code touching
-						// authStore.accessToken between now and that effect would see
-						// the old token.
-						const data = result.data as
-							{ access_token?: string | null; user?: RevelUserSchema } | undefined;
-						if (data?.access_token) {
-							authStore.setAccessToken(data.access_token);
-						}
-						// initialize() is idempotent and would skip refetching while a
-						// user object is cached, so push the fresh user object directly.
-						if (data?.user) {
-							authStore.setUser(data.user);
-						}
-						// Refresh SSR data (e.g. the profile page's data.user).
-						await invalidateAll();
-					}
+					await afterTokensRotated(result);
 				};
 			}}
 			class="space-y-4"

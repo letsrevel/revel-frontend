@@ -1,0 +1,43 @@
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/svelte';
+import OtpChallengeStep from './OtpChallengeStep.svelte';
+
+const base = {
+	action: '?/otp',
+	hidden: { tempToken: 'tmp-1', returnUrl: '/x' },
+	intro: 'Intro text'
+};
+
+describe('OtpChallengeStep', () => {
+	it('renders the hidden inputs and posts to the action', () => {
+		const { container } = render(OtpChallengeStep, { props: base });
+		const form = container.querySelector('form') as HTMLFormElement;
+		expect(form.getAttribute('action')).toBe('?/otp');
+		expect(form.method).toBe('post');
+		expect((container.querySelector('input[name="tempToken"]') as HTMLInputElement).value).toBe(
+			'tmp-1'
+		);
+		expect((container.querySelector('input[name="returnUrl"]') as HTMLInputElement).type).toBe(
+			'hidden'
+		);
+		expect(screen.getByText('Intro text')).toBeTruthy();
+	});
+
+	it('focuses the first code input on mount', () => {
+		render(OtpChallengeStep, { props: base });
+		expect(document.activeElement).toBe(document.getElementById('otp-input-0'));
+	});
+
+	it('shows the error as an alert linked from the form', () => {
+		const { container } = render(OtpChallengeStep, { props: { ...base, error: 'Bad code' } });
+		const alert = screen.getByRole('alert');
+		expect(alert.textContent).toBe('Bad code');
+		expect(container.querySelector('form')?.getAttribute('aria-describedby')).toBe(alert.id);
+	});
+
+	it('has no alert and a disabled submit before a code is typed', () => {
+		render(OtpChallengeStep, { props: base });
+		expect(screen.queryByRole('alert')).toBeNull();
+		expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true);
+	});
+});

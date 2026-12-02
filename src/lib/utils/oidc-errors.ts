@@ -13,7 +13,9 @@ const OIDC_ERROR_MESSAGES: Record<string, () => string> = {
 	oidc_unverified_email: m['login.oidcError_unverified_email'],
 	oidc_no_email: m['login.oidcError_no_email'],
 	oidc_banned: m['login.oidcError_banned'],
-	oidc_inactive: m['login.oidcError_inactive']
+	oidc_inactive: m['login.oidcError_inactive'],
+	oidc_otp: m['login.oidcError_otp'],
+	oidc_otp_locked: m['login.oidcError_otp_locked']
 };
 
 export function oidcErrorMessage(code: string | null): string | null {

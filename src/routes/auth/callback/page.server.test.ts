@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('$lib/api/client', () => ({
-	authOidcExchange: vi.fn()
+	authOidcExchange: vi.fn(),
+	authObtainTokenWithOtp: vi.fn()
 }));
 vi.mock('$lib/server/session', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/server/session')>()),
@@ -11,9 +12,10 @@ vi.mock('$lib/server/logger', () => ({
 	log: { debug: vi.fn(), warning: vi.fn(), error: vi.fn() }
 }));
 
-import { authOidcExchange } from '$lib/api/client';
+import { authOidcExchange, authObtainTokenWithOtp } from '$lib/api/client';
+import { log } from '$lib/server/logger';
 import { establishSession } from '$lib/server/session';
-import { load } from './+page.server';
+import { load, actions } from './+page.server';
 
 const mockedExchange = vi.mocked(authOidcExchange);
 
@@ -177,5 +179,134 @@ describe('/auth/callback load', () => {
 			status: 303,
 			location: '/login?error=oidc_state'
 		});
+	});
+});
+
+describe('/auth/callback 2FA challenge', () => {
+	const mockedOtp = vi.mocked(authObtainTokenWithOtp);
+
+	function loadWithHeaders(search: string) {
+		const setHeaders = vi.fn();
+		const args = { ...loadArgs(search), setHeaders } as unknown as Parameters<typeof load>[0];
+		return { setHeaders, run: () => load(args) };
+	}
+
+	function actionArgs(fields: Record<string, string>, tenant?: unknown) {
+		const body = new FormData();
+		for (const [k, v] of Object.entries(fields)) body.set(k, v);
+		return {
+			request: { formData: async () => body },
+			locals: { tenant },
+			cookies: { set: vi.fn(), get: vi.fn(), delete: vi.fn() },
+			fetch: vi.fn(),
+			setHeaders: vi.fn()
+		} as unknown as Parameters<typeof actions.otp>[0];
+	}
+
+	async function runOtp(fields: Record<string, string>) {
+		try {
+			return { result: await actions.otp(actionArgs(fields)) };
+		} catch (err) {
+			const r = err as { status?: number; location?: string };
+			if (typeof r.location === 'string') return { redirect: r };
+			throw err;
+		}
+	}
+
+	function otpReply(status: number, data?: unknown, error?: unknown) {
+		mockedOtp.mockResolvedValue({
+			data,
+			error,
+			response: new Response(null, { status })
+		} as never);
+	}
+
+	beforeEach(() => {
+		mockedOtp.mockReset();
+		vi.mocked(log.warning).mockClear();
+		vi.mocked(log.error).mockClear();
+	});
+
+	it('returns the challenge, no-store headers, and sets no session', async () => {
+		mockedExchange.mockResolvedValue({
+			data: { type: 'otp', token: 'tmp-1', return_url: '/events' },
+			error: undefined,
+			response: { ok: true, status: 200 }
+		} as never);
+		const { setHeaders, run } = loadWithHeaders('?token=good');
+		expect(await run()).toEqual({ otp: { tempToken: 'tmp-1', returnUrl: '/events' } });
+		expect(setHeaders).toHaveBeenCalledWith({
+			'Cache-Control': 'no-store',
+			'Referrer-Policy': 'no-referrer'
+		});
+		expect(establishSession).not.toHaveBeenCalled();
+	});
+
+	it('sanitizes the return_url of a challenge', async () => {
+		mockedExchange.mockResolvedValue({
+			data: { token: 'tmp-1', return_url: 'https://evil.example' },
+			error: undefined,
+			response: { ok: true, status: 200 }
+		} as never);
+		const { run } = loadWithHeaders('?token=good');
+		expect(await run()).toMatchObject({ otp: { returnUrl: '/dashboard' } });
+	});
+
+	it('establishes the session and redirects after a right code', async () => {
+		otpReply(200, { access: 'a2', refresh: 'r2' });
+		const out = await runOtp({ tempToken: 'tmp-1', code: '123456', returnUrl: '/events' });
+		expect(out.redirect).toMatchObject({ status: 303, location: '/events' });
+		expect(establishSession).toHaveBeenCalledWith(
+			expect.anything(),
+			{ access: 'a2', refresh: 'r2' },
+			true,
+			expect.anything()
+		);
+	});
+
+	it('falls back to the dashboard for an unsafe hidden returnUrl', async () => {
+		otpReply(200, { access: 'a2', refresh: 'r2' });
+		const out = await runOtp({ tempToken: 'tmp-1', code: '123456', returnUrl: '//evil.example' });
+		expect(out.redirect?.location).toBe('/dashboard');
+	});
+
+	it('sends a wrong code (401) back to login', async () => {
+		otpReply(401, undefined, { detail: 'no' });
+		const out = await runOtp({ tempToken: 'tmp-1', code: '123456', returnUrl: '/events' });
+		expect(out.redirect).toMatchObject({ status: 303, location: '/login?error=oidc_otp' });
+		expect(establishSession).not.toHaveBeenCalled();
+	});
+
+	it('sends a locked account back to login', async () => {
+		otpReply(429, undefined, { code: 'totp_locked' });
+		const out = await runOtp({ tempToken: 'tmp-1', code: '123456', returnUrl: '/events' });
+		expect(out.redirect?.location).toBe('/login?error=oidc_otp_locked');
+	});
+
+	it('stays on the step with the token on a plain rate limit', async () => {
+		otpReply(429, undefined, { detail: 'slow' });
+		const out = await runOtp({ tempToken: 'tmp-1', code: '123456', returnUrl: '/events' });
+		expect(out.result).toMatchObject({
+			status: 429,
+			data: { tempToken: 'tmp-1', returnUrl: '/events' }
+		});
+	});
+
+	it('stays on the step, without an API call, for a malformed code', async () => {
+		const out = await runOtp({ tempToken: 'tmp-1', code: '12', returnUrl: '/events' });
+		expect(out.result).toMatchObject({ status: 400, data: { tempToken: 'tmp-1' } });
+		expect(mockedOtp).not.toHaveBeenCalled();
+	});
+
+	it('restarts sign-in on an unexpected error and never logs the temp token or code', async () => {
+		mockedOtp.mockRejectedValue(new TypeError('fetch failed'));
+		const out = await runOtp({ tempToken: 'SECRET-TMP', code: '987654', returnUrl: '/events' });
+		expect(out.redirect?.location).toBe('/login?error=oidc_state');
+		const logged = JSON.stringify([
+			...vi.mocked(log.error).mock.calls,
+			...vi.mocked(log.warning).mock.calls
+		]);
+		expect(logged).not.toContain('SECRET-TMP');
+		expect(logged).not.toContain('987654');
 	});
 });
