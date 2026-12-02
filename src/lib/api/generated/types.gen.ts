@@ -176,7 +176,7 @@ export type TokenObtainPairOutputSchema = {
  *
  * Stable machine-readable reasons a login is refused after the credentials checked out. Renaming is breaking.
  */
-export type LoginErrorCode = 'email_not_verified' | 'totp_locked';
+export type LoginErrorCode = 'email_not_verified' | 'totp_locked' | 'password_locked';
 
 /**
  * LoginErrorSchema
@@ -279,7 +279,10 @@ export type TokenRefreshInputSchema = {
 /**
  * LoginRateLimitSchema
  *
- * 429 body of the 2FA routes: the account lock (``code`` = ``totp_locked``) or a plain rate limit.
+ * 429 body of the 2FA routes: an account lock or a plain rate limit.
+ *
+ * ``code`` is ``totp_locked`` (too many wrong codes) or ``password_locked`` (too many wrong passwords
+ * on ``POST /otp/verify`` or ``POST /otp/disable``).
  *
  * A 429 without ``code`` is the request throttle, not the account lock; the ``Retry-After`` header
  * is set on both. ``detail`` is translated and must never be matched on.
@@ -338,6 +341,30 @@ export type OidcExchangeResponseSchema = {
      * Return Url
      *
      * Relative path to send the user to after setting cookies.
+     */
+    return_url: string;
+};
+
+/**
+ * OIDCOTPChallengeSchema
+ *
+ * ``POST /auth/oidc/exchange`` answer for an account with 2FA: finish with ``POST /auth/token/pair/otp``.
+ */
+export type OidcotpChallengeSchema = {
+    /**
+     * Token
+     *
+     * The temporary token to be used with OTP.
+     */
+    token: string;
+    /**
+     * Type
+     */
+    type?: 'otp';
+    /**
+     * Return Url
+     *
+     * Relative path to send the user to after the OTP step.
      */
     return_url: string;
 };
@@ -538,15 +565,21 @@ export type RevelUserSchema = {
 };
 
 /**
- * OTPVerifySchema
+ * OTPConfirmSchema
  */
-export type OtpVerifySchema = {
+export type OtpConfirmSchema = {
     /**
      * Otp
      *
      * The one-time password to verify.
      */
     otp: string;
+    /**
+     * Password
+     *
+     * The account's current password.
+     */
+    password: string;
 };
 
 /**
@@ -694,7 +727,10 @@ export type RegisterUserSchema = {
  */
 export type VerifyEmailResponseSchema = {
     user: RevelUserSchema;
-    token: TokenObtainPairOutputSchema;
+    /**
+     * Token
+     */
+    token: TokenObtainPairOutputSchema | TempToken;
 };
 
 /**
@@ -847,7 +883,10 @@ export type EmailChangeRequestSchema = {
  */
 export type EmailChangeResponseSchema = {
     user: RevelUserSchema;
-    token: TokenObtainPairOutputSchema;
+    /**
+     * Token
+     */
+    token: TokenObtainPairOutputSchema | TempToken;
 };
 
 /**
@@ -877,6 +916,16 @@ export type EmailChangeErrorSchema = {
  * EmailChangeConfirmSchema
  */
 export type EmailChangeConfirmSchema = {
+    /**
+     * Token
+     */
+    token: string;
+};
+
+/**
+ * EmailChangeRevertSchema
+ */
+export type EmailChangeRevertSchema = {
     /**
      * Token
      */
@@ -2317,7 +2366,7 @@ export type CalendarParamsSchema = {
     /**
      * Week
      *
-     * ISO week number (1-53)
+     * ISO week number (1-53). A week after the last ISO week of the year (52 or 53) answers 422.
      */
     week?: number | null;
     /**
@@ -3863,6 +3912,7 @@ export type TenantOrganizationSchema = {
      * Cover Art
      */
     cover_art?: string | null;
+    visibility: Visibility;
     /**
      * Accept Membership Requests
      */
@@ -20404,9 +20454,11 @@ export type AuthOidcExchangeError = AuthOidcExchangeErrors[keyof AuthOidcExchang
 
 export type AuthOidcExchangeResponses = {
     /**
+     * Response
+     *
      * OK
      */
-    200: OidcExchangeResponseSchema;
+    200: OidcExchangeResponseSchema | OidcotpChallengeSchema;
 };
 
 export type AuthOidcExchangeResponse = AuthOidcExchangeResponses[keyof AuthOidcExchangeResponses];
@@ -20445,6 +20497,10 @@ export type OtpSetupOtpData = {
 
 export type OtpSetupOtpErrors = {
     /**
+     * Bad Request
+     */
+    400: ErrorDetail;
+    /**
      * Unauthorized
      */
     401: ErrorDetail;
@@ -20466,13 +20522,17 @@ export type OtpSetupOtpResponses = {
 export type OtpSetupOtpResponse = OtpSetupOtpResponses[keyof OtpSetupOtpResponses];
 
 export type OtpEnableOtpData = {
-    body: OtpVerifySchema;
+    body: OtpConfirmSchema;
     path?: never;
     query?: never;
     url: '/api/otp/verify';
 };
 
 export type OtpEnableOtpErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorDetail;
     /**
      * Unauthorized
      */
@@ -20503,13 +20563,17 @@ export type OtpEnableOtpResponses = {
 export type OtpEnableOtpResponse = OtpEnableOtpResponses[keyof OtpEnableOtpResponses];
 
 export type OtpDisableOtpData = {
-    body: OtpVerifySchema;
+    body: OtpConfirmSchema;
     path?: never;
     query?: never;
     url: '/api/otp/disable';
 };
 
 export type OtpDisableOtpErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorDetail;
     /**
      * Unauthorized
      */
@@ -20828,6 +20892,10 @@ export type AccountDeleteAccountRequestData = {
 
 export type AccountDeleteAccountRequestErrors = {
     /**
+     * Bad Request
+     */
+    400: ErrorDetail;
+    /**
      * Unauthorized
      */
     401: ErrorDetail;
@@ -21002,6 +21070,41 @@ export type AccountEmailChangeConfirmResponses = {
 };
 
 export type AccountEmailChangeConfirmResponse = AccountEmailChangeConfirmResponses[keyof AccountEmailChangeConfirmResponses];
+
+export type AccountEmailChangeRevertData = {
+    body: EmailChangeRevertSchema;
+    path?: never;
+    query?: never;
+    url: '/api/account/email-change-revert';
+};
+
+export type AccountEmailChangeRevertErrors = {
+    /**
+     * Response
+     *
+     * Bad Request
+     */
+    400: LinkTokenErrorSchema | EmailChangeErrorSchema | ErrorDetail;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type AccountEmailChangeRevertError = AccountEmailChangeRevertErrors[keyof AccountEmailChangeRevertErrors];
+
+export type AccountEmailChangeRevertResponses = {
+    /**
+     * OK
+     */
+    200: ResponseMessage;
+};
+
+export type AccountEmailChangeRevertResponse = AccountEmailChangeRevertResponses[keyof AccountEmailChangeRevertResponses];
 
 export type AccountUploadProfilePictureData = {
     /**
@@ -22131,7 +22234,7 @@ export type DashboardDashboardCalendarData = {
         /**
          * Week
          *
-         * ISO week number (1-53)
+         * ISO week number (1-53). A week after the last ISO week of the year (52 or 53) answers 422.
          */
         week?: number | null;
         /**
@@ -31463,7 +31566,7 @@ export type EventpublicdiscoveryCalendarEventsData = {
         /**
          * Week
          *
-         * ISO week number (1-53)
+         * ISO week number (1-53). A week after the last ISO week of the year (52 or 53) answers 422.
          */
         week?: number | null;
         /**
@@ -33589,6 +33692,12 @@ export type EventadmincoreEditSlugData = {
 
 export type EventadmincoreEditSlugErrors = {
     /**
+     * Response
+     *
+     * Bad Request
+     */
+    400: ValidationErrorResponse | ErrorDetail;
+    /**
      * Unauthorized
      */
     401: ErrorDetail;
@@ -33626,6 +33735,10 @@ export type EventadmincoreUpdateEventScheduleData = {
 };
 
 export type EventadmincoreUpdateEventScheduleErrors = {
+    /**
+     * Bad Request
+     */
+    400: ValidationErrorResponse;
     /**
      * Unauthorized
      */
@@ -33707,9 +33820,11 @@ export type EventadmincoreUpdateEventStatusData = {
 
 export type EventadmincoreUpdateEventStatusErrors = {
     /**
+     * Response
+     *
      * Bad Request
      */
-    400: ErrorDetail;
+    400: ValidationErrorResponse | ErrorDetail;
     /**
      * Unauthorized
      */
@@ -36645,9 +36760,21 @@ export type SeriespassCheckoutSeriesPassErrors = {
      */
     403: ErrorDetail;
     /**
+     * Not Found
+     */
+    404: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: ErrorDetail;
+    /**
      * Unprocessable Content
      */
     422: ErrorDetail | RequestValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: ErrorDetail;
 };
 
 export type SeriespassCheckoutSeriesPassError = SeriespassCheckoutSeriesPassErrors[keyof SeriespassCheckoutSeriesPassErrors];
