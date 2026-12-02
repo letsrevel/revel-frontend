@@ -2,7 +2,12 @@ import { fail, redirect, isRedirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { authOidcExchange } from '$lib/api/client';
 import { establishSession, sessionRememberMe } from '$lib/server/session';
-import { completeOtpChallenge, isOtpChallenge } from '$lib/server/otp-challenge';
+import {
+	completeOtpChallenge,
+	isOtpChallenge,
+	otpPageHeaders,
+	textField
+} from '$lib/server/otp-challenge';
 import { dropClaimedEventToken } from '$lib/server/token-claim';
 import { safeReturnUrl } from '$lib/utils/safe-redirect';
 import { log } from '$lib/server/logger';
@@ -32,7 +37,7 @@ export const load: PageServerLoad = async ({ url, cookies, fetch, locals, setHea
 		}
 
 		if (isOtpChallenge(data)) {
-			setHeaders({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+			otpPageHeaders(setHeaders);
 			return {
 				otp: {
 					tempToken: data.token,
@@ -63,11 +68,6 @@ export const load: PageServerLoad = async ({ url, cookies, fetch, locals, setHea
 	}
 };
 
-function textField(formData: FormData, name: string): string {
-	const value = formData.get(name);
-	return typeof value === 'string' ? value : '';
-}
-
 export const actions = {
 	otp: async ({ request, fetch, cookies, locals, setHeaders }) => {
 		const formData = await request.formData();
@@ -93,7 +93,7 @@ export const actions = {
 		if (result.kind === 'error') throw redirect(303, '/login?error=oidc_state');
 
 		// throttled / invalid_code_format: the token is intact, stay on the step.
-		setHeaders({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+		otpPageHeaders(setHeaders);
 		return fail(result.kind === 'throttled' ? 429 : 400, {
 			errors: {
 				code:

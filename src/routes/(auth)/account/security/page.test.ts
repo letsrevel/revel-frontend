@@ -163,11 +163,22 @@ describe('security page: password field', () => {
 	});
 
 	it('does not show the email-change password error in the 2FA card', async () => {
-		render(Page, {
+		const ev = userEvent.setup();
+		const { rerender } = render(Page, {
+			data: { totpActive: true, user } as never,
+			form: null
+		});
+		await ev.click(screen.getByRole('button', { name: /disable/i }));
+		expect(screen.getByLabelText(/account password/i)).toBeInTheDocument();
+		const twoFactorCard = screen
+			.getByLabelText(/account password/i)
+			.closest('.rounded-lg.border') as Element;
+		await rerender({
 			data: { totpActive: true, user } as never,
 			form: { errors: { password: 'wrongPassword' }, emailChange: { failed: true } } as never
 		});
-		expect(screen.queryByText('wrongPassword')).toBeNull();
+		expect(twoFactorCard.textContent).not.toContain('wrongPassword');
+		expect(screen.getByLabelText(/account password/i)).not.toHaveAttribute('aria-invalid', 'true');
 	});
 });
 

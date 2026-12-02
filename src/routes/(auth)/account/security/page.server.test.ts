@@ -103,14 +103,21 @@ describe.each([
 		expect(api).not.toHaveBeenCalled();
 	});
 
-	it('a 400 from the backend shows its detail on the password field', async () => {
+	it('a 400 from the backend lands on the right field for the action', async () => {
 		vi.mocked(api).mockResolvedValue({
 			response: { ok: false, status: 400, headers: new Headers() },
-			error: { detail: 'Mot de passe incorrect.' }
+			error: { detail: 'Backend detail.' }
 		} as never);
 		const result = await run();
 		expect(result.status).toBe(400);
-		expect(result.data.errors.password).toBe('Mot de passe incorrect.');
+		if (name === 'verify') {
+			// Enable: a 400 can be "already enabled", which is not a password problem.
+			expect(result.data.errors.form).toBe('Backend detail.');
+			expect(result.data.errors.password).toBeUndefined();
+		} else {
+			expect(result.data.errors.password).toBe('Backend detail.');
+			expect(result.data.errors.form).toBeUndefined();
+		}
 	});
 
 	it('password_locked -> 429 lock result with retryAfterSeconds', async () => {
@@ -136,5 +143,39 @@ describe.each([
 		expect(result.data.impersonated).toBe(true);
 		expect(result.data.errors.form).toMatch(/impersonating/i);
 		expect(result.data.errors.code).toBeUndefined();
+	});
+});
+
+describe('requestEmailChange early failures carry the emailChange marker', () => {
+	const requestEmailChange = actions.requestEmailChange as NonNullable<
+		(typeof actions)['requestEmailChange']
+	>;
+
+	function reqEvent(token: string | undefined, fields: Record<string, string>) {
+		return {
+			request: new Request('https://example.test/account/security', {
+				method: 'POST',
+				body: new URLSearchParams(fields)
+			}),
+			cookies: { get: () => token },
+			fetch: vi.fn()
+		} as unknown as Parameters<NonNullable<(typeof actions)['requestEmailChange']>>[0];
+	}
+
+	it('401 without an access token', async () => {
+		const result = (await requestEmailChange(reqEvent(undefined, {}))) as unknown as {
+			status: number;
+			data: { emailChange?: { failed: boolean } };
+		};
+		expect(result.status).toBe(401);
+		expect(result.data.emailChange).toEqual({ failed: true });
+	});
+
+	it('400 on a validation error', async () => {
+		const result = (await requestEmailChange(
+			reqEvent('token', { new_email: 'nope', password: '' })
+		)) as unknown as { status: number; data: { emailChange?: { failed: boolean } } };
+		expect(result.status).toBe(400);
+		expect(result.data.emailChange).toEqual({ failed: true });
 	});
 });

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { replaceState } from '$app/navigation';
 	import * as m from '$lib/paraglide/messages.js';
 	import OtpChallengeStep from '$lib/components/auth/OtpChallengeStep.svelte';
 	import type { ActionData, PageData } from './$types';
@@ -16,8 +15,11 @@
 	const codeError = $derived(form?.errors?.code ?? null);
 
 	// The OIDC token in the address bar is spent: take it out of the history entry.
+	// Raw history API on purpose: $app/navigation's replaceState throws in DEV
+	// when called from onMount before the router is initialized.
 	onMount(() => {
-		if (data.otp) replaceState(resolve('/auth/callback', {}), {});
+		if (data.otp)
+			window.history.replaceState(window.history.state, '', resolve('/auth/callback', {}));
 	});
 </script>
 

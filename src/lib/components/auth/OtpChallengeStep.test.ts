@@ -28,11 +28,15 @@ describe('OtpChallengeStep', () => {
 		expect(document.activeElement).toBe(document.getElementById('otp-input-0'));
 	});
 
-	it('shows the error as an alert linked from the form', () => {
+	it('marks the code inputs invalid and shows the error once', () => {
 		const { container } = render(OtpChallengeStep, { props: { ...base, error: 'Bad code' } });
-		const alert = screen.getByRole('alert');
-		expect(alert.textContent).toBe('Bad code');
-		expect(container.querySelector('form')?.getAttribute('aria-describedby')).toBe(alert.id);
+		const alerts = screen.getAllByRole('alert');
+		expect(alerts).toHaveLength(1);
+		expect(alerts[0].textContent).toBe('Bad code');
+		expect(screen.getAllByText('Bad code')).toHaveLength(1);
+		const inputs = container.querySelectorAll('input[inputmode="numeric"]');
+		expect(inputs.length).toBe(6);
+		for (const input of inputs) expect(input.getAttribute('aria-invalid')).toBe('true');
 	});
 
 	it('has no alert and a disabled submit before a code is typed', () => {

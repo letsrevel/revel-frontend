@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('$lib/api/generated/sdk.gen', () => ({ accountEmailChangeConfirm: vi.fn() }));
+vi.mock('$lib/api/generated/sdk.gen', () => ({
+	accountEmailChangeConfirm: vi.fn(),
+	accountMe: vi.fn()
+}));
 vi.mock('$lib/api/client', () => ({ authObtainTokenWithOtp: vi.fn() }));
 vi.mock('$lib/server/tenant-canonical', () => ({
 	resolveReturnTarget: vi.fn().mockResolvedValue(null)
@@ -14,7 +17,7 @@ vi.mock('$lib/server/logger', () => ({
 	log: { debug: vi.fn(), warning: vi.fn(), error: vi.fn() }
 }));
 
-import { accountEmailChangeConfirm } from '$lib/api/generated/sdk.gen';
+import { accountEmailChangeConfirm, accountMe } from '$lib/api/generated/sdk.gen';
 import { authObtainTokenWithOtp } from '$lib/api/client';
 import { actions } from './+page.server';
 
@@ -50,6 +53,7 @@ function otpReply(status: number, data?: unknown, error?: unknown) {
 beforeEach(() => {
 	vi.mocked(accountEmailChangeConfirm).mockReset();
 	vi.mocked(authObtainTokenWithOtp).mockReset();
+	vi.mocked(accountMe).mockReset();
 });
 
 describe('confirm-email-change 2FA challenge', () => {
@@ -84,6 +88,27 @@ describe('confirm-email-change 2FA challenge', () => {
 		});
 		expect(a.cookies.set).toHaveBeenCalledWith('access_token', 'a2', expect.anything());
 		expect(a.cookies.set).toHaveBeenCalledWith('refresh_token', 'r2', expect.anything());
+	});
+
+	it('returns the fresh user from /me after the right code', async () => {
+		otpReply(200, { access: 'a2', refresh: 'r2' });
+		vi.mocked(accountMe).mockResolvedValue({ data: { email: 'new@example.com' } } as never);
+		const a = args({ tempToken: 'tmp-1', code: '123456', new_email: 'new@example.com' });
+		const result = await actions.otp(a.event as never);
+		expect(result).toMatchObject({ success: true, user: { email: 'new@example.com' } });
+		expect(accountMe).toHaveBeenCalledWith(
+			expect.objectContaining({ headers: { Authorization: 'Bearer a2' } })
+		);
+	});
+
+	it('still succeeds, without a user, when /me fails', async () => {
+		otpReply(200, { access: 'a2', refresh: 'r2' });
+		vi.mocked(accountMe).mockRejectedValue(new Error('boom'));
+		const a = args({ tempToken: 'tmp-1', code: '123456', new_email: 'new@example.com' });
+		const result = (await actions.otp(a.event as never)) as Record<string, unknown>;
+		expect(result).toMatchObject({ success: true, access_token: 'a2' });
+		expect(result.user).toBeUndefined();
+		expect(a.cookies.set).toHaveBeenCalledWith('access_token', 'a2', expect.anything());
 	});
 
 	it('asks to sign in again after a wrong code, with no cookies', async () => {

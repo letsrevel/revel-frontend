@@ -86,3 +86,15 @@ describe('completeOtpChallenge', () => {
 		expect(logged).not.toContain('987654');
 	});
 });
+
+describe('otpPageHeaders', () => {
+	it('sets no-store and no-referrer', async () => {
+		const { otpPageHeaders } = await import('./otp-challenge');
+		const setHeaders = vi.fn();
+		otpPageHeaders(setHeaders);
+		expect(setHeaders).toHaveBeenCalledWith({
+			'Cache-Control': 'no-store',
+			'Referrer-Policy': 'no-referrer'
+		});
+	});
+});

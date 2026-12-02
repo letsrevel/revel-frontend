@@ -1,5 +1,5 @@
 import { fail, type Actions, type Cookies } from '@sveltejs/kit';
-import { accountEmailChangeConfirm } from '$lib/api/generated/sdk.gen';
+import { accountEmailChangeConfirm, accountMe } from '$lib/api/generated/sdk.gen';
 import { emailChangeConfirmSchema } from '$lib/schemas/auth';
 import { getAccessTokenCookieOptions, getRefreshTokenCookieOptions } from '$lib/utils/cookies';
 import {
@@ -9,7 +9,12 @@ import {
 } from '$lib/utils/api-error-detail';
 import { log } from '$lib/server/logger';
 import { sessionRememberMe } from '$lib/server/session';
-import { completeOtpChallenge, isOtpChallenge } from '$lib/server/otp-challenge';
+import {
+	completeOtpChallenge,
+	isOtpChallenge,
+	otpPageHeaders,
+	textField
+} from '$lib/server/otp-challenge';
 import * as m from '$lib/paraglide/messages.js';
 import { resolveReturnTarget } from '$lib/server/tenant-canonical';
 
@@ -30,11 +35,6 @@ function setSessionCookies(
 	if (tokens.refresh) {
 		cookies.set('refresh_token', tokens.refresh, getRefreshTokenCookieOptions(rememberMe));
 	}
-}
-
-function textField(formData: FormData, name: string): string {
-	const value = formData.get(name);
-	return typeof value === 'string' ? value : '';
 }
 
 export const actions: Actions = {
@@ -62,7 +62,7 @@ export const actions: Actions = {
 				// is withheld until the code is given. No cookies here; the temp token
 				// lives only in the rendered form.
 				if (isOtpChallenge(tokens)) {
-					setHeaders({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+					otpPageHeaders(setHeaders);
 					return {
 						success: true,
 						otp: { tempToken: tokens.token },
@@ -142,10 +142,23 @@ export const actions: Actions = {
 			} catch (error) {
 				log.error('email_change_otp_return_target_error', { error });
 			}
+			// The 2FA path has no user in the confirm reply: fetch it so the page can
+			// refresh the signed-in user's address. A failure must not fail the action.
+			let user: Awaited<ReturnType<typeof accountMe>>['data'];
+			try {
+				const me = await accountMe({
+					headers: { Authorization: `Bearer ${result.access}` },
+					fetch
+				});
+				user = me.data;
+			} catch (error) {
+				log.error('email_change_otp_me_error', { error });
+			}
 			return {
 				success: true,
 				returnTo,
 				new_email: newEmail,
+				...(user ? { user } : {}),
 				access_token: result.access
 			};
 		}
@@ -156,7 +169,7 @@ export const actions: Actions = {
 		}
 
 		// throttled / invalid_code_format: the token is intact, stay on the step.
-		setHeaders({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+		otpPageHeaders(setHeaders);
 		return fail(result.kind === 'throttled' ? 429 : 400, {
 			success: true,
 			otp: { tempToken },

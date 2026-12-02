@@ -65,7 +65,18 @@ function impersonatedFailure() {
 async function confirmOtp<S extends object>(
 	{ request, cookies }: Pick<RequestEvent, 'request' | 'cookies'>,
 	call: typeof otpEnableOtp,
-	opts: { success: S; failedMessage: string; logName: string }
+	opts: {
+		success: S;
+		failedMessage: string;
+		logName: string;
+		/**
+		 * Where a backend 400 is shown. Disable: a 400 means the password was
+		 * wrong or unusable, so 'password'. Enable: a 400 can also be "2FA is
+		 * already on" (no code to branch on), which is not a password problem,
+		 * so 'form'.
+		 */
+		badRequestField: 'password' | 'form';
+	}
 ) {
 	const accessToken = cookies.get('access_token');
 
@@ -107,13 +118,11 @@ async function confirmOtp<S extends object>(
 		if (rateFailure) return rateFailure;
 
 		if (response.error) {
-			// 400: wrong password, no usable password, or (enable) 2FA already on.
-			// The backend detail is already localized.
+			// The backend detail is already localized; see `badRequestField`.
 			if (status === 400) {
+				const message = extractErrorMessage(response.error, m['totpLock.passwordRejected']());
 				return fail(400, {
-					errors: {
-						password: extractErrorMessage(response.error, m['totpLock.passwordRejected']())
-					}
+					errors: { [opts.badRequestField]: message } as Record<string, string>
 				});
 			}
 			return fail(403, {
@@ -239,7 +248,8 @@ export const actions: Actions = {
 				message: m['serverErrors.account.twoFaEnabled']()
 			},
 			failedMessage: m['serverErrors.account.verifyCodeFailed'](),
-			logName: 'totp_verify_failed'
+			logName: 'totp_verify_failed',
+			badRequestField: 'form'
 		}),
 
 	/**
@@ -253,7 +263,8 @@ export const actions: Actions = {
 				message: m['serverErrors.account.twoFaDisabled']()
 			},
 			failedMessage: m['serverErrors.account.disable2faFailed'](),
-			logName: 'totp_disable_failed'
+			logName: 'totp_disable_failed',
+			badRequestField: 'password'
 		}),
 
 	/**
@@ -267,7 +278,10 @@ export const actions: Actions = {
 		const accessToken = cookies.get('access_token');
 
 		if (!accessToken) {
-			return fail(401, { errors: { form: m['serverErrors.common.unauthorized']() } });
+			return fail(401, {
+				errors: { form: m['serverErrors.common.unauthorized']() },
+				emailChange: { failed: true }
+			});
 		}
 
 		const formData = await request.formData();
@@ -281,7 +295,7 @@ export const actions: Actions = {
 			validation.error.issues.forEach((e) => {
 				if (e.path[0]) errors[e.path[0].toString()] = e.message;
 			});
-			return fail(400, { errors });
+			return fail(400, { errors, emailChange: { failed: true } });
 		}
 
 		try {

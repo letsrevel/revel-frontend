@@ -14,7 +14,12 @@ import {
 } from '$lib/server/token-claim';
 import { log } from '$lib/server/logger';
 import { sessionRememberMe } from '$lib/server/session';
-import { completeOtpChallenge, isOtpChallenge } from '$lib/server/otp-challenge';
+import {
+	completeOtpChallenge,
+	isOtpChallenge,
+	otpPageHeaders,
+	textField
+} from '$lib/server/otp-challenge';
 import { resolveReturnTarget } from '$lib/server/tenant-canonical';
 import { buildSeo } from '$lib/seo';
 import { resolveLang } from '$lib/seo/server';
@@ -116,7 +121,7 @@ export const load: PageServerLoad = async ({
 			// withheld until the code is given. No cookies are set here; the temp
 			// token lives only in the rendered form.
 			if (isOtpChallenge(tokens)) {
-				setHeaders({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+				otpPageHeaders(setHeaders);
 				return {
 					seo,
 					success: true,
@@ -197,11 +202,6 @@ export const load: PageServerLoad = async ({
 	}
 };
 
-function textField(formData: FormData, name: string): string {
-	const value = formData.get(name);
-	return typeof value === 'string' ? value : '';
-}
-
 export const actions = {
 	// Second step of a verification that was answered with a 2FA challenge.
 	otp: async ({ request, fetch, cookies, locals, setHeaders }) => {
@@ -236,7 +236,7 @@ export const actions = {
 		}
 
 		// throttled / invalid_code_format: the token is intact, stay on the step.
-		setHeaders({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+		otpPageHeaders(setHeaders);
 		return fail(result.kind === 'throttled' ? 429 : 400, {
 			success: true,
 			errors: {

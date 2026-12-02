@@ -31,8 +31,6 @@
 	let isSubmitting = $state(false);
 	let formEl: HTMLFormElement | undefined = $state();
 
-	const errorId = 'otp-challenge-error';
-
 	onMount(() => {
 		formEl?.querySelector<HTMLInputElement>('input[inputmode="numeric"]')?.focus();
 	});
@@ -42,7 +40,6 @@
 	bind:this={formEl}
 	method="POST"
 	{action}
-	aria-describedby={error ? errorId : undefined}
 	use:enhance={() => {
 		if (isSubmitting) return;
 		isSubmitting = true;
@@ -66,11 +63,7 @@
 		{/if}
 	</div>
 
-	<TwoFactorInput bind:value={code} disabled={isSubmitting} />
-
-	{#if error}
-		<p id={errorId} role="alert" class="text-sm font-medium text-destructive">{error}</p>
-	{/if}
+	<TwoFactorInput bind:value={code} disabled={isSubmitting} error={error ?? undefined} />
 
 	<button
 		type="submit"

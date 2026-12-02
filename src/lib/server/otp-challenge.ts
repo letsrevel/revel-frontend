@@ -68,3 +68,14 @@ export async function completeOtpChallenge(
 		return { ok: false, kind: 'error' };
 	}
 }
+
+/** Read a text field from a form post; anything that is not a string is ''. */
+export function textField(formData: FormData, name: string): string {
+	const value = formData.get(name);
+	return typeof value === 'string' ? value : '';
+}
+
+/** Headers for a page that renders a temp token: never cache it, never leak it by Referer. */
+export function otpPageHeaders(setHeaders: (headers: Record<string, string>) => void): void {
+	setHeaders({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+}

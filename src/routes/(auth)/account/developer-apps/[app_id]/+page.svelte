@@ -21,6 +21,7 @@
 		uploadLogo
 	} from '$lib/api/queries/oauth';
 	import { authStore } from '$lib/stores/auth.svelte';
+	import { isImpersonatedSessionError } from '$lib/utils/impersonation';
 	import {
 		diffForPatch,
 		fieldErrorsFrom,
@@ -91,8 +92,14 @@
 		return queryClient.invalidateQueries({ queryKey: oauthKeys.apps });
 	}
 
-	function actionFailed() {
-		toast.error(m['oauth.developer.actionError']());
+	// Only the impersonation refusal gets its own copy: the other thrown errors
+	// here (EmailUnverifiedError, NotFoundError) carry codes, not user text.
+	function actionFailed(err: unknown) {
+		toast.error(
+			isImpersonatedSessionError(err)
+				? m['impersonation.actionUnavailable']()
+				: m['oauth.developer.actionError']()
+		);
 	}
 
 	const update = createMutation(() => ({
