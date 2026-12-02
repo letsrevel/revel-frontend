@@ -148,7 +148,7 @@
 
 		<form
 			method="POST"
-			action="?/revert"
+			action="?/revert&token={encodeURIComponent(token)}"
 			use:enhance={() => {
 				if (isSubmitting) return;
 				isSubmitting = true;

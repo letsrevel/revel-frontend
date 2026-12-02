@@ -118,4 +118,21 @@ describe('email-change-revert page', () => {
 		render(Page, { props: { form: { errors: { form: key } } as never } });
 		expect(screen.getByRole('alert')).toHaveTextContent(m[msg]());
 	});
+
+	it('keeps the token in the form action so a native POST does not lose it', () => {
+		pageUrl.value = 'http://localhost/account/email-change-revert?token=a%2Fb%26c';
+		render(Page, { props: { form: null as never } });
+		const form = document.querySelector('form') as HTMLFormElement;
+		expect(form.getAttribute('action')).toBe('?/revert&token=a%2Fb%26c');
+	});
+
+	it('still shows the confirm form after a failed native POST (token only in the action URL)', () => {
+		pageUrl.value = 'http://localhost/account/email-change-revert?/revert&token=t';
+		render(Page, { props: { form: { errors: { form: 'throttled' } } as never } });
+		expect(screen.getByRole('alert')).toHaveTextContent(m['emailChangeRevert.error_throttled']());
+		expect(screen.queryByText(m['emailChangeRevert.invalidLink_heading']())).toBeNull();
+		expect(
+			screen.getByRole('button', { name: m['emailChangeRevert.confirm_submit']() })
+		).toBeVisible();
+	});
 });

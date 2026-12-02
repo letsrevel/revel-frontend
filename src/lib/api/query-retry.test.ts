@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { withStatus } from './queries/oauth';
 import { MAX_QUERY_RETRIES, shouldRetry } from './query-retry';
 
 describe('shouldRetry', () => {
@@ -20,5 +21,12 @@ describe('shouldRetry', () => {
 		expect(shouldRetry(0, { status: '404' })).toBe(true);
 		expect(shouldRetry(0, null)).toBe(true);
 		expect(shouldRetry(2, new Error('network'))).toBe(false);
+	});
+
+	it('honours the non-enumerable __status set by withStatus', () => {
+		expect(shouldRetry(0, withStatus({ detail: 'x', code: 'impersonated_session' }, 403))).toBe(
+			false
+		);
+		expect(shouldRetry(0, withStatus({ detail: 'x' }, 500))).toBe(true);
 	});
 });

@@ -16,9 +16,12 @@
 	const { data, form }: Props = $props();
 
 	const otpRestart = $derived(form !== null && 'otpRestart' in form && form.otpRestart === true);
+	// A finished challenge (custom-domain return target): the temp token is spent,
+	// so the load's challenge must not come back.
+	const finished = $derived(form !== null && form.success === true && 'returnTo' in form);
 	// The challenge comes from the load, or from a failed attempt that kept the step.
 	const otp = $derived(
-		otpRestart
+		otpRestart || finished
 			? null
 			: ((form && 'otp' in form && form.otp ? form.otp : null) ?? ('otp' in data ? data.otp : null))
 	);

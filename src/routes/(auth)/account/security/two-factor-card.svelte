@@ -62,12 +62,17 @@
 	// The lock ran out on the timer: its "try again in N minutes" text is stale.
 	// Any newer server answer (a new `form`) shows its own message again.
 	let lockExpired = $state(false);
+	// The lock's own message, kept apart from `errors`: a later email-change
+	// result replaces the shared `form` (so `errors` empties) while the field
+	// stays off, and the reason for that must stay visible.
+	let lockMessage = $state('');
 	let lockTimer: ReturnType<typeof setTimeout> | undefined;
 
 	function clearLock() {
 		if (lockTimer !== undefined) clearTimeout(lockTimer);
 		lockTimer = undefined;
 		lockField = null;
+		lockMessage = '';
 	}
 
 	// The lock ran out, or the user dismissed it (cancel or reopen of a flow):
@@ -106,6 +111,8 @@
 		if (field === null) return;
 		clearLock();
 		lockField = field;
+		const lockErrors = actionErrors(form);
+		lockMessage = (field === 'code' ? lockErrors.code : lockErrors.password) ?? '';
 		const seconds =
 			'retryAfterSeconds' in form && typeof form.retryAfterSeconds === 'number'
 				? form.retryAfterSeconds
@@ -122,6 +129,18 @@
 
 	const locked = $derived(lockField !== null);
 	const errors = $derived(ours ? actionErrors(form) : {});
+	// What each field shows: the held lock message while its lock is active,
+	// otherwise the latest action error. Nothing once the lock text went stale.
+	const codeMessage = $derived(
+		lockExpired ? undefined : lockField === 'code' && lockMessage ? lockMessage : errors.code
+	);
+	const passwordMessage = $derived(
+		lockExpired
+			? undefined
+			: lockField === 'password' && lockMessage
+				? lockMessage
+				: errors.password
+	);
 
 	// Extract manual entry code from provisioning URI
 	const manualEntryCode = $derived.by(() => {
@@ -216,17 +235,17 @@
 		<TwoFactorInput
 			bind:value={otpCode}
 			disabled={lockField === 'code'}
-			invalid={!lockExpired && !!errors.code}
-			describedBy={!lockExpired && errors.code ? 'totp-code-error' : undefined}
+			invalid={!!codeMessage}
+			describedBy={codeMessage ? 'totp-code-error' : undefined}
 		/>
-		{#if !lockExpired && errors.code}
+		{#if codeMessage}
 			<p
 				id="totp-code-error"
 				tabindex="-1"
 				role={lockField === 'code' ? 'status' : 'alert'}
 				class="mt-2 text-sm text-destructive"
 			>
-				{errors.code}
+				{codeMessage}
 			</p>
 		{/if}
 	</div>
@@ -243,23 +262,21 @@
 			required
 			bind:value={password}
 			disabled={lockField === 'password'}
-			aria-invalid={!lockExpired && !!errors.password}
-			aria-describedby={!lockExpired && errors.password
-				? 'totp-password-error'
-				: `${idPrefix}-password-hint`}
+			aria-invalid={!!passwordMessage}
+			aria-describedby={passwordMessage ? 'totp-password-error' : `${idPrefix}-password-hint`}
 			class="{inputClass} mt-1"
 		/>
 		<p id="{idPrefix}-password-hint" class="mt-1 text-xs text-muted-foreground">
 			{m['totpLock.passwordHint']()}
 		</p>
-		{#if !lockExpired && errors.password}
+		{#if passwordMessage}
 			<p
 				id="totp-password-error"
 				tabindex="-1"
 				role={lockField === 'password' ? 'status' : 'alert'}
 				class="mt-2 text-sm text-destructive"
 			>
-				{errors.password}
+				{passwordMessage}
 			</p>
 		{/if}
 	</div>
@@ -342,6 +359,8 @@
 										await applyAction(result);
 										const e = actionErrors(result.data);
 										toast.error(e.form || m['accountSecurityPage.toast_setupFailed']());
+									} else if (result.type === 'error') {
+										toast.error(m['accountSecurityPage.toast_setupFailed']());
 									}
 								};
 							}}
