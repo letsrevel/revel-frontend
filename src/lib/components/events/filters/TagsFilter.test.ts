@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import TagsFilter from './TagsFilter.svelte';
 import * as m from '$lib/paraglide/messages.js';
+import { setLocale } from '$lib/paraglide/runtime.js';
 
 const { tagListTags } = vi.hoisted(() => ({ tagListTags: vi.fn() }));
 vi.mock('$lib/api', () => ({ tagListTags }));
@@ -135,10 +136,15 @@ describe('TagsFilter selected count', () => {
 		tagListTags.mockReset();
 	});
 
-	it('pluralises the count in the UI language, not with English words', async () => {
-		mockTags();
-		render(TagsFilter, { props: { selectedTags: ['tag-1', 'tag-2'], onToggleTag: vi.fn() } });
-		expect(await screen.findByText('2 tags selected')).toBeInTheDocument();
+	describe('in German', () => {
+		afterEach(() => setLocale('en', { reload: false }));
+
+		it('pluralises the count in the UI language, not with English words', async () => {
+			setLocale('de', { reload: false });
+			mockTags();
+			render(TagsFilter, { props: { selectedTags: ['tag-1', 'tag-2'], onToggleTag: vi.fn() } });
+			expect(await screen.findByText('2 Tags ausgewählt')).toBeInTheDocument();
+		});
 	});
 
 	it('uses CLDR plural variants in German', () => {
