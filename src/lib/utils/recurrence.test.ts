@@ -9,6 +9,10 @@ import {
 } from './recurrence';
 import type { RecurrenceDescriptor } from '$lib/types/recurrence';
 
+// The boundary date is shown in the host time zone, so build the instant from a
+// local date: it is 31 December in every zone the suite can run in.
+const LOCAL_DEC_31 = new Date(2026, 11, 31, 12).toISOString();
+
 const base = (overrides: Partial<RecurrenceDescriptor> = {}): RecurrenceDescriptor => ({
 	frequency: 'weekly',
 	interval: 1,
@@ -163,7 +167,7 @@ describe('formatRecurrence — boundary suffix', () => {
 
 	it('appends until boundary with locale-formatted date', () => {
 		const out = formatRecurrence(
-			base({ weekdays: [0], until: '2026-12-31T00:00:00Z' }),
+			base({ weekdays: [0], until: LOCAL_DEC_31 }),
 			// locale is no longer used for date formatting (getDateLocale() drives the
 			// output); the boundary now routes through formatDateLongMonth from date.ts.
 			{ locale: 'en' }
@@ -291,7 +295,7 @@ describe('formatRecurrence — German locale', () => {
 		[base({ frequency: 'yearly', weekdays: null }), 'Jedes Jahr'],
 		[base({ weekdays: [0], count: 12 }), 'Jeden Montag für 12 Termine'],
 		[base({ weekdays: [0], count: 1 }), 'Jeden Montag für 1 Termin'],
-		[base({ weekdays: [0], until: '2026-12-31T00:00:00Z' }), 'Jeden Montag bis 31. Dezember 2026']
+		[base({ weekdays: [0], until: LOCAL_DEC_31 }), 'Jeden Montag bis 31. Dezember 2026']
 	])('%j → "%s"', (rule, expected) => {
 		setLocale('de', { reload: false });
 		const out = formatRecurrence(rule);

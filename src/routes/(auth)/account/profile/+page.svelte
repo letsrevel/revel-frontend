@@ -476,8 +476,9 @@
 		</div>
 
 		<div class="space-y-2">
-			<label for="pronouns-select" class="block text-sm font-medium"
-				>{m['profilePage.pronounsLabel']()}</label
+			<label
+				for={showCustomPronouns ? 'pronouns' : 'pronouns-select'}
+				class="block text-sm font-medium">{m['profilePage.pronounsLabel']()}</label
 			>
 			{#if showCustomPronouns}
 				<div class="space-y-2">
