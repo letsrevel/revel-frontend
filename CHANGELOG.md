@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.44.1] - 2026-12-04
+
 ### Changed
 - German: the app uses one word for each role. Staff is „Team“ and Owner is „Inhaber*in“ in every badge, tab, heading and filter. The blocklist is „Sperrliste“ everywhere. (#1103, #1195)
 - Series recurrence summaries use one sentence pattern in every language: "Every month on day 15" (was "The 15th of every month") and "Every month on the second Tuesday". (#1195)
