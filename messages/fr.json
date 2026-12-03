@@ -2241,7 +2241,16 @@
 			"failed": "Échec du chargement des tags",
 			"remove": "Supprimer le filtre {tag}",
 			"add": "Ajouter le filtre {tag}",
-			"count": "{count} {tagPlural} sélectionnés",
+			"count": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "{count} tag sélectionné",
+						"countPlural=*": "{count} tags sélectionnés"
+					}
+				}
+			],
 			"noTags": "Aucun tag disponible"
 		},
 		"mobile": {

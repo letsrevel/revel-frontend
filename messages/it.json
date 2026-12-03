@@ -2444,7 +2444,16 @@
 			"failed": "Errore nel caricamento dei tag",
 			"remove": "Rimuovi filtro {tag}",
 			"add": "Aggiungi filtro {tag}",
-			"count": "{count} {tagPlural} selezionati",
+			"count": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "{count} tag selezionato",
+						"countPlural=*": "{count} tag selezionati"
+					}
+				}
+			],
 			"noTags": "Nessuna tag disponibile"
 		},
 		"mobile": {

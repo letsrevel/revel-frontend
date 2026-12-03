@@ -2444,7 +2444,16 @@
 			"failed": "No se pudieron cargar las etiquetas",
 			"remove": "Quitar el filtro {tag}",
 			"add": "Añadir el filtro {tag}",
-			"count": "{count} {tagPlural} seleccionadas",
+			"count": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "{count} etiqueta seleccionada",
+						"countPlural=*": "{count} etiquetas seleccionadas"
+					}
+				}
+			],
 			"noTags": "No hay etiquetas disponibles"
 		},
 		"mobile": {
