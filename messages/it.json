@@ -6568,7 +6568,7 @@
 		"removeTitle": "Rimuovi membro dello staff",
 		"removeConfirm": "Vuoi davvero rimuovere {name} dallo staff?",
 		"staff": "Staff",
-		"staffSince": "Staff dal:",
+		"staffSince": "Entrato nel team {when}",
 		"createEvents": "Crea Eventi",
 		"editOrg": "Modifica Org",
 		"manageMembers": "Gestisci Membri",
@@ -12173,17 +12173,6 @@
 	"tierCard.salesAlways": "Sempre disponibile",
 	"tierCard.salesUntil": "Fino al {date}",
 	"tierCard.salesFrom": "Dal {date}",
-	"filterDescriptions.search": "Ricerca: «{term}»",
-	"filterDescriptions.location": "Filtro di luogo attivo",
-	"filterDescriptions.organization": "Filtro per organizzazione attivo",
-	"filterDescriptions.type": "Tipo: {type}",
-	"filterDescriptions.visibility": "Visibilità: {visibility}",
-	"filterDescriptions.tags": "Tag: {tags}",
-	"filterDescriptions.includePast": "Inclusi gli eventi passati",
-	"filterDescriptions.ticketed": "Solo eventi con biglietto",
-	"filterDescriptions.freeRsvp": "Solo eventi con RSVP gratuito",
-	"filterDescriptions.sortLatest": "Ordine: più recenti prima",
-	"filterDescriptions.sortSoonest": "Ordine: più vicini prima",
 	"staffCard.permissionsGranted": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -12244,7 +12233,7 @@
 			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "Ogni {days}",
-				"countPlural=*": "Ogni {count} settimane il {days}"
+				"countPlural=*": "Ogni {count} settimane: {days}"
 			}
 		}
 	],
@@ -12331,5 +12320,6 @@
 	"recurrence.boundaryUntil": "fino al {date}",
 	"eventTicketsAdmin.scanError_notFound": "Biglietto non trovato per questo evento",
 	"eventTicketsAdmin.scanError_sessionExpired": "La tua sessione è scaduta. Accedi di nuovo.",
-	"eventTicketsAdmin.scanError_forbidden": "Non hai il permesso di registrare i biglietti per questo evento."
+	"eventTicketsAdmin.scanError_forbidden": "Non hai il permesso di registrare i biglietti per questo evento.",
+	"profilePage.pronounsNotSpecified": "Preferisco non dirlo"
 }

@@ -59,6 +59,6 @@ describe('StaffCard locale', () => {
 			screen.getByRole('button', { name: 'Berechtigungen für Ada Lovelace bearbeiten' })
 		).toBeInTheDocument();
 		expect(screen.getByText('0 Berechtigungen erteilt')).toBeInTheDocument();
-		expect(screen.getByText(/vor /)).toBeInTheDocument();
+		expect(screen.getByText(/^vor .+ dem Team beigetreten$/)).toBeInTheDocument();
 	});
 });

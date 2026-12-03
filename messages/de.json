@@ -6568,7 +6568,7 @@
 		"removeTitle": "Teammitglied entfernen",
 		"removeConfirm": "Möchtest du {name} wirklich aus dem Team entfernen?",
 		"staff": "Team",
-		"staffSince": "Im Team seit:",
+		"staffSince": "{when} dem Team beigetreten",
 		"createEvents": "Veranstaltungen erstellen",
 		"editOrg": "Org bearbeiten",
 		"manageMembers": "Mitglieder verwalten",
@@ -12173,17 +12173,6 @@
 	"tierCard.salesAlways": "Immer verfügbar",
 	"tierCard.salesUntil": "Bis {date}",
 	"tierCard.salesFrom": "Ab {date}",
-	"filterDescriptions.search": "Suche: „{term}“",
-	"filterDescriptions.location": "Ortsfilter aktiv",
-	"filterDescriptions.organization": "Organisationsfilter aktiv",
-	"filterDescriptions.type": "Art: {type}",
-	"filterDescriptions.visibility": "Sichtbarkeit: {visibility}",
-	"filterDescriptions.tags": "Schlagwörter: {tags}",
-	"filterDescriptions.includePast": "Inklusive vergangener Events",
-	"filterDescriptions.ticketed": "Nur Events mit Ticket",
-	"filterDescriptions.freeRsvp": "Nur Events mit kostenloser Anmeldung",
-	"filterDescriptions.sortLatest": "Sortierung: Neueste zuerst",
-	"filterDescriptions.sortSoonest": "Sortierung: Nächste zuerst",
 	"staffCard.permissionsGranted": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -12321,5 +12310,6 @@
 	"recurrence.boundaryUntil": "bis {date}",
 	"eventTicketsAdmin.scanError_notFound": "Ticket für diese Veranstaltung nicht gefunden",
 	"eventTicketsAdmin.scanError_sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
-	"eventTicketsAdmin.scanError_forbidden": "Du hast keine Berechtigung, Tickets für diese Veranstaltung einzulösen."
+	"eventTicketsAdmin.scanError_forbidden": "Du hast keine Berechtigung, Tickets für diese Veranstaltung einzulösen.",
+	"profilePage.pronounsNotSpecified": "Keine Angabe"
 }

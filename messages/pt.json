@@ -6568,7 +6568,7 @@
 		"removeTitle": "Remover membro da equipa",
 		"removeConfirm": "Queres mesmo remover {name} da equipa?",
 		"staff": "Staff",
-		"staffSince": "Staff desde:",
+		"staffSince": "Entrou para a equipe {when}",
 		"createEvents": "Criar eventos",
 		"editOrg": "Editar org",
 		"manageMembers": "Gerir membros",
@@ -12173,17 +12173,6 @@
 	"tierCard.salesAlways": "Sempre disponível",
 	"tierCard.salesUntil": "Até {date}",
 	"tierCard.salesFrom": "A partir de {date}",
-	"filterDescriptions.search": "Pesquisa: «{term}»",
-	"filterDescriptions.location": "Filtro de local ativo",
-	"filterDescriptions.organization": "Filtro de organização ativo",
-	"filterDescriptions.type": "Tipo: {type}",
-	"filterDescriptions.visibility": "Visibilidade: {visibility}",
-	"filterDescriptions.tags": "Etiquetas: {tags}",
-	"filterDescriptions.includePast": "Inclui eventos passados",
-	"filterDescriptions.ticketed": "Apenas eventos com bilhete",
-	"filterDescriptions.freeRsvp": "Apenas eventos com RSVP gratuito",
-	"filterDescriptions.sortLatest": "Ordem: mais recentes primeiro",
-	"filterDescriptions.sortSoonest": "Ordem: mais próximos primeiro",
 	"staffCard.permissionsGranted": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -12371,5 +12360,6 @@
 	"recurrence.boundaryUntil": "até {date}",
 	"eventTicketsAdmin.scanError_notFound": "Bilhete não encontrado para este evento",
 	"eventTicketsAdmin.scanError_sessionExpired": "A tua sessão expirou. Inicia sessão novamente.",
-	"eventTicketsAdmin.scanError_forbidden": "Não tens permissão para registar bilhetes deste evento."
+	"eventTicketsAdmin.scanError_forbidden": "Não tens permissão para registar bilhetes deste evento.",
+	"profilePage.pronounsNotSpecified": "Prefiro não dizer"
 }

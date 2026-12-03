@@ -6568,7 +6568,7 @@
 		"removeTitle": "Quitar miembro del equipo",
 		"removeConfirm": "¿Quieres quitar a {name} del equipo?",
 		"staff": "Staff",
-		"staffSince": "Staff desde:",
+		"staffSince": "Se unió al equipo {when}",
 		"createEvents": "Crear eventos",
 		"editOrg": "Editar org",
 		"manageMembers": "Gestionar miembros",
@@ -12173,17 +12173,6 @@
 	"tierCard.salesAlways": "Siempre disponible",
 	"tierCard.salesUntil": "Hasta el {date}",
 	"tierCard.salesFrom": "Desde el {date}",
-	"filterDescriptions.search": "Búsqueda: «{term}»",
-	"filterDescriptions.location": "Filtro de ubicación activo",
-	"filterDescriptions.organization": "Filtro de organización activo",
-	"filterDescriptions.type": "Tipo: {type}",
-	"filterDescriptions.visibility": "Visibilidad: {visibility}",
-	"filterDescriptions.tags": "Etiquetas: {tags}",
-	"filterDescriptions.includePast": "Incluye eventos pasados",
-	"filterDescriptions.ticketed": "Solo eventos con entrada",
-	"filterDescriptions.freeRsvp": "Solo eventos con RSVP gratuito",
-	"filterDescriptions.sortLatest": "Orden: más recientes primero",
-	"filterDescriptions.sortSoonest": "Orden: más próximos primero",
 	"staffCard.permissionsGranted": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -12321,5 +12310,6 @@
 	"recurrence.boundaryUntil": "hasta el {date}",
 	"eventTicketsAdmin.scanError_notFound": "Entrada no encontrada para este evento",
 	"eventTicketsAdmin.scanError_sessionExpired": "Tu sesión ha caducado. Inicia sesión de nuevo.",
-	"eventTicketsAdmin.scanError_forbidden": "No tienes permiso para registrar entradas de este evento."
+	"eventTicketsAdmin.scanError_forbidden": "No tienes permiso para registrar entradas de este evento.",
+	"profilePage.pronounsNotSpecified": "Prefiero no decirlo"
 }

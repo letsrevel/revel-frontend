@@ -79,7 +79,7 @@
 
 			<!-- Staff Since & Permissions -->
 			<div class="mt-2 flex flex-wrap gap-x-4 text-xs text-muted-foreground">
-				<span>{m['staffCard.staffSince']()} {staffSince}</span>
+				<span>{m['staffCard.staffSince']({ when: staffSince })}</span>
 				<span>{m['staffCard.permissionsGranted']({ count: activePermissionsCount })}</span>
 			</div>
 

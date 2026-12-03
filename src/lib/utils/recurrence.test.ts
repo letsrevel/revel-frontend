@@ -321,3 +321,23 @@ describe('formatRecurrence — gendered nth weekday (it, pt)', () => {
 		expect(formatRecurrence(rule)).toBe(expected);
 	});
 });
+
+describe('formatRecurrence — Italian and French wording', () => {
+	it('it: every 2 weeks on Sunday has no article ("il domenica" is wrong)', () => {
+		setLocale('it', { reload: false });
+		const out = formatRecurrence(base({ interval: 2, weekdays: [6] }));
+		expect(out).toBe('Ogni 2 settimane: domenica');
+		expect(out).not.toContain(' il ');
+	});
+
+	it('fr: day 1 of the month is "le 1er", other days stay "le N"', () => {
+		setLocale('fr', { reload: false });
+		const monthly = (day: number, interval = 1) =>
+			formatRecurrence(
+				base({ frequency: 'monthly', monthly_type: 'day', day_of_month: day, interval })
+			);
+		expect(monthly(1)).toBe('Chaque mois le 1er');
+		expect(monthly(1, 2)).toBe('Tous les 2 mois le 1er');
+		expect(monthly(15)).toBe('Chaque mois le 15');
+	});
+});

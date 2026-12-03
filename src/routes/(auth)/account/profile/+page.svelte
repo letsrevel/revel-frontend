@@ -500,7 +500,7 @@
 						type="button"
 						onclick={() => {
 							manuallyShowingCustom = false;
-							pronouns = pronounOptions[0];
+							pronouns = '';
 						}}
 						class="text-sm text-primary underline-offset-4 hover:underline"
 					>
@@ -521,6 +521,7 @@
 					disabled={isSubmitting}
 					class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 				>
+					<option value="">{m['profilePage.pronounsNotSpecified']()}</option>
 					{#each pronounOptions as option (option)}
 						<option value={option}>{option}</option>
 					{/each}
