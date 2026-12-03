@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - the "Show results" button of the mobile event filters;
   - the admin ticket tier card (price type, remaining tickets, payment method, who can buy, the names of its buttons for screen readers);
   - the recurrence summary of a series ("Every Thursday", weekday names);
-  - "Free RSVP" on event cards and the active-filter descriptions;
+  - "Free RSVP" on event cards;
   - relative times such as "3 days ago" on invitation, staff, blocklist and verification cards;
   - the staff card (permission count, button names for screen readers);
   - the pronoun suggestions in the profile;
