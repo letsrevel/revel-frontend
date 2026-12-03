@@ -1,9 +1,10 @@
 import { formatDistanceToNow } from 'date-fns';
 import type { Locale } from 'date-fns';
-import { de, enUS, es, fr, it, pt } from 'date-fns/locale';
+import { de, enUS, es, fr, it, ptBR } from 'date-fns/locale';
 import { getDateLocale } from '$lib/utils/date';
 
-const DATE_FNS_LOCALES: Record<string, Locale> = { en: enUS, de, es, fr, it, pt };
+// pt is pt-BR, matching getDateLocale() in date.ts.
+const DATE_FNS_LOCALES: Record<string, Locale> = { en: enUS, de, es, fr, it, pt: ptBR };
 
 /** Resolve the date-fns locale that matches the active UI language. */
 function getDateFnsLocale(): Locale {

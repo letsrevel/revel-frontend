@@ -16,4 +16,11 @@ describe('formatRelativeToNow', () => {
 		setLocale('de', { reload: false });
 		expect(formatRelativeToNow(threeDaysAgo().toISOString())).toContain('vor');
 	});
+
+	it('uses Brazilian Portuguese for pt ("cerca de", not European "aproximadamente")', () => {
+		setLocale('pt', { reload: false });
+		const text = formatRelativeToNow(new Date(Date.now() - 400 * 24 * 60 * 60 * 1000));
+		expect(text).toContain('cerca de');
+		expect(text).not.toContain('aproximadamente');
+	});
 });
