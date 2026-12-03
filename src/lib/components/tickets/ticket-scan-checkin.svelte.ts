@@ -12,6 +12,7 @@ import { isMemberCode, normalizeMemberCode } from '$lib/utils/member-qr';
 import { classifyCheckInResponse } from '$lib/utils/check-in-scan';
 import type { ScanNote } from '$lib/components/checkin/scan-note';
 import { checkInMembershipLine, scanNoteFrom } from '$lib/components/checkin/scan-note';
+import { ScanError } from './scan-error';
 import { toCheckInTicket, type CheckInDialogTicket } from './checkin-adapter';
 
 interface Options {
@@ -19,6 +20,18 @@ interface Options {
 	getEventId: () => string;
 	/** Bearer access token, or nullish when unauthenticated. */
 	getAccessToken: () => string | null | undefined;
+}
+
+/**
+ * The reason a failed ticket lookup shows staff: retrying only helps for some
+ * statuses. Null when there is no specific reason (a 5xx without detail): the
+ * scanner then keeps its generic "try again" text.
+ */
+function lookupFailureMessage(status: number | undefined, error: unknown): string | null {
+	if (status === 404) return m['eventTicketsAdmin.scanError_notFound']();
+	if (status === 401) return m['eventTicketsAdmin.scanError_sessionExpired']();
+	if (status === 403) return m['eventTicketsAdmin.scanError_forbidden']();
+	return extractApiErrorDetail(error) ?? null;
 }
 
 /**
@@ -199,7 +212,9 @@ export function createTicketScanCheckIn(opts: Options) {
 		if (token !== lookupToken) return;
 
 		if (response.error || !response.data) {
-			throw new Error('Ticket not found', { cause: response.error });
+			const reason = lookupFailureMessage(response.response?.status, response.error);
+			if (reason) throw new ScanError(reason, { cause: response.error });
+			throw new Error('Ticket lookup failed', { cause: response.error });
 		}
 
 		ticketToCheckIn = toCheckInTicket(response.data);

@@ -3,7 +3,7 @@
 	import type { WhitelistRequestSchema } from '$lib/api/generated/types.gen';
 	import { Button } from '$lib/components/ui/button';
 	import { Check, X, AlertCircle, Calendar, Mail } from '@lucide/svelte';
-	import { formatDistanceToNow } from 'date-fns';
+	import { formatRelativeToNow } from '$lib/utils/relative-time';
 	import WhitelistRequestStatusBadge from './WhitelistRequestStatusBadge.svelte';
 	import CommonStatusBadge from '$lib/components/common/StatusBadge.svelte';
 
@@ -26,15 +26,13 @@
 	// Format created date
 	const createdAgo = $derived(
 		request.created_at
-			? formatDistanceToNow(new Date(request.created_at), { addSuffix: true })
+			? formatRelativeToNow(new Date(request.created_at))
 			: m['whitelistRequestCard.unknown']()
 	);
 
 	// Format decided date
 	const decidedAgo = $derived(
-		request.decided_at
-			? formatDistanceToNow(new Date(request.decided_at), { addSuffix: true })
-			: null
+		request.decided_at ? formatRelativeToNow(new Date(request.decided_at)) : null
 	);
 
 	function handleApprove() {

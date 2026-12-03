@@ -333,10 +333,7 @@
 					onclick={handleApply}
 					class="rounded-md bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
 				>
-					{m['filters.mobile.showResults']({
-						count: totalCount,
-						eventPlural: totalCount === 1 ? 'event' : 'events'
-					})}
+					{m['filters.mobile.showResults']({ count: totalCount })}
 				</button>
 			</div>
 		</div>

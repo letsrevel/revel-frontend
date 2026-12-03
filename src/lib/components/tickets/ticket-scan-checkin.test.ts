@@ -42,6 +42,7 @@ vi.mock('@tanstack/svelte-query', () => ({
 
 import { eventadminticketsGetTicket } from '$lib/api';
 import { createTicketScanCheckIn } from './ticket-scan-checkin.svelte';
+import { ScanError } from './scan-error';
 
 const SERIES_SCAN = 'series:11111111-1111-4111-8111-111111111111';
 
@@ -132,6 +133,50 @@ describe('createTicketScanCheckIn ticket lookup failure', () => {
 		expect(flow.showCheckInDialog).toBe(false);
 		expect(flow.ticketToCheckIn).toBeNull();
 		expect(flow.showQRScanner).toBe(true);
+	});
+
+	it.each([
+		[404, 'Ticket not found for this event'],
+		[401, 'Your session has expired. Please log in again.'],
+		[403, "You don't have permission to check in tickets for this event."]
+	])('rejects with a user-facing reason for a %i lookup (#1319)', async (status, message) => {
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			error: { detail: 'raw backend text' },
+			data: undefined,
+			response: { status }
+		} as never);
+		const flow = make();
+		flow.showQRScanner = true;
+
+		const err = await flow.handleQRScan(TICKET_SCAN).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ScanError);
+		expect((err as Error).message).toBe(message);
+	});
+
+	it('surfaces the backend detail for other lookup failures', async () => {
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			error: { detail: 'Event is archived.' },
+			data: undefined,
+			response: { status: 400 }
+		} as never);
+		const err = await make()
+			.handleQRScan(TICKET_SCAN)
+			.catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ScanError);
+		expect((err as Error).message).toBe('Event is archived.');
+	});
+
+	it('keeps the generic text for a lookup failure with no reason (#1319)', async () => {
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			error: {},
+			data: undefined,
+			response: { status: 500 }
+		} as never);
+		const err = await make()
+			.handleQRScan(TICKET_SCAN)
+			.catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(Error);
+		expect(err).not.toBeInstanceOf(ScanError);
 	});
 
 	it('rejects and keeps the scanner open when the lookup request throws', async () => {

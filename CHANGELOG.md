@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- German: the app uses one word for each role. Staff is „Team“ and Owner is „Inhaber*in“ in every badge, tab, heading and filter. The blocklist is „Sperrliste“ everywhere. (#1103, #1195)
+- Series recurrence summaries use one sentence pattern in every language: "Every month on day 15" (was "The 15th of every month") and "Every month on the second Tuesday". (#1195)
+
+### Fixed
+- Translations: these texts now follow the UI language in all six languages (#1104, #1195, #1323, #1328):
+  - the "Show results" button of the mobile event filters;
+  - the admin ticket tier card (price type, remaining tickets, payment method, who can buy, the names of its buttons for screen readers);
+  - the recurrence summary of a series ("Every Thursday", weekday names);
+  - "Free RSVP" on event cards and the active-filter descriptions;
+  - relative times such as "3 days ago" on invitation, staff, blocklist and verification cards;
+  - the staff card (permission count, button names for screen readers);
+  - the pronoun suggestions in the profile;
+  - the character counter of the questionnaire review comment.
+- Ticket tier form: a membership-tier error shows a field name, not the raw key `restricted_to_tiers`. (#1316)
+- Ticket check-in: a failed scan tells staff the reason: the ticket is not for this event, the session has expired, or the account has no permission. (#1319)
+- Mobile menu: when the screen turns or grows past the breakpoint while the menu is open, keyboard focus goes to the main content, not to the page itself. (#1321)
+
 ## [2.44.0] - 2026-12-02
 
 ### Added

@@ -87,25 +87,20 @@
 		return PLATFORM_NAMES[provider] ?? provider;
 	}
 
-	function formatDate(dateString: string | null | undefined): string {
-		if (!dateString) return 'Not set';
-		return formatDateTime(dateString);
-	}
-
 	const priceDisplay = $derived.by(() => {
 		const currency = tier.currency || 'EUR';
-		if (tier.payment_method === 'free') return 'Free';
+		if (tier.payment_method === 'free') return m['tierForm.free']();
 		if (tier.price_type === 'pwyc') {
 			const min = formatMoney(tier.pwyc_min || 1, currency);
-			const max = tier.pwyc_max ? formatMoney(tier.pwyc_max, currency) : 'any amount';
+			const max = tier.pwyc_max ? formatMoney(tier.pwyc_max, currency) : m['pwycModal.anyAmount']();
 			return `${min}${MONEY_RANGE_SEPARATOR}${max}`;
 		}
 		return formatMoney(tier.price || 0, currency);
 	});
 
 	const priceTypeDisplay = $derived.by(() => {
-		if (tier.payment_method === 'free') return 'Free';
-		return tier.price_type === 'pwyc' ? 'Pay What You Can' : 'Fixed Price';
+		if (tier.payment_method === 'free') return m['tierForm.free']();
+		return tier.price_type === 'pwyc' ? m['tierForm.payWhatYouCan']() : m['tierForm.fixedPrice']();
 	});
 
 	const quantityDisplay = $derived.by(() => {
@@ -124,23 +119,32 @@
 				? m['tierCard.remainingEventCapUnlimited']({ available })
 				: m['tierCard.remainingEventCap']({ available, total: String(total) });
 		}
-		if (total === null) return 'Unlimited';
-		return `${available} of ${total} remaining`;
+		if (total === null) return m['tierCard.unlimited']();
+		return m['tierCard.remainingOf']({ available, total: String(total) });
 	});
 
 	const paymentMethodDisplay = $derived.by(() => {
 		const methods: Record<string, string> = {
-			free: 'Free',
-			online: 'Online (Stripe)',
-			offline: 'Offline',
-			at_the_door: 'At the Door'
+			free: m['tierForm.free'](),
+			online: m['tierForm.onlineStripe'](),
+			offline: m['eventTicketsAdmin.paymentOffline'](),
+			at_the_door: m['tierForm.atTheDoor']()
 		};
 		const pm = tier.payment_method ?? 'online';
 		return methods[pm] || pm.replace(/_/g, ' ');
 	});
 
 	const visibilityDisplay = $derived.by(() => {
-		return (tier.visibility ?? 'public').replace(/-/g, ' ');
+		const labels: Record<string, string> = {
+			public: m['eventBadges.public'](),
+			unlisted: m['eventBadges.unlisted'](),
+			private: m['eventBadges.private'](),
+			'members-only': m['eventBadges.membersOnly'](),
+			'staff-only': m['tierForm.staffOnly'](),
+			'attendees-only': m['eventBadges.attendeesOnly']()
+		};
+		const v = tier.visibility ?? 'public';
+		return labels[v] ?? v.replace(/-/g, ' ');
 	});
 
 	const purchasableByDisplay = $derived.by(() => {
@@ -161,11 +165,11 @@
 	});
 
 	const salesWindowDisplay = $derived.by(() => {
-		const start = formatDate(tier.sales_start_at);
-		const end = formatDate(tier.sales_end_at);
-		if (start === 'Not set' && end === 'Not set') return 'Always available';
-		if (start === 'Not set') return `Until ${end}`;
-		if (end === 'Not set') return `From ${start}`;
+		const start = tier.sales_start_at ? formatDateTime(tier.sales_start_at) : null;
+		const end = tier.sales_end_at ? formatDateTime(tier.sales_end_at) : null;
+		if (!start && !end) return m['tierCard.salesAlways']();
+		if (!start) return m['tierCard.salesUntil']({ date: end ?? '' });
+		if (!end) return m['tierCard.salesFrom']({ date: start });
 		return `${start} - ${end}`;
 	});
 
@@ -345,7 +349,7 @@
 					class="h-7 w-7"
 					onclick={onMoveUp}
 					disabled={!onMoveUp}
-					aria-label="Move {tier.name} up"
+					aria-label={m['tierCard.moveUp']({ name: tier.name })}
 				>
 					<ChevronUp class="h-4 w-4" />
 				</Button>
@@ -355,7 +359,7 @@
 					class="h-7 w-7"
 					onclick={onMoveDown}
 					disabled={!onMoveDown}
-					aria-label="Move {tier.name} down"
+					aria-label={m['tierCard.moveDown']({ name: tier.name })}
 				>
 					<ChevronDown class="h-4 w-4" />
 				</Button>
@@ -379,7 +383,12 @@
 				{/if}
 			</Button>
 		{/if}
-		<Button variant="ghost" size="icon" onclick={onEdit} aria-label="Edit {tier.name}">
+		<Button
+			variant="ghost"
+			size="icon"
+			onclick={onEdit}
+			aria-label={m['tierCard.edit']({ name: tier.name })}
+		>
 			<Edit class="h-4 w-4" />
 		</Button>
 	</div>

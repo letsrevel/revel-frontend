@@ -217,6 +217,26 @@ describe('MobileNav focus management', () => {
 		expect(toggle).toHaveFocus();
 	});
 
+	it('falls back to the main landmark when the opener is hidden at close (#1321)', async () => {
+		mockMatchMedia();
+		const main = document.createElement('main');
+		main.id = 'main-content';
+		document.body.appendChild(main);
+		const toggle = addButton('Toggle', { 'aria-controls': 'drawer' });
+		toggle.focus();
+		// jsdom has no layout: stand in for the toggle being display:none past the breakpoint.
+		toggle.checkVisibility = () => false;
+		const { rerender } = render(MobileNav, {
+			props: { ...items, id: 'drawer', open: false, onClose: vi.fn() }
+		});
+		await rerender({ ...items, id: 'drawer', open: true, onClose: vi.fn() });
+		await tick();
+		expect(screen.getByRole('button', { name: 'Close menu' })).toHaveFocus();
+		await rerender({ ...items, id: 'drawer', open: false, onClose: vi.fn() });
+		expect(document.activeElement).not.toBe(document.body);
+		expect(main).toHaveFocus();
+	});
+
 	it('keeps focus where the caller moved it on close', async () => {
 		mockMatchMedia();
 		opener();

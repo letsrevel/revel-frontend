@@ -175,7 +175,9 @@
 						maxlength={1000}
 						disabled={isSubmitting}
 					/>
-					<p class="mt-1 text-xs text-muted-foreground">{comments.length}/1000 characters</p>
+					<p class="mt-1 text-xs text-muted-foreground">
+						{m['userNote.counter']({ count: comments.length, max: 1000 })}
+					</p>
 				</div>
 			</div>
 		{/if}

@@ -29,7 +29,6 @@
 		"Details",
 		"email@example.com",
 		"Event",
-		"Eventbrite Alternative",
 		"Events",
 		"Feedback",
 		"Frontend",
@@ -103,8 +102,7 @@
 		"A-Z",
 		"Z-A",
 		"{count} {label}",
-		"Audio (MP3, WAV, OGG, M4A)",
-		"Blacklist"
+		"Audio (MP3, WAV, OGG, M4A)"
 	],
 	"fr": [
 		"Guide",

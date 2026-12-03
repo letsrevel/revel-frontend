@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import QrCameraScanner from './QrCameraScanner.svelte';
+import { ScanError } from './scan-error';
 
 const start = vi.hoisted(() => vi.fn());
 const stop = vi.hoisted(() => vi.fn());
@@ -103,6 +104,28 @@ describe('QrCameraScanner', () => {
 			const alert = await screen.findByRole('alert');
 			expect(alert.textContent).toContain('card');
 			expect(screen.getByRole('status').textContent).toBe('');
+		});
+
+		it('shows the reason of a ScanError instead of the generic text (#1319)', async () => {
+			const failing = vi.fn(() => Promise.reject(new ScanError('Ticket not found for this event')));
+			const user = userEvent.setup();
+			render(QrCameraScanner, { props: { active: true, manualStart: true, onScan: failing } });
+			await user.type(screen.getByRole('textbox'), 'ABC');
+			await user.keyboard('{Enter}');
+			const alert = await screen.findByRole('alert');
+			expect(alert.textContent).toContain('Ticket not found for this event');
+			expect(alert.textContent).not.toContain('Please try again');
+		});
+
+		it('keeps the generic text for a plain Error (Verify members)', async () => {
+			const failing = vi.fn(() => Promise.reject(new Error('Ticket not found')));
+			const user = userEvent.setup();
+			render(QrCameraScanner, { props: { active: true, manualStart: true, onScan: failing } });
+			await user.type(screen.getByRole('textbox'), 'ABC');
+			await user.keyboard('{Enter}');
+			const alert = await screen.findByRole('alert');
+			expect(alert.textContent).toContain('Failed to process the scanned ticket');
+			expect(alert.textContent).not.toContain('Ticket not found');
 		});
 
 		describe('start/stop race', () => {

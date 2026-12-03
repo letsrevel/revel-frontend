@@ -1,13 +1,14 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import { setLocale } from '$lib/paraglide/runtime.js';
+	import { getLocale, setLocale } from '$lib/paraglide/runtime.js';
 	import { enhance, applyAction } from '$app/forms';
 	import { page } from '$app/stores';
 	import { brandName } from '$lib/seo/tenant';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { PageData, ActionData } from './$types';
-	import { COMMON_PRONOUNS, SUPPORTED_LANGUAGES } from '$lib/schemas/profile';
+	import { SUPPORTED_LANGUAGES } from '$lib/schemas/profile';
+	import { getPronounSuggestions } from '$lib/schemas/pronouns';
 	import type { SupportedLanguage } from '$lib/schemas/profile';
 	import { Loader2, Check, Info, ShieldCheck, ShieldAlert, Mail, Eye, Gift } from '@lucide/svelte';
 	import DietaryPreferencesManager from '$lib/components/profile/DietaryPreferencesManager.svelte';
@@ -56,11 +57,12 @@
 	};
 	let profilePictureUrl = $state<string | null>(data.user?.profile_picture_url ?? null);
 
-	// Check if current pronouns is custom (not in common list)
+	// Suggestions follow the UI language. A saved value that is not in this
+	// language's list (e.g. "she/her" on a German UI) opens the free-text field,
+	// so the select never shows an empty or wrong option for it.
+	const pronounOptions = $derived(getPronounSuggestions(getLocale()));
 	const showCustomPronouns = $derived(
-		manuallyShowingCustom ||
-			(pronouns !== '' &&
-				!COMMON_PRONOUNS.slice(0, -1).includes(pronouns as (typeof COMMON_PRONOUNS)[number]))
+		manuallyShowingCustom || (pronouns !== '' && !pronounOptions.includes(pronouns))
 	);
 
 	const success = $derived(form?.success || false);
@@ -498,7 +500,7 @@
 						type="button"
 						onclick={() => {
 							manuallyShowingCustom = false;
-							pronouns = 'they/them';
+							pronouns = pronounOptions[0];
 						}}
 						class="text-sm text-primary underline-offset-4 hover:underline"
 					>
@@ -519,11 +521,10 @@
 					disabled={isSubmitting}
 					class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 				>
-					{#each COMMON_PRONOUNS as option (option)}
-						<option value={option === 'custom' ? 'custom' : option}>
-							{option === 'custom' ? m['profilePage.pronounsCustomOption']() : option}
-						</option>
+					{#each pronounOptions as option (option)}
+						<option value={option}>{option}</option>
 					{/each}
+					<option value="custom">{m['profilePage.pronounsCustomOption']()}</option>
 				</select>
 				<input type="hidden" name="pronouns" value={pronouns} />
 			{/if}

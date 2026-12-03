@@ -132,6 +132,25 @@
 		return active instanceof HTMLElement && active !== document.body ? active : null;
 	}
 
+	// Whether the element is rendered. Past the breakpoint the menu toggle is
+	// display:none, so focus() on it is a silent no-op and focus would fall to <body>.
+	// Without checkVisibility (older browsers, jsdom) only the element's own display is checked.
+	function isRendered(el: HTMLElement): boolean {
+		return el.checkVisibility?.() ?? getComputedStyle(el).display !== 'none';
+	}
+
+	// Give focus back to the opener; if it is gone or hidden, use the main landmark.
+	function restoreFocus(opener: HTMLElement | null): void {
+		if (opener?.isConnected && isRendered(opener)) {
+			opener.focus({ preventScroll: true });
+			return;
+		}
+		const main = document.querySelector<HTMLElement>('#main-content, main');
+		if (!main) return;
+		if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+		main.focus({ preventScroll: true });
+	}
+
 	// Focus management: move focus in on open, trap Tab while open, and give
 	// focus back to the opener on close.
 	$effect(() => {
@@ -155,7 +174,7 @@
 					active === null ||
 					active === document.body ||
 					(!!drawer && active instanceof Node && drawer.contains(active));
-				if (stranded && opener?.isConnected) opener.focus({ preventScroll: true });
+				if (stranded) restoreFocus(opener);
 			};
 		}
 		return undefined;

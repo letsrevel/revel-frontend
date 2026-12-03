@@ -4,54 +4,21 @@ import type {
 	Weekday,
 	WeekdayOrdinal
 } from '$lib/types/recurrence';
-import { formatDateLongMonth } from './date';
+import { formatDateLongMonth, getDateLocale } from './date';
+import * as m from '$lib/paraglide/messages.js';
 
-// --- weekday / ordinal labels ----------------------------------------------
+// --- weekday labels --------------------------------------------------------
 
-// Locale-independent 3-letter English labels. Locale-aware labels can be
-// added later via `Intl.DateTimeFormat` once paraglide keys land.
-const WEEKDAY_SHORT_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-const WEEKDAY_LONG_EN = [
-	'Monday',
-	'Tuesday',
-	'Wednesday',
-	'Thursday',
-	'Friday',
-	'Saturday',
-	'Sunday'
-] as const;
-
+// 2024-01-01 is a Monday, so day offset n (0 = Monday) maps straight onto the
+// weekday numbering used by the recurrence rule. UTC keeps the name independent
+// of the viewer's timezone.
 export function weekdayLabel(n: number, style: 'short' | 'long' = 'long'): string {
 	if (!Number.isInteger(n) || n < 0 || n > 6) {
 		throw new RangeError(`weekdayLabel expects 0..6, got ${n}`);
 	}
-	return (style === 'short' ? WEEKDAY_SHORT_EN : WEEKDAY_LONG_EN)[n as Weekday];
-}
-
-export function ordinalLabel(n: number): string {
-	if (n === -1) return 'last';
-	if (n === 1) return 'first';
-	if (n === 2) return 'second';
-	if (n === 3) return 'third';
-	if (n === 4) return 'fourth';
-	throw new RangeError(`ordinalLabel expects 1..4 or -1, got ${n}`);
-}
-
-// Converts 1/2/3/... into "1st", "2nd", "3rd", "4th", etc. Used for "the 15th
-// of every month" rendering. English-only for now.
-function ordinalSuffixEn(day: number): string {
-	const mod100 = day % 100;
-	if (mod100 >= 11 && mod100 <= 13) return `${day}th`;
-	switch (day % 10) {
-		case 1:
-			return `${day}st`;
-		case 2:
-			return `${day}nd`;
-		case 3:
-			return `${day}rd`;
-		default:
-			return `${day}th`;
-	}
+	return new Intl.DateTimeFormat(getDateLocale(), { weekday: style, timeZone: 'UTC' }).format(
+		new Date(Date.UTC(2024, 0, 1 + n))
+	);
 }
 
 // --- formatRecurrence ------------------------------------------------------
@@ -61,44 +28,41 @@ export interface FormatRecurrenceOptions {
 	includeBoundary?: boolean;
 }
 
-// Returns a human-readable summary like
+// Returns a human-readable summary in the active UI language, e.g. (en)
 //   "Every Monday"
 //   "Every 2 weeks on Tuesday and Thursday"
-//   "The 15th of every month"
-//   "The second Tuesday of every month"
-//   "Every day"
-//   "Every 3 days"
-//   "… until December 31, 2026"
-//   "… for 12 occurrences"
+//   "Every month on day 15"
+//   "Every month on the second Tuesday"
+//   "Every day" / "Every 3 days"
+//   "… until December 31, 2026" / "… for 12 occurrences"
 //
-// The cadence text ("Every Monday", etc.) is currently English-only; the
-// `locale` option is reserved for future paraglide-backed cadence translations
-// and does not affect output today. The boundary DATE, by contrast, already
-// follows the active UI language via `formatDateLongMonth`/`getDateLocale`. The
-// boundary suffix is appended when `includeBoundary` (default true) and the rule
-// has one.
+// Cadence text comes from paraglide messages, weekday names and the weekday
+// list from Intl (`getDateLocale()`), and the boundary DATE from
+// `formatDateLongMonth`. The boundary suffix is appended when `includeBoundary`
+// (default true) and the rule has one. The `locale` option is unused and kept
+// only for call-site compatibility.
 export function formatRecurrence(
 	rule: RecurrenceDescriptor,
 	options: FormatRecurrenceOptions = {}
 ): string {
-	const { locale = 'en', includeBoundary = true } = options;
-	const head = formatCadence(rule, locale);
+	const { includeBoundary = true } = options;
+	const head = formatCadence(rule);
 	if (!includeBoundary) return head;
 	const boundary = formatBoundary(rule);
 	return boundary ? `${head} ${boundary}` : head;
 }
 
-function formatCadence(rule: RecurrenceDescriptor, locale: string): string {
+function formatCadence(rule: RecurrenceDescriptor): string {
 	const interval = Math.max(1, rule.interval ?? 1);
 	switch (rule.frequency) {
 		case 'daily':
-			return interval === 1 ? 'Every day' : `Every ${interval} days`;
+			return m['recurrence.everyDay']({ count: interval });
 		case 'weekly':
 			return formatWeekly(rule, interval);
 		case 'monthly':
-			return formatMonthly(rule, interval, locale);
+			return formatMonthly(rule, interval);
 		case 'yearly':
-			return interval === 1 ? 'Every year' : `Every ${interval} years`;
+			return m['recurrence.everyYear']({ count: interval });
 		default: {
 			// Exhaustive — satisfies the strict-check narrowing.
 			const _never: never = rule.frequency;
@@ -109,45 +73,47 @@ function formatCadence(rule: RecurrenceDescriptor, locale: string): string {
 
 function formatWeekly(rule: RecurrenceDescriptor, interval: number): string {
 	const sortedDays = normaliseWeekdays(rule.weekdays);
-	const daysText = sortedDays.length > 0 ? humanList(sortedDays.map((d) => weekdayLabel(d))) : null;
-	if (interval === 1) {
-		// "Every Monday" / "Every Monday and Wednesday" — or fallback if no weekdays.
-		return daysText ? `Every ${daysText}` : 'Every week';
-	}
-	// "Every 2 weeks" or "Every 2 weeks on Mon and Wed"
-	return daysText ? `Every ${interval} weeks on ${daysText}` : `Every ${interval} weeks`;
+	if (sortedDays.length === 0) return m['recurrence.everyWeek']({ count: interval });
+	const days = humanList(sortedDays.map((d) => weekdayLabel(d)));
+	return m['recurrence.weeklyOn']({ count: interval, days });
 }
 
-function formatMonthly(rule: RecurrenceDescriptor, interval: number, _locale: string): string {
+function formatMonthly(rule: RecurrenceDescriptor, interval: number): string {
+	const fallback = () => m['recurrence.everyMonth']({ count: interval });
 	const type = rule.monthly_type ?? 'day';
 	if (type === 'day') {
 		const dom = rule.day_of_month;
-		if (!dom || dom < 1 || dom > 31) {
-			return interval === 1 ? 'Every month' : `Every ${interval} months`;
-		}
-		if (interval === 1) return `The ${ordinalSuffixEn(dom)} of every month`;
-		return `Every ${interval} months on the ${ordinalSuffixEn(dom)}`;
+		if (!dom || dom < 1 || dom > 31) return fallback();
+		return m['recurrence.monthlyOnDay']({ count: interval, day: dom });
 	}
 	// weekday mode
 	const nth = rule.nth_weekday;
 	const wd = rule.weekday;
-	if (nth == null || wd == null || wd < 0 || wd > 6 || !isValidOrdinal(nth)) {
-		return interval === 1 ? 'Every month' : `Every ${interval} months`;
+	if (nth == null || wd == null || wd < 0 || wd > 6 || !isValidOrdinal(nth)) return fallback();
+	// `wd` lets gendered languages (it, pt) pick the article and ordinal.
+	const params = { count: interval, weekday: weekdayLabel(wd), wd: String(wd) };
+	switch (nth) {
+		case 1:
+			return m['recurrence.monthlyNth1'](params);
+		case 2:
+			return m['recurrence.monthlyNth2'](params);
+		case 3:
+			return m['recurrence.monthlyNth3'](params);
+		case 4:
+			return m['recurrence.monthlyNth4'](params);
+		case -1:
+			return m['recurrence.monthlyNthLast'](params);
 	}
-	const nthLabel = ordinalLabel(nth);
-	const wdLabel = weekdayLabel(wd);
-	if (interval === 1) return `The ${nthLabel} ${wdLabel} of every month`;
-	return `Every ${interval} months on the ${nthLabel} ${wdLabel}`;
 }
 
 function formatBoundary(rule: RecurrenceDescriptor): string {
 	if (rule.count != null && rule.count > 0) {
-		return rule.count === 1 ? 'for 1 occurrence' : `for ${rule.count} occurrences`;
+		return m['recurrence.boundaryCount']({ count: rule.count });
 	}
 	if (rule.until) {
 		const d = new Date(rule.until);
 		if (!Number.isNaN(d.getTime())) {
-			return `until ${formatDateLongMonth(rule.until)}`;
+			return m['recurrence.boundaryUntil']({ date: formatDateLongMonth(rule.until) });
 		}
 	}
 	return '';
@@ -169,10 +135,7 @@ function normaliseWeekdays(weekdays: readonly number[] | null | undefined): Week
 }
 
 function humanList(parts: string[]): string {
-	if (parts.length === 0) return '';
-	if (parts.length === 1) return parts[0];
-	if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
-	return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+	return new Intl.ListFormat(getDateLocale(), { type: 'conjunction' }).format(parts);
 }
 
 // --- parseExdates ----------------------------------------------------------

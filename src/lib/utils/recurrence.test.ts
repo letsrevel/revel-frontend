@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setLocale } from '$lib/paraglide/runtime.js';
 import {
 	formatRecurrence,
 	inferBoundaryKind,
 	mutualExclusionGuard,
-	ordinalLabel,
 	parseExdates,
 	weekdayLabel
 } from './recurrence';
@@ -33,23 +33,6 @@ describe('weekdayLabel', () => {
 	});
 });
 
-describe('ordinalLabel', () => {
-	it.each([
-		[1, 'first'],
-		[2, 'second'],
-		[3, 'third'],
-		[4, 'fourth'],
-		[-1, 'last']
-	])('returns %s → "%s"', (n, expected) => {
-		expect(ordinalLabel(n)).toBe(expected);
-	});
-
-	it('throws on unsupported ordinals', () => {
-		expect(() => ordinalLabel(0)).toThrow(RangeError);
-		expect(() => ordinalLabel(5)).toThrow(RangeError);
-	});
-});
-
 describe('formatRecurrence — daily', () => {
 	it('interval 1 → "Every day"', () => {
 		expect(formatRecurrence(base({ frequency: 'daily', weekdays: null }))).toBe('Every day');
@@ -73,13 +56,13 @@ describe('formatRecurrence — weekly', () => {
 
 	it('three weekdays uses Oxford-style list', () => {
 		expect(formatRecurrence(base({ weekdays: [0, 2, 4] }))).toBe(
-			'Every Monday, Wednesday and Friday'
+			'Every Monday, Wednesday, and Friday'
 		);
 	});
 
 	it('weekdays come out sorted even if input is not', () => {
 		expect(formatRecurrence(base({ weekdays: [4, 0, 2] }))).toBe(
-			'Every Monday, Wednesday and Friday'
+			'Every Monday, Wednesday, and Friday'
 		);
 	});
 
@@ -103,35 +86,18 @@ describe('formatRecurrence — weekly', () => {
 });
 
 describe('formatRecurrence — monthly (day of month)', () => {
-	it('the 1st of every month', () => {
+	it('interval 1 → "Every month on day 1"', () => {
 		expect(
 			formatRecurrence(base({ frequency: 'monthly', monthly_type: 'day', day_of_month: 1 }))
-		).toBe('The 1st of every month');
+		).toBe('Every month on day 1');
 	});
 
-	it.each([
-		[2, '2nd'],
-		[3, '3rd'],
-		[4, '4th'],
-		[11, '11th'],
-		[12, '12th'],
-		[13, '13th'],
-		[21, '21st'],
-		[22, '22nd'],
-		[23, '23rd'],
-		[31, '31st']
-	])('ordinal suffix: day %i → "%s"', (day, suffix) => {
-		expect(
-			formatRecurrence(base({ frequency: 'monthly', monthly_type: 'day', day_of_month: day }))
-		).toBe(`The ${suffix} of every month`);
-	});
-
-	it('interval 2 → "Every 2 months on the 15th"', () => {
+	it('interval 2 → "Every 2 months on day 15"', () => {
 		expect(
 			formatRecurrence(
 				base({ frequency: 'monthly', monthly_type: 'day', day_of_month: 15, interval: 2 })
 			)
-		).toBe('Every 2 months on the 15th');
+		).toBe('Every 2 months on day 15');
 	});
 
 	it('invalid day_of_month falls back to "Every month"', () => {
@@ -142,42 +108,31 @@ describe('formatRecurrence — monthly (day of month)', () => {
 });
 
 describe('formatRecurrence — monthly (nth weekday)', () => {
-	it('second Tuesday of every month', () => {
-		expect(
-			formatRecurrence(
-				base({ frequency: 'monthly', monthly_type: 'weekday', nth_weekday: 2, weekday: 1 })
-			)
-		).toBe('The second Tuesday of every month');
-	});
+	const nthRule = (nth: number, weekday: number | null, interval = 1) =>
+		base({
+			frequency: 'monthly',
+			monthly_type: 'weekday',
+			nth_weekday: nth as 1,
+			weekday: weekday as 0,
+			interval
+		});
 
-	it('last Friday of every month', () => {
-		expect(
-			formatRecurrence(
-				base({ frequency: 'monthly', monthly_type: 'weekday', nth_weekday: -1, weekday: 4 })
-			)
-		).toBe('The last Friday of every month');
+	it.each([
+		[1, 'first'],
+		[2, 'second'],
+		[3, 'third'],
+		[4, 'fourth'],
+		[-1, 'last']
+	])('nth %i → "%s"', (nth, word) => {
+		expect(formatRecurrence(nthRule(nth, 1))).toBe(`Every month on the ${word} Tuesday`);
 	});
 
 	it('interval 3 → "Every 3 months on the first Monday"', () => {
-		expect(
-			formatRecurrence(
-				base({
-					frequency: 'monthly',
-					monthly_type: 'weekday',
-					nth_weekday: 1,
-					weekday: 0,
-					interval: 3
-				})
-			)
-		).toBe('Every 3 months on the first Monday');
+		expect(formatRecurrence(nthRule(1, 0, 3))).toBe('Every 3 months on the first Monday');
 	});
 
 	it('missing weekday falls back', () => {
-		expect(
-			formatRecurrence(
-				base({ frequency: 'monthly', monthly_type: 'weekday', nth_weekday: 1, weekday: null })
-			)
-		).toBe('Every month');
+		expect(formatRecurrence(nthRule(1, null))).toBe('Every month');
 	});
 });
 
@@ -302,5 +257,67 @@ describe('inferBoundaryKind', () => {
 
 	it('prefers count over until if both are somehow set (UI should prevent this)', () => {
 		expect(inferBoundaryKind(base({ count: 3, until: '2026-12-31T00:00:00Z' }))).toBe('count');
+	});
+});
+
+describe('formatRecurrence — German locale', () => {
+	afterEach(() => setLocale('en', { reload: false }));
+
+	it('renders weekday names and lists in German', () => {
+		setLocale('de', { reload: false });
+		expect(weekdayLabel(0)).toBe('Montag');
+		expect(weekdayLabel(2, 'short')).toBe('Mi');
+		expect(formatRecurrence(base({ weekdays: [0, 2, 4] }))).toBe(
+			'Jeden Montag, Mittwoch und Freitag'
+		);
+	});
+
+	it.each([
+		[base({ frequency: 'daily', weekdays: null }), 'Jeden Tag'],
+		[base({ frequency: 'daily', interval: 3, weekdays: null }), 'Alle 3 Tage'],
+		[base({ interval: 2, weekdays: [1, 3] }), 'Alle 2 Wochen am Dienstag und Donnerstag'],
+		[base({ weekdays: [] }), 'Jede Woche'],
+		[base({ frequency: 'monthly', monthly_type: 'day', day_of_month: 3 }), 'Jeden Monat am 3.'],
+		[
+			base({
+				frequency: 'monthly',
+				monthly_type: 'weekday',
+				nth_weekday: 2,
+				weekday: 1,
+				interval: 2
+			}),
+			'Alle 2 Monate am zweiten Dienstag'
+		],
+		[base({ frequency: 'yearly', weekdays: null }), 'Jedes Jahr'],
+		[base({ weekdays: [0], count: 12 }), 'Jeden Montag für 12 Termine'],
+		[base({ weekdays: [0], count: 1 }), 'Jeden Montag für 1 Termin'],
+		[base({ weekdays: [0], until: '2026-12-31T00:00:00Z' }), 'Jeden Montag bis 31. Dezember 2026']
+	])('%j → "%s"', (rule, expected) => {
+		setLocale('de', { reload: false });
+		const out = formatRecurrence(rule);
+		expect(out).toBe(expected);
+		expect(out).not.toMatch(/\b(Every|every|and|until|for|occurrences?|on|the)\b/);
+	});
+});
+
+describe('formatRecurrence — gendered nth weekday (it, pt)', () => {
+	afterEach(() => setLocale('en', { reload: false }));
+	const nthRule = (nth: 1 | -1, weekday: 0 | 1 | 5 | 6, interval = 1) =>
+		base({ frequency: 'monthly', monthly_type: 'weekday', nth_weekday: nth, weekday, interval });
+
+	it.each([
+		['it', nthRule(1, 6), 'Ogni mese la prima domenica'],
+		['it', nthRule(-1, 6), "Ogni mese l'ultima domenica"],
+		['it', nthRule(1, 0), 'Ogni mese il primo lunedì'],
+		['it', nthRule(-1, 0), "Ogni mese l'ultimo lunedì"],
+		['it', nthRule(-1, 6, 2), "Ogni 2 mesi l'ultima domenica"],
+		['pt', nthRule(1, 0), 'Todo mês na primeira segunda-feira'],
+		['pt', nthRule(-1, 6), 'Todo mês no último domingo'],
+		['pt', nthRule(1, 5), 'Todo mês no primeiro sábado'],
+		['pt', nthRule(-1, 4 as 1), 'Todo mês na última sexta-feira'],
+		['pt', nthRule(1, 0, 3), 'A cada 3 meses na primeira segunda-feira']
+	] as const)('%s → "%s"', (loc, rule, expected) => {
+		setLocale(loc, { reload: false });
+		expect(formatRecurrence(rule)).toBe(expected);
 	});
 });

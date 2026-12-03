@@ -3,6 +3,7 @@
  * Handles URL param synchronization and filter state
  */
 
+import * as m from '$lib/paraglide/messages.js';
 import { parseTagsParam } from '$lib/utils/tags';
 
 /**
@@ -304,43 +305,43 @@ export function getFilterDescriptions(filters: EventFilters): string[] {
 	const descriptions: string[] = [];
 
 	if (filters.search) {
-		descriptions.push(`Search: "${filters.search}"`);
+		descriptions.push(m['filterDescriptions.search']({ term: filters.search }));
 	}
 
 	if (filters.cityId) {
-		descriptions.push(`Location filter active`);
+		descriptions.push(m['filterDescriptions.location']());
 	}
 
 	if (filters.organizationId) {
-		descriptions.push(`Organization filter active`);
+		descriptions.push(m['filterDescriptions.organization']());
 	}
 
 	if (filters.eventType) {
-		descriptions.push(`Type: ${filters.eventType}`);
+		descriptions.push(m['filterDescriptions.type']({ type: filters.eventType }));
 	}
 
 	if (filters.visibility) {
-		descriptions.push(`Visibility: ${filters.visibility}`);
+		descriptions.push(m['filterDescriptions.visibility']({ visibility: filters.visibility }));
 	}
 
 	if (filters.tags && filters.tags.length > 0) {
-		descriptions.push(`Tags: ${filters.tags.join(', ')}`);
+		descriptions.push(m['filterDescriptions.tags']({ tags: filters.tags.join(', ') }));
 	}
 
 	if (filters.includePast) {
-		descriptions.push(`Including past events`);
+		descriptions.push(m['filterDescriptions.includePast']());
 	}
 
 	if (filters.ticketType === 'ticketed') {
-		descriptions.push(`Ticketed events only`);
+		descriptions.push(m['filterDescriptions.ticketed']());
 	} else if (filters.ticketType === 'free') {
-		descriptions.push(`Free RSVP events only`);
+		descriptions.push(m['filterDescriptions.freeRsvp']());
 	}
 
 	if (filters.orderBy === '-start') {
-		descriptions.push(`Sorted: Latest first`);
+		descriptions.push(m['filterDescriptions.sortLatest']());
 	} else if (filters.orderBy === 'start') {
-		descriptions.push(`Sorted: Soonest first`);
+		descriptions.push(m['filterDescriptions.sortSoonest']());
 	}
 	// Don't show description for 'distance' as it's the default
 

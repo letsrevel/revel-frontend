@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { setLocale } from '$lib/paraglide/runtime.js';
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import StaffCard from './StaffCard.svelte';
@@ -33,5 +34,31 @@ describe('StaffCard remove', () => {
 
 		expect(onRemove).toHaveBeenCalledExactlyOnceWith(staff);
 		expect(screen.queryByRole('dialog')).toBeNull();
+	});
+});
+
+describe('StaffCard locale', () => {
+	afterEach(() => setLocale('en', { reload: false }));
+
+	it('localizes the aria-labels, count and relative date in German', () => {
+		setLocale('de', { reload: false });
+		render(StaffCard, {
+			props: {
+				staff,
+				canRemove: true,
+				canEditPermissions: true,
+				onRemove: vi.fn(),
+				onEditPermissions: vi.fn()
+			}
+		});
+
+		expect(
+			screen.getByRole('button', { name: 'Ada Lovelace aus dem Team entfernen' })
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole('button', { name: 'Berechtigungen für Ada Lovelace bearbeiten' })
+		).toBeInTheDocument();
+		expect(screen.getByText('0 Berechtigungen erteilt')).toBeInTheDocument();
+		expect(screen.getByText(/vor /)).toBeInTheDocument();
 	});
 });
