@@ -4453,7 +4453,7 @@
 			"grantsInfo": {
 				"title": "Was gewährt eine Mitgliedschaft?",
 				"intro": "Je nach Konfiguration können Mitglieder deiner Organisation Folgendes erhalten:",
-				"coOrganizer": "Mitorganisator-Zugriff (Staff) zum Verwalten von Events, Mitgliedern und Einstellungen",
+				"coOrganizer": "Team-Zugriff als Mitorganisator*in zum Verwalten von Events, Mitgliedern und Einstellungen",
 				"screening": "Die Möglichkeit, Prüfungs-Fragebögen bei deinen Events zu überspringen",
 				"exclusive": "Zugang zu Events und Ticket-Stufen nur für Mitglieder",
 				"fees": "Mitgliedschaftsgebühren und Rabatte, die du einrichtest"
@@ -5994,9 +5994,9 @@
 		"evalMode_automatic_label": "Automatisch",
 		"evalMode_automatic_description": "KI bewertet alle Antworten automatisch – schnellster Genehmigungsprozess",
 		"evalMode_manual_label": "Manuell",
-		"evalMode_manual_description": "Das Staff prüft alle Einreichungen manuell – volle Kontrolle über Entscheidungen",
+		"evalMode_manual_description": "Das Team prüft alle Einreichungen manuell – volle Kontrolle über Entscheidungen",
 		"evalMode_hybrid_label": "Hybrid",
-		"evalMode_hybrid_description": "Die KI bewertet Antworten vor, das Staff trifft die endgültige Genehmigungsentscheidung",
+		"evalMode_hybrid_description": "Die KI bewertet Antworten vor, das Team trifft die endgültige Genehmigungsentscheidung",
 		"advancedSettingsTitle": "Erweiterte Einstellungen",
 		"advancedSettingsDescription": "Optionale Einstellungen für das Verhalten des Fragebogens",
 		"shuffleQuestionsLabel": "Fragen für jede Person neu mischen",
