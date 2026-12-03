@@ -40,14 +40,15 @@ type CheckInRequestError = Error & { status?: number; silent: true };
 
 /**
  * The reason a failed pass or member check-in shows staff. A 401/403 uses the
- * ticket-path text. A 404 keeps the backend detail: "Ticket not found for this
- * event" would be wrong for a membership card or a pass.
+ * ticket-path text. A 404/422 gets a code-neutral text: "Ticket not found for
+ * this event" would be wrong for a membership card or a pass, and the backend's
+ * own 404 detail is not translated.
  */
 function checkInScanFailureMessage(err: unknown): string {
 	const status = (err as { status?: number } | null)?.status;
 	if (status === 401) return m['eventTicketsAdmin.scanError_sessionExpired']();
 	if (status === 403) return m['eventTicketsAdmin.scanError_forbidden']();
-	if (status === 422) return m['eventTicketsAdmin.scanError_notFound']();
+	if (status === 404 || status === 422) return m['eventTicketsAdmin.scanError_invalidCode']();
 	return err instanceof Error ? err.message : m['eventTicketsAdmin.checkInError']();
 }
 
@@ -190,11 +191,10 @@ export function createTicketScanCheckIn(opts: Options) {
 		try {
 			data = await checkInTicketMutation.mutateAsync({ code, fromScan: true });
 		} catch (err) {
+			const reason = checkInScanFailureMessage(err);
 			// The scanner is gone, so its error is unseen: the toast is the only feedback.
-			if (token !== lookupToken) {
-				toast.error(err instanceof Error ? err.message : m['eventTicketsAdmin.checkInError']());
-			}
-			throw new ScanError(checkInScanFailureMessage(err), { cause: err });
+			if (token !== lookupToken) toast.error(reason);
+			throw new ScanError(reason, { cause: err });
 		}
 		// Staff closed or reopened the scanner meanwhile: leave the newer session
 		// alone. The check-in happened, so its result is still shown.

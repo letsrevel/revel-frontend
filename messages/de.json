@@ -12311,5 +12311,6 @@
 	"eventTicketsAdmin.scanError_notFound": "Ticket für diese Veranstaltung nicht gefunden",
 	"eventTicketsAdmin.scanError_sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
 	"eventTicketsAdmin.scanError_forbidden": "Du hast keine Berechtigung, Tickets für diese Veranstaltung einzulösen.",
-	"profilePage.pronounsNotSpecified": "Keine Angabe"
+	"profilePage.pronounsNotSpecified": "Keine Angabe",
+	"eventTicketsAdmin.scanError_invalidCode": "Dieser Code ist für diese Veranstaltung nicht gültig"
 }

@@ -12311,5 +12311,6 @@
 	"eventTicketsAdmin.scanError_notFound": "Entrada no encontrada para este evento",
 	"eventTicketsAdmin.scanError_sessionExpired": "Tu sesión ha caducado. Inicia sesión de nuevo.",
 	"eventTicketsAdmin.scanError_forbidden": "No tienes permiso para registrar entradas de este evento.",
-	"profilePage.pronounsNotSpecified": "Prefiero no decirlo"
+	"profilePage.pronounsNotSpecified": "Prefiero no decirlo",
+	"eventTicketsAdmin.scanError_invalidCode": "Este código no es válido para este evento"
 }

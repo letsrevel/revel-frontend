@@ -359,16 +359,26 @@ describe.each([
 		expect((err as Error).message).toBe('Your session has expired. Please log in again.');
 	});
 
-	it('maps a 422 to the not-found text', async () => {
-		mutationError.current = Object.assign(new Error('Input should be a valid UUID'), {
-			status: 422,
+	it.each([422, 404])('maps a %i to the code-neutral invalid-code text', async (status) => {
+		mutationError.current = Object.assign(new Error('Invalid pass code.'), {
+			status,
 			silent: true
 		});
 		const flow = make();
 		flow.showQRScanner = true;
 		const err = await flow.handleQRScan(code).catch((e: unknown) => e);
 		expect(err).toBeInstanceOf(ScanError);
-		expect((err as Error).message).toBe('Ticket not found for this event');
+		expect((err as Error).message).toBe('This code is not valid for this event');
+	});
+
+	it('toasts the same mapped reason when the scanner closed during the request', async () => {
+		mutationError.current = Object.assign(new Error('Unauthorized'), { status: 401, silent: true });
+		const flow = make();
+		flow.showQRScanner = true;
+		const pending = flow.handleQRScan(code).catch((e: unknown) => e);
+		flow.showQRScanner = false;
+		await pending;
+		expect(toastError).toHaveBeenCalledWith('Your session has expired. Please log in again.');
 	});
 
 	it('throws a ScanError with the backend detail on a refusal', async () => {

@@ -144,7 +144,9 @@
 			'attendees-only': m['eventBadges.attendeesOnly']()
 		};
 		const v = tier.visibility ?? 'public';
-		return labels[v] ?? v.replace(/-/g, ' ');
+		if (labels[v]) return labels[v];
+		// An unmapped value: show it readable, as the removed CSS `capitalize` did.
+		return v.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 	});
 
 	const purchasableByDisplay = $derived.by(() => {

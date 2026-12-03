@@ -12313,5 +12313,6 @@
 	"eventTicketsAdmin.scanError_notFound": "Billet introuvable pour cet événement",
 	"eventTicketsAdmin.scanError_sessionExpired": "Ta session a expiré. Reconnecte-toi.",
 	"eventTicketsAdmin.scanError_forbidden": "Tu n'as pas la permission d'enregistrer les billets de cet événement.",
-	"profilePage.pronounsNotSpecified": "Je préfère ne pas le dire"
+	"profilePage.pronounsNotSpecified": "Je préfère ne pas le dire",
+	"eventTicketsAdmin.scanError_invalidCode": "Ce code n'est pas valable pour cet événement"
 }

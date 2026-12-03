@@ -12311,5 +12311,6 @@
 	"eventTicketsAdmin.scanError_notFound": "Ticket not found for this event",
 	"eventTicketsAdmin.scanError_sessionExpired": "Your session has expired. Please log in again.",
 	"eventTicketsAdmin.scanError_forbidden": "You don't have permission to check in tickets for this event.",
-	"profilePage.pronounsNotSpecified": "Prefer not to say"
+	"profilePage.pronounsNotSpecified": "Prefer not to say",
+	"eventTicketsAdmin.scanError_invalidCode": "This code is not valid for this event"
 }

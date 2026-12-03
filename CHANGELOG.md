@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - the pronoun suggestions in the profile;
   - the character counter of the questionnaire review comment.
 - Ticket tier form: a membership-tier error shows a field name, not the raw key `restricted_to_tiers`. (#1316)
-- Ticket check-in: a failed scan tells staff the reason: the ticket is not for this event, the session has expired, or the account has no permission. (#1319)
+- Ticket check-in: a failed scan tells staff the reason in their language: the ticket or code is not valid for this event, the session has expired, or the account has no permission. (#1319)
 - Mobile menu: when the screen turns or grows past the breakpoint while the menu is open, keyboard focus goes to the main content, not to the page itself. (#1321)
 
 ## [2.44.0] - 2026-12-02

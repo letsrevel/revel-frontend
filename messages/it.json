@@ -12321,5 +12321,6 @@
 	"eventTicketsAdmin.scanError_notFound": "Biglietto non trovato per questo evento",
 	"eventTicketsAdmin.scanError_sessionExpired": "La tua sessione è scaduta. Accedi di nuovo.",
 	"eventTicketsAdmin.scanError_forbidden": "Non hai il permesso di registrare i biglietti per questo evento.",
-	"profilePage.pronounsNotSpecified": "Preferisco non dirlo"
+	"profilePage.pronounsNotSpecified": "Preferisco non dirlo",
+	"eventTicketsAdmin.scanError_invalidCode": "Questo codice non è valido per questo evento"
 }
