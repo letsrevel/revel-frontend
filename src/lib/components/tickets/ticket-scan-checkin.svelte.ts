@@ -34,6 +34,21 @@ function lookupFailureMessage(status: number | undefined, error: unknown): strin
 	return extractApiErrorDetail(error) ?? null;
 }
 
+/** A failed check-in request: the localized reason plus the HTTP status. */
+type CheckInRequestError = Error & { status?: number; silent: true };
+
+/**
+ * The reason a failed pass or member check-in shows staff. A 401/403 uses the
+ * ticket-path text. A 404 keeps the backend detail: "Ticket not found for this
+ * event" would be wrong for a membership card or a pass.
+ */
+function checkInScanFailureMessage(err: unknown): string {
+	const status = (err as { status?: number } | null)?.status;
+	if (status === 401) return m['eventTicketsAdmin.scanError_sessionExpired']();
+	if (status === 403) return m['eventTicketsAdmin.scanError_forbidden']();
+	return err instanceof Error ? err.message : m['eventTicketsAdmin.checkInError']();
+}
+
 /**
  * The whole scan → check-in flow for the event tickets admin page: the QR
  * scanner modal, the confirm dialog, and the membership-card report.
@@ -87,7 +102,11 @@ export function createTicketScanCheckIn(opts: Options) {
 				// silent: the onError below shows the specific message; without the
 				// flag the global mutations.onError in +layout.svelte adds a second
 				// generic "Action failed" toast for the same failure.
-				throw Object.assign(new Error(errorDetail), { silent: true });
+				const failure: CheckInRequestError = Object.assign(new Error(errorDetail), {
+					status: response.response?.status,
+					silent: true as const
+				});
+				throw failure;
 			}
 
 			return response.data;
@@ -172,7 +191,7 @@ export function createTicketScanCheckIn(opts: Options) {
 			if (token !== lookupToken) {
 				toast.error(err instanceof Error ? err.message : m['eventTicketsAdmin.checkInError']());
 			}
-			throw new Error('Check-in failed', { cause: err });
+			throw new ScanError(checkInScanFailureMessage(err), { cause: err });
 		}
 		// Staff closed or reopened the scanner meanwhile: leave the newer session
 		// alone. The check-in happened, so its result is still shown.

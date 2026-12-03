@@ -326,3 +326,35 @@ describe('createTicketScanCheckIn stale lookup', () => {
 		expect(flow.ticketToCheckIn?.id).toBe(TICKET_B);
 	});
 });
+
+// Pass and member scans: the scanner must tell staff why a scan failed.
+describe.each([
+	['series', SERIES_SCAN],
+	['member', 'member:33333333-3333-4333-8333-333333333333']
+])('createTicketScanCheckIn failed %s scan reason', (_kind, code) => {
+	beforeEach(() => {
+		toastError.mockReset();
+		mutationError.current = null;
+	});
+
+	it('throws a ScanError with the session-expired text on 401', async () => {
+		mutationError.current = Object.assign(new Error('Unauthorized'), { status: 401, silent: true });
+		const flow = make();
+		flow.showQRScanner = true;
+		const err = await flow.handleQRScan(code).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ScanError);
+		expect((err as Error).message).toBe('Your session has expired. Please log in again.');
+	});
+
+	it('throws a ScanError with the backend detail on a refusal', async () => {
+		mutationError.current = Object.assign(new Error('Ticket already checked in'), {
+			status: 400,
+			silent: true
+		});
+		const flow = make();
+		flow.showQRScanner = true;
+		const err = await flow.handleQRScan(code).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ScanError);
+		expect((err as Error).message).toBe('Ticket already checked in');
+	});
+});
