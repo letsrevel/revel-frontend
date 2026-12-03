@@ -3,7 +3,7 @@
 	import type { EventInvitationRequestInternalSchema } from '$lib/api/generated/types.gen';
 	import { enhance } from '$app/forms';
 	import { Users, Check, X, Calendar, Search } from '@lucide/svelte';
-	import { formatDistanceToNow } from 'date-fns';
+	import { formatRelativeToNow } from '$lib/utils/relative-time';
 	import { cn } from '$lib/utils/cn';
 	import { getUserDisplayName } from '$lib/utils/user-display';
 	import UserAvatar from '$lib/components/common/UserAvatar.svelte';
@@ -45,7 +45,7 @@
 	function formatDate(dateString: string): string {
 		try {
 			const date = new Date(dateString);
-			return formatDistanceToNow(date, { addSuffix: true });
+			return formatRelativeToNow(date);
 		} catch {
 			return dateString;
 		}

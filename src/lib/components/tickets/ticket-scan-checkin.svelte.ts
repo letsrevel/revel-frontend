@@ -4,7 +4,7 @@ import { invalidateAll } from '$app/navigation';
 import { toast } from 'svelte-sonner';
 import { eventadminticketsCheckInTicket, eventadminticketsGetTicket } from '$lib/api';
 import type { MemberScanResponseSchema } from '$lib/api/generated/types.gen';
-import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
+import { isErrorDetail } from '$lib/utils/api-error-detail';
 import { staffViewDisplayName } from '$lib/utils/user-display';
 import { needsPaymentConfirmation } from '$lib/utils/ticket-helpers';
 import { isSeriesPassCode } from '$lib/utils/series-pass-qr';
@@ -12,6 +12,7 @@ import { isMemberCode, normalizeMemberCode } from '$lib/utils/member-qr';
 import { classifyCheckInResponse } from '$lib/utils/check-in-scan';
 import type { ScanNote } from '$lib/components/checkin/scan-note';
 import { checkInMembershipLine, scanNoteFrom } from '$lib/components/checkin/scan-note';
+import { ScanError } from './scan-error';
 import { toCheckInTicket, type CheckInDialogTicket } from './checkin-adapter';
 
 interface Options {
@@ -19,6 +20,36 @@ interface Options {
 	getEventId: () => string;
 	/** Bearer access token, or nullish when unauthenticated. */
 	getAccessToken: () => string | null | undefined;
+}
+
+/**
+ * The reason a failed ticket lookup shows staff: retrying only helps for some
+ * statuses. Null when there is no specific reason (a 5xx without detail): the
+ * scanner then keeps its generic "try again" text.
+ */
+function lookupFailureMessage(status: number | undefined, error: unknown): string | null {
+	// 422 = the code is not even a valid id: request-validation jargon stays hidden.
+	if (status === 404 || status === 422) return m['eventTicketsAdmin.scanError_notFound']();
+	if (status === 401) return m['eventTicketsAdmin.scanError_sessionExpired']();
+	if (status === 403) return m['eventTicketsAdmin.scanError_forbidden']();
+	return isErrorDetail(error) ? error.detail : null;
+}
+
+/** A failed check-in request: the localized reason plus the HTTP status. */
+type CheckInRequestError = Error & { status?: number; silent: true };
+
+/**
+ * The reason a failed pass or member check-in shows staff. A 401/403 uses the
+ * ticket-path text. A 404/422 gets a code-neutral text: "Ticket not found for
+ * this event" would be wrong for a membership card or a pass, and the backend's
+ * own 404 detail is not translated.
+ */
+function checkInScanFailureMessage(err: unknown): string {
+	const status = (err as { status?: number } | null)?.status;
+	if (status === 401) return m['eventTicketsAdmin.scanError_sessionExpired']();
+	if (status === 403) return m['eventTicketsAdmin.scanError_forbidden']();
+	if (status === 404 || status === 422) return m['eventTicketsAdmin.scanError_invalidCode']();
+	return err instanceof Error ? err.message : m['eventTicketsAdmin.checkInError']();
 }
 
 /**
@@ -70,11 +101,16 @@ export function createTicketScanCheckIn(opts: Options) {
 
 			if (response.error) {
 				const errorDetail =
-					extractApiErrorDetail(response.error) ?? m['eventTicketsAdmin.checkInError']();
+					(isErrorDetail(response.error) ? response.error.detail : null) ??
+					m['eventTicketsAdmin.checkInError']();
 				// silent: the onError below shows the specific message; without the
 				// flag the global mutations.onError in +layout.svelte adds a second
 				// generic "Action failed" toast for the same failure.
-				throw Object.assign(new Error(errorDetail), { silent: true });
+				const failure: CheckInRequestError = Object.assign(new Error(errorDetail), {
+					status: response.response?.status,
+					silent: true as const
+				});
+				throw failure;
 			}
 
 			return response.data;
@@ -155,11 +191,10 @@ export function createTicketScanCheckIn(opts: Options) {
 		try {
 			data = await checkInTicketMutation.mutateAsync({ code, fromScan: true });
 		} catch (err) {
+			const reason = checkInScanFailureMessage(err);
 			// The scanner is gone, so its error is unseen: the toast is the only feedback.
-			if (token !== lookupToken) {
-				toast.error(err instanceof Error ? err.message : m['eventTicketsAdmin.checkInError']());
-			}
-			throw new Error('Check-in failed', { cause: err });
+			if (token !== lookupToken) toast.error(reason);
+			throw new ScanError(reason, { cause: err });
 		}
 		// Staff closed or reopened the scanner meanwhile: leave the newer session
 		// alone. The check-in happened, so its result is still shown.
@@ -199,7 +234,9 @@ export function createTicketScanCheckIn(opts: Options) {
 		if (token !== lookupToken) return;
 
 		if (response.error || !response.data) {
-			throw new Error('Ticket not found', { cause: response.error });
+			const reason = lookupFailureMessage(response.response?.status, response.error);
+			if (reason) throw new ScanError(reason, { cause: response.error });
+			throw new Error('Ticket lookup failed', { cause: response.error });
 		}
 
 		ticketToCheckIn = toCheckInTicket(response.data);

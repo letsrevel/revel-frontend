@@ -157,10 +157,7 @@
 
 		{#if selectedTags.length > 0}
 			<p class="text-xs text-muted-foreground">
-				{m['filters.tags.count']({
-					count: selectedTags.length,
-					tagPlural: selectedTags.length === 1 ? 'tag' : 'tags'
-				})}
+				{m['filters.tags.count']({ count: selectedTags.length })}
 			</p>
 		{/if}
 	{:else}

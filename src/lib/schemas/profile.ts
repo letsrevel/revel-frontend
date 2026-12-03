@@ -2,18 +2,6 @@ import * as m from '$lib/paraglide/messages.js';
 import { z } from 'zod';
 
 /**
- * Common pronoun options for dropdown
- */
-export const COMMON_PRONOUNS = [
-	'she/her',
-	'he/him',
-	'they/them',
-	'she/they',
-	'he/they',
-	'custom'
-] as const;
-
-/**
  * The interface languages a user can choose, mirroring the backend's
  * `accounts.SupportedLanguage`.
  *

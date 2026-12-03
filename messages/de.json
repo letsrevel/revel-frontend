@@ -41,8 +41,8 @@
 		"onlyInvitedUsers": "Nur eingeladene Nutzer*innen können die Veranstaltung sehen",
 		"membersOnly": "Nur Organisationsmitglieder",
 		"membersOnlyDescription": "Nur Organisationsmitglieder können die Veranstaltung sehen",
-		"staffOnly": "Nur Personal",
-		"staffOnlyDescription": "Nur das Personal der Organisation kann die Veranstaltung sehen",
+		"staffOnly": "Nur Team",
+		"staffOnlyDescription": "Nur das Team der Organisation kann die Veranstaltung sehen",
 		"everyoneCanAttend": "Jeder kann teilnehmen (Zusage/Ticket bekommen)",
 		"onlyInvitedPeople": "Nur eingeladene Personen können teilnehmen",
 		"onlyOrganizationMembers": "Nur Organisationsmitglieder können teilnehmen",
@@ -502,7 +502,7 @@
 	},
 	"adminLayout": {
 		"admin": "Admin",
-		"staff": "Personal",
+		"staff": "Team",
 		"navigation": "Navigation",
 		"documentTitle": "{title} · {orgName} Verwaltung | Revel"
 	},
@@ -514,7 +514,7 @@
 		"location": "Standort",
 		"yourRole": "Deine Rolle",
 		"about": "Über",
-		"staffPermissions": "Berechtigungen für Personalmitglieder"
+		"staffPermissions": "Berechtigungen für Teammitglieder"
 	},
 	"announcements.cancel": "Abbrechen",
 	"announcements.card.createdAt": "Erstellt {date}",
@@ -524,7 +524,7 @@
 	"announcements.card.sentAt": "Gesendet {date}",
 	"announcements.card.targetAllMembers": "Alle Mitglieder",
 	"announcements.card.targetEvent": "Veranstaltung: {name}",
-	"announcements.card.targetStaff": "Nur Mitarbeiter*innen",
+	"announcements.card.targetStaff": "Nur Team",
 	"announcements.card.targetTiers": "{count} Stufen",
 	"announcements.confirm.delete": "Ankündigung löschen?",
 	"announcements.confirm.deleteDescription": "Möchtest du diesen Entwurf wirklich löschen?",
@@ -553,8 +553,8 @@
 	"announcements.form.target.eventAttendeesDesc": "An Teilnehmer*innen einer bestimmten Veranstaltung senden",
 	"announcements.form.target.specificTiers": "Bestimmte Mitgliedschaftsstufen",
 	"announcements.form.target.specificTiersDesc": "An Mitglieder bestimmter Stufen senden",
-	"announcements.form.target.staffOnly": "Nur Mitarbeiter*innen",
-	"announcements.form.target.staffOnlyDesc": "Nur an Organisationsmitarbeiter*innen senden",
+	"announcements.form.target.staffOnly": "Nur Team",
+	"announcements.form.target.staffOnlyDesc": "Nur an das Team der Organisation senden",
 	"announcements.form.title": "Titel",
 	"announcements.form.titlePlaceholder": "Ankündigungstitel...",
 	"announcements.form.includePastEvents": "Vergangene Veranstaltungen einschließen",
@@ -725,7 +725,7 @@
 		"createdAt": "Erstellt",
 		"edit": "Bearbeiten",
 		"delete": "Löschen",
-		"title": "Blacklist-Eintrag: {displayName}",
+		"title": "Sperrlisten-Eintrag: {displayName}",
 		"registeredUserBadge": "Registrierte*r Nutzer*in",
 		"manualEntryBadge": "Manueller Eintrag",
 		"contactInfoReadonlyHeader": "Kontaktinformationen (schreibgeschützt)",
@@ -736,16 +736,16 @@
 		"lastNamePlaceholder": "Nachname",
 		"preferredNameLabel": "Bevorzugter Name",
 		"preferredNamePlaceholder": "Bevorzugter Name oder Spitzname",
-		"reasonLabel": "Grund für die Blacklist-Aufnahme",
-		"reasonPlaceholder": "Erkläre, warum diese Person auf der Blacklist steht …",
+		"reasonLabel": "Grund für die Aufnahme in die Sperrliste",
+		"reasonPlaceholder": "Erkläre, warum diese Person auf der Sperrliste steht …",
 		"addedAgo": "Hinzugefügt {createdAgo}",
 		"byUser": "von {name}",
-		"deleteConfirmTitle": "Möchtest du diesen Blacklist-Eintrag wirklich entfernen?",
+		"deleteConfirmTitle": "Möchtest du diesen Sperrlisten-Eintrag wirklich entfernen?",
 		"linkedUserDeleteHint": "Der*die Nutzer*in erhält wieder Zugriff auf diese Organisation.",
 		"actionCannotBeUndone": "Diese Aktion kann nicht rückgängig gemacht werden.",
 		"removingButton": "Entferne ...",
 		"confirmRemoveButton": "Entfernen bestätigen",
-		"removeButton": "Von Blacklist entfernen",
+		"removeButton": "Von der Sperrliste entfernen",
 		"cancelButton": "Abbrechen",
 		"saveButton": "Änderungen speichern",
 		"unknownName": "Unbekannt"
@@ -867,13 +867,13 @@
 		"name": "Name (zur Referenz)",
 		"namePlaceholder": "Max Mustermann",
 		"reason": "Grund",
-		"reasonPlaceholder": "Erkläre, warum diese Person auf die Blacklist gesetzt werden soll …",
+		"reasonPlaceholder": "Erkläre, warum diese Person auf die Sperrliste gesetzt werden soll …",
 		"atLeastOneRequired": "Mindestens eine Kontaktmethode ist erforderlich",
 		"create": "Zur Sperrliste hinzufügen",
 		"save": "Änderungen speichern",
 		"cancel": "Abbrechen",
-		"title": "Zur Blacklist hinzufügen",
-		"description": "Füge eine Person zur Blacklist der Organisation hinzu. Diese Person wird von allen Events ausgeschlossen.",
+		"title": "Zur Sperrliste hinzufügen",
+		"description": "Füge eine Person zur Sperrliste der Organisation hinzu. Diese Person wird von allen Events ausgeschlossen.",
 		"importantHeader": "Wichtig",
 		"identifierMatchInfo": "Wenn die angegebenen Identifikatoren (E-Mail, Telegram, Telefon) zu einem registrierten Konto passen, wird der Eintrag automatisch verknüpft.",
 		"gdprPersistInfo": "Manuelle E-Mail-/Namenseinträge werden unabhängig vom Benutzerkonto gespeichert und bleiben auch dann wirksam, wenn der*die Benutzer*in das Konto löscht.",
@@ -889,10 +889,10 @@
 		"preferredNameLabel": "Bevorzugter Name / Alias",
 		"preferredNamePlaceholder": "Bekannt als ...",
 		"preferredNameHint": "Falls diese Person unter einem anderen Namen oder Alias bekannt ist, gib ihn hier ein. Das hilft beim unscharfen Abgleich.",
-		"reasonLabel": "Grund für die Blacklist-Aufnahme",
+		"reasonLabel": "Grund für die Aufnahme in die Sperrliste",
 		"atLeastOneRequiredHint": "Bitte gib mindestens einen Identifikator (E-Mail, Telegram, Telefon) oder einen Namen an.",
 		"cancelButton": "Abbrechen",
-		"submitButton": "Zur Blacklist hinzufügen"
+		"submitButton": "Zur Sperrliste hinzufügen"
 	},
 	"blacklistPage": {
 		"title": "Sperrliste & Verifizierung",
@@ -2009,7 +2009,7 @@
 		"publicEvent": "Öffentliches Event",
 		"privateEvent": "Nur mit Einladung",
 		"membersOnly": "Nur für Mitglieder",
-		"staffOnly": "Nur für Mitarbeiter*innen",
+		"staffOnly": "Nur für das Team",
 		"event": "Event",
 		"spotsTaken": "{current} / {max} Plätze belegt",
 		"attendeeCount": "{count} Teilnehmer*innen",
@@ -2444,13 +2444,31 @@
 			"failed": "Fehler beim Laden der Tags",
 			"remove": "{tag} Filter entfernen",
 			"add": "{tag} Filter hinzufügen",
-			"count": "{count} {tagPlural} ausgewählt",
+			"count": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "{count} Tag ausgewählt",
+						"countPlural=*": "{count} Tags ausgewählt"
+					}
+				}
+			],
 			"noTags": "Keine Tags verfügbar"
 		},
 		"mobile": {
 			"closeFilters": "Filter schließen",
 			"clearAll": "Alle Filter löschen",
-			"showResults": "Zeige {count} {eventPlural}"
+			"showResults": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "{count} Veranstaltung anzeigen",
+						"countPlural=*": "{count} Veranstaltungen anzeigen"
+					}
+				}
+			]
 		},
 		"ticketType": {
 			"heading": "Ticket-Typ",
@@ -2492,12 +2510,12 @@
 		"cookieNotice": "Wir verwenden nur technische Cookies. Kein Tracking, keine Analyse.",
 		"learnMore": "Mehr erfahren",
 		"solutionsTitle": "Lösungen",
-		"solutionEventbrite": "Eventbrite Alternative",
+		"solutionEventbrite": "Eventbrite-Alternative",
 		"solutionQueer": "Queere Event-Verwaltung",
 		"solutionKink": "Kink Event-Ticketing",
-		"solutionSelfHosted": "Self-Hosted Plattform",
+		"solutionSelfHosted": "Selbst gehostete Plattform",
 		"solutionPrivacy": "Datenschutz-fokussierte Events",
-		"solutionCommunity": "Community-First Plattform",
+		"solutionCommunity": "Plattform für Communitys",
 		"solutionClubs": "Mitgliederverwaltung für Vereine",
 		"solutionReferral": "Empfehlungsprogramm",
 		"loadingVersion": "Wird geladen..."
@@ -2693,7 +2711,7 @@
 		"errorTitle": "Identitätswechsel fehlgeschlagen",
 		"missingTokenHelp": "Möglicherweise hast du diese Seite direkt aufgerufen. Bitte starte den Identitätswechsel über das Admin-Panel.",
 		"invalidTokenHelp": "Das Identitätswechsel-Token ist abgelaufen oder wurde bereits verwendet. Bitte starte eine neue Sitzung über das Admin-Panel.",
-		"forbiddenHelp": "Die Person, deren Identität du annehmen möchtest, hat möglicherweise zwischenzeitlich Mitarbeiter*innen- oder Admin-Rechte erhalten.",
+		"forbiddenHelp": "Die Person, deren Identität du annehmen möchtest, hat möglicherweise zwischenzeitlich Team- oder Admin-Rechte erhalten.",
 		"genericHelp": "Bitte versuche es später erneut oder kontaktiere den Support, wenn das Problem weiterhin besteht.",
 		"goToLogin": "Zur Anmeldung",
 		"retry": "Erneut versuchen"
@@ -2964,11 +2982,11 @@
 		"accessTypeLabel": "Zugriffstyp:",
 		"expiresLabel": "Läuft ab:",
 		"usedLabel": "Verwendet:",
-		"accessType_staff": "Mitarbeiter*innen-Zugang",
+		"accessType_staff": "Team-Zugang",
 		"accessType_member": "Mitgliederzugang",
 		"accessType_view": "Ansichtszugang",
 		"benefitsTitle": "Was du erhältst:",
-		"benefit_staffAccess": "Mitarbeiter*innen-Zugang mit Berechtigungen",
+		"benefit_staffAccess": "Team-Zugang mit Berechtigungen",
 		"benefit_manageEventsMembers": "Veranstaltungen und Mitglieder verwalten",
 		"benefit_memberAccess": "Mitgliederzugang zur Organisation",
 		"benefit_memberTier": "Mitgliedschaftsstufe: {tierName}",
@@ -2978,7 +2996,7 @@
 		"claimingButton": "Beanspruchen...",
 		"signInButton": "Anmelden zum Beanspruchen",
 		"agreementText": "Durch Beanspruchen stimmst du zu, {organizationName} beizutreten",
-		"toast_successStaff": "Du bist jetzt Mitarbeiter*in von {organizationName}!",
+		"toast_successStaff": "Du bist jetzt im Team von {organizationName}!",
 		"toast_successMember": "Du bist jetzt Mitglied von {organizationName}!",
 		"toast_error": "Einladung konnte nicht beansprucht werden. Das Token könnte abgelaufen oder ungültig sein.",
 		"error_claimFailed": "Einladung konnte nicht beansprucht werden",
@@ -3026,7 +3044,7 @@
 		"communityDescription": "Erstelle Organisationen mit Mitgliedschaftsstufen, Rollen und Berechtigungen, um engagierte Communities aufzubauen.",
 		"communityFeature1": "Organisationsprofile mit eigenem Branding",
 		"communityFeature2": "Mitgliedschaftsstufen mit verschiedenen Zugriffsebenen",
-		"communityFeature3": "Mitarbeiter*innen-Rollen und detaillierte Berechtigungen",
+		"communityFeature3": "Team-Rollen und detaillierte Berechtigungen",
 		"potluckTitle": "Potluck-Koordination",
 		"potluckDescription": "Koordiniere gemeinsame Essen mühelos mit Artikelzuweisung und Verfolgung von Ernährungspräferenzen.",
 		"potluckFeature1": "Artikellisten mit Mengenverfolgung",
@@ -3187,7 +3205,7 @@
 		"bannedWarning": "Gesperrte Mitglieder können keine Organisationsveranstaltungen sehen oder daran teilnehmen, auch nicht an öffentlichen.",
 		"saveChanges": "Änderungen speichern",
 		"actionsLabel": "Aktionen",
-		"makeStaff": "Zum Personal machen",
+		"makeStaff": "Ins Team holen",
 		"removeMember": "Aus Organisation entfernen",
 		"removeConfirmTitle": "Bist du sicher?",
 		"removeConfirmMessage": "Dies wird {name} dauerhaft aus der Organisation entfernen. Diese Aktion kann nicht rückgängig gemacht werden.",
@@ -3219,11 +3237,11 @@
 		"member": "Mitglied"
 	},
 	"memberCard": {
-		"makeStaff": "Zum Personal machen",
+		"makeStaff": "Ins Team holen",
 		"remove": "Entfernen",
 		"manage": "Verwalten",
 		"manageAriaLabel": "{name} verwalten",
-		"staffBadge": "Personal",
+		"staffBadge": "Team",
 		"memberSince": "Mitglied seit"
 	},
 	"memberStatus": {
@@ -3234,15 +3252,15 @@
 		"banned": "Gesperrt"
 	},
 	"membersAdminPage": {
-		"title": "Mitglieder & Personal - Revel",
-		"heading": "Mitglieder & Personal",
+		"title": "Mitglieder & Team - Revel",
+		"heading": "Mitglieder & Team",
 		"members": "Mitglieder",
-		"staff": "Personal",
+		"staff": "Team",
 		"requests": "Anfragen",
 		"failedMembers": "Fehler beim Laden der Mitglieder",
 		"noMembers": "Keine Mitglieder gefunden",
-		"failedStaff": "Fehler beim Laden des Personals",
-		"noStaff": "Keine Personalmitglieder gefunden",
+		"failedStaff": "Fehler beim Laden des Teams",
+		"noStaff": "Keine Teammitglieder gefunden",
 		"failedRequests": "Fehler beim Laden der Mitgliedschaftsanfragen",
 		"noRequests": "Keine ausstehenden Anfragen"
 	},
@@ -3695,8 +3713,8 @@
 			"collapseSidebar": "Seitenleiste einklappen",
 			"expandSidebar": "Seitenleiste ausklappen",
 			"adminBadge": "Admin",
-			"ownerBadge": "Eigentümer*in",
-			"staffBadge": "Mitarbeiter*in",
+			"ownerBadge": "Inhaber*in",
+			"staffBadge": "Team",
 			"breadcrumbNavigation": "Breadcrumb-Navigation",
 			"adminNavigation": "Admin-Navigation",
 			"mobileAdminNavigation": "Mobile Admin-Navigation",
@@ -3800,7 +3818,7 @@
 				},
 				"members": {
 					"title": "Mitglieder",
-					"description": "Verwalte Mitglieder und Mitarbeiter*innen"
+					"description": "Verwalte Mitglieder und Team"
 				},
 				"settings": {
 					"title": "Einstellungen",
@@ -3838,7 +3856,7 @@
 				"yourRole": "Deine Rolle"
 			},
 			"permissions": {
-				"staffNoticeTitle": "Mitarbeiter*innen-Berechtigungen",
+				"staffNoticeTitle": "Team-Berechtigungen",
 				"staffNoticeDescription": "Dein Zugriff auf Admin-Funktionen wird durch die Berechtigungen bestimmt, die dir von der Person erteilt wurden, der die Organisation gehört. Einige Funktionen können eingeschränkt sein."
 			}
 		},
@@ -3919,11 +3937,11 @@
 				"visibilityPublic": "Öffentlich - Jeder kann es sehen",
 				"visibilityUnlisted": "Nicht gelistet - Alle mit dem Link können es sehen",
 				"visibilityMembersOnly": "Nur Mitglieder - Nur Organisationsmitglieder können es sehen",
-				"visibilityStaffOnly": "Nur Mitarbeiter*innen - Nur Mitarbeiter*innen können es sehen",
+				"visibilityStaffOnly": "Nur Team - Nur das Team kann es sehen",
 				"visibilityPublicHelp": "Dein Organisationsprofil ist für alle sichtbar",
 				"visibilityUnlistedHelp": "Alle mit dem Link können dein Organisationsprofil sehen, es erscheint aber weder in der Suche noch in der Übersicht. Deine Veranstaltungen behalten ihre eigene Sichtbarkeit.",
 				"visibilityMembersOnlyHelp": "Dein Organisationsprofil ist nur für Mitglieder sichtbar",
-				"visibilityStaffOnlyHelp": "Dein Organisationsprofil ist nur für Mitarbeiter*innen sichtbar"
+				"visibilityStaffOnlyHelp": "Dein Organisationsprofil ist nur für das Team sichtbar"
 			},
 			"membership": {
 				"heading": "Mitgliedschaftseinstellungen",
@@ -4018,12 +4036,12 @@
 			}
 		},
 		"members": {
-			"pageTitle": "Mitglieder & Personal",
-			"pageDescription": "Mitglieder, Personal und Mitgliedsanträge der Organisation verwalten",
-			"metaDescription": "Mitglieder und Personal für {orgName} verwalten",
+			"pageTitle": "Mitglieder & Team",
+			"pageDescription": "Mitglieder, Team und Mitgliedsanträge der Organisation verwalten",
+			"metaDescription": "Mitglieder und Team für {orgName} verwalten",
 			"tabs": {
 				"members": "Mitglieder",
-				"staff": "Personal",
+				"staff": "Team",
 				"requests": "Anfragen",
 				"tiers": "Stufen",
 				"subscriptions": "Abonnements",
@@ -4031,12 +4049,12 @@
 			},
 			"search": {
 				"members": "Mitglieder nach Name oder E-Mail suchen...",
-				"staff": "Personal nach Name oder E-Mail suchen..."
+				"staff": "Team nach Name oder E-Mail suchen..."
 			},
 			"loading": "Lädt...",
 			"errors": {
 				"loadMembers": "Fehler beim Laden der Mitglieder",
-				"loadStaff": "Fehler beim Laden des Personals",
+				"loadStaff": "Fehler beim Laden des Teams",
 				"loadRequests": "Fehler beim Laden der Mitgliedsanträge",
 				"loadTiers": "Fehler beim Laden der Mitgliedschaftsstufen"
 			},
@@ -4047,9 +4065,9 @@
 					"withSearch": "Keine Mitglieder entsprechen deinen Suchkriterien"
 				},
 				"staff": {
-					"title": "Keine Personalmitglieder gefunden",
-					"noSearch": "Diese Organisation hat noch keine Personalmitglieder",
-					"withSearch": "Keine Personalmitglieder entsprechen deinen Suchkriterien"
+					"title": "Keine Teammitglieder gefunden",
+					"noSearch": "Diese Organisation hat noch keine Teammitglieder",
+					"withSearch": "Keine Teammitglieder entsprechen deinen Suchkriterien"
 				},
 				"requests": {
 					"title": "Keine ausstehenden Anfragen",
@@ -4060,7 +4078,7 @@
 					"description": "Erstelle Stufen, um deine Mitglieder in verschiedene Mitgliedschaftsstufen zu organisieren"
 				}
 			},
-			"ownerNotice": "Als Organisationsinhaber*in kannst du Personalmitglieder hinzufügen, deren Berechtigungen bearbeiten und sie entfernen. Personalberechtigungen werden individuell verwaltet.",
+			"ownerNotice": "Als Inhaber*in der Organisation kannst du Teammitglieder hinzufügen, ihre Berechtigungen bearbeiten und sie entfernen. Team-Berechtigungen werden für jede Person einzeln verwaltet.",
 			"filters": {
 				"status": "Status",
 				"tier": "Stufe",
@@ -4444,7 +4462,7 @@
 			"grantsInfo": {
 				"title": "Was gewährt eine Mitgliedschaft?",
 				"intro": "Je nach Konfiguration können Mitglieder deiner Organisation Folgendes erhalten:",
-				"coOrganizer": "Mitorganisator-Zugriff (Staff) zum Verwalten von Events, Mitgliedern und Einstellungen",
+				"coOrganizer": "Team-Zugriff als Mitorganisator*in zum Verwalten von Events, Mitgliedern und Einstellungen",
 				"screening": "Die Möglichkeit, Prüfungs-Fragebögen bei deinen Events zu überspringen",
 				"exclusive": "Zugang zu Events und Ticket-Stufen nur für Mitglieder",
 				"fees": "Mitgliedschaftsgebühren und Rabatte, die du einrichtest"
@@ -4899,7 +4917,7 @@
 				"allVisibility": "Alle Sichtbarkeiten",
 				"public": "Öffentlich",
 				"membersOnly": "Nur Mitglieder",
-				"staffOnly": "Nur Personal",
+				"staffOnly": "Nur Team",
 				"attendeesOnly": "Nur Teilnehmer*innen",
 				"private": "Privat"
 			}
@@ -5223,7 +5241,7 @@
 				}
 			}
 		],
-		"delete_keepAccessNote": "Diese Mitglieder/Mitarbeiter*innen behalten ihren Zugang. Nur neue Versuche werden fehlschlagen.",
+		"delete_keepAccessNote": "Diese Mitglieder und Teammitglieder behalten ihren Zugang. Nur neue Versuche werden fehlschlagen.",
 		"delete_cancelButton": "Abbrechen",
 		"delete_confirmButton": "Link löschen",
 		"toast_created": "Einladungslink erfolgreich erstellt!",
@@ -5397,7 +5415,7 @@
 		"maxUses": "Maximale Nutzungen",
 		"accessType": "Zugriffstyp",
 		"grantMembership": "Mitgliedschaftszugriff gewähren",
-		"grantStaff": "Personalzugriff gewähren",
+		"grantStaff": "Team-Zugang gewähren",
 		"securityWarning": "Sicherheitswarnung:",
 		"error": "Fehler:"
 	},
@@ -5554,7 +5572,7 @@
 		"accountDeletion_deletedItem1": "Dein Profil und deine Kontodaten",
 		"accountDeletion_deletedItem2": "Alle Veranstaltungszusagen und Tickets",
 		"accountDeletion_deletedItem3": "Fragebogenübermittlungen und Antworten",
-		"accountDeletion_deletedItem4": "Organisationsmitgliedschaften (falls du nicht Eigentümer*in bist)",
+		"accountDeletion_deletedItem4": "Organisationsmitgliedschaften (falls du nicht Inhaber*in bist)",
 		"accountDeletion_deletedItem5": "Hochgeladene Dateien und Avatar",
 		"accountDeletion_buttons_deleteText": "Mein Konto löschen",
 		"deletionModal_title": "Konto dauerhaft löschen?",
@@ -5669,9 +5687,9 @@
 		"bio_hint": "Eine kurze Beschreibung über dich. Diese wird für Veranstalter*innen und andere Teilnehmer*innen sichtbar sein. Maximal 500 Zeichen."
 	},
 	"promoteToStaffDialog": {
-		"makeStaffMember": "Zu Personalmitglied machen",
+		"makeStaffMember": "Ins Team holen",
 		"defaultPermissions": "Standardberechtigungen",
-		"staffMembersCan": "Personalmitglieder können:",
+		"staffMembersCan": "Teammitglieder können:",
 		"editEvents": "Veranstaltungen bearbeiten",
 		"checkInAttendees": "Teilnehmer*innen einchecken",
 		"manageTickets": "Tickets verwalten",
@@ -5894,9 +5912,9 @@
 			"automatic_label": "Automatisch",
 			"automatic_description": "KI bewertet alle Antworten automatisch - schnellster Genehmigungsprozess",
 			"manual_label": "Manuell",
-			"manual_description": "Mitarbeiter*innen überprüfen alle Einreichungen manuell - volle Kontrolle über Entscheidungen",
+			"manual_description": "Das Team prüft alle Einreichungen manuell - volle Kontrolle über Entscheidungen",
 			"hybrid_label": "Hybrid",
-			"hybrid_description": "KI vergibt Vorpunktzahl, Mitarbeiter*innen treffen endgültige Genehmigungsentscheidung"
+			"hybrid_description": "KI vergibt eine Vorpunktzahl, das Team trifft die endgültige Entscheidung"
 		},
 		"advanced": {
 			"title": "Erweiterte Einstellungen",
@@ -5985,9 +6003,9 @@
 		"evalMode_automatic_label": "Automatisch",
 		"evalMode_automatic_description": "KI bewertet alle Antworten automatisch – schnellster Genehmigungsprozess",
 		"evalMode_manual_label": "Manuell",
-		"evalMode_manual_description": "Das Staff prüft alle Einreichungen manuell – volle Kontrolle über Entscheidungen",
+		"evalMode_manual_description": "Das Team prüft alle Einreichungen manuell – volle Kontrolle über Entscheidungen",
 		"evalMode_hybrid_label": "Hybrid",
-		"evalMode_hybrid_description": "Die KI bewertet Antworten vor, das Staff trifft die endgültige Genehmigungsentscheidung",
+		"evalMode_hybrid_description": "Die KI bewertet Antworten vor, das Team trifft die endgültige Genehmigungsentscheidung",
 		"advancedSettingsTitle": "Erweiterte Einstellungen",
 		"advancedSettingsDescription": "Optionale Einstellungen für das Verhalten des Fragebogens",
 		"shuffleQuestionsLabel": "Fragen für jede Person neu mischen",
@@ -6274,7 +6292,7 @@
 		"currentFile": "Aktuelle Datei:",
 		"public": "Öffentlich - Jeder kann sehen",
 		"membersOnly": "Nur Mitglieder - Erfordert Mitgliedschaft",
-		"staffOnly": "Nur Personal - Nur Personal und Admins",
+		"staffOnly": "Nur Team - Nur Team und Admins",
 		"attendeesOnly": "Nur Teilnehmer*innen - Veranstaltungsteilnehmer*innen und Ticketinhaber*innen",
 		"private": "Privat - Nur Admins",
 		"privateInvitedAttendees": "Nur eingeladene Benutzer*innen oder Teilnehmer*innen",
@@ -6318,7 +6336,7 @@
 		"allVisibility": "Alle Sichtbarkeiten",
 		"public": "Öffentlich",
 		"membersOnly": "Nur Mitglieder",
-		"staffOnly": "Nur Personal",
+		"staffOnly": "Nur Team",
 		"private": "Privat",
 		"error": "Fehler",
 		"failedToLoad": "Fehler beim Laden der Ressourcen. Bitte versuche es erneut.",
@@ -6526,7 +6544,7 @@
 		"visibility": "Sichtbarkeit",
 		"publicView": "Öffentlich - Jeder kann sehen",
 		"membersView": "Nur Mitglieder - Nur Organisationsmitglieder können sehen",
-		"staffView": "Nur Personal - Nur Personalmitglieder können sehen",
+		"staffView": "Nur Team - Nur Teammitglieder können es sehen",
 		"membershipSettings": "Mitgliedschaftseinstellungen",
 		"emailNotVerified": "E-Mail noch nicht verifiziert"
 	},
@@ -6549,8 +6567,8 @@
 	"staffCard": {
 		"removeTitle": "Teammitglied entfernen",
 		"removeConfirm": "Möchtest du {name} wirklich aus dem Team entfernen?",
-		"staff": "Personal",
-		"staffSince": "Personal seit:",
+		"staff": "Team",
+		"staffSince": "{when} dem Team beigetreten",
 		"createEvents": "Veranstaltungen erstellen",
 		"editOrg": "Org bearbeiten",
 		"manageMembers": "Mitglieder verwalten",
@@ -6733,8 +6751,8 @@
 		"ticketingConfiguration": "Ticketing-Konfiguration",
 		"configureOptions": "Optionen konfigurieren",
 		"freeForMembers": "Kostenlos für Mitglieder",
-		"freeForStaff": "Kostenlos für Mitarbeiter*innen",
-		"staffNoPay": "Mitarbeiter*innen zahlen nicht",
+		"freeForStaff": "Kostenlos für das Team",
+		"staffNoPay": "Das Team zahlt nicht",
 		"ticketTiers": "Ticket-Stufen",
 		"loadingTiers": "Stufen werden geladen...",
 		"errorLoadingTiers": "Fehler beim Laden der Stufen",
@@ -6890,7 +6908,7 @@
 		"public": "Öffentlich",
 		"private": "Nur mit Einladung",
 		"membersOnly": "Nur Mitglieder",
-		"staffOnly": "Nur Personal",
+		"staffOnly": "Nur Team",
 		"whoCanPurchase": "Wer kann kaufen *",
 		"anyone": "Jeder",
 		"invitedOnly": "Nur Eingeladene",
@@ -6985,7 +7003,7 @@
 		"active": "Aktiv",
 		"expired": "Abgelaufen",
 		"limitReached": "Limit erreicht",
-		"staff": "Mitarbeiter*innen"
+		"staff": "Team"
 	},
 	"tokensAdminPage": {
 		"title": "Einladungslinks - Revel",
@@ -7965,8 +7983,8 @@
 		"memberBadge": "Mitglied",
 		"ownerBadge": "Inhaber*in",
 		"ownerBadgeAriaLabel": "Du bist Inhaber*in dieser Organisation",
-		"staffBadge": "Mitarbeiter*in",
-		"staffBadgeAriaLabel": "Du bist Mitarbeiter*in dieser Organisation",
+		"staffBadge": "Team",
+		"staffBadgeAriaLabel": "Du bist im Team dieser Organisation",
 		"memberBadgeAriaLabel": "Du bist Mitglied dieser Organisation",
 		"memberStatusAriaLabel": "Mitgliedschaftsstatus: {status}",
 		"memberTierAriaLabel": "Mitgliedschaftsstufe: {tier}",
@@ -8676,7 +8694,6 @@
 	"dietarySummary.addDietaryPreferencesAriaLabel": "Füge deine Ernährungsvorlieben und -einschränkungen hinzu",
 	"dietarySummary.severityWithCount": "{count} {label}",
 	"eventActionSidebar.eventActionsAriaLabel": "Veranstaltungsaktionen",
-	"eventActionSidebar.downloadCalendarAriaLabel": "Kalendereintrag herunterladen",
 	"tierForm.whatsIncludedPlaceholder": "Was ist in dieser Kategorie enthalten?",
 	"eventHeader.coverImageAlt": "Titelbild von {name}",
 	"eventHeader.shareEvent": "Veranstaltung teilen",
@@ -9298,7 +9315,6 @@
 	"ticketTable.cancelTicket": "Ticket stornieren",
 	"ticketTable.blacklistUser": "Nutzer*in sperren",
 	"ticketListCard.generalAdmission": "Allgemeiner Eintritt",
-	"ticketListCard.downloadCalendarEvent": "Kalendereintrag herunterladen",
 	"ticketListCard.viewTicketAndQr": "Ticket und QR-Code ansehen",
 	"ticketListCard.viewTicket": "Ticket ansehen",
 	"ticketListCard.viewEvent": "Veranstaltung ansehen",
@@ -9650,11 +9666,11 @@
 	"discountCodeEditPage.loadingAriaLabel": "Rabattcode wird geladen",
 	"discountCodeEditPage.loadError": "Rabattcode konnte nicht geladen werden. Möglicherweise wurde er gelöscht.",
 	"discountCodeEditPage.updateError": "Rabattcode konnte nicht aktualisiert werden",
-	"blacklistAdminPage.metaTitle": "Blacklist-Verwaltung - {name} | Revel",
-	"blacklistAdminPage.metaDescription": "Verwalte auf der Blacklist stehende Nutzer*innen für {name}",
-	"blacklistAdminPage.title": "Blacklist",
-	"blacklistAdminPage.pageDescription": "Verwalte auf der Blacklist stehende Nutzer*innen und Verifizierungsanfragen für deine Organisation.",
-	"blacklistAdminPage.addToBlacklist": "Zur Blacklist hinzufügen",
+	"blacklistAdminPage.metaTitle": "Sperrlisten-Verwaltung - {name} | Revel",
+	"blacklistAdminPage.metaDescription": "Verwalte auf der Sperrliste stehende Nutzer*innen für {name}",
+	"blacklistAdminPage.title": "Sperrliste",
+	"blacklistAdminPage.pageDescription": "Verwalte auf der Sperrliste stehende Nutzer*innen und Verifizierungsanfragen für deine Organisation.",
+	"blacklistAdminPage.addToBlacklist": "Zur Sperrliste hinzufügen",
 	"blacklistAdminPage.tabBlacklist": "Sperrliste",
 	"blacklistAdminPage.tabBlacklistShort": "Gesperrt",
 	"blacklistAdminPage.tabVerificationRequests": "Verifizierungsanfragen",
@@ -9662,12 +9678,12 @@
 	"blacklistAdminPage.tabVerifiedUsers": "Verifizierte Nutzer*innen",
 	"blacklistAdminPage.tabVerifiedShort": "Verifiziert",
 	"blacklistAdminPage.searchPlaceholder": "Nach Name, E-Mail oder Telegram suchen...",
-	"blacklistAdminPage.searchAriaLabel": "Blacklist durchsuchen",
-	"blacklistAdminPage.blacklistInfo": "Nutzer*innen auf der Blacklist können auf keine Veranstaltungen dieser Organisation zugreifen. Wenn der Name einer Person ungefähr mit einem Blacklist-Eintrag übereinstimmt, muss sie eine Verifizierung anfordern.",
-	"blacklistAdminPage.loadBlacklistError": "Blacklist konnte nicht geladen werden",
-	"blacklistAdminPage.noEntries": "Keine Blacklist-Einträge",
+	"blacklistAdminPage.searchAriaLabel": "Sperrliste durchsuchen",
+	"blacklistAdminPage.blacklistInfo": "Nutzer*innen auf der Sperrliste können auf keine Veranstaltungen dieser Organisation zugreifen. Wenn der Name einer Person ungefähr mit einem Sperrlisten-Eintrag übereinstimmt, muss sie eine Verifizierung anfordern.",
+	"blacklistAdminPage.loadBlacklistError": "Sperrliste konnte nicht geladen werden",
+	"blacklistAdminPage.noEntries": "Keine Sperrlisten-Einträge",
 	"blacklistAdminPage.noEntriesMatchSearch": "Keine Einträge entsprechen deiner Suche",
-	"blacklistAdminPage.noEntriesHint": "Füge Personen zur Blacklist hinzu, um ihnen den Zugriff auf deine Veranstaltungen zu verwehren",
+	"blacklistAdminPage.noEntriesHint": "Füge Personen zur Sperrliste hinzu, um ihnen den Zugriff auf deine Veranstaltungen zu verwehren",
 	"blacklistAdminPage.previous": "Zurück",
 	"blacklistAdminPage.next": "Weiter",
 	"blacklistAdminPage.pageOf": "Seite {page} von {total}",
@@ -9675,12 +9691,12 @@
 	"blacklistAdminPage.filterApproved": "Genehmigt",
 	"blacklistAdminPage.filterRejected": "Abgelehnt",
 	"blacklistAdminPage.filterAll": "Alle",
-	"blacklistAdminPage.requestsInfo": "Nutzer*innen, deren Namen ungefähr mit Blacklist-Einträgen übereinstimmen, können eine Verifizierung anfordern. Wenn du eine Anfrage genehmigst, werden sie zur Liste der verifizierten Nutzer*innen hinzugefügt und erhalten vollen Zugriff.",
+	"blacklistAdminPage.requestsInfo": "Nutzer*innen, deren Namen ungefähr mit Sperrlisten-Einträgen übereinstimmen, können eine Verifizierung anfordern. Wenn du eine Anfrage genehmigst, werden sie zur Liste der verifizierten Nutzer*innen hinzugefügt und erhalten vollen Zugriff.",
 	"blacklistAdminPage.loadRequestsError": "Verifizierungsanfragen konnten nicht geladen werden",
 	"blacklistAdminPage.noRequests": "Keine Verifizierungsanfragen",
 	"blacklistAdminPage.noPendingRequests": "Keine ausstehenden Verifizierungsanfragen",
 	"blacklistAdminPage.noRequestsMatchFilter": "Keine Anfragen entsprechen deinem Filter",
-	"blacklistAdminPage.verifiedInfo": "Verifizierte Nutzer*innen haben die Freigabe für den Zugriff auf deine Organisation erhalten, obwohl ihre Namen ungefähr mit Blacklist-Einträgen übereinstimmen. Wenn du sie entfernst, müssen sie erneut eine Verifizierung anfordern.",
+	"blacklistAdminPage.verifiedInfo": "Verifizierte Nutzer*innen haben die Freigabe für den Zugriff auf deine Organisation erhalten, obwohl ihre Namen ungefähr mit Sperrlisten-Einträgen übereinstimmen. Wenn du sie entfernst, müssen sie erneut eine Verifizierung anfordern.",
 	"blacklistAdminPage.loadVerifiedError": "Verifizierte Nutzer*innen konnten nicht geladen werden",
 	"blacklistAdminPage.noVerifiedUsers": "Keine verifizierten Nutzer*innen",
 	"blacklistAdminPage.noVerifiedUsersHint": "Nutzer*innen, die durch den Verifizierungsprozess genehmigt wurden, erscheinen hier",
@@ -9688,12 +9704,12 @@
 	"blacklistAdminPage.removeVerifiedMessage": "Möchtest du {name} wirklich aus der Liste der verifizierten Nutzer*innen entfernen? Die Person muss erneut eine Verifizierung anfordern, um auf deine Organisation zuzugreifen.",
 	"blacklistAdminPage.removeConfirm": "Entfernen",
 	"blacklistAdminPage.removeCancel": "Abbrechen",
-	"blacklistAdminPage.toastAdded": "Zur Blacklist hinzugefügt",
-	"blacklistAdminPage.toastAddError": "Hinzufügen zur Blacklist fehlgeschlagen",
-	"blacklistAdminPage.toastUpdated": "Blacklist-Eintrag aktualisiert",
-	"blacklistAdminPage.toastUpdateError": "Aktualisieren des Blacklist-Eintrags fehlgeschlagen",
-	"blacklistAdminPage.toastRemoved": "Von der Blacklist entfernt",
-	"blacklistAdminPage.toastRemoveError": "Entfernen von der Blacklist fehlgeschlagen",
+	"blacklistAdminPage.toastAdded": "Zur Sperrliste hinzugefügt",
+	"blacklistAdminPage.toastAddError": "Hinzufügen zur Sperrliste fehlgeschlagen",
+	"blacklistAdminPage.toastUpdated": "Sperrlisten-Eintrag aktualisiert",
+	"blacklistAdminPage.toastUpdateError": "Aktualisieren des Sperrlisten-Eintrags fehlgeschlagen",
+	"blacklistAdminPage.toastRemoved": "Von der Sperrliste entfernt",
+	"blacklistAdminPage.toastRemoveError": "Entfernen von der Sperrliste fehlgeschlagen",
 	"blacklistAdminPage.toastRequestApproved": "Whitelist-Anfrage genehmigt",
 	"blacklistAdminPage.toastRequestApproveError": "Genehmigen der Whitelist-Anfrage fehlgeschlagen",
 	"blacklistAdminPage.toastRequestRejected": "Whitelist-Anfrage abgelehnt",
@@ -12113,7 +12129,7 @@
 		"fixResultVisibility": "Sichtbarkeit der Ergebnisse ändern",
 		"fixVoteVisibility": "Sichtbarkeit der Abstimmung ändern",
 		"seriesPassA3Title": "Pass, den die meisten nicht sehen können",
-		"seriesPassA3Message": "Der Pass ist öffentlich oder nicht gelistet, die Organisation ist aber nicht öffentlich. Nur Mitglieder können ihn sehen und kaufen, auch mit dem Link. Bei Organisationen nur für das Team sehen ihn nur Mitarbeiter*innen. Mache die Organisation öffentlich oder nicht gelistet, oder blende den Pass aus.",
+		"seriesPassA3Message": "Der Pass ist öffentlich oder nicht gelistet, die Organisation ist aber nicht öffentlich. Nur Mitglieder können ihn sehen und kaufen, auch mit dem Link. Bei Organisationen nur für das Team sehen ihn nur Teammitglieder. Mache die Organisation öffentlich oder nicht gelistet, oder blende den Pass aus.",
 		"seriesPassE1OrderTitle": "Der Verkauf endet vor dem Start",
 		"seriesPassE1OrderMessage": "Das Verkaufsende liegt nicht nach dem Verkaufsbeginn. Käufer*innen sehen den Pass nie im Verkauf. Ändere eines der beiden Daten.",
 		"seriesPassE1LateTitle": "Der Verkauf startet zu spät",
@@ -12143,11 +12159,158 @@
 		"eventB3Title": "Niemand kann Mitglied werden",
 		"eventB3Message": "Personen, die keine Mitglieder sind, können nicht Mitglied werden. Sie sehen daher keinen Weg, an diesem Event teilzunehmen. Nur das Team, Mitgliedseinladungen oder Eventeinladungen, die die Mitgliedschaft erlassen, lassen Personen hinein. Aktiviere Mitgliedschaftsanfragen oder ändere, wer teilnehmen darf.",
 		"seriesPassE5Title": "Pass ist jetzt nicht kaufbar",
-		"seriesPassE5Message": "Käufer*innen können den Pass nicht kaufen, solange ein abgedecktes Event nicht offen ist. Testkäufe von Inhaber*innen und Mitarbeiter*innen funktionieren weiterhin.",
+		"seriesPassE5Message": "Käufer*innen können den Pass nicht kaufen, solange ein abgedecktes Event nicht offen ist. Testkäufe von Inhaber*innen und dem Team funktionieren weiterhin.",
 		"seriesPassE6Title": "Pass deckt ein verstecktes Event ab",
 		"seriesPassE6Message": "Ein abgedecktes Event ist für einige Käufer*innen versteckt. Sie erhalten ein Ticket für ein Event, das sie selbst nicht sehen können.",
 		"seriesPassE7Title": "Verknüpftes Event oder verknüpfte Ticketstufe hat strengere Zugangsregeln",
 		"seriesPassE7Message": "Diese Verknüpfung ist älter als die aktuellen Regeln. Der Pass verkauft das Ticket ohne die Zugangsregeln des Events oder der Ticketstufe.",
 		"seriesPassSalesEndHelp": "Der Verkauf endet, wenn weniger als zwei abgedeckte Events übrig sind, auch vor diesem Datum."
-	}
+	},
+	"tierCard.remainingOf": "{available} von {total} übrig",
+	"tierCard.moveUp": "{name} nach oben verschieben",
+	"tierCard.moveDown": "{name} nach unten verschieben",
+	"tierCard.edit": "{name} bearbeiten",
+	"tierCard.salesAlways": "Immer verfügbar",
+	"tierCard.salesUntil": "Bis {date}",
+	"tierCard.salesFrom": "Ab {date}",
+	"staffCard.permissionsGranted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Berechtigung erteilt",
+				"countPlural=*": "{count} Berechtigungen erteilt"
+			}
+		}
+	],
+	"staffCard.morePermissions": "+{count} weitere",
+	"staffCard.editPermissionsFor": "Berechtigungen für {name} bearbeiten",
+	"staffCard.removeFromStaff": "{name} aus dem Team entfernen",
+	"staffCard.unknownUser": "Unbekannte Person",
+	"recurrence.everyDay": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Jeden Tag",
+				"countPlural=*": "Alle {count} Tage"
+			}
+		}
+	],
+	"recurrence.everyWeek": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Jede Woche",
+				"countPlural=*": "Alle {count} Wochen"
+			}
+		}
+	],
+	"recurrence.everyMonth": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Jeden Monat",
+				"countPlural=*": "Alle {count} Monate"
+			}
+		}
+	],
+	"recurrence.everyYear": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Jedes Jahr",
+				"countPlural=*": "Alle {count} Jahre"
+			}
+		}
+	],
+	"recurrence.weeklyOn": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Jeden {days}",
+				"countPlural=*": "Alle {count} Wochen am {days}"
+			}
+		}
+	],
+	"recurrence.monthlyOnDay": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Jeden Monat am {day}.",
+				"countPlural=*": "Alle {count} Monate am {day}."
+			}
+		}
+	],
+	"recurrence.monthlyNth1": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Jeden Monat am ersten {weekday}",
+				"countPlural=*": "Alle {count} Monate am ersten {weekday}"
+			}
+		}
+	],
+	"recurrence.monthlyNth2": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Jeden Monat am zweiten {weekday}",
+				"countPlural=*": "Alle {count} Monate am zweiten {weekday}"
+			}
+		}
+	],
+	"recurrence.monthlyNth3": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Jeden Monat am dritten {weekday}",
+				"countPlural=*": "Alle {count} Monate am dritten {weekday}"
+			}
+		}
+	],
+	"recurrence.monthlyNth4": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Jeden Monat am vierten {weekday}",
+				"countPlural=*": "Alle {count} Monate am vierten {weekday}"
+			}
+		}
+	],
+	"recurrence.monthlyNthLast": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Jeden Monat am letzten {weekday}",
+				"countPlural=*": "Alle {count} Monate am letzten {weekday}"
+			}
+		}
+	],
+	"recurrence.boundaryCount": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "für {count} Termin",
+				"countPlural=*": "für {count} Termine"
+			}
+		}
+	],
+	"recurrence.boundaryUntil": "bis {date}",
+	"eventTicketsAdmin.scanError_notFound": "Ticket für diese Veranstaltung nicht gefunden",
+	"eventTicketsAdmin.scanError_sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+	"eventTicketsAdmin.scanError_forbidden": "Du hast keine Berechtigung, Tickets für diese Veranstaltung einzulösen.",
+	"profilePage.pronounsNotSpecified": "Keine Angabe",
+	"eventTicketsAdmin.scanError_invalidCode": "Dieser Code ist für diese Veranstaltung nicht gültig"
 }

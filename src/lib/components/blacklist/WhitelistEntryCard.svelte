@@ -3,7 +3,7 @@
 	import type { WhitelistEntrySchema } from '$lib/api/generated/types.gen';
 	import { Button } from '$lib/components/ui/button';
 	import { Trash2, Mail, Calendar, ShieldCheck, AlertCircle } from '@lucide/svelte';
-	import { formatDistanceToNow } from 'date-fns';
+	import { formatRelativeToNow } from '$lib/utils/relative-time';
 	import CommonStatusBadge from '$lib/components/common/StatusBadge.svelte';
 
 	interface Props {
@@ -17,9 +17,7 @@
 	// Format verified date (use decided_at if available, fallback to created_at)
 	const verifiedDate = $derived(entry.decided_at || entry.created_at);
 	const verifiedAgo = $derived(
-		verifiedDate
-			? formatDistanceToNow(new Date(verifiedDate), { addSuffix: true })
-			: m['whitelistEntryCard.unknown']()
+		verifiedDate ? formatRelativeToNow(new Date(verifiedDate)) : m['whitelistEntryCard.unknown']()
 	);
 
 	function handleRemove() {

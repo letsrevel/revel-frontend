@@ -42,6 +42,7 @@ vi.mock('@tanstack/svelte-query', () => ({
 
 import { eventadminticketsGetTicket } from '$lib/api';
 import { createTicketScanCheckIn } from './ticket-scan-checkin.svelte';
+import { ScanError } from './scan-error';
 
 const SERIES_SCAN = 'series:11111111-1111-4111-8111-111111111111';
 
@@ -132,6 +133,63 @@ describe('createTicketScanCheckIn ticket lookup failure', () => {
 		expect(flow.showCheckInDialog).toBe(false);
 		expect(flow.ticketToCheckIn).toBeNull();
 		expect(flow.showQRScanner).toBe(true);
+	});
+
+	it('maps a 422 validation list to the not-found text, never its jargon', async () => {
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			error: { detail: [{ msg: 'Input should be a valid UUID', loc: ['path'], type: 'uuid' }] },
+			data: undefined,
+			response: { status: 422 }
+		} as never);
+		const flow = make();
+		flow.showQRScanner = true;
+		const err = await flow.handleQRScan(TICKET_SCAN).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ScanError);
+		expect((err as Error).message).toBe('Ticket not found for this event');
+	});
+
+	it.each([
+		[404, 'Ticket not found for this event'],
+		[401, 'Your session has expired. Please log in again.'],
+		[403, "You don't have permission to check in tickets for this event."]
+	])('rejects with a user-facing reason for a %i lookup (#1319)', async (status, message) => {
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			error: { detail: 'raw backend text' },
+			data: undefined,
+			response: { status }
+		} as never);
+		const flow = make();
+		flow.showQRScanner = true;
+
+		const err = await flow.handleQRScan(TICKET_SCAN).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ScanError);
+		expect((err as Error).message).toBe(message);
+	});
+
+	it('surfaces the backend detail for other lookup failures', async () => {
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			error: { detail: 'Event is archived.' },
+			data: undefined,
+			response: { status: 400 }
+		} as never);
+		const err = await make()
+			.handleQRScan(TICKET_SCAN)
+			.catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ScanError);
+		expect((err as Error).message).toBe('Event is archived.');
+	});
+
+	it('keeps the generic text for a lookup failure with no reason (#1319)', async () => {
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			error: {},
+			data: undefined,
+			response: { status: 500 }
+		} as never);
+		const err = await make()
+			.handleQRScan(TICKET_SCAN)
+			.catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(Error);
+		expect(err).not.toBeInstanceOf(ScanError);
 	});
 
 	it('rejects and keeps the scanner open when the lookup request throws', async () => {
@@ -279,5 +337,59 @@ describe('createTicketScanCheckIn stale lookup', () => {
 		resolveA(found(TICKET_SCAN));
 		await a;
 		expect(flow.ticketToCheckIn?.id).toBe(TICKET_B);
+	});
+});
+
+// Pass and member scans: the scanner must tell staff why a scan failed.
+describe.each([
+	['series', SERIES_SCAN],
+	['member', 'member:33333333-3333-4333-8333-333333333333']
+])('createTicketScanCheckIn failed %s scan reason', (_kind, code) => {
+	beforeEach(() => {
+		toastError.mockReset();
+		mutationError.current = null;
+	});
+
+	it('throws a ScanError with the session-expired text on 401', async () => {
+		mutationError.current = Object.assign(new Error('Unauthorized'), { status: 401, silent: true });
+		const flow = make();
+		flow.showQRScanner = true;
+		const err = await flow.handleQRScan(code).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ScanError);
+		expect((err as Error).message).toBe('Your session has expired. Please log in again.');
+	});
+
+	it.each([422, 404])('maps a %i to the code-neutral invalid-code text', async (status) => {
+		mutationError.current = Object.assign(new Error('Invalid pass code.'), {
+			status,
+			silent: true
+		});
+		const flow = make();
+		flow.showQRScanner = true;
+		const err = await flow.handleQRScan(code).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ScanError);
+		expect((err as Error).message).toBe('This code is not valid for this event');
+	});
+
+	it('toasts the same mapped reason when the scanner closed during the request', async () => {
+		mutationError.current = Object.assign(new Error('Unauthorized'), { status: 401, silent: true });
+		const flow = make();
+		flow.showQRScanner = true;
+		const pending = flow.handleQRScan(code).catch((e: unknown) => e);
+		flow.showQRScanner = false;
+		await pending;
+		expect(toastError).toHaveBeenCalledWith('Your session has expired. Please log in again.');
+	});
+
+	it('throws a ScanError with the backend detail on a refusal', async () => {
+		mutationError.current = Object.assign(new Error('Ticket already checked in'), {
+			status: 400,
+			silent: true
+		});
+		const flow = make();
+		flow.showQRScanner = true;
+		const err = await flow.handleQRScan(code).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ScanError);
+		expect((err as Error).message).toBe('Ticket already checked in');
 	});
 });

@@ -2444,13 +2444,31 @@
 			"failed": "Erro ao carregar as tags",
 			"remove": "Remover filtro {tag}",
 			"add": "Adicionar filtro {tag}",
-			"count": "{count} {tagPlural} selecionadas",
+			"count": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "{count} tag selecionada",
+						"countPlural=*": "{count} tags selecionadas"
+					}
+				}
+			],
 			"noTags": "Sem tags disponíveis"
 		},
 		"mobile": {
 			"closeFilters": "Fechar filtros",
 			"clearAll": "Limpar todos os filtros",
-			"showResults": "Mostrar {count} {eventPlural}"
+			"showResults": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "Mostrar {count} evento",
+						"countPlural=*": "Mostrar {count} eventos"
+					}
+				}
+			]
 		},
 		"ticketType": {
 			"heading": "Tipo de bilhete",
@@ -6550,7 +6568,7 @@
 		"removeTitle": "Remover membro da equipa",
 		"removeConfirm": "Queres mesmo remover {name} da equipa?",
 		"staff": "Staff",
-		"staffSince": "Staff desde:",
+		"staffSince": "Entrou para a equipe {when}",
 		"createEvents": "Criar eventos",
 		"editOrg": "Editar org",
 		"manageMembers": "Gerir membros",
@@ -8676,7 +8694,6 @@
 	"dietarySummary.addDietaryPreferencesAriaLabel": "Adicionar as tuas preferências e restrições alimentares",
 	"dietarySummary.severityWithCount": "{count} {label}",
 	"eventActionSidebar.eventActionsAriaLabel": "Ações do evento",
-	"eventActionSidebar.downloadCalendarAriaLabel": "Transferir evento do calendário",
 	"tierForm.whatsIncludedPlaceholder": "O que está incluído neste tipo de bilhete?",
 	"eventHeader.coverImageAlt": "Imagem de capa de {name}",
 	"eventHeader.shareEvent": "Partilhar evento",
@@ -9298,7 +9315,6 @@
 	"ticketTable.cancelTicket": "Cancelar bilhete",
 	"ticketTable.blacklistUser": "Bloquear pessoa",
 	"ticketListCard.generalAdmission": "Entrada geral",
-	"ticketListCard.downloadCalendarEvent": "Transferir evento para o calendário",
 	"ticketListCard.viewTicketAndQr": "Ver bilhete e código QR",
 	"ticketListCard.viewTicket": "Ver bilhete",
 	"ticketListCard.viewEvent": "Ver evento",
@@ -12149,5 +12165,202 @@
 		"seriesPassE7Title": "O evento ou o tipo de bilhete ligado tem um acesso mais restrito",
 		"seriesPassE7Message": "Esta ligação é anterior às regras atuais. O passe vende o bilhete sem as regras de acesso do evento ou do tipo de bilhete.",
 		"seriesPassSalesEndHelp": "As vendas param quando restam menos de dois eventos incluídos, mesmo antes desta data."
-	}
+	},
+	"tierCard.remainingOf": "{available} de {total} restantes",
+	"tierCard.moveUp": "Mover {name} para cima",
+	"tierCard.moveDown": "Mover {name} para baixo",
+	"tierCard.edit": "Editar {name}",
+	"tierCard.salesAlways": "Sempre disponível",
+	"tierCard.salesUntil": "Até {date}",
+	"tierCard.salesFrom": "A partir de {date}",
+	"staffCard.permissionsGranted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} permissão concedida",
+				"countPlural=*": "{count} permissões concedidas"
+			}
+		}
+	],
+	"staffCard.morePermissions": "+{count} mais",
+	"staffCard.editPermissionsFor": "Editar permissões de {name}",
+	"staffCard.removeFromStaff": "Remover {name} da equipa",
+	"staffCard.unknownUser": "Utilizador desconhecido",
+	"recurrence.everyDay": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Todos os dias",
+				"countPlural=*": "A cada {count} dias"
+			}
+		}
+	],
+	"recurrence.everyWeek": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Toda semana",
+				"countPlural=*": "A cada {count} semanas"
+			}
+		}
+	],
+	"recurrence.everyMonth": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Todo mês",
+				"countPlural=*": "A cada {count} meses"
+			}
+		}
+	],
+	"recurrence.everyYear": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Todo ano",
+				"countPlural=*": "A cada {count} anos"
+			}
+		}
+	],
+	"recurrence.weeklyOn": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Todas as semanas: {days}",
+				"countPlural=*": "A cada {count} semanas: {days}"
+			}
+		}
+	],
+	"recurrence.monthlyOnDay": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Todo mês no dia {day}",
+				"countPlural=*": "A cada {count} meses no dia {day}"
+			}
+		}
+	],
+	"recurrence.monthlyNth1": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural", "wd"],
+			"match": {
+				"countPlural=one, wd=0": "Todo mês na primeira {weekday}",
+				"countPlural=*, wd=0": "A cada {count} meses na primeira {weekday}",
+				"countPlural=one, wd=1": "Todo mês na primeira {weekday}",
+				"countPlural=*, wd=1": "A cada {count} meses na primeira {weekday}",
+				"countPlural=one, wd=2": "Todo mês na primeira {weekday}",
+				"countPlural=*, wd=2": "A cada {count} meses na primeira {weekday}",
+				"countPlural=one, wd=3": "Todo mês na primeira {weekday}",
+				"countPlural=*, wd=3": "A cada {count} meses na primeira {weekday}",
+				"countPlural=one, wd=4": "Todo mês na primeira {weekday}",
+				"countPlural=*, wd=4": "A cada {count} meses na primeira {weekday}",
+				"countPlural=one, wd=*": "Todo mês no primeiro {weekday}",
+				"countPlural=*, wd=*": "A cada {count} meses no primeiro {weekday}"
+			}
+		}
+	],
+	"recurrence.monthlyNth2": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural", "wd"],
+			"match": {
+				"countPlural=one, wd=0": "Todo mês na segunda {weekday}",
+				"countPlural=*, wd=0": "A cada {count} meses na segunda {weekday}",
+				"countPlural=one, wd=1": "Todo mês na segunda {weekday}",
+				"countPlural=*, wd=1": "A cada {count} meses na segunda {weekday}",
+				"countPlural=one, wd=2": "Todo mês na segunda {weekday}",
+				"countPlural=*, wd=2": "A cada {count} meses na segunda {weekday}",
+				"countPlural=one, wd=3": "Todo mês na segunda {weekday}",
+				"countPlural=*, wd=3": "A cada {count} meses na segunda {weekday}",
+				"countPlural=one, wd=4": "Todo mês na segunda {weekday}",
+				"countPlural=*, wd=4": "A cada {count} meses na segunda {weekday}",
+				"countPlural=one, wd=*": "Todo mês no segundo {weekday}",
+				"countPlural=*, wd=*": "A cada {count} meses no segundo {weekday}"
+			}
+		}
+	],
+	"recurrence.monthlyNth3": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural", "wd"],
+			"match": {
+				"countPlural=one, wd=0": "Todo mês na terceira {weekday}",
+				"countPlural=*, wd=0": "A cada {count} meses na terceira {weekday}",
+				"countPlural=one, wd=1": "Todo mês na terceira {weekday}",
+				"countPlural=*, wd=1": "A cada {count} meses na terceira {weekday}",
+				"countPlural=one, wd=2": "Todo mês na terceira {weekday}",
+				"countPlural=*, wd=2": "A cada {count} meses na terceira {weekday}",
+				"countPlural=one, wd=3": "Todo mês na terceira {weekday}",
+				"countPlural=*, wd=3": "A cada {count} meses na terceira {weekday}",
+				"countPlural=one, wd=4": "Todo mês na terceira {weekday}",
+				"countPlural=*, wd=4": "A cada {count} meses na terceira {weekday}",
+				"countPlural=one, wd=*": "Todo mês no terceiro {weekday}",
+				"countPlural=*, wd=*": "A cada {count} meses no terceiro {weekday}"
+			}
+		}
+	],
+	"recurrence.monthlyNth4": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural", "wd"],
+			"match": {
+				"countPlural=one, wd=0": "Todo mês na quarta {weekday}",
+				"countPlural=*, wd=0": "A cada {count} meses na quarta {weekday}",
+				"countPlural=one, wd=1": "Todo mês na quarta {weekday}",
+				"countPlural=*, wd=1": "A cada {count} meses na quarta {weekday}",
+				"countPlural=one, wd=2": "Todo mês na quarta {weekday}",
+				"countPlural=*, wd=2": "A cada {count} meses na quarta {weekday}",
+				"countPlural=one, wd=3": "Todo mês na quarta {weekday}",
+				"countPlural=*, wd=3": "A cada {count} meses na quarta {weekday}",
+				"countPlural=one, wd=4": "Todo mês na quarta {weekday}",
+				"countPlural=*, wd=4": "A cada {count} meses na quarta {weekday}",
+				"countPlural=one, wd=*": "Todo mês no quarto {weekday}",
+				"countPlural=*, wd=*": "A cada {count} meses no quarto {weekday}"
+			}
+		}
+	],
+	"recurrence.monthlyNthLast": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural", "wd"],
+			"match": {
+				"countPlural=one, wd=0": "Todo mês na última {weekday}",
+				"countPlural=*, wd=0": "A cada {count} meses na última {weekday}",
+				"countPlural=one, wd=1": "Todo mês na última {weekday}",
+				"countPlural=*, wd=1": "A cada {count} meses na última {weekday}",
+				"countPlural=one, wd=2": "Todo mês na última {weekday}",
+				"countPlural=*, wd=2": "A cada {count} meses na última {weekday}",
+				"countPlural=one, wd=3": "Todo mês na última {weekday}",
+				"countPlural=*, wd=3": "A cada {count} meses na última {weekday}",
+				"countPlural=one, wd=4": "Todo mês na última {weekday}",
+				"countPlural=*, wd=4": "A cada {count} meses na última {weekday}",
+				"countPlural=one, wd=*": "Todo mês no último {weekday}",
+				"countPlural=*, wd=*": "A cada {count} meses no último {weekday}"
+			}
+		}
+	],
+	"recurrence.boundaryCount": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "por {count} ocorrência",
+				"countPlural=*": "por {count} ocorrências"
+			}
+		}
+	],
+	"recurrence.boundaryUntil": "até {date}",
+	"eventTicketsAdmin.scanError_notFound": "Bilhete não encontrado para este evento",
+	"eventTicketsAdmin.scanError_sessionExpired": "A tua sessão expirou. Inicia sessão novamente.",
+	"eventTicketsAdmin.scanError_forbidden": "Não tens permissão para registar bilhetes deste evento.",
+	"profilePage.pronounsNotSpecified": "Prefiro não dizer",
+	"eventTicketsAdmin.scanError_invalidCode": "Este código não é válido para este evento"
 }

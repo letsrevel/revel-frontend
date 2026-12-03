@@ -3,6 +3,7 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
 	import { Button } from '$lib/components/ui/button';
+	import { ScanError } from './scan-error';
 	import { classifyCameraError } from '$lib/utils/camera-errors';
 	import { CameraController, type CameraPhase } from '$lib/utils/camera-controller';
 	import { Camera, CameraOff, AlertCircle, Info, KeyRound } from '@lucide/svelte';
@@ -21,7 +22,7 @@
 		active: boolean;
 		/**
 		 * Handles a decoded or hand-typed code. A rejection surfaces the generic
-		 * "could not process" message and, in continuous mode, resumes scanning.
+		 * "could not process" message (or a `ScanError`'s own reason) and, in continuous mode, resumes scanning.
 		 */
 		onScan: (code: string) => Promise<void>;
 		/**
@@ -284,7 +285,8 @@
 			ok = true;
 		} catch (err) {
 			console.error('Scan processing error:', err);
-			processError = processFailedMessage();
+			// A ScanError carries a reason staff can act on; anything else stays generic.
+			processError = err instanceof ScanError ? err.message : processFailedMessage();
 		} finally {
 			lastHandled = { text: code, at: Date.now(), failed: !ok };
 			// A success in continuous mode needs it too: the card is still in frame at resume.

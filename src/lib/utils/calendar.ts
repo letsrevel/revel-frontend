@@ -265,6 +265,17 @@ export function formatMonthName(month: number): string {
 }
 
 /**
+ * Weekday name for a recurrence-style weekday number (0 = Monday .. 6 = Sunday) in the UI
+ * language. 2024-01-01 is a Monday, so offset n maps onto the weekday numbering; UTC keeps
+ * the name independent of the viewer's timezone.
+ */
+export function formatWeekdayName(weekday: number, style: 'short' | 'long' = 'long'): string {
+	return new Intl.DateTimeFormat(getDateLocale(), { weekday: style, timeZone: 'UTC' }).format(
+		new Date(Date.UTC(2024, 0, 1 + weekday))
+	);
+}
+
+/**
  * Format week range for display
  */
 export function formatWeekRange(year: number, week: number): string {

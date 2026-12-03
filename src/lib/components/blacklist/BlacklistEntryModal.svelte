@@ -13,7 +13,7 @@
 	import { Label } from '$lib/components/ui/label';
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { Loader2, Trash2, User, Mail, Phone, MessageCircle, Calendar } from '@lucide/svelte';
-	import { formatDistanceToNow } from 'date-fns';
+	import { formatRelativeToNow } from '$lib/utils/relative-time';
 
 	interface Props {
 		entry: BlacklistEntrySchema | null;
@@ -75,7 +75,7 @@
 
 	// Format created date — null when missing so the "Added …" line can be hidden
 	const createdAgo = $derived(
-		entry?.created_at ? formatDistanceToNow(new Date(entry.created_at), { addSuffix: true }) : null
+		entry?.created_at ? formatRelativeToNow(new Date(entry.created_at)) : null
 	);
 
 	// Check if there are changes

@@ -2241,13 +2241,31 @@
 			"failed": "Échec du chargement des tags",
 			"remove": "Supprimer le filtre {tag}",
 			"add": "Ajouter le filtre {tag}",
-			"count": "{count} {tagPlural} sélectionnés",
+			"count": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "{count} tag sélectionné",
+						"countPlural=*": "{count} tags sélectionnés"
+					}
+				}
+			],
 			"noTags": "Aucun tag disponible"
 		},
 		"mobile": {
 			"closeFilters": "Fermer les filtres",
 			"clearAll": "Effacer tous les filtres",
-			"showResults": "Afficher {count} {eventPlural}"
+			"showResults": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "Afficher {count} événement",
+						"countPlural=*": "Afficher {count} événements"
+					}
+				}
+			]
 		},
 		"ticketType": {
 			"heading": "Type de billet",
@@ -6520,7 +6538,7 @@
 		"removeTitle": "Retirer un membre de l'équipe",
 		"removeConfirm": "Veux-tu vraiment retirer {name} de l'équipe ?",
 		"staff": "Personnel",
-		"staffSince": "Membre du personnel depuis :",
+		"staffSince": "A rejoint l'équipe {when}",
 		"createEvents": "Créer des événements",
 		"editOrg": "Modifier l'org",
 		"manageMembers": "Gérer les membres",
@@ -8646,7 +8664,6 @@
 	"dietarySummary.addDietaryPreferencesAriaLabel": "Ajoute tes préférences et restrictions alimentaires",
 	"dietarySummary.severityWithCount": "{count} {label}",
 	"eventActionSidebar.eventActionsAriaLabel": "Actions de l'événement",
-	"eventActionSidebar.downloadCalendarAriaLabel": "Télécharger l'événement du calendrier",
 	"tierForm.whatsIncludedPlaceholder": "Qu'est-ce qui est inclus dans cette catégorie ?",
 	"eventHeader.coverImageAlt": "Image de couverture de {name}",
 	"eventHeader.shareEvent": "Partager l'événement",
@@ -9268,7 +9285,6 @@
 	"ticketTable.cancelTicket": "Annuler le billet",
 	"ticketTable.blacklistUser": "Bloquer la personne",
 	"ticketListCard.generalAdmission": "Entrée générale",
-	"ticketListCard.downloadCalendarEvent": "Télécharger l'événement du calendrier",
 	"ticketListCard.viewTicketAndQr": "Voir le billet et le code QR",
 	"ticketListCard.viewTicket": "Voir le billet",
 	"ticketListCard.viewEvent": "Voir l'événement",
@@ -12149,5 +12165,154 @@
 		"seriesPassE7Title": "L'événement ou la catégorie liée a un accès plus strict",
 		"seriesPassE7Message": "Ce lien est plus ancien que les règles actuelles. Le pass vend le billet sans les règles d'accès de l'événement ou de la catégorie.",
 		"seriesPassSalesEndHelp": "La vente s'arrête quand il reste moins de deux événements couverts, même avant cette date."
-	}
+	},
+	"tierCard.remainingOf": "{available} sur {total} restants",
+	"tierCard.moveUp": "Monter {name}",
+	"tierCard.moveDown": "Descendre {name}",
+	"tierCard.edit": "Modifier {name}",
+	"tierCard.salesAlways": "Toujours disponible",
+	"tierCard.salesUntil": "Jusqu'au {date}",
+	"tierCard.salesFrom": "À partir du {date}",
+	"staffCard.permissionsGranted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} autorisation accordée",
+				"countPlural=*": "{count} autorisations accordées"
+			}
+		}
+	],
+	"staffCard.morePermissions": "+{count} de plus",
+	"staffCard.editPermissionsFor": "Modifier les autorisations de {name}",
+	"staffCard.removeFromStaff": "Retirer {name} de l'équipe",
+	"staffCard.unknownUser": "Utilisateur inconnu",
+	"recurrence.everyDay": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Chaque jour",
+				"countPlural=*": "Tous les {count} jours"
+			}
+		}
+	],
+	"recurrence.everyWeek": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Chaque semaine",
+				"countPlural=*": "Toutes les {count} semaines"
+			}
+		}
+	],
+	"recurrence.everyMonth": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Chaque mois",
+				"countPlural=*": "Tous les {count} mois"
+			}
+		}
+	],
+	"recurrence.everyYear": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Chaque année",
+				"countPlural=*": "Tous les {count} ans"
+			}
+		}
+	],
+	"recurrence.weeklyOn": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Chaque {days}",
+				"countPlural=*": "Toutes les {count} semaines le {days}"
+			}
+		}
+	],
+	"recurrence.monthlyOnDay": [
+		{
+			"declarations": ["input count", "input day", "local countPlural = count: plural"],
+			"selectors": ["countPlural", "day"],
+			"match": {
+				"countPlural=one, day=1": "Chaque mois le 1er",
+				"countPlural=*, day=1": "Tous les {count} mois le 1er",
+				"countPlural=one, day=*": "Chaque mois le {day}",
+				"countPlural=*, day=*": "Tous les {count} mois le {day}"
+			}
+		}
+	],
+	"recurrence.monthlyNth1": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Chaque mois le premier {weekday}",
+				"countPlural=*": "Tous les {count} mois le premier {weekday}"
+			}
+		}
+	],
+	"recurrence.monthlyNth2": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Chaque mois le deuxième {weekday}",
+				"countPlural=*": "Tous les {count} mois le deuxième {weekday}"
+			}
+		}
+	],
+	"recurrence.monthlyNth3": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Chaque mois le troisième {weekday}",
+				"countPlural=*": "Tous les {count} mois le troisième {weekday}"
+			}
+		}
+	],
+	"recurrence.monthlyNth4": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Chaque mois le quatrième {weekday}",
+				"countPlural=*": "Tous les {count} mois le quatrième {weekday}"
+			}
+		}
+	],
+	"recurrence.monthlyNthLast": [
+		{
+			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Chaque mois le dernier {weekday}",
+				"countPlural=*": "Tous les {count} mois le dernier {weekday}"
+			}
+		}
+	],
+	"recurrence.boundaryCount": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "pendant {count} occurrence",
+				"countPlural=*": "pendant {count} occurrences"
+			}
+		}
+	],
+	"recurrence.boundaryUntil": "jusqu'au {date}",
+	"eventTicketsAdmin.scanError_notFound": "Billet introuvable pour cet événement",
+	"eventTicketsAdmin.scanError_sessionExpired": "Ta session a expiré. Reconnecte-toi.",
+	"eventTicketsAdmin.scanError_forbidden": "Tu n'as pas la permission d'enregistrer les billets de cet événement.",
+	"profilePage.pronounsNotSpecified": "Je préfère ne pas le dire",
+	"eventTicketsAdmin.scanError_invalidCode": "Ce code n'est pas valable pour cet événement"
 }

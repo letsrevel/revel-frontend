@@ -3,7 +3,7 @@
 	import type { BlacklistEntrySchema } from '$lib/api/generated/types.gen';
 	import { Button } from '$lib/components/ui/button';
 	import { Settings, User, Mail, Phone, MessageCircle, Calendar } from '@lucide/svelte';
-	import { formatDistanceToNow } from 'date-fns';
+	import { formatRelativeToNow } from '$lib/utils/relative-time';
 
 	interface Props {
 		entry: BlacklistEntrySchema;
@@ -15,7 +15,7 @@
 	// Format created date
 	const createdAgo = $derived(
 		entry.created_at
-			? formatDistanceToNow(new Date(entry.created_at), { addSuffix: true })
+			? formatRelativeToNow(new Date(entry.created_at))
 			: m['blacklistEntryCard.unknown']()
 	);
 

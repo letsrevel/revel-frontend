@@ -159,3 +159,15 @@ describe('TierCard setting warnings (#1314)', () => {
 		expect(screen.queryByRole('button', { name: /^Edit tier/ })).toBeNull();
 	});
 });
+
+describe('TierCard visibility fallback', () => {
+	it('title-cases an unmapped visibility value', () => {
+		render(TierCard, {
+			props: {
+				tier: { ...makeTier(null), visibility: 'org-only' } as unknown as TicketTierDetailSchema,
+				onEdit: vi.fn()
+			}
+		});
+		expect(screen.getByText('Org Only')).toBeInTheDocument();
+	});
+});

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/svelte';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { userEvent } from '@testing-library/user-event';
+import { setLocale } from '$lib/paraglide/runtime.js';
 import MobileFilterSheet from './MobileFilterSheet.svelte';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
@@ -15,14 +16,18 @@ vi.mock('$lib/api', async (importOriginal) => ({
 	organizationListOrganizations: vi.fn().mockResolvedValue({ data: { results: [] } })
 }));
 
-function renderSheet(filters: FilterState, onUpdateFilters: (u: Partial<FilterState>) => void) {
+function renderSheet(
+	filters: FilterState,
+	onUpdateFilters: (u: Partial<FilterState>) => void,
+	totalCount = 42
+) {
 	return render(QueryClientTestWrapper, {
 		props: {
 			client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 			component: MobileFilterSheet,
 			componentProps: {
 				filters,
-				totalCount: 42,
+				totalCount,
 				isOpen: true,
 				onUpdateFilters,
 				onClearFilters: vi.fn(),
@@ -70,5 +75,20 @@ describe('MobileFilterSheet tag toggle', () => {
 		await user.click(chip);
 
 		expect(onUpdateFilters).toHaveBeenCalledWith({ tags: ['fun', 'Music'] });
+	});
+});
+
+describe('MobileFilterSheet result count', () => {
+	const baseFilters = { orderBy: 'start', page: 1, pageSize: 20 } as FilterState;
+
+	afterEach(() => setLocale('en', { reload: false }));
+
+	it('pluralizes the apply button in German', () => {
+		setLocale('de', { reload: false });
+		const { unmount } = renderSheet(baseFilters, vi.fn(), 1);
+		expect(screen.getByRole('button', { name: '1 Veranstaltung anzeigen' })).toBeInTheDocument();
+		unmount();
+		renderSheet(baseFilters, vi.fn(), 2);
+		expect(screen.getByRole('button', { name: '2 Veranstaltungen anzeigen' })).toBeInTheDocument();
 	});
 });

@@ -8,7 +8,7 @@
 	import type { SvelteSet } from 'svelte/reactivity';
 	import { enhance } from '$app/forms';
 	import { Trash2, Edit, CheckSquare, Square } from '@lucide/svelte';
-	import { formatDistanceToNow } from 'date-fns';
+	import { formatRelativeToNow } from '$lib/utils/relative-time';
 	import { Button } from '$lib/components/ui/button';
 	import { staffViewDisplayName } from '$lib/utils/user-display';
 	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
@@ -43,7 +43,7 @@
 	function formatDate(dateString: string): string {
 		try {
 			const date = new Date(dateString);
-			return formatDistanceToNow(date, { addSuffix: true });
+			return formatRelativeToNow(date);
 		} catch {
 			return dateString;
 		}

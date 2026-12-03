@@ -4,7 +4,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
 	import { UserX, Settings } from '@lucide/svelte';
-	import { formatDistanceToNow } from 'date-fns';
+	import { formatRelativeToNow } from '$lib/utils/relative-time';
 
 	interface Props {
 		staff: OrganizationStaffSchema;
@@ -25,16 +25,14 @@
 	}: Props = $props();
 
 	// Format staff since date
-	const staffSince = $derived(
-		formatDistanceToNow(new Date(staff.staff_since), { addSuffix: true })
-	);
+	const staffSince = $derived(formatRelativeToNow(new Date(staff.staff_since)));
 
 	// Display name
 	const displayName = $derived(
 		staff.user.preferred_name ||
 			(staff.user.first_name && staff.user.last_name
 				? `${staff.user.first_name} ${staff.user.last_name}`
-				: staff.user.first_name || staff.user.email || 'Unknown User')
+				: staff.user.first_name || staff.user.email || m['staffCard.unknownUser']())
 	);
 
 	// Count active permissions
@@ -81,8 +79,8 @@
 
 			<!-- Staff Since & Permissions -->
 			<div class="mt-2 flex flex-wrap gap-x-4 text-xs text-muted-foreground">
-				<span>{m['staffCard.staffSince']()} {staffSince}</span>
-				<span>{activePermissionsCount} permissions granted</span>
+				<span>{m['staffCard.staffSince']({ when: staffSince })}</span>
+				<span>{m['staffCard.permissionsGranted']({ count: activePermissionsCount })}</span>
 			</div>
 
 			<!-- Key Permissions Preview -->
@@ -98,7 +96,9 @@
 						<Badge variant="outline" class="text-xs">{m['staffCard.manageMembers']()}</Badge>
 					{/if}
 					{#if activePermissionsCount > 3}
-						<Badge variant="outline" class="text-xs">+{activePermissionsCount - 3} more</Badge>
+						<Badge variant="outline" class="text-xs"
+							>{m['staffCard.morePermissions']({ count: activePermissionsCount - 3 })}</Badge
+						>
 					{/if}
 				</div>
 			{/if}
@@ -111,7 +111,7 @@
 					variant="outline"
 					size="sm"
 					onclick={handleEditPermissions}
-					aria-label="Edit permissions for {displayName}"
+					aria-label={m['staffCard.editPermissionsFor']({ name: displayName })}
 				>
 					<Settings class="h-4 w-4" />
 					<span class="sr-only md:not-sr-only md:ml-2">{m['staffCard.permissions']()}</span>
@@ -124,7 +124,7 @@
 					size="sm"
 					onclick={handleRemove}
 					disabled={isRemoving}
-					aria-label="Remove {displayName} from staff"
+					aria-label={m['staffCard.removeFromStaff']({ name: displayName })}
 				>
 					<UserX class="h-4 w-4" />
 					<span class="sr-only md:not-sr-only md:ml-2">{m['staffCard.remove']()}</span>

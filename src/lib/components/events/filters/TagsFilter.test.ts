@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import TagsFilter from './TagsFilter.svelte';
+import * as m from '$lib/paraglide/messages.js';
+import { setLocale } from '$lib/paraglide/runtime.js';
 
 const { tagListTags } = vi.hoisted(() => ({ tagListTags: vi.fn() }));
 vi.mock('$lib/api', () => ({ tagListTags }));
@@ -126,5 +128,27 @@ describe('TagsFilter show more / fewer', () => {
 		const more = screen.getByRole('button', { name: 'Show 8 more tags' });
 		expect(more).toBe(fewer);
 		expect(more).toHaveFocus();
+	});
+});
+
+describe('TagsFilter selected count', () => {
+	beforeEach(() => {
+		tagListTags.mockReset();
+	});
+
+	describe('in German', () => {
+		afterEach(() => setLocale('en', { reload: false }));
+
+		it('pluralises the count in the UI language, not with English words', async () => {
+			setLocale('de', { reload: false });
+			mockTags();
+			render(TagsFilter, { props: { selectedTags: ['tag-1', 'tag-2'], onToggleTag: vi.fn() } });
+			expect(await screen.findByText('2 Tags ausgewählt')).toBeInTheDocument();
+		});
+	});
+
+	it('uses CLDR plural variants in German', () => {
+		expect(m['filters.tags.count']({ count: 1 }, { locale: 'de' })).toBe('1 Tag ausgewählt');
+		expect(m['filters.tags.count']({ count: 2 }, { locale: 'de' })).toBe('2 Tags ausgewählt');
 	});
 });
