@@ -6568,7 +6568,7 @@
 		"removeTitle": "Rimuovi membro dello staff",
 		"removeConfirm": "Vuoi davvero rimuovere {name} dallo staff?",
 		"staff": "Staff",
-		"staffSince": "Entrato nel team {when}",
+		"staffSince": "Ingresso nel team: {when}",
 		"createEvents": "Crea Eventi",
 		"editOrg": "Modifica Org",
 		"manageMembers": "Gestisci Membri",
