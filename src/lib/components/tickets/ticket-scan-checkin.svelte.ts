@@ -4,7 +4,7 @@ import { invalidateAll } from '$app/navigation';
 import { toast } from 'svelte-sonner';
 import { eventadminticketsCheckInTicket, eventadminticketsGetTicket } from '$lib/api';
 import type { MemberScanResponseSchema } from '$lib/api/generated/types.gen';
-import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
+import { isErrorDetail } from '$lib/utils/api-error-detail';
 import { staffViewDisplayName } from '$lib/utils/user-display';
 import { needsPaymentConfirmation } from '$lib/utils/ticket-helpers';
 import { isSeriesPassCode } from '$lib/utils/series-pass-qr';
@@ -28,10 +28,11 @@ interface Options {
  * scanner then keeps its generic "try again" text.
  */
 function lookupFailureMessage(status: number | undefined, error: unknown): string | null {
-	if (status === 404) return m['eventTicketsAdmin.scanError_notFound']();
+	// 422 = the code is not even a valid id: request-validation jargon stays hidden.
+	if (status === 404 || status === 422) return m['eventTicketsAdmin.scanError_notFound']();
 	if (status === 401) return m['eventTicketsAdmin.scanError_sessionExpired']();
 	if (status === 403) return m['eventTicketsAdmin.scanError_forbidden']();
-	return extractApiErrorDetail(error) ?? null;
+	return isErrorDetail(error) ? error.detail : null;
 }
 
 /** A failed check-in request: the localized reason plus the HTTP status. */
@@ -46,6 +47,7 @@ function checkInScanFailureMessage(err: unknown): string {
 	const status = (err as { status?: number } | null)?.status;
 	if (status === 401) return m['eventTicketsAdmin.scanError_sessionExpired']();
 	if (status === 403) return m['eventTicketsAdmin.scanError_forbidden']();
+	if (status === 422) return m['eventTicketsAdmin.scanError_notFound']();
 	return err instanceof Error ? err.message : m['eventTicketsAdmin.checkInError']();
 }
 
@@ -98,7 +100,8 @@ export function createTicketScanCheckIn(opts: Options) {
 
 			if (response.error) {
 				const errorDetail =
-					extractApiErrorDetail(response.error) ?? m['eventTicketsAdmin.checkInError']();
+					(isErrorDetail(response.error) ? response.error.detail : null) ??
+					m['eventTicketsAdmin.checkInError']();
 				// silent: the onError below shows the specific message; without the
 				// flag the global mutations.onError in +layout.svelte adds a second
 				// generic "Action failed" toast for the same failure.

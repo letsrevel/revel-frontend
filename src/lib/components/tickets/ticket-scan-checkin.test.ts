@@ -135,6 +135,19 @@ describe('createTicketScanCheckIn ticket lookup failure', () => {
 		expect(flow.showQRScanner).toBe(true);
 	});
 
+	it('maps a 422 validation list to the not-found text, never its jargon', async () => {
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			error: { detail: [{ msg: 'Input should be a valid UUID', loc: ['path'], type: 'uuid' }] },
+			data: undefined,
+			response: { status: 422 }
+		} as never);
+		const flow = make();
+		flow.showQRScanner = true;
+		const err = await flow.handleQRScan(TICKET_SCAN).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ScanError);
+		expect((err as Error).message).toBe('Ticket not found for this event');
+	});
+
 	it.each([
 		[404, 'Ticket not found for this event'],
 		[401, 'Your session has expired. Please log in again.'],
@@ -344,6 +357,18 @@ describe.each([
 		const err = await flow.handleQRScan(code).catch((e: unknown) => e);
 		expect(err).toBeInstanceOf(ScanError);
 		expect((err as Error).message).toBe('Your session has expired. Please log in again.');
+	});
+
+	it('maps a 422 to the not-found text', async () => {
+		mutationError.current = Object.assign(new Error('Input should be a valid UUID'), {
+			status: 422,
+			silent: true
+		});
+		const flow = make();
+		flow.showQRScanner = true;
+		const err = await flow.handleQRScan(code).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ScanError);
+		expect((err as Error).message).toBe('Ticket not found for this event');
 	});
 
 	it('throws a ScanError with the backend detail on a refusal', async () => {
