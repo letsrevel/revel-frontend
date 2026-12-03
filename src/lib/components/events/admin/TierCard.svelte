@@ -260,7 +260,7 @@
 		<!-- Visibility -->
 		<div>
 			<dt class="text-muted-foreground">{m['tierCard.visibility']()}</dt>
-			<dd class="font-bold capitalize">{visibilityDisplay}</dd>
+			<dd class="font-bold">{visibilityDisplay}</dd>
 		</div>
 
 		<!-- Available To -->
