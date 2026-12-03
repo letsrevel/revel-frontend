@@ -145,9 +145,15 @@
 			opener.focus({ preventScroll: true });
 			return;
 		}
-		const main = document.querySelector<HTMLElement>('#main-content, main');
+		// Prefer the id: on nested layouts the outer <main> comes first in document order.
+		const main =
+			document.getElementById('main-content') ?? document.querySelector<HTMLElement>('main');
 		if (!main) return;
-		if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+		if (!main.hasAttribute('tabindex')) {
+			main.setAttribute('tabindex', '-1');
+			// A programmatic-only focus target must not draw a focus ring around the whole page.
+			main.classList.add('outline-none');
+		}
 		main.focus({ preventScroll: true });
 	}
 

@@ -237,6 +237,27 @@ describe('MobileNav focus management', () => {
 		expect(main).toHaveFocus();
 	});
 
+	it('falls back to the nested #main-content, not the outer <main>, without a focus ring', async () => {
+		mockMatchMedia();
+		const outer = document.createElement('main');
+		const inner = document.createElement('div');
+		inner.id = 'main-content';
+		outer.appendChild(inner);
+		document.body.appendChild(outer);
+		const toggle = addButton('Toggle', { 'aria-controls': 'drawer' });
+		toggle.focus();
+		toggle.checkVisibility = () => false;
+		const { rerender } = render(MobileNav, {
+			props: { ...items, id: 'drawer', open: false, onClose: vi.fn() }
+		});
+		await rerender({ ...items, id: 'drawer', open: true, onClose: vi.fn() });
+		await tick();
+		await rerender({ ...items, id: 'drawer', open: false, onClose: vi.fn() });
+		expect(inner).toHaveFocus();
+		expect(outer).not.toHaveFocus();
+		expect(inner).toHaveClass('outline-none');
+	});
+
 	it('keeps focus where the caller moved it on close', async () => {
 		mockMatchMedia();
 		opener();
