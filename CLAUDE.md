@@ -137,6 +137,8 @@ Server-only code (secrets, auth checks, form actions) belongs in `+page.server.t
   `formatEventDate`, `formatTimeOfDay`, `formatDateTimeReadback`, …). These resolve the
   locale from the active UI language via `getDateLocale()` — so switching language switches
   month names. Calendar-specific display helpers live in `calendar.ts` and use the same locale.
+  Relative times ("3 days ago") go through `formatRelativeToNow` in `src/lib/utils/relative-time.ts`
+  (date-fns, locale from `getDateLocale()`), because `date.ts` is at its length cap.
 - **Never render a month as a number** in human-facing output (no `month: 'numeric'`/`'2-digit'`,
   no bare `toLocaleDateString()`/`dateStyle: 'short'`). Always a textual month (`'short'`/`'long'`).
   This removes DD/MM vs MM/DD ambiguity, so no per-user region/format preference is needed.

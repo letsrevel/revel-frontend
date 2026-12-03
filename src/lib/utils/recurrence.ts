@@ -5,20 +5,17 @@ import type {
 	WeekdayOrdinal
 } from '$lib/types/recurrence';
 import { formatDateLongMonth, getDateLocale } from './date';
+import { formatWeekdayName } from './calendar';
 import * as m from '$lib/paraglide/messages.js';
 
 // --- weekday labels --------------------------------------------------------
 
-// 2024-01-01 is a Monday, so day offset n (0 = Monday) maps straight onto the
-// weekday numbering used by the recurrence rule. UTC keeps the name independent
-// of the viewer's timezone.
+// Weekday numbering follows the recurrence rule (0 = Monday); formatting lives in calendar.ts.
 export function weekdayLabel(n: number, style: 'short' | 'long' = 'long'): string {
 	if (!Number.isInteger(n) || n < 0 || n > 6) {
 		throw new RangeError(`weekdayLabel expects 0..6, got ${n}`);
 	}
-	return new Intl.DateTimeFormat(getDateLocale(), { weekday: style, timeZone: 'UTC' }).format(
-		new Date(Date.UTC(2024, 0, 1 + n))
-	);
+	return formatWeekdayName(n, style);
 }
 
 // --- formatRecurrence ------------------------------------------------------
