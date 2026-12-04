@@ -207,6 +207,32 @@ describe('EventQuickInfo', () => {
 		expect(screen.queryByText(/visible to attendees only/i)).not.toBeInTheDocument();
 	});
 
+	it('ignores a stale event-level map embed in venue mode (#1266)', () => {
+		const venueEvent = {
+			...mockEvent,
+			location_maps_embed: 'https://www.google.com/maps/embed?pb=stale',
+			venue: {
+				id: 'v1',
+				name: 'The Hall',
+				address: '1 Public St',
+				city: mockEvent.city,
+				location_maps_embed: 'https://www.google.com/maps/embed?pb=venue'
+			}
+		} as EventDetailSchema;
+		render(EventQuickInfo, { props: { event: venueEvent } });
+		expect(document.querySelector('iframe')?.getAttribute('src')).toContain('pb=venue');
+	});
+
+	it('shows no map in venue mode when the venue has no embed (#1266)', () => {
+		const venueEvent = {
+			...mockEvent,
+			location_maps_embed: 'https://www.google.com/maps/embed?pb=stale',
+			venue: { id: 'v1', name: 'The Hall', address: '1 Public St', city: mockEvent.city }
+		} as EventDetailSchema;
+		render(EventQuickInfo, { props: { event: venueEvent } });
+		expect(document.querySelector('iframe')).toBeNull();
+	});
+
 	it('handles city without country', () => {
 		const eventWithCityOnly = {
 			...mockEvent,

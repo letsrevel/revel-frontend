@@ -143,7 +143,9 @@
 				};
 			}
 		} else {
-			formData = { ...formData, venue_id: null };
+			// The city and address were copies of the venue: clear them too.
+			selectedCity = null;
+			formData = { ...formData, venue_id: null, city_id: null, address: null };
 		}
 	}
 

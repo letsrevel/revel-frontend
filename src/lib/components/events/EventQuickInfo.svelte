@@ -41,8 +41,12 @@
 
 	// Maps URLs - prioritize event's data, fall back to venue's data
 	const mapsUrl = $derived(event.location_maps_url || event.venue?.location_maps_url || null);
+	// In venue mode the venue's embed is the only one shown: an event-level embed left
+	// over from an earlier custom address must not cover it (#1266).
 	const mapsEmbed = $derived(
-		sanitizeMapEmbedUrl(event.location_maps_embed || event.venue?.location_maps_embed || null)
+		sanitizeMapEmbedUrl(
+			event.venue ? (event.venue.location_maps_embed ?? null) : (event.location_maps_embed ?? null)
+		)
 	);
 
 	// Virtual events (#830): an `address` holding an http(s) URL is the join

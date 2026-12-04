@@ -233,6 +233,7 @@
 	function handleVenueSelect(venue: VenueDetailSchema | null): void {
 		selectedVenue = venue;
 		if (venue?.city) selectedCity = venue.city;
+		else if (!venue) selectedCity = null;
 		formData = applyVenue(formData, venue);
 	}
 

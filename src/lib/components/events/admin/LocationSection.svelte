@@ -74,10 +74,12 @@
 	let mapsExpanded = $state(false);
 
 	// Auto-expand maps section when data exists
+	// Only when the data first appears: an organizer who closes the section keeps it closed.
+	let hadMapsData = false;
 	$effect(() => {
-		if (hasMapsData && !mapsExpanded) {
-			mapsExpanded = true;
-		}
+		const has = hasMapsData;
+		if (has && !hadMapsData) mapsExpanded = true;
+		hadMapsData = has;
 	});
 
 	/**
@@ -87,8 +89,7 @@
 		// Clear previous data when switching modes
 		if (mode === 'address' && locationMode === 'venue') {
 			// Switching from venue to address - clear venue data
-			onVenueSelect(null);
-			onUpdate({ venue_id: null });
+			handleVenueSelect(null);
 		} else if (mode === 'venue' && locationMode === 'address') {
 			// Switching from address to venue - clear address data
 			onCitySelect(null);
@@ -173,7 +174,9 @@
 				});
 			}
 		} else {
-			onUpdate({ venue_id: null });
+			// City and address were the venue's copies: clear them with the venue.
+			onCitySelect(null);
+			onUpdate({ venue_id: null, city_id: null, address: null });
 		}
 	}
 

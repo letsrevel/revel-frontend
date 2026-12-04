@@ -178,3 +178,37 @@ describe('LocationSection venue visibility copy (#1254)', () => {
 		expect(screen.queryByText(m['locationSection.venuePublicNote']())).toBeNull();
 	});
 });
+
+describe('LocationSection venue clearing and maps toggle (#1269, #1270)', () => {
+	it('clears the venue address and city when the selection is cleared', async () => {
+		const user = userEvent.setup();
+		const { onUpdate, onCitySelect } = setup(
+			{ venue_id: 'venue_1', address: venue.address, city_id: 1 },
+			venue
+		);
+		await user.click(screen.getByRole('button', { name: m['venueSelector.clear']() }));
+		expect(onUpdate).toHaveBeenCalledWith({ venue_id: null, city_id: null, address: null });
+		expect(onCitySelect).toHaveBeenCalledWith(null);
+	});
+
+	it('lets the organizer close the maps section while map data exists', async () => {
+		const user = userEvent.setup();
+		render(LocationSectionHarness, {
+			props: {
+				client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+				initialFormData: { address: '5 Own St', location_maps_url: 'https://maps.app.goo.gl/x' },
+				initialCity: null,
+				initialVenue: null,
+				onUpdate: vi.fn(),
+				onCitySelect: vi.fn(),
+				onVenueSelect: vi.fn()
+			}
+		});
+		const toggle = screen.getByRole('button', { name: m['locationSection.mapsSection']() });
+		expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		await user.click(toggle);
+		expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await user.click(screen.getByLabelText(m['locationSection.addressVisibility']()));
+		expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	});
+});
