@@ -223,6 +223,24 @@ describe('EventQuickInfo', () => {
 		expect(document.querySelector('iframe')?.getAttribute('src')).toContain('pb=venue');
 	});
 
+	it('uses the venue maps link, not a stale event-level one, in venue mode (#1266)', () => {
+		const venueEvent = {
+			...mockEvent,
+			location_maps_url: 'https://maps.example/stale',
+			venue: {
+				id: 'v1',
+				name: 'The Hall',
+				address: '1 Public St',
+				city: mockEvent.city,
+				location_maps_url: 'https://maps.example/venue'
+			}
+		} as EventDetailSchema;
+		render(EventQuickInfo, { props: { event: venueEvent } });
+		const hrefs = Array.from(document.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+		expect(hrefs).toContain('https://maps.example/venue');
+		expect(hrefs).not.toContain('https://maps.example/stale');
+	});
+
 	it('shows no map in venue mode when the venue has no embed (#1266)', () => {
 		const venueEvent = {
 			...mockEvent,

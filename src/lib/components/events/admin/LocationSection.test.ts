@@ -191,6 +191,36 @@ describe('LocationSection venue clearing and maps toggle (#1269, #1270)', () => 
 		expect(onCitySelect).toHaveBeenCalledWith(null);
 	});
 
+	it('clears venue, city and address when switching from a venue to a custom address', async () => {
+		const user = userEvent.setup();
+		const { onUpdate, onCitySelect } = setup(
+			{ venue_id: 'venue_1', address: venue.address, city_id: 1 },
+			venue
+		);
+		await user.click(
+			screen.getByRole('button', { name: m['locationSection.useCustomAddressInstead']() })
+		);
+		expect(onUpdate).toHaveBeenCalledWith({ venue_id: null, city_id: null, address: null });
+		expect(onCitySelect).toHaveBeenCalledWith(null);
+	});
+
+	it('keeps the venue picker open after clearing the venue of a loaded event', async () => {
+		const user = userEvent.setup();
+		render(LocationSectionHarness, {
+			props: {
+				client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+				initialFormData: { venue_id: 'venue_1', address: venue.address, city_id: 1 },
+				initialCity: venue.city,
+				initialVenue: venue,
+				onUpdate: vi.fn(),
+				onCitySelect: vi.fn(),
+				onVenueSelect: vi.fn()
+			}
+		});
+		await user.click(screen.getByRole('button', { name: m['venueSelector.clear']() }));
+		expect(screen.getByText(m['venueSelector.placeholder']())).toBeVisible();
+	});
+
 	it('lets the organizer close the maps section while map data exists', async () => {
 		const user = userEvent.setup();
 		render(LocationSectionHarness, {

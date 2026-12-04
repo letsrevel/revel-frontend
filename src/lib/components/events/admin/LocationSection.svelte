@@ -175,6 +175,8 @@
 			}
 		} else {
 			// City and address were the venue's copies: clear them with the venue.
+			// Keep the venue picker open: without the address, the mode would fall back to 'none'.
+			if (locationMode === 'venue') userSelectedMode = 'venue';
 			onCitySelect(null);
 			onUpdate({ venue_id: null, city_id: null, address: null });
 		}
