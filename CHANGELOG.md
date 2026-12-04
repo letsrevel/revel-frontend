@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- CI: each release image is also tagged with the plain version (`revel-frontend:2.44.2`), like the backend image. The `v2.44.2` tag stays. (#1364)
+
 ## [2.44.1] - 2026-12-04
 
 ### Changed
