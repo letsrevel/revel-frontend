@@ -157,7 +157,7 @@ The project uses three GitHub Actions workflows:
 
 4. **Automated publishing:**
    - GitHub Actions automatically builds and pushes Docker image to GHCR
-   - Image available at: `ghcr.io/letsrevel/revel-frontend:v0.2.0`
+   - Image available at: `ghcr.io/letsrevel/revel-frontend:v0.2.0` (also `:0.2.0`)
    - Also tagged as `latest`
 
 ### Pulling Published Images
@@ -168,6 +168,8 @@ docker pull ghcr.io/letsrevel/revel-frontend:latest
 
 # Pull specific version
 docker pull ghcr.io/letsrevel/revel-frontend:v0.1.0
+# The plain form works too (same as the backend image)
+docker pull ghcr.io/letsrevel/revel-frontend:0.1.0
 ```
 
 ## Production Deployment

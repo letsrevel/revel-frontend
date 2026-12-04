@@ -3,7 +3,8 @@
 # Layout: Docker's "distribute build across multiple runners" pattern. Each
 # architecture is built on a native runner (no QEMU emulation) and pushed to
 # GHCR by digest only (untagged). The `merge` job then stitches the per-arch
-# digests into one manifest list and tags it `latest` and `<version>`.
+# digests into one manifest list and tags it `latest`, `vX.Y.Z` and the plain `X.Y.Z`
+# (both version forms are pushed; the backend uses the plain form).
 #
 # arm64 failure is non-blocking: production servers are amd64, so a failed
 # arm64 build must never hold back a release. `merge` runs even if the arm64
@@ -61,7 +62,8 @@ jobs:
           fi
           echo "✅ Tag format is valid: $TAG_NAME"
 
-      # Frontend image tags keep the `v` prefix (ghcr.io/letsrevel/revel-frontend:v2.34.1).
+      # Releases push both ghcr.io/letsrevel/revel-frontend:v2.34.1 and :2.34.1. `version` keeps the `v`;
+      # the `merge` job derives the plain tag with ${VERSION#v}.
       - name: Determine version
         id: version
         env:
@@ -250,6 +252,8 @@ jobs:
             # only move `latest` when this is the highest released semver.
             HIGHEST=$(gh release list -R "$GITHUB_REPOSITORY" --limit 200 --exclude-drafts --exclude-pre-releases \
               --json tagName -q '.[].tagName' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            # Plain X.Y.Z tag, same as the backend image (dry runs have no `v` to strip).
+            args+=(-t "$IMAGE:${VERSION#v}")
             if [ "$HIGHEST" = "$VERSION" ]; then
               args+=(-t "$IMAGE:latest")
             else
@@ -267,7 +271,9 @@ jobs:
         if: github.event_name == 'release'
         env:
           VERSION: ${{ needs.validate.outputs.version }}
-        run: docker buildx imagetools inspect "ghcr.io/letsrevel/revel-frontend:$VERSION"
+        run: |
+          docker buildx imagetools inspect "ghcr.io/letsrevel/revel-frontend:$VERSION"
+          docker buildx imagetools inspect "ghcr.io/letsrevel/revel-frontend:${VERSION#v}"
 
       - name: Summary
         env:
@@ -277,7 +283,7 @@ jobs:
         run: |
           {
             if [ "$EVENT_NAME" = "release" ]; then
-              echo "### Published \`ghcr.io/letsrevel/revel-frontend:$VERSION\`"
+              echo "### Published \`ghcr.io/letsrevel/revel-frontend:$VERSION\` and \`:${VERSION#v}\`"
             else
               echo "### Dry run for \`$VERSION\` (nothing tagged)"
             fi
