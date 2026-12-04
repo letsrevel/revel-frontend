@@ -125,6 +125,7 @@
 	}
 
 	function handleVenueSelect(venue: VenueDetailSchema | null): void {
+		const previous = selectedVenue;
 		selectedVenue = venue;
 		if (venue) {
 			if (venue.city) {
@@ -143,7 +144,16 @@
 				};
 			}
 		} else {
-			formData = { ...formData, venue_id: null };
+			// The address was a copy of the venue; the city too, unless it came from elsewhere
+			// (for example the organization default).
+			const cityFromVenue = !!previous?.city && previous.city.id === formData.city_id;
+			if (cityFromVenue) selectedCity = null;
+			formData = {
+				...formData,
+				venue_id: null,
+				city_id: cityFromVenue ? null : formData.city_id,
+				address: null
+			};
 		}
 	}
 

@@ -19,7 +19,11 @@ const venue = {
 	city: { id: 1, name: 'Rome', country: 'Italy' }
 } as unknown as VenueDetailSchema;
 
-function setup(formData: Record<string, unknown>, selectedVenue: VenueDetailSchema | null = null) {
+function setup(
+	formData: Record<string, unknown>,
+	selectedVenue: VenueDetailSchema | null = null,
+	selectedCity: unknown = null
+) {
 	const onUpdate = vi.fn();
 	const onVenueSelect = vi.fn();
 	const onCitySelect = vi.fn();
@@ -30,7 +34,7 @@ function setup(formData: Record<string, unknown>, selectedVenue: VenueDetailSche
 			component: LocationSection,
 			componentProps: {
 				formData,
-				selectedCity: null,
+				selectedCity,
 				selectedVenue,
 				organizationSlug: 'acme',
 				validationErrors: {},
@@ -176,5 +180,83 @@ describe('LocationSection venue visibility copy (#1254)', () => {
 		expect(screen.getByText(hint)).toBeInTheDocument();
 		expect(hint).not.toMatch(/private venues/i);
 		expect(screen.queryByText(m['locationSection.venuePublicNote']())).toBeNull();
+	});
+});
+
+describe('LocationSection venue clearing and maps toggle (#1269, #1270)', () => {
+	it('clears the venue address and city when the selection is cleared', async () => {
+		const user = userEvent.setup();
+		const { onUpdate, onCitySelect } = setup(
+			{ venue_id: 'venue_1', address: venue.address, city_id: 1 },
+			venue,
+			venue.city
+		);
+		await user.click(screen.getByRole('button', { name: m['venueSelector.clear']() }));
+		expect(onUpdate).toHaveBeenCalledWith({ venue_id: null, city_id: null, address: null });
+		expect(onCitySelect).toHaveBeenCalledWith(null);
+	});
+
+	it('clears venue, city and address when switching from a venue to a custom address', async () => {
+		const user = userEvent.setup();
+		const { onUpdate, onCitySelect } = setup(
+			{ venue_id: 'venue_1', address: venue.address, city_id: 1 },
+			venue,
+			venue.city
+		);
+		await user.click(
+			screen.getByRole('button', { name: m['locationSection.useCustomAddressInstead']() })
+		);
+		expect(onUpdate).toHaveBeenCalledWith({ venue_id: null, city_id: null, address: null });
+		expect(onCitySelect).toHaveBeenCalledWith(null);
+	});
+
+	it('keeps the venue picker open after clearing the venue of a loaded event', async () => {
+		const user = userEvent.setup();
+		render(LocationSectionHarness, {
+			props: {
+				client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+				initialFormData: { venue_id: 'venue_1', address: venue.address, city_id: 1 },
+				initialCity: venue.city,
+				initialVenue: venue,
+				onUpdate: vi.fn(),
+				onCitySelect: vi.fn(),
+				onVenueSelect: vi.fn()
+			}
+		});
+		await user.click(screen.getByRole('button', { name: m['venueSelector.clear']() }));
+		expect(screen.getByText(m['venueSelector.placeholder']())).toBeVisible();
+	});
+
+	it('keeps a city that did not come from the venue when the venue is cleared', async () => {
+		const user = userEvent.setup();
+		const { onUpdate, onCitySelect } = setup(
+			{ venue_id: 'venue_1', address: venue.address, city_id: 99 },
+			venue,
+			{ id: 99, name: 'Default City' }
+		);
+		await user.click(screen.getByRole('button', { name: m['venueSelector.clear']() }));
+		expect(onUpdate).toHaveBeenCalledWith({ venue_id: null, address: null });
+		expect(onCitySelect).not.toHaveBeenCalled();
+	});
+
+	it('lets the organizer close the maps section while map data exists', async () => {
+		const user = userEvent.setup();
+		render(LocationSectionHarness, {
+			props: {
+				client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+				initialFormData: { address: '5 Own St', location_maps_url: 'https://maps.app.goo.gl/x' },
+				initialCity: null,
+				initialVenue: null,
+				onUpdate: vi.fn(),
+				onCitySelect: vi.fn(),
+				onVenueSelect: vi.fn()
+			}
+		});
+		const toggle = screen.getByRole('button', { name: m['locationSection.mapsSection']() });
+		expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		await user.click(toggle);
+		expect(toggle).toHaveAttribute('aria-expanded', 'false');
+		await user.click(screen.getByLabelText(m['locationSection.addressVisibility']()));
+		expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	});
 });

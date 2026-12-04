@@ -50,7 +50,8 @@
 			onCitySelect(city);
 		}}
 		onVenueSelect={(venue) => {
-			// Only the selection: venue_id changes through onUpdate, as in the editor.
+			// Like the editor: the callback clears venue_id synchronously.
+			if (!venue) formData = { ...formData, venue_id: null };
 			selectedVenue = venue;
 			onVenueSelect(venue);
 		}}
