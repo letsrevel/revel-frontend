@@ -157,6 +157,10 @@
 	 * Handle venue selection
 	 */
 	function handleVenueSelect(venue: VenueDetailSchema | null) {
+		// Read the mode now: the parent's callback clears venue_id, which would make it 'none'.
+		const cityFromVenue =
+			!venue && !!selectedVenue?.city && selectedVenue.city.id === formData.city_id;
+		if (!venue && locationMode === 'venue') userSelectedMode = 'venue';
 		onVenueSelect(venue);
 		if (venue) {
 			// Auto-populate city from venue
@@ -175,10 +179,13 @@
 			}
 		} else {
 			// City and address were the venue's copies: clear them with the venue.
-			// Keep the venue picker open: without the address, the mode would fall back to 'none'.
-			if (locationMode === 'venue') userSelectedMode = 'venue';
-			onCitySelect(null);
-			onUpdate({ venue_id: null, city_id: null, address: null });
+			// Only a city copied from the venue goes; an organization default stays.
+			if (cityFromVenue) onCitySelect(null);
+			onUpdate({
+				venue_id: null,
+				address: null,
+				...(cityFromVenue ? { city_id: null } : {})
+			});
 		}
 	}
 

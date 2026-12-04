@@ -231,10 +231,11 @@
 	}
 
 	function handleVenueSelect(venue: VenueDetailSchema | null): void {
+		const previous = selectedVenue;
 		selectedVenue = venue;
 		if (venue?.city) selectedCity = venue.city;
-		else if (!venue) selectedCity = null;
-		formData = applyVenue(formData, venue);
+		else if (!venue && previous?.city && previous.city.id === formData.city_id) selectedCity = null;
+		formData = applyVenue(formData, venue, previous);
 	}
 
 	let logoFile = $state<File | null>(null);

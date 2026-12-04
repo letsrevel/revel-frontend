@@ -181,6 +181,7 @@
 	 * Handle venue selection in Step 2
 	 */
 	function handleVenueSelect(venue: VenueDetailSchema | null): void {
+		const previous = selectedVenue;
 		selectedVenue = venue;
 		if (venue) {
 			// Auto-populate city from venue
@@ -200,9 +201,16 @@
 				};
 			}
 		} else {
-			// The city and address were copies of the venue: clear them too.
-			selectedCity = null;
-			formData = { ...formData, venue_id: null, city_id: null, address: null };
+			// The address was a copy of the venue; the city too, unless it came from elsewhere
+			// (for example the organization default).
+			const cityFromVenue = !!previous?.city && previous.city.id === formData.city_id;
+			if (cityFromVenue) selectedCity = null;
+			formData = {
+				...formData,
+				venue_id: null,
+				city_id: cityFromVenue ? null : formData.city_id,
+				address: null
+			};
 		}
 	}
 

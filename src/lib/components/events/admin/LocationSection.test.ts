@@ -221,6 +221,17 @@ describe('LocationSection venue clearing and maps toggle (#1269, #1270)', () => 
 		expect(screen.getByText(m['venueSelector.placeholder']())).toBeVisible();
 	});
 
+	it('keeps a city that did not come from the venue when the venue is cleared', async () => {
+		const user = userEvent.setup();
+		const { onUpdate, onCitySelect } = setup(
+			{ venue_id: 'venue_1', address: venue.address, city_id: 99 },
+			venue
+		);
+		await user.click(screen.getByRole('button', { name: m['venueSelector.clear']() }));
+		expect(onUpdate).toHaveBeenCalledWith({ venue_id: null, address: null });
+		expect(onCitySelect).not.toHaveBeenCalled();
+	});
+
 	it('lets the organizer close the maps section while map data exists', async () => {
 		const user = userEvent.setup();
 		render(LocationSectionHarness, {
