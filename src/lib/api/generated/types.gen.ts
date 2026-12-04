@@ -36,7 +36,7 @@ export type BannerSeverity = 'debug' | 'info' | 'warning' | 'error' | 'critical'
  * User-facing feature flags so clients can hide gated UI instead of failing on click.
  *
  * Reflects the server-side ``FEATURE_*`` settings plus the SiteSettings-driven
- * ``referral_applications`` switch. Operational flags (``FEATURE_MALWARE_SCAN``,
+ * ``referral_applications`` switch and the ``org_webhooks`` flag. Operational flags (``FEATURE_MALWARE_SCAN``,
  * ``FEATURE_OBSERVABILITY``) are intentionally omitted — they do not affect what an
  * end user sees.
  */
@@ -61,6 +61,10 @@ export type FeaturesSchema = {
      * Oauth Provider
      */
     oauth_provider: boolean;
+    /**
+     * Org Webhooks
+     */
+    org_webhooks: boolean;
 };
 
 /**
@@ -5289,6 +5293,12 @@ export type EventDetailSchema = {
      */
     vat_country_mismatch?: boolean;
     compliance: EventComplianceSchema;
+    /**
+     * Attendee Names Shared
+     *
+     * True when the organization can receive attendee names in webhook messages (#1683): the frontend then shows the attendee notice.
+     */
+    attendee_names_shared?: boolean;
 };
 
 /**
@@ -6399,6 +6409,10 @@ export type PermissionMap = {
      * Manage Polls
      */
     manage_polls?: boolean;
+    /**
+     * Manage Webhooks
+     */
+    manage_webhooks?: boolean;
 };
 
 /**
@@ -11272,6 +11286,453 @@ export type MembershipRecordEndSchema = {
      * Valid Until
      */
     valid_until?: string | null;
+};
+
+/**
+ * AttendeeNamesTermsSchema
+ *
+ * The terms version an organization must echo to turn attendee names on.
+ */
+export type AttendeeNamesTermsSchema = {
+    /**
+     * Version
+     */
+    version: string;
+    /**
+     * Available
+     *
+     * False until the attendee notice is live: names cannot be turned on.
+     */
+    available: boolean;
+};
+
+/**
+ * DestinationSchema
+ *
+ * A destination. There is no credentials field: ``target_hint`` is a masked label.
+ */
+export type DestinationSchema = {
+    provider: Provider;
+    /**
+     * Paused Until
+     */
+    paused_until?: string | null;
+    /**
+     * Include Attendee Names
+     */
+    include_attendee_names: boolean;
+    /**
+     * Attendee Names Enabled At
+     */
+    attendee_names_enabled_at?: string | null;
+    /**
+     * Attendee Names Terms Current
+     *
+     * True when the accepted attendee names terms version is the current one. When include_attendee_names is true and this is false, names are paused until the terms are accepted again.
+     */
+    attendee_names_terms_current?: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Event Types
+     */
+    event_types?: Array<unknown> | null;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Disabled Reason
+     */
+    disabled_reason?: string | null;
+    /**
+     * Target Hint
+     */
+    target_hint?: string | null;
+    /**
+     * Consecutive Failures
+     */
+    consecutive_failures?: number;
+    /**
+     * Summary Cadence
+     */
+    summary_cadence?: string;
+    /**
+     * Summary Hour
+     */
+    summary_hour?: number;
+    /**
+     * Timezone
+     */
+    timezone?: string;
+    /**
+     * Send Empty Summary
+     */
+    send_empty_summary?: boolean;
+    /**
+     * Attendee Names Terms Version
+     */
+    attendee_names_terms_version?: string | null;
+};
+
+/**
+ * Provider
+ */
+export type Provider = 'discord' | 'pushover' | 'slack';
+
+/**
+ * WebhookErrorSchema
+ *
+ * 400 body for webhook errors. ``code`` is stable; ``detail`` is translated.
+ */
+export type WebhookErrorSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Code
+     */
+    code: string;
+};
+
+/**
+ * DestinationCreateSchema
+ *
+ * Create an organization destination. The provider is taken from ``credentials.provider``.
+ */
+export type DestinationCreateSchema = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Event Types
+     */
+    event_types?: Array<string>;
+    /**
+     * Credentials
+     */
+    credentials: ({
+        provider: 'discord';
+    } & DiscordCredentialsIn) | ({
+        provider: 'slack';
+    } & SlackCredentialsIn) | ({
+        provider: 'pushover';
+    } & PushoverCredentialsIn);
+    summary_cadence?: SummaryCadence;
+    /**
+     * Summary Hour
+     */
+    summary_hour?: number;
+    /**
+     * Timezone
+     *
+     * IANA name. Default: the timezone of the organization city, else the server one.
+     */
+    timezone?: string | null;
+    /**
+     * Send Empty Summary
+     */
+    send_empty_summary?: boolean;
+    /**
+     * Include Attendee Names
+     */
+    include_attendee_names?: boolean;
+    /**
+     * Accept Attendee Names Terms Version
+     *
+     * Echo the version of GET attendee-names-terms to turn attendee names on.
+     */
+    accept_attendee_names_terms_version?: string | null;
+};
+
+/**
+ * DiscordCredentialsIn
+ *
+ * Discord webhook credentials.
+ */
+export type DiscordCredentialsIn = {
+    /**
+     * Provider
+     */
+    provider: 'discord';
+    /**
+     * Url
+     */
+    url: string;
+    /**
+     * Thread Id
+     */
+    thread_id?: string | null;
+};
+
+/**
+ * PushoverCredentialsIn
+ *
+ * Pushover credentials.
+ */
+export type PushoverCredentialsIn = {
+    /**
+     * Provider
+     */
+    provider: 'pushover';
+    /**
+     * App Token
+     */
+    app_token: string;
+    /**
+     * User Key
+     */
+    user_key: string;
+    /**
+     * Priority
+     */
+    priority?: number;
+};
+
+/**
+ * SlackCredentialsIn
+ *
+ * Slack incoming-webhook credentials.
+ */
+export type SlackCredentialsIn = {
+    /**
+     * Provider
+     */
+    provider: 'slack';
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
+ * SummaryCadence
+ */
+export type SummaryCadence = 'off' | 'daily' | 'weekly';
+
+/**
+ * DestinationUpdateSchema
+ *
+ * Update a destination. A field left out is unchanged. The provider cannot change.
+ */
+export type DestinationUpdateSchema = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Event Types
+     */
+    event_types?: Array<string> | null;
+    /**
+     * Credentials
+     */
+    credentials?: ({
+        provider: 'discord';
+    } & DiscordCredentialsPatch) | ({
+        provider: 'slack';
+    } & SlackCredentialsPatch) | ({
+        provider: 'pushover';
+    } & PushoverCredentialsPatch) | null;
+    summary_cadence?: SummaryCadence | null;
+    /**
+     * Summary Hour
+     */
+    summary_hour?: number | null;
+    /**
+     * Timezone
+     */
+    timezone?: string | null;
+    /**
+     * Send Empty Summary
+     */
+    send_empty_summary?: boolean | null;
+    /**
+     * Include Attendee Names
+     */
+    include_attendee_names?: boolean | null;
+    /**
+     * Accept Attendee Names Terms Version
+     */
+    accept_attendee_names_terms_version?: string | null;
+};
+
+/**
+ * DiscordCredentialsPatch
+ *
+ * Partial Discord credentials: a field left out keeps the stored value.
+ */
+export type DiscordCredentialsPatch = {
+    /**
+     * Provider
+     */
+    provider: 'discord';
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Thread Id
+     */
+    thread_id?: string | null;
+};
+
+/**
+ * PushoverCredentialsPatch
+ *
+ * Partial Pushover credentials: a field left out keeps the stored value.
+ */
+export type PushoverCredentialsPatch = {
+    /**
+     * Provider
+     */
+    provider: 'pushover';
+    /**
+     * App Token
+     */
+    app_token?: string | null;
+    /**
+     * User Key
+     */
+    user_key?: string | null;
+    /**
+     * Priority
+     */
+    priority?: number | null;
+};
+
+/**
+ * SlackCredentialsPatch
+ *
+ * Partial Slack credentials: a field left out keeps the stored value.
+ */
+export type SlackCredentialsPatch = {
+    /**
+     * Provider
+     */
+    provider: 'slack';
+    /**
+     * Url
+     */
+    url?: string | null;
+};
+
+/**
+ * TestSendResultSchema
+ *
+ * Result of a test send. ``error_class`` is a class name or ``http_<status>``, never a message.
+ */
+export type TestSendResultSchema = {
+    /**
+     * Ok
+     */
+    ok: boolean;
+    /**
+     * Error Class
+     */
+    error_class: string;
+    /**
+     * Status
+     */
+    status?: number | null;
+};
+
+/**
+ * DeliveryFilterSchema
+ *
+ * Filter the deliveries of a destination.
+ */
+export type DeliveryFilterSchema = {
+    status?: DeliveryStatus | null;
+};
+
+/**
+ * DeliveryStatus
+ *
+ * State of a delivery.
+ *
+ * Module-level with a distinct name so its OpenAPI component doesn't collide with other
+ * ``Status`` enums (#782); ``Delivery.Status`` aliases it.
+ */
+export type DeliveryStatus = 'pending' | 'sending' | 'succeeded' | 'failed' | 'skipped';
+
+/**
+ * DeliverySchema
+ *
+ * One delivery. It never holds a response body or a remote error text.
+ */
+export type DeliverySchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Event Type
+     */
+    event_type: string;
+    status: DeliveryStatus;
+    /**
+     * Attempts
+     */
+    attempts: number;
+    /**
+     * Last Status
+     */
+    last_status?: number | null;
+    /**
+     * Error Class
+     */
+    error_class: string;
+    /**
+     * Duration Ms
+     */
+    duration_ms?: number | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Next Attempt At
+     */
+    next_attempt_at?: string | null;
+};
+
+/**
+ * PaginatedResponseSchema[DeliverySchema]
+ */
+export type PaginatedResponseSchemaDeliverySchema = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Next
+     */
+    next: string | null;
+    /**
+     * Previous
+     */
+    previous: string | null;
+    /**
+     * Results
+     */
+    results: Array<DeliverySchema>;
 };
 
 /**
@@ -18576,7 +19037,7 @@ export type NotificationFilterSchema = {
  * Note: Account-specific transactional emails (signup, password reset, etc.)
  * are handled separately in the accounts app and are NOT part of this system.
  */
-export type NotificationType = 'ticket_created' | 'ticket_updated' | 'ticket_cancelled' | 'ticket_refunded' | 'ticket_checked_in' | 'payment_confirmation' | 'refund_unmatched' | 'refund_failed' | 'ticket_refund_failed' | 'staff_ticket_created' | 'staff_ticket_cancelled' | 'staff_ticket_refunded' | 'staff_payment_disputed' | 'event_open' | 'event_updated' | 'event_cancelled' | 'event_reminder' | 'event_refund_summary' | 'rsvp_confirmation' | 'rsvp_updated' | 'rsvp_cancelled' | 'potluck_item_created' | 'potluck_item_created_and_claimed' | 'potluck_item_updated' | 'potluck_item_claimed' | 'potluck_item_unclaimed' | 'potluck_item_deleted' | 'questionnaire_submitted' | 'questionnaire_evaluation_result' | 'invitation_received' | 'invitation_request_created' | 'membership_granted' | 'membership_promoted' | 'membership_removed' | 'membership_card_updated' | 'membership_request_created' | 'membership_request_approved' | 'membership_request_rejected' | 'membership_payment_requested' | 'membership_invitation_received' | 'member_record_linked' | 'membership_offline_joined' | 'staff_member_record_auto_linked' | 'org_announcement' | 'org_contact_message_received' | 'org_setup_nudge' | 'org_custom_domain_active' | 'org_custom_domain_failed' | 'fiscal_document_skipped' | 'waitlist_spot_available' | 'whitelist_request_created' | 'whitelist_request_approved' | 'whitelist_request_rejected' | 'account_banned' | 'system_announcement' | 'organization_followed' | 'event_series_followed' | 'new_event_from_followed_org' | 'new_event_from_followed_series' | 'series_events_generated' | 'series_pass_purchased' | 'series_pass_extended' | 'series_pass_cancelled' | 'staff_series_pass_purchased' | 'staff_series_pass_cancelled' | 'subscription_renewal_succeeded' | 'subscription_payment_failed' | 'subscription_expired' | 'subscription_cancellation_confirmed' | 'subscription_renewal_reminder' | 'subscription_price_migration_notice' | 'subscription_revival_checkout';
+export type NotificationType = 'ticket_created' | 'ticket_updated' | 'ticket_cancelled' | 'ticket_refunded' | 'ticket_checked_in' | 'payment_confirmation' | 'refund_unmatched' | 'refund_failed' | 'ticket_refund_failed' | 'staff_ticket_created' | 'staff_ticket_cancelled' | 'staff_ticket_refunded' | 'staff_payment_disputed' | 'event_open' | 'event_updated' | 'event_cancelled' | 'event_reminder' | 'event_refund_summary' | 'rsvp_confirmation' | 'rsvp_updated' | 'rsvp_cancelled' | 'potluck_item_created' | 'potluck_item_created_and_claimed' | 'potluck_item_updated' | 'potluck_item_claimed' | 'potluck_item_unclaimed' | 'potluck_item_deleted' | 'questionnaire_submitted' | 'questionnaire_evaluation_result' | 'invitation_received' | 'invitation_request_created' | 'membership_granted' | 'membership_promoted' | 'membership_removed' | 'membership_card_updated' | 'membership_request_created' | 'membership_request_approved' | 'membership_request_rejected' | 'membership_payment_requested' | 'membership_invitation_received' | 'member_record_linked' | 'membership_offline_joined' | 'staff_member_record_auto_linked' | 'org_announcement' | 'org_contact_message_received' | 'org_setup_nudge' | 'org_custom_domain_active' | 'org_custom_domain_failed' | 'webhook_destination_changed' | 'webhook_destination_disabled' | 'fiscal_document_skipped' | 'waitlist_spot_available' | 'whitelist_request_created' | 'whitelist_request_approved' | 'whitelist_request_rejected' | 'account_banned' | 'system_announcement' | 'organization_followed' | 'event_series_followed' | 'new_event_from_followed_org' | 'new_event_from_followed_series' | 'series_events_generated' | 'series_pass_purchased' | 'series_pass_extended' | 'series_pass_cancelled' | 'staff_series_pass_purchased' | 'staff_series_pass_cancelled' | 'subscription_renewal_succeeded' | 'subscription_payment_failed' | 'subscription_expired' | 'subscription_cancellation_confirmed' | 'subscription_renewal_reminder' | 'subscription_price_migration_notice' | 'subscription_revival_checkout';
 
 /**
  * NotificationSchema
@@ -20173,6 +20634,18 @@ export type OAuthConnectionSchema = {
      * Last Used At
      */
     last_used_at: string;
+};
+
+/**
+ * AttendeeNameSharingSchema
+ *
+ * Whether organizations may receive the user's name in webhook messages.
+ */
+export type AttendeeNameSharingSchema = {
+    /**
+     * Shared
+     */
+    shared: boolean;
 };
 
 /**
@@ -31402,6 +31875,494 @@ export type OrganizationadminmemberregisterEndMemberRegisterRecordResponses = {
 };
 
 export type OrganizationadminmemberregisterEndMemberRegisterRecordResponse = OrganizationadminmemberregisterEndMemberRegisterRecordResponses[keyof OrganizationadminmemberregisterEndMemberRegisterRecordResponses];
+
+export type OrganizationadminwebhooksListEventTypesData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/webhooks/event-types';
+};
+
+export type OrganizationadminwebhooksListEventTypesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type OrganizationadminwebhooksListEventTypesError = OrganizationadminwebhooksListEventTypesErrors[keyof OrganizationadminwebhooksListEventTypesErrors];
+
+export type OrganizationadminwebhooksListEventTypesResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<string>;
+};
+
+export type OrganizationadminwebhooksListEventTypesResponse = OrganizationadminwebhooksListEventTypesResponses[keyof OrganizationadminwebhooksListEventTypesResponses];
+
+export type OrganizationadminwebhooksGetAttendeeNamesTermsData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/webhooks/attendee-names-terms';
+};
+
+export type OrganizationadminwebhooksGetAttendeeNamesTermsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type OrganizationadminwebhooksGetAttendeeNamesTermsError = OrganizationadminwebhooksGetAttendeeNamesTermsErrors[keyof OrganizationadminwebhooksGetAttendeeNamesTermsErrors];
+
+export type OrganizationadminwebhooksGetAttendeeNamesTermsResponses = {
+    /**
+     * OK
+     */
+    200: AttendeeNamesTermsSchema;
+};
+
+export type OrganizationadminwebhooksGetAttendeeNamesTermsResponse = OrganizationadminwebhooksGetAttendeeNamesTermsResponses[keyof OrganizationadminwebhooksGetAttendeeNamesTermsResponses];
+
+export type OrganizationadminwebhooksListDestinationsData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/webhooks/destinations';
+};
+
+export type OrganizationadminwebhooksListDestinationsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type OrganizationadminwebhooksListDestinationsError = OrganizationadminwebhooksListDestinationsErrors[keyof OrganizationadminwebhooksListDestinationsErrors];
+
+export type OrganizationadminwebhooksListDestinationsResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<DestinationSchema>;
+};
+
+export type OrganizationadminwebhooksListDestinationsResponse = OrganizationadminwebhooksListDestinationsResponses[keyof OrganizationadminwebhooksListDestinationsResponses];
+
+export type OrganizationadminwebhooksCreateDestinationData = {
+    body: DestinationCreateSchema;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/webhooks/destinations';
+};
+
+export type OrganizationadminwebhooksCreateDestinationErrors = {
+    /**
+     * Bad Request
+     */
+    400: WebhookErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+    /**
+     * Service Unavailable
+     */
+    503: WebhookErrorSchema;
+};
+
+export type OrganizationadminwebhooksCreateDestinationError = OrganizationadminwebhooksCreateDestinationErrors[keyof OrganizationadminwebhooksCreateDestinationErrors];
+
+export type OrganizationadminwebhooksCreateDestinationResponses = {
+    /**
+     * Created
+     */
+    201: DestinationSchema;
+};
+
+export type OrganizationadminwebhooksCreateDestinationResponse = OrganizationadminwebhooksCreateDestinationResponses[keyof OrganizationadminwebhooksCreateDestinationResponses];
+
+export type OrganizationadminwebhooksDeleteDestinationData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+        /**
+         * Destination Id
+         */
+        destination_id: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/webhooks/destinations/{destination_id}';
+};
+
+export type OrganizationadminwebhooksDeleteDestinationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type OrganizationadminwebhooksDeleteDestinationError = OrganizationadminwebhooksDeleteDestinationErrors[keyof OrganizationadminwebhooksDeleteDestinationErrors];
+
+export type OrganizationadminwebhooksDeleteDestinationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type OrganizationadminwebhooksDeleteDestinationResponse = OrganizationadminwebhooksDeleteDestinationResponses[keyof OrganizationadminwebhooksDeleteDestinationResponses];
+
+export type OrganizationadminwebhooksGetDestinationDetailData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+        /**
+         * Destination Id
+         */
+        destination_id: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/webhooks/destinations/{destination_id}';
+};
+
+export type OrganizationadminwebhooksGetDestinationDetailErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type OrganizationadminwebhooksGetDestinationDetailError = OrganizationadminwebhooksGetDestinationDetailErrors[keyof OrganizationadminwebhooksGetDestinationDetailErrors];
+
+export type OrganizationadminwebhooksGetDestinationDetailResponses = {
+    /**
+     * OK
+     */
+    200: DestinationSchema;
+};
+
+export type OrganizationadminwebhooksGetDestinationDetailResponse = OrganizationadminwebhooksGetDestinationDetailResponses[keyof OrganizationadminwebhooksGetDestinationDetailResponses];
+
+export type OrganizationadminwebhooksUpdateDestinationData = {
+    body: DestinationUpdateSchema;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+        /**
+         * Destination Id
+         */
+        destination_id: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/webhooks/destinations/{destination_id}';
+};
+
+export type OrganizationadminwebhooksUpdateDestinationErrors = {
+    /**
+     * Bad Request
+     */
+    400: WebhookErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: WebhookErrorSchema;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+    /**
+     * Service Unavailable
+     */
+    503: WebhookErrorSchema;
+};
+
+export type OrganizationadminwebhooksUpdateDestinationError = OrganizationadminwebhooksUpdateDestinationErrors[keyof OrganizationadminwebhooksUpdateDestinationErrors];
+
+export type OrganizationadminwebhooksUpdateDestinationResponses = {
+    /**
+     * OK
+     */
+    200: DestinationSchema;
+};
+
+export type OrganizationadminwebhooksUpdateDestinationResponse = OrganizationadminwebhooksUpdateDestinationResponses[keyof OrganizationadminwebhooksUpdateDestinationResponses];
+
+export type OrganizationadminwebhooksEnableDestinationData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+        /**
+         * Destination Id
+         */
+        destination_id: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/webhooks/destinations/{destination_id}/enable';
+};
+
+export type OrganizationadminwebhooksEnableDestinationErrors = {
+    /**
+     * Bad Request
+     */
+    400: WebhookErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type OrganizationadminwebhooksEnableDestinationError = OrganizationadminwebhooksEnableDestinationErrors[keyof OrganizationadminwebhooksEnableDestinationErrors];
+
+export type OrganizationadminwebhooksEnableDestinationResponses = {
+    /**
+     * OK
+     */
+    200: DestinationSchema;
+};
+
+export type OrganizationadminwebhooksEnableDestinationResponse = OrganizationadminwebhooksEnableDestinationResponses[keyof OrganizationadminwebhooksEnableDestinationResponses];
+
+export type OrganizationadminwebhooksDisableDestinationData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+        /**
+         * Destination Id
+         */
+        destination_id: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/webhooks/destinations/{destination_id}/disable';
+};
+
+export type OrganizationadminwebhooksDisableDestinationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type OrganizationadminwebhooksDisableDestinationError = OrganizationadminwebhooksDisableDestinationErrors[keyof OrganizationadminwebhooksDisableDestinationErrors];
+
+export type OrganizationadminwebhooksDisableDestinationResponses = {
+    /**
+     * OK
+     */
+    200: DestinationSchema;
+};
+
+export type OrganizationadminwebhooksDisableDestinationResponse = OrganizationadminwebhooksDisableDestinationResponses[keyof OrganizationadminwebhooksDisableDestinationResponses];
+
+export type OrganizationadminwebhooksTestDestinationData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+        /**
+         * Destination Id
+         */
+        destination_id: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/webhooks/destinations/{destination_id}/test';
+};
+
+export type OrganizationadminwebhooksTestDestinationErrors = {
+    /**
+     * Bad Request
+     */
+    400: WebhookErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type OrganizationadminwebhooksTestDestinationError = OrganizationadminwebhooksTestDestinationErrors[keyof OrganizationadminwebhooksTestDestinationErrors];
+
+export type OrganizationadminwebhooksTestDestinationResponses = {
+    /**
+     * OK
+     */
+    200: TestSendResultSchema;
+};
+
+export type OrganizationadminwebhooksTestDestinationResponse = OrganizationadminwebhooksTestDestinationResponses[keyof OrganizationadminwebhooksTestDestinationResponses];
+
+export type OrganizationadminwebhooksListDeliveriesData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+        /**
+         * Destination Id
+         */
+        destination_id: string;
+    };
+    query?: {
+        status?: DeliveryStatus | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/organization-admin/{slug}/webhooks/destinations/{destination_id}/deliveries';
+};
+
+export type OrganizationadminwebhooksListDeliveriesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type OrganizationadminwebhooksListDeliveriesError = OrganizationadminwebhooksListDeliveriesErrors[keyof OrganizationadminwebhooksListDeliveriesErrors];
+
+export type OrganizationadminwebhooksListDeliveriesResponses = {
+    /**
+     * OK
+     */
+    200: PaginatedResponseSchemaDeliverySchema;
+};
+
+export type OrganizationadminwebhooksListDeliveriesResponse = OrganizationadminwebhooksListDeliveriesResponses[keyof OrganizationadminwebhooksListDeliveriesResponses];
 
 export type EventpublicdiscoveryListEventsData = {
     body?: never;
@@ -43774,3 +44735,65 @@ export type OauthscopeListScopesResponses = {
 };
 
 export type OauthscopeListScopesResponse = OauthscopeListScopesResponses[keyof OauthscopeListScopesResponses];
+
+export type AttendeenamesharingGetSharingData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/me/attendee-name-sharing';
+};
+
+export type AttendeenamesharingGetSharingErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+};
+
+export type AttendeenamesharingGetSharingError = AttendeenamesharingGetSharingErrors[keyof AttendeenamesharingGetSharingErrors];
+
+export type AttendeenamesharingGetSharingResponses = {
+    /**
+     * OK
+     */
+    200: AttendeeNameSharingSchema;
+};
+
+export type AttendeenamesharingGetSharingResponse = AttendeenamesharingGetSharingResponses[keyof AttendeenamesharingGetSharingResponses];
+
+export type AttendeenamesharingSetSharingData = {
+    body: AttendeeNameSharingSchema;
+    path?: never;
+    query?: never;
+    url: '/api/me/attendee-name-sharing';
+};
+
+export type AttendeenamesharingSetSharingErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type AttendeenamesharingSetSharingError = AttendeenamesharingSetSharingErrors[keyof AttendeenamesharingSetSharingErrors];
+
+export type AttendeenamesharingSetSharingResponses = {
+    /**
+     * OK
+     */
+    200: AttendeeNameSharingSchema;
+};
+
+export type AttendeenamesharingSetSharingResponse = AttendeenamesharingSetSharingResponses[keyof AttendeenamesharingSetSharingResponses];
