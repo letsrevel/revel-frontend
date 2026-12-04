@@ -19,7 +19,11 @@ const venue = {
 	city: { id: 1, name: 'Rome', country: 'Italy' }
 } as unknown as VenueDetailSchema;
 
-function setup(formData: Record<string, unknown>, selectedVenue: VenueDetailSchema | null = null) {
+function setup(
+	formData: Record<string, unknown>,
+	selectedVenue: VenueDetailSchema | null = null,
+	selectedCity: unknown = null
+) {
 	const onUpdate = vi.fn();
 	const onVenueSelect = vi.fn();
 	const onCitySelect = vi.fn();
@@ -30,7 +34,7 @@ function setup(formData: Record<string, unknown>, selectedVenue: VenueDetailSche
 			component: LocationSection,
 			componentProps: {
 				formData,
-				selectedCity: null,
+				selectedCity,
 				selectedVenue,
 				organizationSlug: 'acme',
 				validationErrors: {},
@@ -184,7 +188,8 @@ describe('LocationSection venue clearing and maps toggle (#1269, #1270)', () => 
 		const user = userEvent.setup();
 		const { onUpdate, onCitySelect } = setup(
 			{ venue_id: 'venue_1', address: venue.address, city_id: 1 },
-			venue
+			venue,
+			venue.city
 		);
 		await user.click(screen.getByRole('button', { name: m['venueSelector.clear']() }));
 		expect(onUpdate).toHaveBeenCalledWith({ venue_id: null, city_id: null, address: null });
@@ -195,7 +200,8 @@ describe('LocationSection venue clearing and maps toggle (#1269, #1270)', () => 
 		const user = userEvent.setup();
 		const { onUpdate, onCitySelect } = setup(
 			{ venue_id: 'venue_1', address: venue.address, city_id: 1 },
-			venue
+			venue,
+			venue.city
 		);
 		await user.click(
 			screen.getByRole('button', { name: m['locationSection.useCustomAddressInstead']() })
@@ -225,7 +231,8 @@ describe('LocationSection venue clearing and maps toggle (#1269, #1270)', () => 
 		const user = userEvent.setup();
 		const { onUpdate, onCitySelect } = setup(
 			{ venue_id: 'venue_1', address: venue.address, city_id: 99 },
-			venue
+			venue,
+			{ id: 99, name: 'Default City' }
 		);
 		await user.click(screen.getByRole('button', { name: m['venueSelector.clear']() }));
 		expect(onUpdate).toHaveBeenCalledWith({ venue_id: null, address: null });

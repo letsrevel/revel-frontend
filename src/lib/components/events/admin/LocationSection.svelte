@@ -159,7 +159,7 @@
 	function handleVenueSelect(venue: VenueDetailSchema | null) {
 		// Read the mode now: the parent's callback clears venue_id, which would make it 'none'.
 		const cityFromVenue =
-			!venue && !!selectedVenue?.city && selectedVenue.city.id === formData.city_id;
+			!venue && !!selectedVenue?.city && selectedVenue.city.id === selectedCity?.id;
 		if (!venue && locationMode === 'venue') userSelectedMode = 'venue';
 		onVenueSelect(venue);
 		if (venue) {
