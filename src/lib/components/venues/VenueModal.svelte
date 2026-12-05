@@ -16,7 +16,7 @@
 	import CityAutocomplete from '$lib/components/forms/CityAutocomplete.svelte';
 	import MarkdownEditor from '$lib/components/forms/MarkdownEditor.svelte';
 	import { toast } from 'svelte-sonner';
-	import { extractMapEmbedUrl } from '$lib/utils/maps';
+	import { extractMapEmbedUrl, isValidMapEmbedInput } from '$lib/utils/maps';
 
 	interface Props {
 		venue: VenueDetailSchema | null;
@@ -54,8 +54,12 @@
 
 	function handleMapsEmbedInput(e: Event) {
 		const target = e.target as HTMLTextAreaElement;
-		locationMapsEmbed = extractMapEmbedUrl(target.value) ?? '';
+		// Keep what was typed: an invalid value shows an error and blocks the save (#1367).
+		locationMapsEmbed = target.value;
 	}
+
+	const safeMapsEmbed = $derived(extractMapEmbedUrl(locationMapsEmbed));
+	const mapsEmbedInvalid = $derived(!isValidMapEmbedInput(locationMapsEmbed));
 
 	// Helper to extract error message from API response
 	function getErrorMessage(error: unknown): string {
@@ -142,6 +146,11 @@
 
 	function handleSubmit(e: Event) {
 		e.preventDefault();
+		if (mapsEmbedInvalid) {
+			mapsExpanded = true;
+			document.getElementById('venue-maps-embed')?.focus();
+			return;
+		}
 
 		const data: VenueCreateSchema = {
 			name: name.trim(),
@@ -150,7 +159,7 @@
 			city_id: cityId || undefined,
 			address: address.trim() || undefined,
 			location_maps_url: locationMapsUrl.trim() || undefined,
-			location_maps_embed: locationMapsEmbed.trim() || undefined
+			location_maps_embed: safeMapsEmbed ?? undefined
 		};
 
 		if (isEditing) {
@@ -314,6 +323,8 @@
 								</label>
 								<textarea
 									id="venue-maps-embed"
+									aria-invalid={mapsEmbedInvalid ? 'true' : undefined}
+									aria-describedby={mapsEmbedInvalid ? 'venue-maps-embed-error' : undefined}
 									value={locationMapsEmbed}
 									oninput={handleMapsEmbedInput}
 									placeholder="<iframe src=&quot;https://www.google.com/maps/embed?...&quot;>"
@@ -324,17 +335,22 @@
 									<HelpCircle class="h-3 w-3" aria-hidden="true" />
 									{m['locationSection.mapsEmbedHint']()}
 								</p>
+								{#if mapsEmbedInvalid}
+									<p id="venue-maps-embed-error" class="mt-1 text-sm text-destructive" role="alert">
+										{m['locationSection.mapsEmbedInvalid']()}
+									</p>
+								{/if}
 							</div>
 
 							<!-- Map Preview -->
-							{#if locationMapsEmbed}
+							{#if safeMapsEmbed}
 								<div>
 									<p class="mb-2 text-sm font-medium">
 										{m['locationSection.mapsPreview']()}
 									</p>
 									<div class="overflow-hidden rounded-lg border">
 										<iframe
-											src={locationMapsEmbed}
+											src={safeMapsEmbed}
 											width="100%"
 											height="200"
 											style="border:0;"

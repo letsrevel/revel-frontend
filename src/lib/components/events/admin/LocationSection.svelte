@@ -19,7 +19,7 @@
 		HelpCircle,
 		ArrowLeft
 	} from '@lucide/svelte';
-	import { extractMapEmbedUrl } from '$lib/utils/maps';
+	import { extractMapEmbedUrl, isValidMapEmbedInput, sanitizeMapEmbedUrl } from '$lib/utils/maps';
 
 	type LocationMode = 'none' | 'address' | 'venue';
 
@@ -189,12 +189,21 @@
 		}
 	}
 
+	const mapsEmbedError = $derived(
+		validationErrors.location_maps_embed ||
+			(isValidMapEmbedInput(formData.location_maps_embed)
+				? ''
+				: m['locationSection.mapsEmbedInvalid']())
+	);
+	const safeMapsEmbed = $derived(sanitizeMapEmbedUrl(formData.location_maps_embed));
+
 	/**
 	 * Handle maps embed input - validates and sanitizes the URL
 	 */
 	function handleMapsEmbedInput(value: string | null): void {
-		const extractedUrl = extractMapEmbedUrl(value);
-		onUpdate({ location_maps_embed: extractedUrl });
+		// A valid value is stored as the extracted URL. An invalid one stays as typed so the
+		// field shows the error and the save is refused (#1367) instead of silently dropping it.
+		onUpdate({ location_maps_embed: extractMapEmbedUrl(value) ?? (value?.trim() ? value : null) });
 	}
 
 	/**
@@ -416,6 +425,8 @@
 							</label>
 							<textarea
 								id="location-maps-embed"
+								aria-invalid={mapsEmbedError ? 'true' : undefined}
+								aria-describedby={mapsEmbedError ? 'location-maps-embed-error' : undefined}
 								value={formData.location_maps_embed || ''}
 								oninput={(e) => handleMapsEmbedInput(e.currentTarget.value || null)}
 								placeholder={m['detailsStep.mapsEmbedPlaceholder']()}
@@ -425,15 +436,20 @@
 							<p class="text-xs text-muted-foreground">
 								{m['locationSection.mapsEmbedHint']()}
 							</p>
+							{#if mapsEmbedError}
+								<p id="location-maps-embed-error" class="text-sm text-destructive" role="alert">
+									{mapsEmbedError}
+								</p>
+							{/if}
 						</div>
 
 						<!-- Preview -->
-						{#if formData.location_maps_embed}
+						{#if safeMapsEmbed}
 							<div class="space-y-2">
 								<p class="text-sm font-medium">{m['detailsStep.mapsPreview']()}</p>
 								<div class="overflow-hidden rounded-lg border">
 									<iframe
-										src={formData.location_maps_embed}
+										src={safeMapsEmbed}
 										width="100%"
 										height="200"
 										style="border:0;"

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
+	import { validateDetailsFields } from './details-validation';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import {
 		organizationadmincoreCreateEvent,
@@ -370,10 +371,7 @@
 	}
 
 	function validateDetails(): boolean {
-		const errors: Record<string, string> = {};
-		if (!formData.city_id) {
-			errors.city_id = m['eventWizard.error_cityRequired']();
-		}
+		const errors = validateDetailsFields(formData);
 		validationErrors = errors;
 		return Object.keys(errors).length === 0;
 	}
