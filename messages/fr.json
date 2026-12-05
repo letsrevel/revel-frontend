@@ -2934,6 +2934,7 @@
 		"mapsUrlHint": "Lien partageable vers le lieu (par ex. Google Maps)",
 		"mapsEmbed": "Code d'intégration",
 		"mapsEmbedHint": "Colle le code HTML iframe de Google Maps",
+		"mapsEmbedInvalid": "Cette intégration de carte n'est pas valide. Colle un lien https ou un iframe de Google Maps, OpenStreetMap, Bing, Yandex ou Baidu.",
 		"mapsPreview": "Aperçu",
 		"addressLabelVirtual": "Adresse ou lien de connexion",
 		"addressPlaceholderVirtual": "p. ex. https://meet.example.com/salle, ou une adresse",

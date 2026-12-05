@@ -3139,6 +3139,7 @@
 		"mapsUrlHint": "Link condivisibile alla posizione (es. Google Maps)",
 		"mapsEmbed": "Codice di incorporamento",
 		"mapsEmbedHint": "Incolla il codice iframe da Google Maps",
+		"mapsEmbedInvalid": "Questo codice di incorporamento della mappa non è valido. Incolla un link https o un iframe di Google Maps, OpenStreetMap, Bing, Yandex o Baidu.",
 		"mapsPreview": "Anteprima",
 		"addressLabelVirtual": "Indirizzo o link di partecipazione",
 		"addressPlaceholderVirtual": "es. https://meet.example.com/stanza, oppure un indirizzo",

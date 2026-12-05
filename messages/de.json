@@ -3139,6 +3139,7 @@
 		"mapsUrlHint": "Teilbarer Link zum Standort (z.B. Google Maps)",
 		"mapsEmbed": "Einbettungscode",
 		"mapsEmbedHint": "Füge iframe-HTML von Google Maps ein",
+		"mapsEmbedInvalid": "Diese Karteneinbettung ist ungültig. Füge einen https-Link oder ein iframe von Google Maps, OpenStreetMap, Bing, Yandex oder Baidu ein.",
 		"mapsPreview": "Vorschau",
 		"addressLabelVirtual": "Adresse oder Meeting-Link",
 		"addressPlaceholderVirtual": "z. B. https://meet.example.com/raum oder eine Adresse",
