@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/stores';
 	import { authStore } from '$lib/stores/auth.svelte';
+	import { hasAnyAdminPermission } from '$lib/components/dashboard/dashboard-permissions';
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { dashboardDashboardOrganizations } from '$lib/api/generated/sdk.gen';
 	import { LogOut, Building2, Shield, LayoutDashboard, PlusCircle } from '@lucide/svelte';
@@ -71,14 +72,7 @@
 
 		// Check if user has any admin-level permissions
 		if (typeof orgPerms === 'object' && orgPerms.default) {
-			const perms = orgPerms.default;
-			return !!(
-				perms.edit_organization ||
-				perms.manage_members ||
-				perms.manage_subscriptions ||
-				perms.create_event ||
-				perms.manage_event
-			);
+			return hasAnyAdminPermission(orgPerms.default);
 		}
 
 		return false;

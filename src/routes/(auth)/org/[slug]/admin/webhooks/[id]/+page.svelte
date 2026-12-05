@@ -5,19 +5,22 @@
 	import { ArrowLeft, Loader2, WebhookOff } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import {
-		organizationadminwebhooksGetAttendeeNamesTerms,
 		organizationadminwebhooksGetDestinationDetail,
-		organizationadminwebhooksListEventTypes,
 		organizationadminwebhooksUpdateDestination
 	} from '$lib/api/generated/sdk.gen';
-	import type { AttendeeNamesTermsSchema, DestinationSchema } from '$lib/api/generated/types.gen';
+	import type { DestinationSchema } from '$lib/api/generated/types.gen';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import DestinationForm from '$lib/components/org-admin/webhooks/DestinationForm.svelte';
-	import { unwrapWebhookResult, webhooksQueryKey } from '$lib/components/org-admin/webhooks/api';
+	import {
+		attendeeNamesTermsQueryOptions,
+		eventTypesQueryOptions,
+		unwrapWebhookResult,
+		webhooksQueryKey
+	} from '$lib/components/org-admin/webhooks/api';
 	import {
 		WebhookApiError,
 		buildUpdatePayload,
@@ -56,35 +59,23 @@
 		enabled: !!accessToken,
 		retry: false
 	}));
-	const eventTypesQuery = createQuery(() => ({
-		queryKey: [...webhooksQueryKey(slug), 'event-types'],
-		queryFn: async (): Promise<string[]> =>
-			unwrapWebhookResult(
-				await organizationadminwebhooksListEventTypes({ path: { slug }, headers })
-			),
-		enabled: !!accessToken,
-		retry: false
-	}));
-	const termsQuery = createQuery(() => ({
-		queryKey: [...webhooksQueryKey(slug), 'attendee-names-terms'],
-		queryFn: async (): Promise<AttendeeNamesTermsSchema> =>
-			unwrapWebhookResult(
-				await organizationadminwebhooksGetAttendeeNamesTerms({ path: { slug }, headers })
-			),
-		enabled: !!accessToken,
-		retry: false
-	}));
+	const eventTypesQuery = createQuery(() => eventTypesQueryOptions(slug, accessToken));
+	const termsQuery = createQuery(() => attendeeNamesTermsQueryOptions(slug, accessToken));
 
 	const listHref = $derived(resolve('/(auth)/org/[slug]/admin/webhooks', { slug }));
 	const destination = $derived(detailQuery.data);
+	// A 404, or a 422 for an id that is not a UUID, both mean "no such destination".
 	const notFound = $derived(
-		detailQuery.error instanceof WebhookApiError && detailQuery.error.status === 404
+		detailQuery.error instanceof WebhookApiError &&
+			(detailQuery.error.status === 404 || detailQuery.error.status === 422)
 	);
+	// Cached data wins over a failed background refetch: keep showing the form.
 	const loadFailed = $derived(
-		(detailQuery.isError && !notFound) || (eventTypesQuery.isError && !eventTypesQuery.isFetching)
+		(detailQuery.isError && !detailQuery.data && !notFound) ||
+			(eventTypesQuery.isError && !eventTypesQuery.isFetching)
 	);
 	const loading = $derived(
-		detailQuery.isLoading || eventTypesQuery.isLoading || termsQuery.isLoading
+		!accessToken || detailQuery.isLoading || eventTypesQuery.isLoading || termsQuery.isLoading
 	);
 
 	const showDestination = $derived(!loading && !notFound && !loadFailed && !!destination);
@@ -167,6 +158,13 @@
 				</Button>
 			</AlertDescription>
 		</Alert>
+	{:else if !isSupportedProvider(destination.provider)}
+		<div
+			class="relative w-full rounded-lg border bg-background p-4 text-sm text-foreground"
+			data-testid="unsupported-provider"
+		>
+			{m['orgAdminWebhooks.unsupported_provider']()}
+		</div>
 	{:else}
 		{#if isLockedByRevel(destination)}
 			<div

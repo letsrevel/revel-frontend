@@ -12446,6 +12446,8 @@
 		"error_forbidden": "Tu ne peux pas modifier les webhooks. Il te manque peut-être l'autorisation, ou c'est une session d'usurpation.",
 		"error_disabled_feature": "Les webhooks ne sont pas disponibles.",
 		"error_not_found": "Cette destination est introuvable.",
+		"error_throttled": "Trop de requêtes. Attends un instant puis réessaie.",
+		"unsupported_provider": "Ce type de destination ne peut pas être modifié ici.",
 		"error_unknown": "Un problème est survenu. Réessaie."
 	},
 	"permissionsEditor.perms.manageWebhooks.label": "Gérer les webhooks",

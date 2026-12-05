@@ -2,6 +2,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { Loader2, Plus, Webhook, WebhookOff } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
@@ -21,7 +22,12 @@
 	import DestinationCard from '$lib/components/org-admin/webhooks/DestinationCard.svelte';
 	import { unwrapWebhookResult, webhooksQueryKey } from '$lib/components/org-admin/webhooks/api';
 	import { formErrorMessage } from '$lib/components/org-admin/webhooks/labels';
-	import { MAX_DESTINATIONS, WebhookApiError, mapWebhookError } from '$lib/utils/webhooks';
+	import {
+		MAX_DESTINATIONS,
+		WebhookApiError,
+		isSupportedProvider,
+		mapWebhookError
+	} from '$lib/utils/webhooks';
 	import type { PageData } from './$types';
 
 	interface Props {
@@ -36,8 +42,19 @@
 	const queryClient = useQueryClient();
 
 	let testResults = $state<Record<string, TestSendResultSchema>>({});
-	let pending = $state<{ id: string; action: 'test' | 'toggle' | 'delete' } | null>(null);
-	let actionError = $state<string | null>(null);
+	type PendingAction = 'test' | 'toggle' | 'delete';
+	// One entry per in-flight action ("test:<id>"), so a second card's action never
+	// clears the first card's guard.
+	const pending = new SvelteSet<string>();
+	const pendingKey = (action: PendingAction, id: string) => `${action}:${id}`;
+	const isPending = (action: PendingAction, id: string) => pending.has(pendingKey(action, id));
+	// Errors are kept per destination so one card's action never clears another's.
+	let actionErrors = $state<Record<string, string>>({});
+
+	function clearError(id: string): void {
+		const { [id]: _removed, ...rest } = actionErrors;
+		actionErrors = rest;
+	}
 
 	const listQuery = createQuery(() => ({
 		queryKey: webhooksQueryKey(slug),
@@ -50,6 +67,9 @@
 	}));
 
 	const destinations = $derived(listQuery.data ?? []);
+	// The limit counts every destination; only the providers the UI supports are listed
+	// (a `generic` row can exist while the platform enables it).
+	const visibleDestinations = $derived(destinations.filter((d) => isSupportedProvider(d.provider)));
 	const atLimit = $derived(destinations.length >= MAX_DESTINATIONS);
 	// A 404 on the list route means the platform flag is off (cached flag up to 5 min stale).
 	const unavailable = $derived(
@@ -57,17 +77,20 @@
 	);
 	const loadFailed = $derived(listQuery.isError && !unavailable);
 
-	function failure(error: unknown): void {
+	function failure(id: string, error: unknown): void {
 		const { formError } = mapWebhookError(error);
-		actionError = formErrorMessage(formError?.kind ?? 'unknown', formError?.detail);
+		actionErrors = {
+			...actionErrors,
+			[id]: formErrorMessage(formError?.kind ?? 'unknown', formError?.detail)
+		};
 	}
 
 	const invalidate = () => queryClient.invalidateQueries({ queryKey: webhooksQueryKey(slug) });
 
 	const testMutation = createMutation(() => ({
 		mutationFn: async (id: string) => {
-			pending = { id, action: 'test' };
-			actionError = null;
+			pending.add(pendingKey('test', id));
+			clearError(id);
 			const result = unwrapWebhookResult(
 				await organizationadminwebhooksTestDestination({
 					path: { slug, destination_id: id },
@@ -81,14 +104,14 @@
 			// A test can pause or fail the destination; refresh the badge.
 			void invalidate();
 		},
-		onError: failure,
-		onSettled: () => (pending = null)
+		onError: (error, id) => failure(id, error),
+		onSettled: (_data, _error, id) => void pending.delete(pendingKey('test', id))
 	}));
 
 	const toggleMutation = createMutation(() => ({
 		mutationFn: async (d: DestinationSchema) => {
-			pending = { id: d.id as string, action: 'toggle' };
-			actionError = null;
+			pending.add(pendingKey('toggle', d.id as string));
+			clearError(d.id as string);
 			const call =
 				d.enabled === false
 					? organizationadminwebhooksEnableDestination
@@ -105,8 +128,8 @@
 					: m['orgAdminWebhooks.toast_enabled']()
 			);
 		},
-		onError: failure,
-		onSettled: () => (pending = null)
+		onError: (error, d) => failure(d.id as string, error),
+		onSettled: (_data, _error, d) => void pending.delete(pendingKey('toggle', d.id as string))
 	}));
 
 	const focusHeader = async () => {
@@ -116,8 +139,8 @@
 
 	const deleteMutation = createMutation(() => ({
 		mutationFn: async (id: string) => {
-			pending = { id, action: 'delete' };
-			actionError = null;
+			pending.add(pendingKey('delete', id));
+			clearError(id);
 			const res = await organizationadminwebhooksDeleteDestination({
 				path: { slug, destination_id: id },
 				headers
@@ -133,7 +156,7 @@
 		// The error is shown inside the delete dialog (the card catches the rejection).
 		// A local onError replaces the global "Action failed" toast.
 		onError: () => undefined,
-		onSettled: () => (pending = null)
+		onSettled: (_data, _error, id) => void pending.delete(pendingKey('delete', id))
 	}));
 
 	const editHref = (id: string | null | undefined) =>
@@ -177,13 +200,13 @@
 		</p>
 	{/if}
 
-	{#if actionError}
+	{#each Object.entries(actionErrors) as [errorId, message] (errorId)}
 		<Alert variant="destructive" data-testid="webhooks-action-error">
-			<AlertDescription>{actionError}</AlertDescription>
+			<AlertDescription>{message}</AlertDescription>
 		</Alert>
-	{/if}
+	{/each}
 
-	{#if listQuery.isLoading}
+	{#if !accessToken || listQuery.isLoading}
 		<div class="flex items-center justify-center py-12" role="status">
 			<Loader2 class="h-8 w-8 animate-spin text-muted-foreground" aria-hidden="true" />
 			<span class="sr-only">{m['orgAdminWebhooks.loading']()}</span>
@@ -203,7 +226,7 @@
 				</Button>
 			</AlertDescription>
 		</Alert>
-	{:else if destinations.length === 0}
+	{:else if visibleDestinations.length === 0}
 		<EmptyState
 			icon={Webhook}
 			title={m['orgAdminWebhooks.empty_title']()}
@@ -215,16 +238,16 @@
 		</EmptyState>
 	{:else}
 		<ul class="space-y-4" aria-label={m['orgAdminWebhooks.list_label']()}>
-			{#each destinations as destination (destination.id)}
+			{#each visibleDestinations as destination (destination.id)}
 				{@const id = destination.id as string}
 				<li>
 					<DestinationCard
 						{destination}
 						editHref={editHref(destination.id)}
 						testResult={testResults[id] ?? null}
-						testing={pending?.id === id && pending.action === 'test'}
-						toggling={pending?.id === id && pending.action === 'toggle'}
-						deleting={pending?.id === id && pending.action === 'delete'}
+						testing={isPending('test', id)}
+						toggling={isPending('toggle', id)}
+						deleting={isPending('delete', id)}
 						onTest={() => testMutation.mutate(id)}
 						onToggle={() => toggleMutation.mutate(destination)}
 						onDelete={() => deleteMutation.mutateAsync(id)}

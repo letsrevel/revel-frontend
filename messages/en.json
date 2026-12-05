@@ -12444,6 +12444,8 @@
 		"error_forbidden": "You cannot change webhooks. You may lack the permission, or this is an impersonated session.",
 		"error_disabled_feature": "Webhooks are not available.",
 		"error_not_found": "This destination was not found.",
+		"error_throttled": "Too many requests. Wait a moment and try again.",
+		"unsupported_provider": "This destination type cannot be edited here.",
 		"error_unknown": "Something went wrong. Try again."
 	},
 	"permissionsEditor.perms.manageWebhooks.label": "Manage Webhooks",

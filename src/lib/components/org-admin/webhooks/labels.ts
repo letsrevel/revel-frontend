@@ -121,7 +121,7 @@ export function issueMessage(issue: FieldIssue): string {
 		case 'attendee_names_unavailable':
 			return m['orgAdminWebhooks.error_names_unavailable']();
 		default:
-			return issue.message ?? m['orgAdminWebhooks.error_field_invalid']();
+			return m['orgAdminWebhooks.error_field_invalid']();
 	}
 }
 
@@ -143,6 +143,8 @@ export function formErrorMessage(kind: FormErrorKind, detail?: string): string {
 			return m['orgAdminWebhooks.error_disabled_feature']();
 		case 'not_found':
 			return m['orgAdminWebhooks.error_not_found']();
+		case 'throttled':
+			return m['orgAdminWebhooks.error_throttled']();
 		default:
 			return m['orgAdminWebhooks.error_unknown']();
 	}

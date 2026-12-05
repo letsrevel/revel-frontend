@@ -12444,6 +12444,8 @@
 		"error_forbidden": "Du kannst Webhooks nicht ändern. Dir fehlt möglicherweise die Berechtigung, oder dies ist eine Impersonations-Sitzung.",
 		"error_disabled_feature": "Webhooks sind nicht verfügbar.",
 		"error_not_found": "Dieses Ziel wurde nicht gefunden.",
+		"error_throttled": "Zu viele Anfragen. Warte einen Moment und versuche es erneut.",
+		"unsupported_provider": "Diese Art von Ziel kann hier nicht bearbeitet werden.",
 		"error_unknown": "Etwas ist schiefgelaufen. Versuche es erneut."
 	},
 	"permissionsEditor.perms.manageWebhooks.label": "Webhooks verwalten",

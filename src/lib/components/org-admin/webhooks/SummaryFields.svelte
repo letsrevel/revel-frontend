@@ -1,15 +1,13 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import { Label } from '$lib/components/ui/label';
-	import {
-		formatSummaryHour,
-		type DestinationFormValues,
-		type FieldIssue
-	} from '$lib/utils/webhooks';
+	import { type DestinationFormValues, type FieldIssue } from '$lib/utils/webhooks';
+	import { formatHourOfDay } from '$lib/utils/time-of-day';
 	import type { SummaryCadence } from '$lib/api/generated/types.gen';
 	import { issueMessage } from './labels';
 
 	interface Props {
+		mode?: 'create' | 'edit';
 		values: DestinationFormValues;
 		errors: {
 			summary_cadence?: FieldIssue[];
@@ -19,7 +17,11 @@
 		};
 	}
 
-	let { values = $bindable(), errors }: Props = $props();
+	let { mode = 'create', values = $bindable(), errors }: Props = $props();
+
+	// The API cannot clear a stored timezone (an omitted/null value means "unchanged"), so
+	// "Organization default" is offered only when nothing is stored yet or on create.
+	const showDefaultZone = $derived(mode === 'create' || values.timezone === null);
 
 	const selectClass =
 		'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:text-sm';
@@ -105,7 +107,7 @@
 					aria-describedby={hourIssues.length ? 'webhook-summary-hour-error' : undefined}
 				>
 					{#each hours as h (h)}
-						<option value={String(h)}>{formatSummaryHour(h)}</option>
+						<option value={String(h)}>{formatHourOfDay(h)}</option>
 					{/each}
 				</select>
 				{#if hourIssues.length}
@@ -124,7 +126,9 @@
 					aria-invalid={zoneIssues.length ? 'true' : undefined}
 					aria-describedby={zoneIssues.length ? 'webhook-timezone-error' : undefined}
 				>
-					<option value="">{m['orgAdminWebhooks.timezone_default']()}</option>
+					{#if showDefaultZone}
+						<option value="">{m['orgAdminWebhooks.timezone_default']()}</option>
+					{/if}
 					{#each zones as z (z)}
 						<option value={z}>{z}</option>
 					{/each}

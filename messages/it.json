@@ -12454,6 +12454,8 @@
 		"error_forbidden": "Non puoi modificare i webhook. Potrebbe mancarti il permesso, oppure è una sessione di impersonificazione.",
 		"error_disabled_feature": "I webhook non sono disponibili.",
 		"error_not_found": "Questa destinazione non è stata trovata.",
+		"error_throttled": "Troppe richieste. Attendi un momento e riprova.",
+		"unsupported_provider": "Questo tipo di destinazione non può essere modificato qui.",
 		"error_unknown": "Qualcosa è andato storto. Riprova."
 	},
 	"permissionsEditor.perms.manageWebhooks.label": "Gestisci webhook",

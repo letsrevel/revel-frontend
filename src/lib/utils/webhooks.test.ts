@@ -264,8 +264,10 @@ describe('mapWebhookError', () => {
 				]
 			})
 		);
-		expect(m.fieldErrors.name).toEqual([{ key: 'validation', message: 'Field required' }]);
-		expect(m.fieldErrors.summary_hour?.[0].message).toBe('Must be <= 23');
+		expect(m.fieldErrors.name).toEqual([{ key: 'validation' }]);
+		expect(m.fieldErrors.summary_hour).toEqual([{ key: 'validation' }]);
+		// The server's English text is never copied.
+		expect(JSON.stringify(m)).not.toContain('Field required');
 		expect(m.formError).toBeNull();
 	});
 
@@ -281,7 +283,7 @@ describe('mapWebhookError', () => {
 				]
 			})
 		);
-		expect(m.fieldErrors.discord_url).toEqual([{ key: 'validation', message: undefined }]);
+		expect(m.fieldErrors.discord_url).toEqual([{ key: 'validation' }]);
 		expect(JSON.stringify(m)).not.toContain('secret');
 	});
 
@@ -360,6 +362,9 @@ describe('mapWebhookError', () => {
 		).toEqual({ kind: 'unavailable' });
 		expect(mapWebhookError(err(503, { detail: 'x' })).formError).toEqual({ kind: 'unavailable' });
 		expect(mapWebhookError(err(403, { detail: 'no' })).formError).toEqual({ kind: 'forbidden' });
+		expect(mapWebhookError(err(429, { detail: 'Too many requests' })).formError).toEqual({
+			kind: 'throttled'
+		});
 		expect(
 			mapWebhookError(err(403, { code: 'impersonated_session', detail: 'no' })).formError
 		).toEqual({ kind: 'forbidden' });

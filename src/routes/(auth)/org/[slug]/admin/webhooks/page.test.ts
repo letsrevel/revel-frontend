@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
+import { authStore } from '$lib/stores/auth.svelte';
 import Page from './+page.svelte';
 
 vi.mock('$app/paths', () => ({
@@ -23,6 +24,8 @@ import * as sdk from '$lib/api/generated/sdk.gen';
 const list = vi.mocked(sdk.organizationadminwebhooksListDestinations);
 const test = vi.mocked(sdk.organizationadminwebhooksTestDestination);
 const del = vi.mocked(sdk.organizationadminwebhooksDeleteDestination);
+const enable = vi.mocked(sdk.organizationadminwebhooksEnableDestination);
+const disable = vi.mocked(sdk.organizationadminwebhooksDisableDestination);
 
 const dest = (i: number) => ({
 	id: `d${i}`,
@@ -134,5 +137,81 @@ describe('webhooks list page', () => {
 		await userEvent.click(within(dialog).getByRole('button', { name: 'Delete destination' }));
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 		await waitFor(() => expect(document.activeElement?.id).toBe('webhooks-page-header'));
+	});
+
+	it('calls Disable with the destination id for an enabled destination', async () => {
+		list.mockResolvedValue({ data: [dest(1)] } as never);
+		disable.mockResolvedValue({ data: { ...dest(1), enabled: false } } as never);
+		setup();
+		await userEvent.click(await screen.findByRole('button', { name: /^Disable/ }));
+		await waitFor(() =>
+			expect(disable).toHaveBeenCalledWith(
+				expect.objectContaining({ path: { slug: 'acme', destination_id: 'd1' } })
+			)
+		);
+		expect(enable).not.toHaveBeenCalled();
+	});
+
+	it('calls Enable with the destination id for a disabled destination', async () => {
+		list.mockResolvedValue({
+			data: [{ ...dest(1), enabled: false, disabled_reason: 'disabled by the organization' }]
+		} as never);
+		enable.mockResolvedValue({ data: dest(1) } as never);
+		setup();
+		await userEvent.click(await screen.findByRole('button', { name: /^Enable/ }));
+		await waitFor(() =>
+			expect(enable).toHaveBeenCalledWith(
+				expect.objectContaining({ path: { slug: 'acme', destination_id: 'd1' } })
+			)
+		);
+		expect(disable).not.toHaveBeenCalled();
+	});
+
+	it('keeps each card pending state and error independent', async () => {
+		list.mockResolvedValue({ data: [dest(1), dest(2)] } as never);
+		let resolveTest: (v: unknown) => void = () => undefined;
+		test.mockImplementation(() => new Promise((r) => (resolveTest = r)) as never);
+		disable.mockResolvedValue({ error: { detail: 'no' }, response: { status: 403 } } as never);
+		setup();
+		const testA = await screen.findByRole('button', { name: /Send test.*Dest 1/ });
+		await userEvent.click(testA);
+		await waitFor(() => expect(testA.hasAttribute('disabled')).toBe(true));
+		// A second card finishes (with an error) while the first test is still in flight.
+		await userEvent.click(screen.getByRole('button', { name: /^Disable.*Dest 2/ }));
+		await screen.findByTestId('webhooks-action-error');
+		expect(testA.hasAttribute('disabled')).toBe(true);
+		resolveTest({ data: { ok: true, error_class: '' } });
+		await waitFor(() => expect(testA.hasAttribute('disabled')).toBe(false));
+		// Card 2's error survives card 1 settling.
+		expect(screen.getByTestId('webhooks-action-error')).toBeTruthy();
+	});
+
+	it('does not list destinations of an unsupported provider but counts them for the limit', async () => {
+		list.mockResolvedValue({
+			data: [
+				...Array.from({ length: 9 }, (_, i) => dest(i)),
+				{ ...dest(99), provider: 'generic', name: 'Hidden generic' }
+			]
+		} as never);
+		setup();
+		expect(await screen.findAllByTestId('destination-card')).toHaveLength(9);
+		expect(screen.queryByText('Hidden generic')).toBeNull();
+		expect(screen.getByRole('button', { name: /Add destination/ }).hasAttribute('disabled')).toBe(
+			true
+		);
+	});
+
+	it('shows the loading state, not an error or empty state, while there is no token', async () => {
+		(authStore as { accessToken: string | null }).accessToken = null;
+		try {
+			list.mockResolvedValue({ data: [] } as never);
+			setup();
+			expect(await screen.findByRole('status')).toBeTruthy();
+			expect(screen.queryByTestId('webhooks-load-error')).toBeNull();
+			expect(screen.queryByText('No destinations yet')).toBeNull();
+			expect(list).not.toHaveBeenCalled();
+		} finally {
+			(authStore as { accessToken: string | null }).accessToken = 'tok';
+		}
 	});
 });

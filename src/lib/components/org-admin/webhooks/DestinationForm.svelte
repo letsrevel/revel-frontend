@@ -180,7 +180,7 @@
 		issues={fieldErrors.event_types}
 	/>
 
-	<SummaryFields bind:values errors={fieldErrors} />
+	<SummaryFields {mode} bind:values errors={fieldErrors} />
 
 	<AttendeeNamesField
 		bind:values

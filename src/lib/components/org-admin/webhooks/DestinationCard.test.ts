@@ -35,7 +35,7 @@ describe('DestinationCard', () => {
 		expect(screen.getByRole('heading', { name: 'Ops channel' })).toBeTruthy();
 		expect(screen.getByTestId('target-hint').textContent).toBe('discord.com/…9f2a');
 		expect(screen.getByText('Ticket sold, RSVP updated')).toBeTruthy();
-		expect(screen.getByText('Daily at 09:00')).toBeTruthy();
+		expect(screen.getByText(/^Daily at 9:00\s?AM$/)).toBeTruthy();
 		expect(screen.getByText('Active')).toBeTruthy();
 	});
 
@@ -63,6 +63,15 @@ describe('DestinationCard', () => {
 		setup({ enabled: false, disabled_reason: 'disabled by the organization' });
 		expect(screen.getByRole('button', { name: /Enable/ })).toBeTruthy();
 		expect(screen.getByText('Disabled by you')).toBeTruthy();
+		// The known reason is conveyed by the localized badge, not the raw English text.
+		expect(screen.queryByText('disabled by the organization')).toBeNull();
+		expect(screen.queryByText('Reason:')).toBeNull();
+	});
+
+	it('shows the raw reason only when it is not a known one', () => {
+		setup({ enabled: false, disabled_reason: 'too many failures' });
+		expect(screen.getByText('Reason:')).toBeTruthy();
+		expect(screen.getByText('too many failures')).toBeTruthy();
 	});
 
 	it('hides edit, test and enable when Revel disabled it', () => {

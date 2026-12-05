@@ -12444,6 +12444,8 @@
 		"error_forbidden": "No puedes cambiar los webhooks. Puede que te falte el permiso, o que sea una sesión suplantada.",
 		"error_disabled_feature": "Los webhooks no están disponibles.",
 		"error_not_found": "No se ha encontrado este destino.",
+		"error_throttled": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+		"unsupported_provider": "Este tipo de destino no se puede editar aquí.",
 		"error_unknown": "Algo ha salido mal. Inténtalo de nuevo."
 	},
 	"permissionsEditor.perms.manageWebhooks.label": "Gestionar webhooks",

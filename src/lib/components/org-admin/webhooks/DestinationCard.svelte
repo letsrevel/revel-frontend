@@ -7,9 +7,11 @@
 	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { formatDateTime } from '$lib/utils/date';
+	import { formatHourOfDay } from '$lib/utils/time-of-day';
 	import {
+		DISABLED_BY_ADMIN_REASON,
+		DISABLED_BY_ORG_REASON,
 		destinationHealth,
-		formatSummaryHour,
 		isLockedByRevel,
 		isSupportedProvider,
 		mapWebhookError
@@ -64,11 +66,19 @@
 			.filter((t): t is string => typeof t === 'string')
 			.map(eventTypeLabel)
 	);
+	// The two known reasons are already named by the (localized) health badge; show the
+	// backend's English text only for any other reason (e.g. an automatic disable).
+	const showRawReason = $derived(
+		!!destination.disabled_reason &&
+			destination.enabled === false &&
+			destination.disabled_reason !== DISABLED_BY_ORG_REASON &&
+			destination.disabled_reason !== DISABLED_BY_ADMIN_REASON
+	);
 	const namesPaused = $derived(
 		destination.include_attendee_names && destination.attendee_names_terms_current === false
 	);
 	const cadenceLine = $derived.by(() => {
-		const hour = formatSummaryHour(destination.summary_hour ?? 8);
+		const hour = formatHourOfDay(destination.summary_hour ?? 8);
 		if (destination.summary_cadence === 'daily')
 			return m['orgAdminWebhooks.card_summary_daily']({ hour });
 		if (destination.summary_cadence === 'weekly')
@@ -138,7 +148,7 @@
 				<dd class="text-muted-foreground">{formatDateTime(destination.paused_until)}</dd>
 			</div>
 		{/if}
-		{#if destination.disabled_reason && destination.enabled === false}
+		{#if showRawReason}
 			<div class="flex flex-wrap gap-x-2">
 				<dt class="font-medium">{m['orgAdminWebhooks.card_disabled_reason']()}</dt>
 				<dd class="text-muted-foreground">{destination.disabled_reason}</dd>

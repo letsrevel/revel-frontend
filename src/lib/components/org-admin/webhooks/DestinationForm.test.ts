@@ -64,6 +64,26 @@ describe('DestinationForm', () => {
 		expect(payload.name).toBe('Ops');
 	});
 
+	it('offers "Organization default" for the timezone on create', async () => {
+		setup({ mode: 'create' });
+		await userEvent.click(screen.getByRole('radio', { name: 'Daily' }));
+		expect(screen.getByRole('option', { name: 'Organization default' })).toBeTruthy();
+	});
+
+	it('hides "Organization default" in edit mode when a timezone is stored', () => {
+		setup({
+			mode: 'edit',
+			initial: { ...stored, summary_cadence: 'daily', timezone: 'Europe/Rome' }
+		});
+		expect(screen.getByLabelText('Time zone')).toBeTruthy();
+		expect(screen.queryByRole('option', { name: /default/i })).toBeNull();
+	});
+
+	it('keeps the default option in edit mode while no timezone is stored', () => {
+		setup({ mode: 'edit', initial: { ...stored, summary_cadence: 'daily', timezone: null } });
+		expect(screen.getByRole('option', { name: /default/i })).toBeTruthy();
+	});
+
 	it('toggles secret visibility with a swapping label', async () => {
 		setup();
 		const input = screen.getByLabelText(/^Webhook URL/) as HTMLInputElement;
@@ -95,7 +115,7 @@ describe('DestinationForm', () => {
 		setup({
 			errors: {
 				fieldErrors: {
-					name: [{ key: 'validation', message: 'Name is too long' }],
+					name: [{ key: 'validation' }],
 					discord_url: [{ key: 'invalid_credentials' }]
 				},
 				formError: { kind: 'limit', detail: 'Limit reached' }
@@ -105,7 +125,7 @@ describe('DestinationForm', () => {
 		expect(name.getAttribute('aria-invalid')).toBe('true');
 		expect(
 			document.getElementById(name.getAttribute('aria-describedby') as string)?.textContent
-		).toContain('Name is too long');
+		).toContain('This value is not valid.');
 		const url = screen.getByLabelText(/^Webhook URL/);
 		expect(url.getAttribute('aria-invalid')).toBe('true');
 		expect(screen.getByTestId('webhook-form-error').textContent).toContain('Limit reached');

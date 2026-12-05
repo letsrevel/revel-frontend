@@ -54,7 +54,7 @@ test.describe('J8 org webhooks @p1', () => {
 		await expect(page).toHaveURL(/\/webhooks\/new$/);
 		await page.getByRole('radio', { name: /Discord/ }).check();
 		await page.getByLabel('Name', { exact: true }).fill('E2E Discord');
-		await page.getByLabel('Webhook URL').fill(FAKE_URL);
+		await page.locator('#webhook-discord-url').fill(FAKE_URL);
 		await page.getByLabel('Ticket sold').check();
 		await page.getByRole('button', { name: 'Create destination' }).click();
 
@@ -70,9 +70,14 @@ test.describe('J8 org webhooks @p1', () => {
 		// Edit: the credential field is write-only (empty); change the name only.
 		await card.getByRole('link', { name: /^Edit/ }).click();
 		await expect(page).toHaveURL(/\/webhooks\/[^/]+$/);
-		await expect(page.getByLabel('Webhook URL')).toHaveValue('');
+		await expect(page.locator('#webhook-discord-url')).toHaveValue('');
 		await page.getByLabel('Name', { exact: true }).fill('E2E Discord renamed');
 		await page.getByRole('button', { name: 'Save changes' }).click();
+		// Saving keeps the user on the edit page: check the confirmation and the new title,
+		// then use the Back link to reach the list.
+		await expect(page.getByText('Changes saved.').first()).toBeVisible({ timeout: 15_000 });
+		await expect(page.getByRole('heading', { name: 'E2E Discord renamed' })).toBeVisible();
+		await page.getByRole('link', { name: 'Back to webhooks' }).first().click();
 		await expect(page).toHaveURL(new RegExp(`/org/${org.slug}/admin/webhooks$`), {
 			timeout: 15_000
 		});

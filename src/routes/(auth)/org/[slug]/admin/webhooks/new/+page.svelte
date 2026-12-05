@@ -5,18 +5,18 @@
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { ArrowLeft, Loader2 } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
-	import {
-		organizationadminwebhooksCreateDestination,
-		organizationadminwebhooksGetAttendeeNamesTerms,
-		organizationadminwebhooksListEventTypes
-	} from '$lib/api/generated/sdk.gen';
-	import type { AttendeeNamesTermsSchema } from '$lib/api/generated/types.gen';
+	import { organizationadminwebhooksCreateDestination } from '$lib/api/generated/sdk.gen';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import DestinationForm from '$lib/components/org-admin/webhooks/DestinationForm.svelte';
-	import { unwrapWebhookResult, webhooksQueryKey } from '$lib/components/org-admin/webhooks/api';
+	import {
+		attendeeNamesTermsQueryOptions,
+		eventTypesQueryOptions,
+		unwrapWebhookResult,
+		webhooksQueryKey
+	} from '$lib/components/org-admin/webhooks/api';
 	import {
 		buildCreatePayload,
 		mapWebhookError,
@@ -38,24 +38,8 @@
 
 	let errors = $state<MappedWebhookError | null>(null);
 
-	const eventTypesQuery = createQuery(() => ({
-		queryKey: [...webhooksQueryKey(slug), 'event-types'],
-		queryFn: async (): Promise<string[]> =>
-			unwrapWebhookResult(
-				await organizationadminwebhooksListEventTypes({ path: { slug }, headers })
-			),
-		enabled: !!accessToken,
-		retry: false
-	}));
-	const termsQuery = createQuery(() => ({
-		queryKey: [...webhooksQueryKey(slug), 'attendee-names-terms'],
-		queryFn: async (): Promise<AttendeeNamesTermsSchema> =>
-			unwrapWebhookResult(
-				await organizationadminwebhooksGetAttendeeNamesTerms({ path: { slug }, headers })
-			),
-		enabled: !!accessToken,
-		retry: false
-	}));
+	const eventTypesQuery = createQuery(() => eventTypesQueryOptions(slug, accessToken));
+	const termsQuery = createQuery(() => attendeeNamesTermsQueryOptions(slug, accessToken));
 
 	const listHref = $derived(resolve('/(auth)/org/[slug]/admin/webhooks', { slug }));
 
@@ -98,7 +82,7 @@
 		subtitle={m['orgAdminWebhooks.new_subtitle']()}
 	/>
 
-	{#if eventTypesQuery.isLoading || termsQuery.isLoading}
+	{#if !accessToken || eventTypesQuery.isLoading || termsQuery.isLoading}
 		<div class="flex items-center justify-center py-12" role="status">
 			<Loader2 class="h-8 w-8 animate-spin text-muted-foreground" aria-hidden="true" />
 			<span class="sr-only">{m['orgAdminWebhooks.loading']()}</span>

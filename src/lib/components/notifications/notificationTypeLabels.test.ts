@@ -80,7 +80,9 @@ const EXHAUSTIVE: Record<NotificationType, true> = {
 	subscription_cancellation_confirmed: true,
 	subscription_renewal_reminder: true,
 	subscription_price_migration_notice: true,
-	subscription_revival_checkout: true
+	subscription_revival_checkout: true,
+	webhook_destination_changed: true,
+	webhook_destination_disabled: true
 };
 
 const ALL_TYPES = Object.keys(EXHAUSTIVE) as NotificationType[];
@@ -140,7 +142,7 @@ describe('notificationTypeLabels (#996)', () => {
 	});
 
 	it('covers every NotificationType with a label', () => {
-		expect(ALL_TYPES.length).toBe(72);
+		expect(ALL_TYPES.length).toBe(74);
 		for (const type of ALL_TYPES) {
 			expect(hasNotificationTypeLabel(type), type).toBe(true);
 			expect(getNotificationTypeLabel(type, 'en').length, type).toBeGreaterThan(0);

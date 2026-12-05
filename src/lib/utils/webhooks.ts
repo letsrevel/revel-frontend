@@ -18,7 +18,11 @@ export function isSupportedProvider(value: unknown): value is WebhookProvider {
 	return (PROVIDERS as readonly unknown[]).includes(value);
 }
 
-/** Hard cap per organization (backend: destination_limit_reached). */
+/**
+ * Hard cap per organization. Mirrors the backend setting
+ * WEBHOOKS_MAX_DESTINATIONS_PER_ORG (default 10); a deployment that raises it only
+ * greys out "Add" early here. The backend still enforces it (destination_limit_reached).
+ */
 export const MAX_DESTINATIONS = 10;
 
 /**
@@ -257,8 +261,8 @@ export type FieldIssueKey =
 	| 'attendee_names_unavailable'
 	| 'validation';
 
-/** A per-field issue. Components translate `key`; `message` is only for `validation`. */
-export type FieldIssue = { key: FieldIssueKey; message?: string };
+/** A per-field issue. Components translate `key`; server text is never copied. */
+export type FieldIssue = { key: FieldIssueKey };
 
 export type FormErrorKind =
 	| 'limit'
@@ -269,6 +273,7 @@ export type FormErrorKind =
 	| 'forbidden'
 	| 'disabled_feature'
 	| 'not_found'
+	| 'throttled'
 	| 'unknown';
 
 export type MappedWebhookError = {
@@ -396,11 +401,8 @@ export function mapWebhookError(
 			const field =
 				urlField ?? LOC_TO_FIELD[path] ?? (path.startsWith('credentials') ? 'credentials' : null);
 			if (!field) continue;
-			const isCredential = field === 'credentials' || CREDENTIAL_FIELDS_FLAT.has(field);
-			addIssue(out, field, {
-				key: 'validation',
-				message: isCredential || typeof item.msg !== 'string' ? undefined : item.msg
-			});
+			// Never copy the server's (English, pydantic) text: the UI shows a localized message.
+			addIssue(out, field, { key: 'validation' });
 		}
 		if (Object.keys(out.fieldErrors).length === 0) out.formError = { kind: 'unknown' };
 		return out;
@@ -408,13 +410,12 @@ export function mapWebhookError(
 
 	if (status === 403) out.formError = { kind: 'forbidden' };
 	else if (status === 404) out.formError = { kind: 'not_found' };
+	else if (status === 429) out.formError = { kind: 'throttled' };
 	else if (status === 409) out.formError = { kind: 'changed' };
 	else if (status === 503) out.formError = { kind: 'unavailable' };
 	else out.formError = { kind: 'unknown' };
 	return out;
 }
-
-const CREDENTIAL_FIELDS_FLAT = new Set<FormField>(Object.values(CREDENTIAL_FIELDS).flat());
 
 export type TestResultKind = 'ok' | 'gone' | 'rate_limited' | 'unreachable' | 'other';
 
@@ -425,9 +426,4 @@ export function testResultKind(r: TestSendResultSchema): TestResultKind {
 	if (cls === 'http_429') return 'rate_limited';
 	if (/timeout|connect|unresolvable|blocked|network|ssl/i.test(cls)) return 'unreachable';
 	return 'other';
-}
-
-/** "08:00" style hour label. Plain two-digit string, no locale formatting. */
-export function formatSummaryHour(hour: number): string {
-	return `${String(hour).padStart(2, '0')}:00`;
 }
