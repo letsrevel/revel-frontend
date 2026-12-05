@@ -81,6 +81,10 @@
 		if (has && !hadMapsData) mapsExpanded = true;
 		hadMapsData = has;
 	});
+	// Never hide the field that blocks the save.
+	$effect(() => {
+		if (validationErrors.location_maps_embed) mapsExpanded = true;
+	});
 
 	/**
 	 * Set location mode and clear data if switching modes
@@ -189,11 +193,13 @@
 		}
 	}
 
+	// Live check only. A value stored before this form opened is not flagged (see validateDetailsFields).
+	const initialMapsEmbed = formData.location_maps_embed || null;
 	const mapsEmbedError = $derived(
-		validationErrors.location_maps_embed ||
-			(isValidMapEmbedInput(formData.location_maps_embed)
-				? ''
-				: m['locationSection.mapsEmbedInvalid']())
+		(formData.location_maps_embed || null) === initialMapsEmbed ||
+			isValidMapEmbedInput(formData.location_maps_embed)
+			? ''
+			: m['locationSection.mapsEmbedInvalid']()
 	);
 	const safeMapsEmbed = $derived(sanitizeMapEmbedUrl(formData.location_maps_embed));
 

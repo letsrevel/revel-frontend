@@ -371,7 +371,7 @@
 	}
 
 	function validateDetails(): boolean {
-		const errors = validateDetailsFields(formData);
+		const errors = validateDetailsFields(formData, existingEvent?.location_maps_embed);
 		validationErrors = errors;
 		return Object.keys(errors).length === 0;
 	}

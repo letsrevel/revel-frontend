@@ -316,7 +316,7 @@
 	 * Validate Step 2 (Details) - validates city is selected
 	 */
 	function validateStep2(): boolean {
-		const errors = validateDetailsFields(formData);
+		const errors = validateDetailsFields(formData, existingEvent?.location_maps_embed);
 
 		validationErrors = errors;
 		return Object.keys(errors).length === 0;
