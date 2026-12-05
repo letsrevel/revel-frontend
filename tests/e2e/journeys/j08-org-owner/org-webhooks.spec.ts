@@ -72,7 +72,7 @@ test.describe('J8 org webhooks @p1', () => {
 		await page.getByRole('link', { name: 'Add destination' }).first().click();
 		await expect(page).toHaveURL(/\/webhooks\/new$/);
 		await page.getByRole('radio', { name: /Discord/ }).check();
-		await page.getByLabel('Name', { exact: true }).fill('E2E Discord');
+		await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Discord');
 		await page.locator('#webhook-discord-url').fill(FAKE_URL);
 		await page.getByLabel('Ticket sold').check();
 		await page.getByRole('button', { name: 'Create destination' }).click();
@@ -90,7 +90,7 @@ test.describe('J8 org webhooks @p1', () => {
 		await card.getByRole('link', { name: /^Edit/ }).click();
 		await expect(page).toHaveURL(/\/webhooks\/[^/]+$/);
 		await expect(page.locator('#webhook-discord-url')).toHaveValue('');
-		await page.getByLabel('Name', { exact: true }).fill('E2E Discord renamed');
+		await page.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E Discord renamed');
 		await page.getByRole('button', { name: 'Save changes' }).click();
 		// Saving keeps the user on the edit page: check the confirmation and the new title,
 		// then use the Back link to reach the list.
