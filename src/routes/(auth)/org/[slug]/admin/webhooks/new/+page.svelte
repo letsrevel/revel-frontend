@@ -99,7 +99,7 @@
 	/>
 
 	{#if eventTypesQuery.isLoading || termsQuery.isLoading}
-		<div class="flex items-center justify-center py-12">
+		<div class="flex items-center justify-center py-12" role="status">
 			<Loader2 class="h-8 w-8 animate-spin text-muted-foreground" aria-hidden="true" />
 			<span class="sr-only">{m['orgAdminWebhooks.loading']()}</span>
 		</div>

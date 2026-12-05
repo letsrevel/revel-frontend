@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
@@ -22,6 +22,7 @@ import * as sdk from '$lib/api/generated/sdk.gen';
 
 const list = vi.mocked(sdk.organizationadminwebhooksListDestinations);
 const test = vi.mocked(sdk.organizationadminwebhooksTestDestination);
+const del = vi.mocked(sdk.organizationadminwebhooksDeleteDestination);
 
 const dest = (i: number) => ({
 	id: `d${i}`,
@@ -83,9 +84,8 @@ describe('webhooks list page', () => {
 		await screen.findAllByTestId('destination-card');
 		const add = screen.getByRole('button', { name: /Add destination/ });
 		expect(add.hasAttribute('disabled')).toBe(true);
-		expect(
-			document.getElementById(add.getAttribute('aria-describedby') as string)?.textContent
-		).toContain('limit of 10');
+		expect(add.hasAttribute('aria-describedby')).toBe(false);
+		expect(screen.getByText(/limit of 10/)).toBeTruthy();
 	});
 
 	it('announces the test result in the card status region', async () => {
@@ -109,5 +109,30 @@ describe('webhooks list page', () => {
 		const alert = await screen.findByTestId('webhooks-action-error');
 		expect(alert.getAttribute('role')).toBe('alert');
 		expect(alert.textContent).toContain('cannot change webhooks');
+	});
+	it('shows a failed delete inside the dialog and keeps it open', async () => {
+		list.mockResolvedValue({ data: [dest(1)] } as never);
+		del.mockResolvedValue({ error: { detail: 'no' }, response: { status: 403 } } as never);
+		setup();
+		await userEvent.click(await screen.findByRole('button', { name: /Delete/ }));
+		const dialog = await screen.findByRole('dialog');
+		await userEvent.click(within(dialog).getByRole('button', { name: 'Delete destination' }));
+		const err = await within(dialog).findByTestId('delete-error');
+		expect(err.getAttribute('role')).toBe('alert');
+		expect(err.textContent).toContain('cannot change webhooks');
+		expect(screen.getByRole('dialog')).toBeTruthy();
+		expect(screen.queryByTestId('webhooks-action-error')).toBeNull();
+	});
+
+	it('closes the dialog and moves focus to the page header after a delete', async () => {
+		list.mockResolvedValueOnce({ data: [dest(1)] } as never);
+		list.mockResolvedValue({ data: [] } as never);
+		del.mockResolvedValue({ data: undefined } as never);
+		setup();
+		await userEvent.click(await screen.findByRole('button', { name: /Delete/ }));
+		const dialog = await screen.findByRole('dialog');
+		await userEvent.click(within(dialog).getByRole('button', { name: 'Delete destination' }));
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+		await waitFor(() => expect(document.activeElement?.id).toBe('webhooks-page-header'));
 	});
 });

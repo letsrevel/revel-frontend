@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
+	import { tick } from 'svelte';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { Loader2, Plus, Webhook, WebhookOff } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
@@ -108,6 +109,11 @@
 		onSettled: () => (pending = null)
 	}));
 
+	const focusHeader = async () => {
+		await tick();
+		document.getElementById('webhooks-page-header')?.focus();
+	};
+
 	const deleteMutation = createMutation(() => ({
 		mutationFn: async (id: string) => {
 			pending = { id, action: 'delete' };
@@ -118,11 +124,15 @@
 			});
 			if (res.error) throw new WebhookApiError(res.response?.status, res.error);
 		},
-		onSuccess: () => {
-			void invalidate();
+		onSuccess: async () => {
+			await invalidate();
 			toast.success(m['orgAdminWebhooks.toast_deleted']());
+			// The deleted card is gone; keep focus on the page instead of <body>.
+			await focusHeader();
 		},
-		onError: failure,
+		// The error is shown inside the delete dialog (the card catches the rejection).
+		// A local onError replaces the global "Action failed" toast.
+		onError: () => undefined,
 		onSettled: () => (pending = null)
 	}));
 
@@ -139,7 +149,7 @@
 	{#snippet headerActions()}
 		{#if !unavailable}
 			{#if atLimit}
-				<Button disabled aria-describedby="webhooks-limit-note" class="w-full sm:w-auto">
+				<Button disabled class="w-full sm:w-auto">
 					<Plus class="mr-2 h-4 w-4" aria-hidden="true" />
 					{m['orgAdminWebhooks.add_button']()}
 				</Button>
@@ -152,6 +162,8 @@
 		{/if}
 	{/snippet}
 	<PageHeader
+		id="webhooks-page-header"
+		tabindex={-1}
 		volume="studio"
 		kicker={organization.name}
 		title={m['orgAdminWebhooks.title']()}
@@ -172,7 +184,7 @@
 	{/if}
 
 	{#if listQuery.isLoading}
-		<div class="flex items-center justify-center py-12">
+		<div class="flex items-center justify-center py-12" role="status">
 			<Loader2 class="h-8 w-8 animate-spin text-muted-foreground" aria-hidden="true" />
 			<span class="sr-only">{m['orgAdminWebhooks.loading']()}</span>
 		</div>
@@ -215,7 +227,7 @@
 						deleting={pending?.id === id && pending.action === 'delete'}
 						onTest={() => testMutation.mutate(id)}
 						onToggle={() => toggleMutation.mutate(destination)}
-						onDelete={() => deleteMutation.mutate(id)}
+						onDelete={() => deleteMutation.mutateAsync(id)}
 					/>
 				</li>
 			{/each}

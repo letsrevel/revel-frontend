@@ -11,11 +11,13 @@
 		destinationHealth,
 		formatSummaryHour,
 		isLockedByRevel,
-		isSupportedProvider
+		isSupportedProvider,
+		mapWebhookError
 	} from '$lib/utils/webhooks';
 	import DeleteDestinationDialog from './DeleteDestinationDialog.svelte';
 	import {
 		eventTypeLabel,
+		formErrorMessage,
 		healthLabel,
 		healthTone,
 		providerLabel,
@@ -32,7 +34,8 @@
 		deleting?: boolean;
 		onTest: () => void;
 		onToggle: () => void;
-		onDelete: () => void;
+		/** Resolve when the delete succeeded; reject to show the error in the dialog. */
+		onDelete: () => void | Promise<unknown>;
 		now?: Date;
 	}
 
@@ -75,11 +78,24 @@
 
 	let deleteOpen = $state(false);
 	let deleteTrigger = $state<HTMLButtonElement | null>(null);
+	let deleteError = $state<string | null>(null);
 
 	function setDeleteOpen(next: boolean): void {
 		deleteOpen = next;
+		deleteError = null;
 		// Hand focus back to the trigger when the dialog closes without deleting.
 		if (!next) void tick().then(() => deleteTrigger?.focus());
+	}
+
+	async function confirmDelete(): Promise<void> {
+		deleteError = null;
+		try {
+			await onDelete();
+			setDeleteOpen(false);
+		} catch (error) {
+			const { formError } = mapWebhookError(error);
+			deleteError = formErrorMessage(formError?.kind ?? 'unknown', formError?.detail);
+		}
 	}
 </script>
 
@@ -90,9 +106,9 @@
 >
 	<div class="flex flex-wrap items-start justify-between gap-2">
 		<div class="min-w-0 space-y-0.5">
-			<h3 id="destination-{destination.id}-name" class="break-words font-bold">
+			<h2 id="destination-{destination.id}-name" class="break-words font-bold">
 				{destination.name}
-			</h3>
+			</h2>
 			<p class="flex items-center gap-1.5 text-sm text-muted-foreground">
 				<Icon class="h-4 w-4 shrink-0" aria-hidden="true" />
 				<span>{providerLabel(destination.provider)}</span>
@@ -189,7 +205,8 @@
 		open={deleteOpen}
 		name={destination.name}
 		{deleting}
-		onConfirm={onDelete}
+		error={deleteError}
+		onConfirm={confirmDelete}
 		onOpenChange={setDeleteOpen}
 	/>
 </article>

@@ -82,7 +82,9 @@
 	$effect(() => {
 		if (!errors) return;
 		void tick().then(() => {
-			const invalid = formEl?.querySelector<HTMLElement>('[aria-invalid="true"]');
+			const invalid = formEl?.querySelector<HTMLElement>(
+				'[aria-invalid="true"], [data-invalid="true"]'
+			);
 			(invalid ?? alertEl)?.focus();
 		});
 	});

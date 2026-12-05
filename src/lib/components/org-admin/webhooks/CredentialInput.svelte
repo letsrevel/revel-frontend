@@ -69,7 +69,6 @@
 				variant="outline"
 				size="icon"
 				class="shrink-0"
-				aria-pressed={shown}
 				aria-label={shown
 					? m['orgAdminWebhooks.credential_hide']({ field: label })
 					: m['orgAdminWebhooks.credential_show']({ field: label })}

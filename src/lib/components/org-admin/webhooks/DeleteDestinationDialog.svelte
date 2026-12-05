@@ -15,11 +15,13 @@
 		open: boolean;
 		name: string;
 		deleting?: boolean;
+		/** Message for a failed delete. Shown inside the dialog. */
+		error?: string | null;
 		onConfirm: () => void;
 		onOpenChange: (open: boolean) => void;
 	}
 
-	const { open, name, deleting = false, onConfirm, onOpenChange }: Props = $props();
+	const { open, name, deleting = false, error = null, onConfirm, onOpenChange }: Props = $props();
 </script>
 
 <Dialog {open} onOpenChange={(next) => !deleting && onOpenChange(next)}>
@@ -28,6 +30,11 @@
 			<DialogTitle>{m['orgAdminWebhooks.delete_title']({ name })}</DialogTitle>
 			<DialogDescription>{m['orgAdminWebhooks.delete_body']({ name })}</DialogDescription>
 		</DialogHeader>
+		{#if error}
+			<p role="alert" class="text-sm font-medium text-destructive" data-testid="delete-error">
+				{error}
+			</p>
+		{/if}
 		<DialogFooter>
 			<Button variant="outline" disabled={deleting} onclick={() => onOpenChange(false)}>
 				{m['orgAdminWebhooks.cancel']()}

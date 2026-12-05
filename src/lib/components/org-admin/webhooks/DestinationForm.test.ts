@@ -64,18 +64,18 @@ describe('DestinationForm', () => {
 		expect(payload.name).toBe('Ops');
 	});
 
-	it('toggles secret visibility with a labelled pressed button', async () => {
+	it('toggles secret visibility with a swapping label', async () => {
 		setup();
 		const input = screen.getByLabelText(/^Webhook URL/) as HTMLInputElement;
 		expect(input.type).toBe('password');
 		expect(input.autocomplete).toBe('off');
 		const toggle = screen.getByRole('button', { name: /Show Webhook URL/ });
-		expect(toggle.getAttribute('aria-pressed')).toBe('false');
+		expect(toggle.hasAttribute('aria-pressed')).toBe(false);
 		await userEvent.click(toggle);
 		expect(input.type).toBe('text');
 		expect(
-			screen.getByRole('button', { name: /Hide Webhook URL/ }).getAttribute('aria-pressed')
-		).toBe('true');
+			screen.getByRole('button', { name: /Hide Webhook URL/ }).hasAttribute('aria-pressed')
+		).toBe(false);
 	});
 
 	it('create submits the typed credentials', async () => {

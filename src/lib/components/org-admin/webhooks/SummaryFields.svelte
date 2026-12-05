@@ -49,6 +49,18 @@
 	const hourIssues = $derived(errors.summary_hour ?? []);
 	const zoneIssues = $derived(errors.timezone ?? []);
 	const cadenceIssues = $derived(errors.summary_cadence ?? []);
+	const emptyIssues = $derived(errors.send_empty_summary ?? []);
+	// The radio that takes the error (radios do not support aria-invalid, so it gets data-invalid): the checked one, else the first.
+	// Hour, zone and send-empty are hidden while cadence is off, so the radios take their errors then.
+	const invalidCadence = $derived(
+		cadenceIssues.length ||
+			(values.summaryCadence === 'off' &&
+				(hourIssues.length || zoneIssues.length || emptyIssues.length))
+			? cadences.includes(values.summaryCadence)
+				? values.summaryCadence
+				: cadences[0]
+			: null
+	);
 </script>
 
 <div class="space-y-4">
@@ -65,6 +77,7 @@
 						name="summary_cadence"
 						class="h-4 w-4 accent-primary"
 						value={c}
+						data-invalid={invalidCadence === c ? 'true' : undefined}
 						checked={values.summaryCadence === c}
 						onchange={() => (values.summaryCadence = c)}
 					/>
@@ -128,8 +141,15 @@
 				type="checkbox"
 				class="h-4 w-4 shrink-0 rounded border border-input accent-primary"
 				bind:checked={values.sendEmptySummary}
+				aria-invalid={emptyIssues.length ? 'true' : undefined}
+				aria-describedby={emptyIssues.length ? 'webhook-send-empty-error' : undefined}
 			/>
 			<span>{m['orgAdminWebhooks.send_empty_summary']()}</span>
 		</label>
+		{#if emptyIssues.length}
+			<div id="webhook-send-empty-error" class="text-xs font-medium text-destructive">
+				{#each emptyIssues as issue, i (i)}<p>{issueMessage(issue)}</p>{/each}
+			</div>
+		{/if}
 	{/if}
 </div>

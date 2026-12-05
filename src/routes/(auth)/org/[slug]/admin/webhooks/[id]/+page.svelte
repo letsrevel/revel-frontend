@@ -87,6 +87,8 @@
 		detailQuery.isLoading || eventTypesQuery.isLoading || termsQuery.isLoading
 	);
 
+	const showDestination = $derived(!loading && !notFound && !loadFailed && !!destination);
+
 	const updateMutation = createMutation(() => ({
 		mutationFn: async (values: DestinationFormValues) => {
 			if (!destination) throw new WebhookApiError(undefined, null);
@@ -123,8 +125,19 @@
 		{m['orgAdminWebhooks.back_to_list']()}
 	</Button>
 
+	{#if showDestination && destination}
+		<PageHeader
+			volume="studio"
+			kicker={organization.name}
+			title={destination.name}
+			subtitle={m['orgAdminWebhooks.edit_subtitle']()}
+		/>
+	{:else}
+		<PageHeader volume="studio" kicker={organization.name} title={m['orgAdminWebhooks.title']()} />
+	{/if}
+
 	{#if loading}
-		<div class="flex items-center justify-center py-12">
+		<div class="flex items-center justify-center py-12" role="status">
 			<Loader2 class="h-8 w-8 animate-spin text-muted-foreground" aria-hidden="true" />
 			<span class="sr-only">{m['orgAdminWebhooks.loading']()}</span>
 		</div>
@@ -155,16 +168,13 @@
 			</AlertDescription>
 		</Alert>
 	{:else}
-		<PageHeader
-			volume="studio"
-			kicker={organization.name}
-			title={destination.name}
-			subtitle={m['orgAdminWebhooks.edit_subtitle']()}
-		/>
 		{#if isLockedByRevel(destination)}
-			<Alert data-testid="locked-by-revel">
-				<AlertDescription>{m['orgAdminWebhooks.card_locked_by_revel']()}</AlertDescription>
-			</Alert>
+			<div
+				class="relative w-full rounded-lg border bg-background p-4 text-sm text-foreground"
+				data-testid="locked-by-revel"
+			>
+				{m['orgAdminWebhooks.card_locked_by_revel']()}
+			</div>
 		{:else}
 			{#key destination.id}
 				<DestinationForm
