@@ -81,6 +81,12 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
+      # Declare the backend range this image works with as an OCI label, for
+      # revelctl to read at deploy time (infra#106).
+      - name: Read backend compatibility label
+        id: compat
+        run: echo "label=$(node scripts/compat-range.mjs --label)" >> "$GITHUB_OUTPUT"
+
       # PUBLIC_API_URL / ORIGIN are RUNTIME env (#396) and deliberately absent
       # here — one image targets any deployment. PUBLIC_VERSION is baked so the
       # footer identifies exactly which commit a tester is looking at.
@@ -90,6 +96,7 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
+          labels: ${{ steps.compat.outputs.label }}
           build-args: |
             PUBLIC_VERSION=beta-${{ steps.sha.outputs.short }}
           tags: |
