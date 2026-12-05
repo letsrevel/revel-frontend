@@ -143,7 +143,8 @@ export function getAllowedActions(
 			'delete_questionnaire',
 			'evaluate_questionnaire',
 			'send_announcements',
-			'manage_subscriptions'
+			'manage_subscriptions',
+			'manage_webhooks'
 		];
 	}
 

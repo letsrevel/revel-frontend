@@ -102,7 +102,14 @@
 		"A-Z",
 		"Z-A",
 		"{count} {label}",
-		"Audio (MP3, WAV, OGG, M4A)"
+		"Audio (MP3, WAV, OGG, M4A)",
+		"Webhooks",
+		"Webhooks - {organizationName}",
+		"Discord",
+		"Slack",
+		"Pushover",
+		"Normal",
+		"Events:"
 	],
 	"fr": [
 		"Guide",
@@ -234,7 +241,13 @@
 		"Audio (MP3, WAV, OGG, M4A)",
 		"Documents (PDF)",
 		"Archives (ZIP)",
-		"{minutes} minutes"
+		"{minutes} minutes",
+		"Webhooks",
+		"Webhooks - {organizationName}",
+		"Service",
+		"Discord",
+		"Slack",
+		"Pushover"
 	],
 	"it": [
 		"Standard",
@@ -323,7 +336,12 @@
 		"(demo)",
 		"{count} {label}",
 		"Audio (MP3, WAV, OGG, M4A)",
-		"Blacklist"
+		"Blacklist",
+		"Webhooks - {organizationName}",
+		"Webhooks",
+		"Discord",
+		"Slack",
+		"Pushover"
 	],
 	"es": [
 		"Steuernummer",
@@ -394,7 +412,13 @@
 		"Z-A",
 		"(demo)",
 		"{count} {label}",
-		"Audio (MP3, WAV, OGG, M4A)"
+		"Audio (MP3, WAV, OGG, M4A)",
+		"Webhooks",
+		"Webhooks - {organizationName}",
+		"Discord",
+		"Slack",
+		"Pushover",
+		"Normal"
 	],
 	"pt": [
 		"Steuernummer",
@@ -461,6 +485,12 @@
 		"A-Z",
 		"Z-A",
 		"(demo)",
-		"{count} {label}"
+		"{count} {label}",
+		"Webhooks",
+		"Webhooks - {organizationName}",
+		"Discord",
+		"Slack",
+		"Pushover",
+		"Normal"
 	]
 }

@@ -30,6 +30,29 @@ export function canOrganizeEvents(permissions: OrganizationPermissionsSchema | n
 	});
 }
 
+/**
+ * True when a staff permission set holds any permission that opens the org admin
+ * area. Shared by the Admin button, the user menu and `hasAdminPermissions`, so a
+ * new admin permission is added in one place.
+ */
+export function hasAnyStaffAdminFlag(perms: {
+	edit_organization?: boolean;
+	manage_members?: boolean;
+	manage_subscriptions?: boolean;
+	manage_webhooks?: boolean;
+	create_event?: boolean;
+	manage_event?: boolean;
+}): boolean {
+	return !!(
+		perms.edit_organization ||
+		perms.manage_members ||
+		perms.manage_subscriptions ||
+		perms.manage_webhooks ||
+		perms.create_event ||
+		perms.manage_event
+	);
+}
+
 // Helper to check if user has admin permissions for an organization
 export function hasAdminPermissions(
 	permissions: OrganizationPermissionsSchema | null,
@@ -48,14 +71,7 @@ export function hasAdminPermissions(
 
 	// Check if user has any admin-level permissions
 	if (typeof orgPerms === 'object' && orgPerms.default) {
-		const perms = orgPerms.default;
-		return !!(
-			perms.edit_organization ||
-			perms.manage_members ||
-			perms.manage_subscriptions ||
-			perms.create_event ||
-			perms.manage_event
-		);
+		return hasAnyStaffAdminFlag(orgPerms.default);
 	}
 
 	return false;

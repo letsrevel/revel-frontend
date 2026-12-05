@@ -179,6 +179,12 @@ const NOTIFICATION_TYPE_COPY: Record<NotificationType, NotificationTypeCopy> = {
 	org_custom_domain_failed: {
 		label: (locale) => m['notificationPreferences.typeOrgCustomDomainFailed']({}, { locale })
 	},
+	webhook_destination_changed: {
+		label: (locale) => m['notificationPreferences.typeWebhookDestinationChanged']({}, { locale })
+	},
+	webhook_destination_disabled: {
+		label: (locale) => m['notificationPreferences.typeWebhookDestinationDisabled']({}, { locale })
+	},
 	fiscal_document_skipped: {
 		label: (locale) => m['notificationPreferences.typeFiscalDocumentSkipped']({}, { locale }),
 		description: (locale) =>

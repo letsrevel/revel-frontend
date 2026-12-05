@@ -22,10 +22,12 @@
 
 	interface Props {
 		organization: OrganizationAdminDetailSchema;
+		/** Platform flag `org_webhooks` (lets the permissions editor offer `manage_webhooks`). */
+		webhooksEnabled?: boolean;
 		isOwner: boolean;
 	}
 
-	const { organization, isOwner }: Props = $props();
+	const { organization, isOwner, webhooksEnabled = false }: Props = $props();
 
 	const accessToken = $derived(authStore.accessToken);
 	const queryClient = useQueryClient();
@@ -226,6 +228,7 @@
 	onClose={handleClosePermissionsEditor}
 	onSave={handleSavePermissions}
 	isSaving={updatePermissionsMutation.isPending}
+	{webhooksEnabled}
 />
 
 <ConfirmDialog {...confirmation.dialogProps} />

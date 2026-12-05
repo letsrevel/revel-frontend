@@ -9,6 +9,7 @@
 	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
 	import AdminSidebar from '$lib/components/org-admin/AdminSidebar.svelte';
 	import { canPerformAction } from '$lib/utils/permissions';
+	import { canManageWebhooks } from '$lib/utils/webhooks-access';
 	import type { LayoutData } from './$types';
 
 	interface Props {
@@ -45,6 +46,16 @@
 		data.isOwner || canPerformAction(data.permissions, data.organization.id, 'check_in_attendees')
 	);
 
+	// Same predicate as the Webhooks page loaders, so the link and the gate agree.
+	const canManageWebhooksNav = $derived(
+		canManageWebhooks({
+			features: data.features,
+			isOwner: data.isOwner,
+			permissions: data.permissions,
+			orgId: data.organization.id
+		})
+	);
+
 	// Shared model for the desktop sidebar and the mobile drawer.
 	// Order mirrors the dashboard's former tools index (Dashboard leads: it is
 	// this nav's landing page).
@@ -53,6 +64,7 @@
 			orgSlug: data.organization.slug,
 			isOwner: data.isOwner,
 			canVerifyMembers,
+			canManageWebhooks: canManageWebhooksNav,
 			billingWarning: billingNeedsAttention(data.organization)
 		})
 	);

@@ -345,7 +345,11 @@
 
 		{#if canManageMembers}
 			<TabsContent value="staff" class="space-y-4">
-				<StaffTab {organization} isOwner={!!data.isOwner} />
+				<StaffTab
+					{organization}
+					isOwner={!!data.isOwner}
+					webhooksEnabled={data.features?.org_webhooks === true}
+				/>
 			</TabsContent>
 
 			<TabsContent value="invite-links" class="space-y-4">
