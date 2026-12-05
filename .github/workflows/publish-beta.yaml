@@ -85,7 +85,10 @@ jobs:
       # revelctl to read at deploy time (infra#106).
       - name: Read backend compatibility label
         id: compat
-        run: echo "label=$(node scripts/compat-range.mjs --label)" >> "$GITHUB_OUTPUT"
+        # Two lines: a failing $(...) inside the echo arguments would not stop bash -e.
+        run: |
+          label="$(node scripts/compat-range.mjs --label)"
+          echo "label=$label" >> "$GITHUB_OUTPUT"
 
       # PUBLIC_API_URL / ORIGIN are RUNTIME env (#396) and deliberately absent
       # here — one image targets any deployment. PUBLIC_VERSION is baked so the
