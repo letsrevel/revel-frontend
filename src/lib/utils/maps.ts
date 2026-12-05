@@ -81,3 +81,13 @@ export function extractMapEmbedUrl(input: string | null | undefined): string | n
 	// Reject anything else (javascript:, data:, http:, bare strings, etc.)
 	return null;
 }
+
+/**
+ * True when a map embed field value can be saved: it is empty (no embed), or it
+ * is a raw URL / iframe snippet that {@link extractMapEmbedUrl} accepts. Use it
+ * to refuse a save with a clear message instead of silently dropping the value.
+ */
+export function isValidMapEmbedInput(input: string | null | undefined): boolean {
+	if (!input?.trim()) return true;
+	return extractMapEmbedUrl(input) !== null;
+}
