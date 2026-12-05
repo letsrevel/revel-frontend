@@ -125,14 +125,14 @@ export function issueMessage(issue: FieldIssue): string {
 	}
 }
 
-export function formErrorMessage(kind: FormErrorKind, detail?: string): string {
+export function formErrorMessage(kind: FormErrorKind): string {
 	switch (kind) {
 		case 'limit':
-			return detail ?? m['orgAdminWebhooks.error_limit']();
+			return m['orgAdminWebhooks.error_limit']();
 		case 'mismatch':
-			return detail ?? m['orgAdminWebhooks.error_mismatch']();
+			return m['orgAdminWebhooks.error_mismatch']();
 		case 'operator':
-			return detail ?? m['orgAdminWebhooks.error_operator']();
+			return m['orgAdminWebhooks.error_operator']();
 		case 'changed':
 			return m['orgAdminWebhooks.error_changed']();
 		case 'unavailable':

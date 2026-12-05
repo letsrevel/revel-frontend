@@ -73,7 +73,7 @@
 		const { formError } = mapWebhookError(error);
 		actionErrors = {
 			...actionErrors,
-			[id]: formErrorMessage(formError?.kind ?? 'unknown', formError?.detail)
+			[id]: formErrorMessage(formError?.kind ?? 'unknown')
 		};
 	}
 
@@ -91,10 +91,11 @@
 			);
 			return { id, result };
 		},
-		onSuccess: ({ id, result }) => {
+		onSuccess: async ({ id, result }) => {
 			testResults = { ...testResults, [id]: result };
-			// A test can pause or fail the destination; refresh the badge.
-			void invalidate();
+			// A test can pause or fail the destination; refresh the badge. Awaited so the
+			// pending flag (cleared in onSettled) outlives the refetch.
+			await invalidate();
 		},
 		onError: (error, id) => failure(id, error),
 		onSettled: (_data, _error, id) => void pending.delete(pendingKey('test', id))
@@ -112,13 +113,14 @@
 				await call({ path: { slug, destination_id: d.id as string }, headers })
 			);
 		},
-		onSuccess: (updated) => {
-			void invalidate();
+		onSuccess: async (updated) => {
 			toast.success(
 				updated.enabled === false
 					? m['orgAdminWebhooks.toast_disabled']()
 					: m['orgAdminWebhooks.toast_enabled']()
 			);
+			// Awaited so the pending flag (cleared in onSettled) outlives the refetch.
+			await invalidate();
 		},
 		onError: (error, d) => failure(d.id as string, error),
 		onSettled: (_data, _error, d) => void pending.delete(pendingKey('toggle', d.id as string))

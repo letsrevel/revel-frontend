@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { Label } from '$lib/components/ui/label';
 	import { type DestinationFormValues, type FieldIssue } from '$lib/utils/webhooks';
@@ -10,6 +9,8 @@
 	interface Props {
 		mode?: 'create' | 'edit';
 		values: DestinationFormValues;
+		/** The persisted destination's time zone (edit mode), read live. */
+		storedTimezone?: string | null;
 		errors: {
 			summary_cadence?: FieldIssue[];
 			summary_hour?: FieldIssue[];
@@ -18,12 +19,17 @@
 		};
 	}
 
-	let { mode = 'create', values = $bindable(), errors }: Props = $props();
+	let { mode = 'create', values = $bindable(), storedTimezone = null, errors }: Props = $props();
 
 	// The API cannot clear a stored timezone (an omitted/null value means "unchanged"), so
 	// "Organization default" is offered only when nothing is stored yet or on create.
-	// Captured once: the option must not vanish as soon as the user picks a zone.
-	const showDefaultZone = untrack(() => mode === 'create' || values.timezone === null);
+	// It follows the STORED zone, not the draft: it must not vanish when the user picks a zone,
+	// but it must go once a zone is saved.
+	const showDefaultZone = $derived(mode === 'create' || storedTimezone == null);
+	// Once a zone is stored the default option is gone; the select must not show a hidden option.
+	$effect(() => {
+		if (storedTimezone && !values.timezone) values.timezone = storedTimezone;
+	});
 
 	const selectClass =
 		'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:text-sm';

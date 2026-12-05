@@ -348,9 +348,9 @@ describe('mapWebhookError', () => {
 		['destination_limit_reached', 'limit', 400],
 		['provider_mismatch', 'mismatch', 400],
 		['disabled_by_operator', 'operator', 400]
-	] as const)('%s is a form error carrying the detail', (code, kind, status) => {
+	] as const)('%s is a form error without the raw backend text', (code, kind, status) => {
 		const m = mapWebhookError(err(status, { code, detail: 'API text' }));
-		expect(m.formError).toEqual({ kind, detail: 'API text' });
+		expect(m.formError).toEqual({ kind });
 	});
 
 	it('maps changed, unavailable, forbidden, disabled feature, not found', () => {

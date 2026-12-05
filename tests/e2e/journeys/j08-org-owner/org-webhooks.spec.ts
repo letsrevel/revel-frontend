@@ -9,6 +9,7 @@ import {
 import { authenticateContext } from '../../support/session';
 import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 import { featureEnabled } from '../../support/skip';
+import type { Locator, Page } from '@playwright/test';
 
 // J8.x — org admin Webhooks page (Discord destination CRUD), fully through the
 // UI. Self-skips when the backend has WEBHOOKS_ORG_ENABLED off (the default),
@@ -23,6 +24,22 @@ import { featureEnabled } from '../../support/skip';
 const FAKE_TOKEN = 'e2e-fake-token';
 const FAKE_URL = `https://discord.com/api/webhooks/123456789012345678/${FAKE_TOKEN}`;
 
+// On mobile the admin sidebar is hidden and the layout's own drawer starts closed. The
+// site header has a toggle with the same name, so scope to the admin layout's top bar.
+// Click only while the drawer is closed: a retried click on an open drawer would close it.
+async function openAdminNav(page: Page, isMobile: boolean): Promise<Locator | Page> {
+	if (!isMobile) return page;
+	const toggle = page
+		.locator('header.md\\:hidden')
+		.getByRole('button', { name: 'Toggle navigation menu' });
+	const nav = page.getByRole('navigation', { name: 'Mobile admin navigation' });
+	await expect(async () => {
+		if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+		await expect(nav).toBeVisible({ timeout: 1_000 });
+	}).toPass({ timeout: 15_000 });
+	return nav;
+}
+
 test.describe('J8 org webhooks @p1', () => {
 	test.beforeEach(async () => {
 		test.skip(
@@ -32,7 +49,8 @@ test.describe('J8 org webhooks @p1', () => {
 	});
 
 	test('owner creates, edits, disables, enables and deletes a Discord destination', async ({
-		browser
+		browser,
+		isMobile
 	}) => {
 		test.setTimeout(120_000);
 		const org = await createOrganization();
@@ -43,7 +61,8 @@ test.describe('J8 org webhooks @p1', () => {
 		// Nav link on the admin dashboard leads to the (empty) list.
 		await gotoHydrated(page, `/org/${org.slug}/admin`);
 		await waitForClientAuth(page);
-		await page.getByRole('link', { name: 'Webhooks' }).first().click();
+		const nav = await openAdminNav(page, isMobile);
+		await nav.getByRole('link', { name: 'Webhooks' }).first().click();
 		await expect(page).toHaveURL(new RegExp(`/org/${org.slug}/admin/webhooks$`));
 		await expect(page.getByRole('heading', { name: 'No destinations yet' })).toBeVisible({
 			timeout: 15_000
@@ -105,7 +124,10 @@ test.describe('J8 org webhooks @p1', () => {
 		await context.close();
 	});
 
-	test('staff without manage_webhooks see no nav link and get a 403', async ({ browser }) => {
+	test('staff without manage_webhooks see no nav link and get a 403', async ({
+		browser,
+		isMobile
+	}) => {
 		test.setTimeout(120_000);
 		const org = await createOrganization({ acceptMembershipRequests: true });
 		const staffer = await createVerifiedUser('NoWebhooksStaff');
@@ -122,7 +144,9 @@ test.describe('J8 org webhooks @p1', () => {
 
 		await gotoHydrated(page, `/org/${org.slug}/admin`);
 		await waitForClientAuth(page);
-		await expect(page.getByRole('link', { name: 'Webhooks' })).toHaveCount(0);
+		// On mobile the drawer must be open, or the count below would be trivially zero.
+		const nav = await openAdminNav(page, isMobile);
+		await expect(nav.getByRole('link', { name: 'Webhooks' })).toHaveCount(0);
 
 		await page.goto(`/org/${org.slug}/admin/webhooks`);
 		await expect(page.getByRole('heading', { name: 'Access Denied' })).toBeVisible({

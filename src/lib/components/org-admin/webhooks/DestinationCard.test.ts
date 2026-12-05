@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { DestinationSchema } from '$lib/api/generated/types.gen';
 import DestinationCard from './DestinationCard.svelte';
 
@@ -95,5 +95,19 @@ describe('DestinationCard', () => {
 		expect(dialog.textContent).toContain('Ops channel');
 		await userEvent.click(screen.getByRole('button', { name: 'Delete destination' }));
 		expect(h.onDelete).toHaveBeenCalled();
+	});
+
+	describe('paused clock', () => {
+		afterEach(() => vi.useRealTimers());
+
+		it('drops the paused badge and row once paused_until passes', async () => {
+			vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+			vi.setSystemTime(new Date('2026-06-01T12:00:00Z'));
+			setup({ paused_until: '2026-06-01T12:01:00Z' });
+			expect(screen.getByText('Paused')).toBeTruthy();
+			await vi.advanceTimersByTimeAsync(62_000);
+			expect(screen.queryByText('Paused')).toBeNull();
+			expect(screen.getByText('Active')).toBeTruthy();
+		});
 	});
 });

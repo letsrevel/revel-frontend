@@ -99,7 +99,7 @@
 <form bind:this={formEl} onsubmit={handleSubmit} class="space-y-8" novalidate={false}>
 	{#if formError}
 		<Alert variant="destructive" bind:ref={alertEl} tabindex={-1} data-testid="webhook-form-error">
-			<AlertDescription>{formErrorMessage(formError.kind, formError.detail)}</AlertDescription>
+			<AlertDescription>{formErrorMessage(formError.kind)}</AlertDescription>
 		</Alert>
 	{/if}
 
@@ -180,7 +180,7 @@
 		issues={fieldErrors.event_types}
 	/>
 
-	<SummaryFields {mode} bind:values errors={fieldErrors} />
+	<SummaryFields {mode} bind:values storedTimezone={initial?.timezone} errors={fieldErrors} />
 
 	<AttendeeNamesField
 		bind:values

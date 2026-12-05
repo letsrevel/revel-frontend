@@ -41,6 +41,7 @@
 		onToggle: () => void;
 		/** Resolve when the delete succeeded; reject to show the error in the dialog. */
 		onDelete: () => void | Promise<unknown>;
+		/** Fixed clock for tests. When omitted, the card keeps its own clock. */
 		now?: Date;
 	}
 
@@ -55,12 +56,23 @@
 		onTest,
 		onToggle,
 		onDelete,
-		now = new Date()
+		now
 	}: Props = $props();
 
 	const icons: Record<string, Component> = { discord: MessageSquare, slack: Hash, pushover: Bell };
 
-	const health = $derived(destinationHealth(destination, now));
+	// The paused badge must end when `paused_until` passes, without a refetch.
+	let clock = $state(Date.now());
+	$effect(() => {
+		if (now) return;
+		clock = Date.now();
+		if (!destination.paused_until) return;
+		const remaining = new Date(destination.paused_until).getTime() - Date.now();
+		if (!(remaining > 0)) return;
+		const timer = setTimeout(() => (clock = Date.now()), Math.min(remaining + 1000, 2 ** 31 - 1));
+		return () => clearTimeout(timer);
+	});
+	const health = $derived(destinationHealth(destination, now ?? new Date(clock)));
 	const supported = $derived(isSupportedProvider(destination.provider));
 	const lockedByRevel = $derived(isLockedByRevel(destination));
 	// Unsupported providers (e.g. generic) are read-only here: only Delete is offered.
@@ -111,7 +123,7 @@
 			setDeleteOpen(false);
 		} catch (error) {
 			const { formError } = mapWebhookError(error);
-			deleteError = formErrorMessage(formError?.kind ?? 'unknown', formError?.detail);
+			deleteError = formErrorMessage(formError?.kind ?? 'unknown');
 		}
 	}
 </script>

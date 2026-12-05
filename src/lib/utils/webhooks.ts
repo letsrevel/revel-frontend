@@ -278,7 +278,7 @@ export type FormErrorKind =
 
 export type MappedWebhookError = {
 	fieldErrors: Partial<Record<FormField, FieldIssue[]>>;
-	formError: { kind: FormErrorKind; detail?: string } | null;
+	formError: { kind: FormErrorKind } | null;
 };
 
 /** Thrown by the pages' query/mutation functions so the status survives. */
@@ -337,7 +337,6 @@ export function mapWebhookError(
 	const status = typeof rec?.status === 'number' ? rec.status : undefined;
 	const body = asRecord(rec && 'body' in rec ? rec.body : rec);
 	const code = typeof body?.code === 'string' ? body.code : undefined;
-	const detail = typeof body?.detail === 'string' ? body.detail : undefined;
 
 	if (isImpersonatedSessionError(body)) {
 		out.formError = { kind: 'forbidden' };
@@ -358,13 +357,13 @@ export function mapWebhookError(
 			addIssue(out, 'include_attendee_names', { key: code });
 			return out;
 		case 'destination_limit_reached':
-			out.formError = { kind: 'limit', detail };
+			out.formError = { kind: 'limit' };
 			return out;
 		case 'provider_mismatch':
-			out.formError = { kind: 'mismatch', detail };
+			out.formError = { kind: 'mismatch' };
 			return out;
 		case 'disabled_by_operator':
-			out.formError = { kind: 'operator', detail };
+			out.formError = { kind: 'operator' };
 			return out;
 		case 'destination_changed':
 			out.formError = { kind: 'changed' };

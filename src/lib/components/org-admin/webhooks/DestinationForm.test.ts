@@ -90,6 +90,22 @@ describe('DestinationForm', () => {
 		expect(screen.getByRole('option', { name: /default/i })).toBeTruthy();
 	});
 
+	it('drops the default option once a zone is stored, and shows that zone', async () => {
+		const initial = { ...stored, summary_cadence: 'daily' as const, timezone: null };
+		const { rerender } = render(DestinationForm, {
+			mode: 'edit',
+			initial,
+			eventTypes: ['ticket.sold'],
+			terms,
+			cancelHref: '/back',
+			onSubmit: vi.fn()
+		});
+		expect(screen.getByRole('option', { name: /default/i })).toBeTruthy();
+		await rerender({ initial: { ...initial, timezone: 'Europe/Berlin' } });
+		expect(screen.queryByRole('option', { name: /default/i })).toBeNull();
+		expect((screen.getByLabelText('Time zone') as HTMLSelectElement).value).toBe('Europe/Berlin');
+	});
+
 	it('toggles secret visibility with a swapping label', async () => {
 		setup();
 		const input = screen.getByLabelText(/^Webhook URL/) as HTMLInputElement;
@@ -124,7 +140,7 @@ describe('DestinationForm', () => {
 					name: [{ key: 'validation' }],
 					discord_url: [{ key: 'invalid_credentials' }]
 				},
-				formError: { kind: 'limit', detail: 'Limit reached' }
+				formError: { kind: 'limit' }
 			}
 		});
 		const name = screen.getByLabelText(/Name/);
@@ -134,7 +150,9 @@ describe('DestinationForm', () => {
 		).toContain('This value is not valid.');
 		const url = screen.getByLabelText(/^Webhook URL/);
 		expect(url.getAttribute('aria-invalid')).toBe('true');
-		expect(screen.getByTestId('webhook-form-error').textContent).toContain('Limit reached');
+		expect(screen.getByTestId('webhook-form-error').textContent).toContain(
+			'You reached the limit of destinations.'
+		);
 	});
 
 	it('attendee names need the terms to be accepted', async () => {

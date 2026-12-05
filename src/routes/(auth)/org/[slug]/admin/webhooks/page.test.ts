@@ -152,6 +152,27 @@ describe('webhooks list page', () => {
 		expect(enable).not.toHaveBeenCalled();
 	});
 
+	it('keeps the toggle pending until the list refetch lands', async () => {
+		list.mockResolvedValueOnce({ data: [dest(1)] } as never);
+		let resolveList!: (v: unknown) => void;
+		list.mockImplementation(() => new Promise((r) => (resolveList = r)) as never);
+		disable.mockResolvedValue({ data: { ...dest(1), enabled: false } } as never);
+		setup();
+		const button = await screen.findByRole('button', { name: /^Disable/ });
+		await userEvent.click(button);
+		await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+		await waitFor(() => expect(disable).toHaveBeenCalled());
+		expect((screen.getByRole('button', { name: /^Disable/ }) as HTMLButtonElement).disabled).toBe(
+			true
+		);
+		resolveList({ data: [{ ...dest(1), enabled: false }] });
+		await waitFor(() =>
+			expect((screen.getByRole('button', { name: /^Enable/ }) as HTMLButtonElement).disabled).toBe(
+				false
+			)
+		);
+	});
+
 	it('calls Enable with the destination id for a disabled destination', async () => {
 		list.mockResolvedValue({
 			data: [{ ...dest(1), enabled: false, disabled_reason: 'disabled by the organization' }]
