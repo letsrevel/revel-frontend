@@ -142,7 +142,12 @@
 			});
 			if (res.error) throw new WebhookApiError(res.response?.status, res.error);
 		},
-		onSuccess: async () => {
+		onSuccess: async (_data, id) => {
+			// Drop the deleted card from the cache first: a failed refetch keeps cached data,
+			// and the deleted destination must not stay on screen or count toward the limit.
+			queryClient.setQueryData<DestinationSchema[]>(webhooksQueryKey(slug), (old) =>
+				old?.filter((d) => d.id !== id)
+			);
 			await invalidate();
 			toast.success(m['orgAdminWebhooks.toast_deleted']());
 			// The deleted card is gone; keep focus on the page instead of <body>.

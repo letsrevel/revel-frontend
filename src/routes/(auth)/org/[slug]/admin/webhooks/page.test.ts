@@ -173,6 +173,23 @@ describe('webhooks list page', () => {
 		);
 	});
 
+	it('drops a deleted destination even when the list refetch fails', async () => {
+		list.mockResolvedValueOnce({ data: Array.from({ length: 10 }, (_, i) => dest(i)) } as never);
+		list.mockResolvedValue({ error: { detail: 'boom' }, response: { status: 500 } } as never);
+		del.mockResolvedValue({ data: undefined } as never);
+		setup();
+		const card = (await screen.findAllByTestId('destination-card'))[0];
+		await userEvent.click(within(card).getByRole('button', { name: /Delete/ }));
+		const dialog = await screen.findByRole('dialog');
+		await userEvent.click(within(dialog).getByRole('button', { name: 'Delete destination' }));
+		await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+		expect(screen.queryByRole('heading', { name: 'Dest 0' })).toBeNull();
+		expect(screen.getAllByTestId('destination-card')).toHaveLength(9);
+		// The freed slot re-enables Add.
+		expect(screen.getByRole('link', { name: /Add destination/ })).toBeTruthy();
+	});
+
 	it('keeps the cached list when a background refetch fails', async () => {
 		list.mockResolvedValueOnce({ data: [dest(1)] } as never);
 		list.mockResolvedValue({ error: { detail: 'boom' }, response: { status: 500 } } as never);
