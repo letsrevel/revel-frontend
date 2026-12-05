@@ -1,5 +1,6 @@
 import * as m from '$lib/paraglide/messages.js';
 import { error } from '@sveltejs/kit';
+import { getRequestEvent } from '$app/server';
 import { log, type LogFields } from './logger';
 
 /**
@@ -8,12 +9,24 @@ import { log, type LogFields } from './logger';
  * loader — and most public loaders map "no data" to a 404. That tells a
  * merely rate-limited visitor (and every crawler) that a live page does not
  * exist (#890). Call this before concluding 404/410 from an empty response:
- * it turns transient upstream failures into a 503 "try again in a moment"
+ * it turns a throttled upstream into a 429 (with `Retry-After` when present) and other transient failures into a 503 "try again in a moment"
  * page and returns normally for everything else.
  */
 export function throwIfTransientUpstream(response: Response | undefined): void {
 	const status = response?.status;
-	if (status === 429 || (typeof status === 'number' && status >= 500)) {
+	if (status === 429) {
+		// Answer 429 to the client (not a 5xx), and keep the backend's Retry-After.
+		const retryAfter = response?.headers.get('retry-after');
+		if (retryAfter) {
+			try {
+				getRequestEvent().setHeaders({ 'retry-after': retryAfter });
+			} catch {
+				// Not inside a request (or headers already sent): the status still carries.
+			}
+		}
+		throw error(429, m['serverErrors.public.serviceUnavailable']());
+	}
+	if (typeof status === 'number' && status >= 500) {
 		throw error(503, m['serverErrors.public.serviceUnavailable']());
 	}
 }

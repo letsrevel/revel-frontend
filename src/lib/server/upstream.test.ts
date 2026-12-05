@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { isHttpError } from '@sveltejs/kit';
 
+const setHeaders = vi.fn();
+vi.mock('$app/server', () => ({ getRequestEvent: () => ({ setHeaders }) }));
+
 vi.mock('./logger', () => ({
 	log: { debug: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() }
 }));
@@ -19,8 +22,17 @@ function statusThrownFor(response: Response | undefined): number | null {
 }
 
 describe('throwIfTransientUpstream', () => {
-	it('throws 503 for an upstream 429', () => {
-		expect(statusThrownFor(new Response(null, { status: 429 }))).toBe(503);
+	it('throws 429 (not a 5xx) for an upstream 429 and forwards Retry-After', () => {
+		setHeaders.mockClear();
+		const res = new Response(null, { status: 429, headers: { 'Retry-After': '30' } });
+		expect(statusThrownFor(res)).toBe(429);
+		expect(setHeaders).toHaveBeenCalledWith({ 'retry-after': '30' });
+	});
+
+	it('throws 429 without a header when the upstream sent no Retry-After', () => {
+		setHeaders.mockClear();
+		expect(statusThrownFor(new Response(null, { status: 429 }))).toBe(429);
+		expect(setHeaders).not.toHaveBeenCalled();
 	});
 
 	it.each([500, 502, 503, 504])('throws 503 for an upstream %i', (status) => {
