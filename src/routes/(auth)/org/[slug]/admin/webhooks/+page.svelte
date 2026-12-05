@@ -1,0 +1,224 @@
+<script lang="ts">
+	import * as m from '$lib/paraglide/messages.js';
+	import { resolve } from '$app/paths';
+	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
+	import { Loader2, Plus, Webhook, WebhookOff } from '@lucide/svelte';
+	import { toast } from 'svelte-sonner';
+	import {
+		organizationadminwebhooksDeleteDestination,
+		organizationadminwebhooksDisableDestination,
+		organizationadminwebhooksEnableDestination,
+		organizationadminwebhooksListDestinations,
+		organizationadminwebhooksTestDestination
+	} from '$lib/api/generated/sdk.gen';
+	import type { DestinationSchema, TestSendResultSchema } from '$lib/api/generated/types.gen';
+	import { authStore } from '$lib/stores/auth.svelte';
+	import PageHeader from '$lib/components/common/PageHeader.svelte';
+	import EmptyState from '$lib/components/common/EmptyState.svelte';
+	import { Alert, AlertDescription } from '$lib/components/ui/alert';
+	import { Button } from '$lib/components/ui/button';
+	import DestinationCard from '$lib/components/org-admin/webhooks/DestinationCard.svelte';
+	import { unwrapWebhookResult, webhooksQueryKey } from '$lib/components/org-admin/webhooks/api';
+	import { formErrorMessage } from '$lib/components/org-admin/webhooks/labels';
+	import { MAX_DESTINATIONS, WebhookApiError, mapWebhookError } from '$lib/utils/webhooks';
+	import type { PageData } from './$types';
+
+	interface Props {
+		data: PageData;
+	}
+	const { data }: Props = $props();
+
+	const organization = $derived(data.organization);
+	const slug = $derived(organization.slug);
+	const accessToken = $derived(authStore.accessToken);
+	const headers = $derived({ Authorization: `Bearer ${accessToken}` });
+	const queryClient = useQueryClient();
+
+	let testResults = $state<Record<string, TestSendResultSchema>>({});
+	let pending = $state<{ id: string; action: 'test' | 'toggle' | 'delete' } | null>(null);
+	let actionError = $state<string | null>(null);
+
+	const listQuery = createQuery(() => ({
+		queryKey: webhooksQueryKey(slug),
+		queryFn: async (): Promise<DestinationSchema[]> =>
+			unwrapWebhookResult(
+				await organizationadminwebhooksListDestinations({ path: { slug }, headers })
+			),
+		enabled: !!accessToken,
+		retry: false
+	}));
+
+	const destinations = $derived(listQuery.data ?? []);
+	const atLimit = $derived(destinations.length >= MAX_DESTINATIONS);
+	// A 404 on the list route means the platform flag is off (cached flag up to 5 min stale).
+	const unavailable = $derived(
+		listQuery.error instanceof WebhookApiError && listQuery.error.status === 404
+	);
+	const loadFailed = $derived(listQuery.isError && !unavailable);
+
+	function failure(error: unknown): void {
+		const { formError } = mapWebhookError(error);
+		actionError = formErrorMessage(formError?.kind ?? 'unknown', formError?.detail);
+	}
+
+	const invalidate = () => queryClient.invalidateQueries({ queryKey: webhooksQueryKey(slug) });
+
+	const testMutation = createMutation(() => ({
+		mutationFn: async (id: string) => {
+			pending = { id, action: 'test' };
+			actionError = null;
+			const result = unwrapWebhookResult(
+				await organizationadminwebhooksTestDestination({
+					path: { slug, destination_id: id },
+					headers
+				})
+			);
+			return { id, result };
+		},
+		onSuccess: ({ id, result }) => {
+			testResults = { ...testResults, [id]: result };
+			// A test can pause or fail the destination; refresh the badge.
+			void invalidate();
+		},
+		onError: failure,
+		onSettled: () => (pending = null)
+	}));
+
+	const toggleMutation = createMutation(() => ({
+		mutationFn: async (d: DestinationSchema) => {
+			pending = { id: d.id as string, action: 'toggle' };
+			actionError = null;
+			const call =
+				d.enabled === false
+					? organizationadminwebhooksEnableDestination
+					: organizationadminwebhooksDisableDestination;
+			return unwrapWebhookResult(
+				await call({ path: { slug, destination_id: d.id as string }, headers })
+			);
+		},
+		onSuccess: (updated) => {
+			void invalidate();
+			toast.success(
+				updated.enabled === false
+					? m['orgAdminWebhooks.toast_disabled']()
+					: m['orgAdminWebhooks.toast_enabled']()
+			);
+		},
+		onError: failure,
+		onSettled: () => (pending = null)
+	}));
+
+	const deleteMutation = createMutation(() => ({
+		mutationFn: async (id: string) => {
+			pending = { id, action: 'delete' };
+			actionError = null;
+			const res = await organizationadminwebhooksDeleteDestination({
+				path: { slug, destination_id: id },
+				headers
+			});
+			if (res.error) throw new WebhookApiError(res.response?.status, res.error);
+		},
+		onSuccess: () => {
+			void invalidate();
+			toast.success(m['orgAdminWebhooks.toast_deleted']());
+		},
+		onError: failure,
+		onSettled: () => (pending = null)
+	}));
+
+	const editHref = (id: string | null | undefined) =>
+		resolve('/(auth)/org/[slug]/admin/webhooks/[id]', { slug, id: id ?? '' });
+	const newHref = $derived(resolve('/(auth)/org/[slug]/admin/webhooks/new', { slug }));
+</script>
+
+<svelte:head>
+	<title>{m['orgAdminWebhooks.page_title']({ organizationName: organization.name })}</title>
+</svelte:head>
+
+<div class="space-y-6">
+	{#snippet headerActions()}
+		{#if !unavailable}
+			{#if atLimit}
+				<Button disabled aria-describedby="webhooks-limit-note" class="w-full sm:w-auto">
+					<Plus class="mr-2 h-4 w-4" aria-hidden="true" />
+					{m['orgAdminWebhooks.add_button']()}
+				</Button>
+			{:else}
+				<Button href={newHref} class="w-full sm:w-auto">
+					<Plus class="mr-2 h-4 w-4" aria-hidden="true" />
+					{m['orgAdminWebhooks.add_button']()}
+				</Button>
+			{/if}
+		{/if}
+	{/snippet}
+	<PageHeader
+		volume="studio"
+		kicker={organization.name}
+		title={m['orgAdminWebhooks.title']()}
+		subtitle={m['orgAdminWebhooks.subtitle']()}
+		actions={headerActions}
+	/>
+
+	{#if atLimit && !unavailable}
+		<p id="webhooks-limit-note" class="text-sm text-muted-foreground">
+			{m['orgAdminWebhooks.limit_note']({ max: MAX_DESTINATIONS })}
+		</p>
+	{/if}
+
+	{#if actionError}
+		<Alert variant="destructive" data-testid="webhooks-action-error">
+			<AlertDescription>{actionError}</AlertDescription>
+		</Alert>
+	{/if}
+
+	{#if listQuery.isLoading}
+		<div class="flex items-center justify-center py-12">
+			<Loader2 class="h-8 w-8 animate-spin text-muted-foreground" aria-hidden="true" />
+			<span class="sr-only">{m['orgAdminWebhooks.loading']()}</span>
+		</div>
+	{:else if unavailable}
+		<EmptyState
+			icon={WebhookOff}
+			title={m['orgAdminWebhooks.unavailable_title']()}
+			body={m['orgAdminWebhooks.unavailable_body']()}
+		/>
+	{:else if loadFailed}
+		<Alert variant="destructive" data-testid="webhooks-load-error">
+			<AlertDescription>
+				{m['orgAdminWebhooks.load_failed']()}
+				<Button variant="link" class="h-auto p-0" onclick={() => listQuery.refetch()}>
+					{m['orgAdminWebhooks.retry']()}
+				</Button>
+			</AlertDescription>
+		</Alert>
+	{:else if destinations.length === 0}
+		<EmptyState
+			icon={Webhook}
+			title={m['orgAdminWebhooks.empty_title']()}
+			body={m['orgAdminWebhooks.empty_body']()}
+		>
+			{#snippet action()}
+				<Button href={newHref}>{m['orgAdminWebhooks.add_button']()}</Button>
+			{/snippet}
+		</EmptyState>
+	{:else}
+		<ul class="space-y-4" aria-label={m['orgAdminWebhooks.list_label']()}>
+			{#each destinations as destination (destination.id)}
+				{@const id = destination.id as string}
+				<li>
+					<DestinationCard
+						{destination}
+						editHref={editHref(destination.id)}
+						testResult={testResults[id] ?? null}
+						testing={pending?.id === id && pending.action === 'test'}
+						toggling={pending?.id === id && pending.action === 'toggle'}
+						deleting={pending?.id === id && pending.action === 'delete'}
+						onTest={() => testMutation.mutate(id)}
+						onToggle={() => toggleMutation.mutate(destination)}
+						onDelete={() => deleteMutation.mutate(id)}
+					/>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</div>

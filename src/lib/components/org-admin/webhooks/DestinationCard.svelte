@@ -1,0 +1,195 @@
+<script lang="ts">
+	import * as m from '$lib/paraglide/messages.js';
+	import { tick } from 'svelte';
+	import type { Component } from 'svelte';
+	import { Bell, Hash, Loader2, MessageSquare, Pencil, Send, Trash2 } from '@lucide/svelte';
+	import type { DestinationSchema, TestSendResultSchema } from '$lib/api/generated/types.gen';
+	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import { formatDateTime } from '$lib/utils/date';
+	import {
+		destinationHealth,
+		formatSummaryHour,
+		isLockedByRevel,
+		isSupportedProvider
+	} from '$lib/utils/webhooks';
+	import DeleteDestinationDialog from './DeleteDestinationDialog.svelte';
+	import {
+		eventTypeLabel,
+		healthLabel,
+		healthTone,
+		providerLabel,
+		testResultMessage
+	} from './labels';
+
+	interface Props {
+		destination: DestinationSchema;
+		editHref: string;
+		/** Result of the last test send for this destination, if any. */
+		testResult?: TestSendResultSchema | null;
+		testing?: boolean;
+		toggling?: boolean;
+		deleting?: boolean;
+		onTest: () => void;
+		onToggle: () => void;
+		onDelete: () => void;
+		now?: Date;
+	}
+
+	const {
+		destination,
+		editHref,
+		testResult = null,
+		testing = false,
+		toggling = false,
+		deleting = false,
+		onTest,
+		onToggle,
+		onDelete,
+		now = new Date()
+	}: Props = $props();
+
+	const icons: Record<string, Component> = { discord: MessageSquare, slack: Hash, pushover: Bell };
+
+	const health = $derived(destinationHealth(destination, now));
+	const lockedByRevel = $derived(isLockedByRevel(destination));
+	const Icon = $derived(
+		isSupportedProvider(destination.provider) ? icons[destination.provider] : Bell
+	);
+	const eventLabels = $derived(
+		(destination.event_types ?? [])
+			.filter((t): t is string => typeof t === 'string')
+			.map(eventTypeLabel)
+	);
+	const namesPaused = $derived(
+		destination.include_attendee_names && destination.attendee_names_terms_current === false
+	);
+	const cadenceLine = $derived.by(() => {
+		const hour = formatSummaryHour(destination.summary_hour ?? 8);
+		if (destination.summary_cadence === 'daily')
+			return m['orgAdminWebhooks.card_summary_daily']({ hour });
+		if (destination.summary_cadence === 'weekly')
+			return m['orgAdminWebhooks.card_summary_weekly']({ hour });
+		return m['orgAdminWebhooks.card_summary_off']();
+	});
+
+	let deleteOpen = $state(false);
+	let deleteTrigger = $state<HTMLButtonElement | null>(null);
+
+	function setDeleteOpen(next: boolean): void {
+		deleteOpen = next;
+		// Hand focus back to the trigger when the dialog closes without deleting.
+		if (!next) void tick().then(() => deleteTrigger?.focus());
+	}
+</script>
+
+<article
+	class="space-y-3 rounded-lg border bg-card p-4 text-card-foreground"
+	aria-labelledby="destination-{destination.id}-name"
+	data-testid="destination-card"
+>
+	<div class="flex flex-wrap items-start justify-between gap-2">
+		<div class="min-w-0 space-y-0.5">
+			<h3 id="destination-{destination.id}-name" class="break-words font-bold">
+				{destination.name}
+			</h3>
+			<p class="flex items-center gap-1.5 text-sm text-muted-foreground">
+				<Icon class="h-4 w-4 shrink-0" aria-hidden="true" />
+				<span>{providerLabel(destination.provider)}</span>
+				{#if destination.target_hint}
+					<span aria-hidden="true">·</span>
+					<span class="break-all" data-testid="target-hint">{destination.target_hint}</span>
+				{/if}
+			</p>
+		</div>
+		<StatusBadge tone={healthTone(health)} label={healthLabel(health)} />
+	</div>
+
+	<dl class="grid gap-1 text-sm">
+		<div class="flex flex-wrap gap-x-2">
+			<dt class="font-medium">{m['orgAdminWebhooks.card_events']()}</dt>
+			<dd class="text-muted-foreground">
+				{eventLabels.length > 0 ? eventLabels.join(', ') : m['orgAdminWebhooks.card_no_events']()}
+			</dd>
+		</div>
+		<div class="flex flex-wrap gap-x-2">
+			<dt class="font-medium">{m['orgAdminWebhooks.card_summary']()}</dt>
+			<dd class="text-muted-foreground">{cadenceLine}</dd>
+		</div>
+		{#if health === 'paused' && destination.paused_until}
+			<div class="flex flex-wrap gap-x-2">
+				<dt class="font-medium">{m['orgAdminWebhooks.card_paused_until']()}</dt>
+				<dd class="text-muted-foreground">{formatDateTime(destination.paused_until)}</dd>
+			</div>
+		{/if}
+		{#if destination.disabled_reason && destination.enabled === false}
+			<div class="flex flex-wrap gap-x-2">
+				<dt class="font-medium">{m['orgAdminWebhooks.card_disabled_reason']()}</dt>
+				<dd class="text-muted-foreground">{destination.disabled_reason}</dd>
+			</div>
+		{/if}
+	</dl>
+
+	{#if namesPaused}
+		<p class="rounded-md border border-highlight p-2 text-sm" data-testid="names-paused">
+			{m['orgAdminWebhooks.card_names_paused']()}
+		</p>
+	{/if}
+	{#if lockedByRevel}
+		<p class="rounded-md border p-2 text-sm text-muted-foreground" data-testid="locked-by-revel">
+			{m['orgAdminWebhooks.card_locked_by_revel']()}
+		</p>
+	{/if}
+
+	<div role="status" aria-live="polite" class="text-sm" data-testid="test-result">
+		{#if testResult}
+			<p class={testResult.ok ? 'font-medium' : 'font-medium text-destructive'}>
+				{testResultMessage(testResult)}
+			</p>
+		{/if}
+	</div>
+
+	<div class="flex flex-wrap gap-2">
+		{#if !lockedByRevel}
+			<Button variant="outline" size="sm" href={editHref}>
+				<Pencil aria-hidden="true" />
+				{m['orgAdminWebhooks.card_edit']()}
+				<span class="sr-only">{destination.name}</span>
+			</Button>
+			<Button variant="outline" size="sm" disabled={testing} onclick={onTest}>
+				{#if testing}<Loader2 class="animate-spin" aria-hidden="true" />{:else}<Send
+						aria-hidden="true"
+					/>{/if}
+				{m['orgAdminWebhooks.card_test']()}
+				<span class="sr-only">{destination.name}</span>
+			</Button>
+			<Button variant="outline" size="sm" disabled={toggling} onclick={onToggle}>
+				{#if toggling}<Loader2 class="animate-spin" aria-hidden="true" />{/if}
+				{destination.enabled === false
+					? m['orgAdminWebhooks.card_enable']()
+					: m['orgAdminWebhooks.card_disable']()}
+				<span class="sr-only">{destination.name}</span>
+			</Button>
+		{/if}
+		<Button
+			variant="outline"
+			size="sm"
+			class="text-destructive"
+			bind:ref={deleteTrigger}
+			disabled={deleting}
+			onclick={() => setDeleteOpen(true)}
+		>
+			<Trash2 aria-hidden="true" />
+			{m['orgAdminWebhooks.card_delete']()}
+			<span class="sr-only">{destination.name}</span>
+		</Button>
+	</div>
+
+	<DeleteDestinationDialog
+		open={deleteOpen}
+		name={destination.name}
+		{deleting}
+		onConfirm={onDelete}
+		onOpenChange={setDeleteOpen}
+	/>
+</article>

@@ -20,9 +20,18 @@
 		onClose: () => void;
 		onSave: (permissions: PermissionMap) => void;
 		isSaving?: boolean;
+		/** Platform flag `org_webhooks`: only then can `manage_webhooks` be granted. */
+		webhooksEnabled?: boolean;
 	}
 
-	const { staff, open, onClose, onSave, isSaving = false }: Props = $props();
+	const {
+		staff,
+		open,
+		onClose,
+		onSave,
+		isSaving = false,
+		webhooksEnabled = false
+	}: Props = $props();
 
 	// Local permissions state
 	let permissions = $state<PermissionMap>({} as PermissionMap);
@@ -50,7 +59,7 @@
 	);
 
 	// Permission groups for better organization
-	const permissionGroups = [
+	const permissionGroups = $derived([
 		{
 			title: m['permissionsEditor.groups.organizationManagement'](),
 			permissions: [
@@ -73,7 +82,16 @@
 					key: 'view_organization_details',
 					label: m['permissionsEditor.perms.viewOrganizationDetails.label'](),
 					description: m['permissionsEditor.perms.viewOrganizationDetails.description']()
-				}
+				},
+				...(webhooksEnabled
+					? [
+							{
+								key: 'manage_webhooks',
+								label: m['permissionsEditor.perms.manageWebhooks.label'](),
+								description: m['permissionsEditor.perms.manageWebhooks.description']()
+							}
+						]
+					: [])
 			]
 		},
 		{
@@ -191,7 +209,7 @@
 				}
 			]
 		}
-	];
+	]);
 
 	function handleSave() {
 		onSave(permissions);

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Organization admin: a new Webhooks page sends organization notifications to Discord, Slack or Pushover. Admins with the new "Manage webhooks" permission can add, edit, test, turn on or off and delete destinations. They pick the events and an optional daily or weekly summary. Saved credentials are never shown again. The page appears only when the platform turns the feature on. (#1353)
+
 ### Fixed
 - Event editor, event wizard and recurring wizard: clearing the venue also clears the address and the city that came from it. They no longer stay as the event's own custom address. (#1269)
 - Event editor: the Maps section can be closed while map data exists. It opens by itself only when the data first appears. (#1270)

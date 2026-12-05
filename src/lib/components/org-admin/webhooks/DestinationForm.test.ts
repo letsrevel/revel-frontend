@@ -1,0 +1,139 @@
+import { render, screen } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import { describe, it, expect, vi } from 'vitest';
+import type { DestinationSchema } from '$lib/api/generated/types.gen';
+import { buildUpdatePayload, type DestinationFormValues } from '$lib/utils/webhooks';
+import DestinationForm from './DestinationForm.svelte';
+
+vi.mock('$app/paths', () => ({ resolve: (p: string) => p }));
+
+const stored: DestinationSchema = {
+	id: 'd1',
+	name: 'Ops',
+	provider: 'slack',
+	enabled: true,
+	target_hint: 'hooks.slack.com/…ab12',
+	event_types: ['ticket.sold'],
+	include_attendee_names: false,
+	created_at: '2026-01-01T00:00:00Z',
+	updated_at: '2026-01-01T00:00:00Z'
+};
+const terms = { version: 'v1', available: true };
+
+function setup(props: Record<string, unknown> = {}) {
+	const onSubmit = vi.fn();
+	render(DestinationForm, {
+		mode: 'create',
+		eventTypes: ['ticket.sold', 'rsvp.updated', 'brand.new'],
+		terms,
+		cancelHref: '/back',
+		onSubmit,
+		...props
+	});
+	return onSubmit;
+}
+
+describe('DestinationForm', () => {
+	it('never renders the generic provider', () => {
+		setup();
+		expect(screen.getAllByRole('radio', { name: /Discord|Slack|Pushover/ })).toHaveLength(3);
+		expect(screen.queryByText(/generic/i)).toBeNull();
+	});
+
+	it('lists an unknown event type under its raw name', () => {
+		setup();
+		expect(screen.getByRole('checkbox', { name: 'brand.new' })).toBeTruthy();
+	});
+
+	it('edit mode shows the masked hint only and empty credential inputs', async () => {
+		const onSubmit = setup({ mode: 'edit', initial: stored });
+		expect(screen.getByTestId('webhook-target-hint').textContent).toContain(
+			'hooks.slack.com/…ab12'
+		);
+		const url = screen.getByLabelText(/^Incoming webhook URL/) as HTMLInputElement;
+		expect(url.value).toBe('');
+		expect(url.required).toBe(false);
+		expect(url.type).toBe('password');
+		expect(screen.getByText(/Leave empty to keep the current value/)).toBeTruthy();
+
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+		const values = onSubmit.mock.calls[0][0] as DestinationFormValues;
+		const payload = buildUpdatePayload(values, stored);
+		expect('credentials' in payload).toBe(false);
+		expect(payload.name).toBe('Ops');
+	});
+
+	it('toggles secret visibility with a labelled pressed button', async () => {
+		setup();
+		const input = screen.getByLabelText(/^Webhook URL/) as HTMLInputElement;
+		expect(input.type).toBe('password');
+		expect(input.autocomplete).toBe('off');
+		const toggle = screen.getByRole('button', { name: /Show Webhook URL/ });
+		expect(toggle.getAttribute('aria-pressed')).toBe('false');
+		await userEvent.click(toggle);
+		expect(input.type).toBe('text');
+		expect(
+			screen.getByRole('button', { name: /Hide Webhook URL/ }).getAttribute('aria-pressed')
+		).toBe('true');
+	});
+
+	it('create submits the typed credentials', async () => {
+		const onSubmit = setup();
+		await userEvent.type(screen.getByLabelText(/Name/), 'Alerts');
+		await userEvent.type(screen.getByLabelText(/^Webhook URL/), 'https://discord.test/hook');
+		await userEvent.click(screen.getByRole('button', { name: 'Create destination' }));
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+		expect(onSubmit.mock.calls[0][0]).toMatchObject({
+			provider: 'discord',
+			name: 'Alerts',
+			discordUrl: 'https://discord.test/hook'
+		});
+	});
+
+	it('marks fields invalid and describes them', () => {
+		setup({
+			errors: {
+				fieldErrors: {
+					name: [{ key: 'validation', message: 'Name is too long' }],
+					discord_url: [{ key: 'invalid_credentials' }]
+				},
+				formError: { kind: 'limit', detail: 'Limit reached' }
+			}
+		});
+		const name = screen.getByLabelText(/Name/);
+		expect(name.getAttribute('aria-invalid')).toBe('true');
+		expect(
+			document.getElementById(name.getAttribute('aria-describedby') as string)?.textContent
+		).toContain('Name is too long');
+		const url = screen.getByLabelText(/^Webhook URL/);
+		expect(url.getAttribute('aria-invalid')).toBe('true');
+		expect(screen.getByTestId('webhook-form-error').textContent).toContain('Limit reached');
+	});
+
+	it('attendee names need the terms to be accepted', async () => {
+		const onSubmit = setup({ mode: 'edit', initial: stored });
+		await userEvent.click(screen.getByRole('checkbox', { name: /Include attendee names/ }));
+		const accept = screen.getByRole('checkbox', {
+			name: /accept the attendee name terms \(version v1\)/
+		});
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+		expect(onSubmit).not.toHaveBeenCalled();
+
+		await userEvent.click(accept);
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+		expect(onSubmit).toHaveBeenCalledTimes(1);
+		expect(onSubmit.mock.calls[0][0]).toMatchObject({
+			includeAttendeeNames: true,
+			acceptTermsVersion: 'v1'
+		});
+		const link = screen.getByRole('link', { name: /Read the terms/ });
+		expect(link.getAttribute('rel')).toContain('noopener');
+		expect(link.getAttribute('target')).toBe('_blank');
+	});
+
+	it('hides attendee names when the terms are not available', () => {
+		setup({ terms: { version: 'v1', available: false } });
+		expect(screen.queryByRole('checkbox', { name: /Include attendee names/ })).toBeNull();
+	});
+});
