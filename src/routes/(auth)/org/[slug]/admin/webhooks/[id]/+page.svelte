@@ -72,7 +72,7 @@
 	// Cached data wins over a failed background refetch: keep showing the form.
 	const loadFailed = $derived(
 		(detailQuery.isError && !detailQuery.data && !notFound) ||
-			(eventTypesQuery.isError && !eventTypesQuery.isFetching)
+			(eventTypesQuery.isError && !eventTypesQuery.data && !eventTypesQuery.isFetching)
 	);
 	const loading = $derived(
 		!accessToken || detailQuery.isLoading || eventTypesQuery.isLoading || termsQuery.isLoading

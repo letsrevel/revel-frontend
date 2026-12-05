@@ -248,6 +248,15 @@ describe('Permission Utilities', () => {
 		});
 	});
 
+	describe('manage_webhooks', () => {
+		it('is included in the owner allowed-actions list', () => {
+			const perms = {
+				organization_permissions: { 'org-1': 'owner' }
+			} as OrganizationPermissionsSchema;
+			expect(getAllowedActions(perms, 'org-1')).toContain('manage_webhooks');
+		});
+	});
+
 	describe('manage_subscriptions', () => {
 		it('is included in the owner allowed-actions list', () => {
 			const perms = {

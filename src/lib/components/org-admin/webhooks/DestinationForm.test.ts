@@ -79,6 +79,12 @@ describe('DestinationForm', () => {
 		expect(screen.queryByRole('option', { name: /default/i })).toBeNull();
 	});
 
+	it('keeps the default option after the user picks a zone (stored null)', async () => {
+		setup({ mode: 'edit', initial: { ...stored, summary_cadence: 'daily', timezone: null } });
+		await userEvent.selectOptions(screen.getByLabelText('Time zone'), 'Europe/Rome');
+		expect(screen.getByRole('option', { name: /default/i })).toBeTruthy();
+	});
+
 	it('keeps the default option in edit mode while no timezone is stored', () => {
 		setup({ mode: 'edit', initial: { ...stored, summary_cadence: 'daily', timezone: null } });
 		expect(screen.getByRole('option', { name: /default/i })).toBeTruthy();

@@ -5,6 +5,7 @@
 	import { Bell, Hash, Loader2, MessageSquare, Pencil, Send, Trash2 } from '@lucide/svelte';
 	import type { DestinationSchema, TestSendResultSchema } from '$lib/api/generated/types.gen';
 	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
+	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Button } from '$lib/components/ui/button';
 	import { formatDateTime } from '$lib/utils/date';
 	import { formatHourOfDay } from '$lib/utils/time-of-day';
@@ -34,6 +35,8 @@
 		testing?: boolean;
 		toggling?: boolean;
 		deleting?: boolean;
+		/** Error from the last test or toggle action, shown inside the card. */
+		actionError?: string | null;
 		onTest: () => void;
 		onToggle: () => void;
 		/** Resolve when the delete succeeded; reject to show the error in the dialog. */
@@ -48,6 +51,7 @@
 		testing = false,
 		toggling = false,
 		deleting = false,
+		actionError = null,
 		onTest,
 		onToggle,
 		onDelete,
@@ -57,7 +61,10 @@
 	const icons: Record<string, Component> = { discord: MessageSquare, slack: Hash, pushover: Bell };
 
 	const health = $derived(destinationHealth(destination, now));
+	const supported = $derived(isSupportedProvider(destination.provider));
 	const lockedByRevel = $derived(isLockedByRevel(destination));
+	// Unsupported providers (e.g. generic) are read-only here: only Delete is offered.
+	const actionsLocked = $derived(lockedByRevel || !supported);
 	const Icon = $derived(
 		isSupportedProvider(destination.provider) ? icons[destination.provider] : Bell
 	);
@@ -161,6 +168,19 @@
 			{m['orgAdminWebhooks.card_names_paused']()}
 		</p>
 	{/if}
+	{#if !supported}
+		<p
+			class="rounded-md border p-2 text-sm text-muted-foreground"
+			data-testid="unsupported-provider"
+		>
+			{m['orgAdminWebhooks.unsupported_provider']()}
+		</p>
+	{/if}
+	{#if actionError}
+		<Alert variant="destructive" data-testid="webhooks-action-error">
+			<AlertDescription>{actionError}</AlertDescription>
+		</Alert>
+	{/if}
 	{#if lockedByRevel}
 		<p class="rounded-md border p-2 text-sm text-muted-foreground" data-testid="locked-by-revel">
 			{m['orgAdminWebhooks.card_locked_by_revel']()}
@@ -176,7 +196,7 @@
 	</div>
 
 	<div class="flex flex-wrap gap-2">
-		{#if !lockedByRevel}
+		{#if !actionsLocked}
 			<Button variant="outline" size="sm" href={editHref}>
 				<Pencil aria-hidden="true" />
 				{m['orgAdminWebhooks.card_edit']()}

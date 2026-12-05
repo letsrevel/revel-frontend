@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { authStore } from '$lib/stores/auth.svelte';
-	import { hasAnyAdminPermission } from '$lib/components/dashboard/dashboard-permissions';
+	import { hasAnyStaffAdminFlag } from '$lib/components/dashboard/dashboard-permissions';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { dashboardDashboardOrganizations } from '$lib/api/generated/sdk.gen';
 	import { Shield, ChevronDown } from '@lucide/svelte';
@@ -54,7 +54,7 @@
 
 		// Check if user has any admin-level permissions (staff role)
 		if (typeof orgPerms === 'object' && orgPerms.default) {
-			return hasAnyAdminPermission(orgPerms.default);
+			return hasAnyStaffAdminFlag(orgPerms.default);
 		}
 
 		return false;

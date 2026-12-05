@@ -35,7 +35,7 @@ export function canOrganizeEvents(permissions: OrganizationPermissionsSchema | n
  * area. Shared by the Admin button, the user menu and `hasAdminPermissions`, so a
  * new admin permission is added in one place.
  */
-export function hasAnyAdminPermission(perms: {
+export function hasAnyStaffAdminFlag(perms: {
 	edit_organization?: boolean;
 	manage_members?: boolean;
 	manage_subscriptions?: boolean;
@@ -71,7 +71,7 @@ export function hasAdminPermissions(
 
 	// Check if user has any admin-level permissions
 	if (typeof orgPerms === 'object' && orgPerms.default) {
-		return hasAnyAdminPermission(orgPerms.default);
+		return hasAnyStaffAdminFlag(orgPerms.default);
 	}
 
 	return false;

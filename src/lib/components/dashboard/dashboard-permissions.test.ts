@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import type { OrganizationPermissionsSchema } from '$lib/api/generated/types.gen';
-import { hasAdminPermissions, hasAnyAdminPermission } from './dashboard-permissions';
+import { hasAdminPermissions, hasAnyStaffAdminFlag } from './dashboard-permissions';
 
 const permsFor = (staff: Record<string, boolean>): OrganizationPermissionsSchema =>
 	({
 		organization_permissions: { org1: { default: staff } }
 	}) as unknown as OrganizationPermissionsSchema;
 
-describe('hasAnyAdminPermission', () => {
+describe('hasAnyStaffAdminFlag', () => {
 	it('is true for manage_webhooks alone', () => {
-		expect(hasAnyAdminPermission({ manage_webhooks: true })).toBe(true);
+		expect(hasAnyStaffAdminFlag({ manage_webhooks: true })).toBe(true);
 	});
 
 	it.each([
@@ -19,12 +19,12 @@ describe('hasAnyAdminPermission', () => {
 		'create_event',
 		'manage_event'
 	])('is true for %s', (key) => {
-		expect(hasAnyAdminPermission({ [key]: true })).toBe(true);
+		expect(hasAnyStaffAdminFlag({ [key]: true })).toBe(true);
 	});
 
 	it('is false when nothing relevant is set', () => {
-		expect(hasAnyAdminPermission({})).toBe(false);
-		expect(hasAnyAdminPermission({ manage_webhooks: false })).toBe(false);
+		expect(hasAnyStaffAdminFlag({})).toBe(false);
+		expect(hasAnyStaffAdminFlag({ manage_webhooks: false })).toBe(false);
 	});
 });
 

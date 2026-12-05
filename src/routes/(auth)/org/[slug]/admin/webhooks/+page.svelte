@@ -22,12 +22,7 @@
 	import DestinationCard from '$lib/components/org-admin/webhooks/DestinationCard.svelte';
 	import { unwrapWebhookResult, webhooksQueryKey } from '$lib/components/org-admin/webhooks/api';
 	import { formErrorMessage } from '$lib/components/org-admin/webhooks/labels';
-	import {
-		MAX_DESTINATIONS,
-		WebhookApiError,
-		isSupportedProvider,
-		mapWebhookError
-	} from '$lib/utils/webhooks';
+	import { MAX_DESTINATIONS, WebhookApiError, mapWebhookError } from '$lib/utils/webhooks';
 	import type { PageData } from './$types';
 
 	interface Props {
@@ -67,9 +62,6 @@
 	}));
 
 	const destinations = $derived(listQuery.data ?? []);
-	// The limit counts every destination; only the providers the UI supports are listed
-	// (a `generic` row can exist while the platform enables it).
-	const visibleDestinations = $derived(destinations.filter((d) => isSupportedProvider(d.provider)));
 	const atLimit = $derived(destinations.length >= MAX_DESTINATIONS);
 	// A 404 on the list route means the platform flag is off (cached flag up to 5 min stale).
 	const unavailable = $derived(
@@ -200,12 +192,6 @@
 		</p>
 	{/if}
 
-	{#each Object.entries(actionErrors) as [errorId, message] (errorId)}
-		<Alert variant="destructive" data-testid="webhooks-action-error">
-			<AlertDescription>{message}</AlertDescription>
-		</Alert>
-	{/each}
-
 	{#if !accessToken || listQuery.isLoading}
 		<div class="flex items-center justify-center py-12" role="status">
 			<Loader2 class="h-8 w-8 animate-spin text-muted-foreground" aria-hidden="true" />
@@ -226,7 +212,7 @@
 				</Button>
 			</AlertDescription>
 		</Alert>
-	{:else if visibleDestinations.length === 0}
+	{:else if destinations.length === 0}
 		<EmptyState
 			icon={Webhook}
 			title={m['orgAdminWebhooks.empty_title']()}
@@ -238,7 +224,7 @@
 		</EmptyState>
 	{:else}
 		<ul class="space-y-4" aria-label={m['orgAdminWebhooks.list_label']()}>
-			{#each visibleDestinations as destination (destination.id)}
+			{#each destinations as destination (destination.id)}
 				{@const id = destination.id as string}
 				<li>
 					<DestinationCard
@@ -248,6 +234,7 @@
 						testing={isPending('test', id)}
 						toggling={isPending('toggle', id)}
 						deleting={isPending('delete', id)}
+						actionError={actionErrors[id] ?? null}
 						onTest={() => testMutation.mutate(id)}
 						onToggle={() => toggleMutation.mutate(destination)}
 						onDelete={() => deleteMutation.mutateAsync(id)}

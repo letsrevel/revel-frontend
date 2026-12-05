@@ -92,6 +92,17 @@ describe('webhooks edit page', () => {
 		expect(screen.getByRole('button', { name: 'Save changes' })).toBeTruthy();
 	});
 
+	it('keeps the form when the event-types background refetch fails', async () => {
+		detail.mockResolvedValue({ data: stored } as never);
+		const client = setup();
+		await screen.findByRole('button', { name: 'Save changes' });
+		eventTypes.mockResolvedValue({ error: { detail: 'boom' }, response: { status: 500 } } as never);
+		await client.invalidateQueries({ queryKey: ['organization', 'acme', 'webhooks'] });
+		await waitFor(() => expect(eventTypes).toHaveBeenCalledTimes(2));
+		expect(screen.queryByTestId('webhooks-load-error')).toBeNull();
+		expect(screen.getByRole('button', { name: 'Save changes' })).toBeTruthy();
+	});
+
 	it('shows a load error for other failures', async () => {
 		detail.mockResolvedValue({ error: { detail: 'boom' }, response: { status: 500 } } as never);
 		setup();

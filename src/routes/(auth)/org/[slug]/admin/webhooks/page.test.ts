@@ -186,19 +186,29 @@ describe('webhooks list page', () => {
 		expect(screen.getByTestId('webhooks-action-error')).toBeTruthy();
 	});
 
-	it('does not list destinations of an unsupported provider but counts them for the limit', async () => {
+	it('lists an unsupported provider as a read-only card with Delete only', async () => {
 		list.mockResolvedValue({
-			data: [
-				...Array.from({ length: 9 }, (_, i) => dest(i)),
-				{ ...dest(99), provider: 'generic', name: 'Hidden generic' }
-			]
+			data: [{ ...dest(99), provider: 'generic', name: 'Generic one' }]
 		} as never);
 		setup();
-		expect(await screen.findAllByTestId('destination-card')).toHaveLength(9);
-		expect(screen.queryByText('Hidden generic')).toBeNull();
-		expect(screen.getByRole('button', { name: /Add destination/ }).hasAttribute('disabled')).toBe(
-			true
-		);
+		const card = await screen.findByTestId('destination-card');
+		expect(within(card).getByTestId('unsupported-provider')).toBeTruthy();
+		expect(within(card).getByRole('button', { name: /Delete/ })).toBeTruthy();
+		expect(within(card).queryByRole('link', { name: /Edit/ })).toBeNull();
+		expect(within(card).queryByRole('button', { name: /Send test/ })).toBeNull();
+		expect(within(card).queryByRole('button', { name: /^(Enable|Disable)/ })).toBeNull();
+		expect(screen.queryByText('No destinations yet')).toBeNull();
+	});
+
+	it('shows an action error inside the card it belongs to', async () => {
+		list.mockResolvedValue({ data: [dest(1), dest(2)] } as never);
+		disable.mockResolvedValue({ error: { detail: 'no' }, response: { status: 403 } } as never);
+		setup();
+		await userEvent.click(await screen.findByRole('button', { name: /^Disable.*Dest 2/ }));
+		const err = await screen.findByTestId('webhooks-action-error');
+		const cards = screen.getAllByTestId('destination-card');
+		expect(within(cards[1]).getByTestId('webhooks-action-error')).toBe(err);
+		expect(within(cards[0]).queryByTestId('webhooks-action-error')).toBeNull();
 	});
 
 	it('shows the loading state, not an error or empty state, while there is no token', async () => {

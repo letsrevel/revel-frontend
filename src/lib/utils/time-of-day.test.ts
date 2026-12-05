@@ -1,7 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const locale = vi.hoisted(() => ({ value: 'en-US' }));
-vi.mock('$lib/utils/date', () => ({ getDateLocale: () => locale.value }));
+vi.mock('$lib/utils/date', () => ({
+	formatTimeOfDay: (iso: string, tz?: string) =>
+		new Intl.DateTimeFormat(locale.value, {
+			hour: 'numeric',
+			minute: '2-digit',
+			timeZone: tz
+		}).format(new Date(iso))
+}));
 
 import { formatHourOfDay } from './time-of-day';
 
