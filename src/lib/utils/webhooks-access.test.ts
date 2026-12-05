@@ -28,9 +28,9 @@ describe('canManageWebhooks', () => {
 	});
 
 	it('refuses everyone, the owner included, when the flag is off or unknown', () => {
-		expect(canManageWebhooks({ features: off, isOwner: true, permissions: owner, orgId: ORG })).toBe(
-			false
-		);
+		expect(
+			canManageWebhooks({ features: off, isOwner: true, permissions: owner, orgId: ORG })
+		).toBe(false);
 		expect(
 			canManageWebhooks({ features: undefined, isOwner: true, permissions: owner, orgId: ORG })
 		).toBe(false);
