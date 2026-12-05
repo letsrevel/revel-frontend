@@ -120,6 +120,15 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
         run: echo "pair=${PLATFORM//\//-}" >> "$GITHUB_OUTPUT"
 
+      # Declare the backend range this image works with as an OCI label, for
+      # revelctl to read at deploy time (infra#106).
+      - name: Read backend compatibility label
+        id: compat
+        # Two lines: a failing $(...) inside the echo arguments would not stop bash -e.
+        run: |
+          label="$(node scripts/compat-range.mjs --label)"
+          echo "label=$label" >> "$GITHUB_OUTPUT"
+
       # One image for all deployments. PUBLIC_API_URL and ORIGIN are set at
       # RUNTIME (#396), so they are not build args; demo/prod differ only by the
       # runtime env in their respective compose files. PUBLIC_VERSION (shown in
@@ -133,6 +142,7 @@ jobs:
           context: .
           file: ./Dockerfile
           platforms: ${{ matrix.platform }}
+          labels: ${{ steps.compat.outputs.label }}
           cache-from: type=gha,scope=${{ steps.platform.outputs.pair }}
           cache-to: type=gha,mode=max,scope=${{ steps.platform.outputs.pair }}
           # Supply-chain attestations published alongside the image to GHCR.

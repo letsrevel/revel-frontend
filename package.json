@@ -3,6 +3,9 @@
 	"version": "2.44.1",
 	"private": true,
 	"type": "module",
+	"revel": {
+		"backend": ">=3.7.0 <4.0.0"
+	},
 	"scripts": {
 		"dev": "vite dev",
 		"build": "node scripts/compile-i18n.js --build && svelte-kit sync && vite build",
@@ -25,7 +28,8 @@
 		"i18n:hardcoded": "node scripts/check-i18n-hardcoded.mjs",
 		"i18n:check-freshness": "node scripts/check-paraglide-freshness.mjs",
 		"i18n:compile": "pnpm paraglide:compile && pnpm i18n:validate",
-		"audit:images": "tsx scripts/audit-image-alt.ts"
+		"audit:images": "tsx scripts/audit-image-alt.ts",
+		"check:compat": "node scripts/compat-range.mjs"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.14.0",
