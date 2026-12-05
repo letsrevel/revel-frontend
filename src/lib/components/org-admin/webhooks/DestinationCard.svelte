@@ -67,9 +67,21 @@
 		if (now) return;
 		clock = Date.now();
 		if (!destination.paused_until) return;
-		const remaining = new Date(destination.paused_until).getTime() - Date.now();
-		if (!(remaining > 0)) return;
-		const timer = setTimeout(() => (clock = Date.now()), Math.min(remaining + 1000, 2 ** 31 - 1));
+		const end = new Date(destination.paused_until).getTime();
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		// setTimeout caps at 2^31-1 ms (~24.8 days): re-arm until the pause has really ended.
+		const arm = (): void => {
+			const remaining = end - Date.now();
+			if (!(remaining > 0)) return;
+			timer = setTimeout(
+				() => {
+					clock = Date.now();
+					arm();
+				},
+				Math.min(remaining + 1000, 2 ** 31 - 1)
+			);
+		};
+		arm();
 		return () => clearTimeout(timer);
 	});
 	const health = $derived(destinationHealth(destination, now ?? new Date(clock)));

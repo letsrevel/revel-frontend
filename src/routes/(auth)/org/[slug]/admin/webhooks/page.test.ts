@@ -173,6 +173,22 @@ describe('webhooks list page', () => {
 		);
 	});
 
+	it('keeps the cached list when a background refetch fails', async () => {
+		list.mockResolvedValueOnce({ data: [dest(1)] } as never);
+		list.mockResolvedValue({ error: { detail: 'boom' }, response: { status: 500 } } as never);
+		disable.mockResolvedValue({ data: { ...dest(1), enabled: false } } as never);
+		setup();
+		await userEvent.click(await screen.findByRole('button', { name: /^Disable/ }));
+		await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+		await waitFor(() =>
+			expect((screen.getByRole('button', { name: /^Disable/ }) as HTMLButtonElement).disabled).toBe(
+				false
+			)
+		);
+		expect(screen.queryByTestId('webhooks-load-error')).toBeNull();
+		expect(screen.getByRole('heading', { name: 'Dest 1' })).toBeTruthy();
+	});
+
 	it('calls Enable with the destination id for a disabled destination', async () => {
 		list.mockResolvedValue({
 			data: [{ ...dest(1), enabled: false, disabled_reason: 'disabled by the organization' }]

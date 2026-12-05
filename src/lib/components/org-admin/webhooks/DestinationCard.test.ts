@@ -109,5 +109,16 @@ describe('DestinationCard', () => {
 			expect(screen.queryByText('Paused')).toBeNull();
 			expect(screen.getByText('Active')).toBeTruthy();
 		});
+
+		it('re-arms past the setTimeout cap for a pause longer than 24.8 days', async () => {
+			vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+			vi.setSystemTime(new Date('2026-06-01T12:00:00Z'));
+			setup({ paused_until: '2026-07-01T12:00:00Z' });
+			expect(screen.getByText('Paused')).toBeTruthy();
+			await vi.advanceTimersByTimeAsync(2 ** 31 - 1);
+			expect(screen.getByText('Paused')).toBeTruthy();
+			await vi.advanceTimersByTimeAsync(30 * 86_400_000 - (2 ** 31 - 1) + 2_000);
+			expect(screen.queryByText('Paused')).toBeNull();
+		});
 	});
 });

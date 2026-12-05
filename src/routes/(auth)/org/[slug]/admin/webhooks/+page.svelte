@@ -67,7 +67,8 @@
 	const unavailable = $derived(
 		listQuery.error instanceof WebhookApiError && listQuery.error.status === 404
 	);
-	const loadFailed = $derived(listQuery.isError && !unavailable);
+	// Cached data wins over a failed background refetch: keep showing the list.
+	const loadFailed = $derived(listQuery.isError && !listQuery.data && !unavailable);
 
 	function failure(id: string, error: unknown): void {
 		const { formError } = mapWebhookError(error);
