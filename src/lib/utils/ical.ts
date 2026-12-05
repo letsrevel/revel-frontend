@@ -15,7 +15,8 @@ interface ICalEvent {
 	description?: string;
 	location?: string;
 	start: Date;
-	end: Date;
+	/** Omit for an open-ended event: the VEVENT then carries no DTEND. */
+	end?: Date;
 	url?: string;
 	organizerName?: string;
 	organizerEmail?: string;
@@ -84,7 +85,7 @@ export function generateICalFile(event: ICalEvent, eventId?: string): string {
 	const uid = generateUID(eventId || crypto.randomUUID());
 	const dtstamp = formatICalDate(now);
 	const dtstart = formatICalDate(event.start);
-	const dtend = formatICalDate(event.end);
+	const dtend = event.end ? formatICalDate(event.end) : null;
 
 	const lines: string[] = [
 		'BEGIN:VCALENDAR',
@@ -96,7 +97,7 @@ export function generateICalFile(event: ICalEvent, eventId?: string): string {
 		`UID:${uid}`,
 		`DTSTAMP:${dtstamp}`,
 		`DTSTART:${dtstart}`,
-		`DTEND:${dtend}`,
+		...(dtend ? [`DTEND:${dtend}`] : []),
 		`SUMMARY:${escapeICalText(event.title)}`
 	];
 
@@ -179,6 +180,8 @@ export function generateICalFromRevelEvent(
 		description?: string | null;
 		start: string;
 		end: string;
+		/** The API still carries an internal end for these; it must not be exported. */
+		is_open_ended?: boolean | null;
 		location?: string | null;
 		venue_name?: string | null;
 		organization?: {
@@ -206,7 +209,7 @@ export function generateICalFromRevelEvent(
 			description: event.description || undefined,
 			location: location,
 			start: new Date(event.start),
-			end: new Date(event.end),
+			end: event.is_open_ended ? undefined : new Date(event.end),
 			url: eventUrl,
 			organizerName: event.organization?.name,
 			organizerEmail: event.organization?.email || undefined
@@ -226,6 +229,8 @@ export function downloadRevelEventICalFile(
 		description?: string | null;
 		start: string;
 		end: string;
+		/** The API still carries an internal end for these; it must not be exported. */
+		is_open_ended?: boolean | null;
 		location?: string | null;
 		venue_name?: string | null;
 		organization?: {

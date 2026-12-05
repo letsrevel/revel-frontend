@@ -23,6 +23,19 @@ const baseEvent = {
 } as unknown as EventDetailSchema;
 
 describe('generateEventJsonLd', () => {
+	it('omits endDate for an open-ended event', () => {
+		const ld = generateEventJsonLd(
+			{ ...baseEvent, is_open_ended: true } as EventDetailSchema,
+			'https://letsrevel.io/events/acme/summer-festival'
+		);
+		expect('endDate' in JSON.parse(JSON.stringify(ld))).toBe(false);
+	});
+
+	it('keeps endDate for a regular event', () => {
+		const ld = generateEventJsonLd(baseEvent, 'https://letsrevel.io/events/acme/summer-festival');
+		expect(ld.endDate).toBe('2026-07-01T23:00:00Z');
+	});
+
 	it('returns a schema.org Event with required fields', () => {
 		const ld = generateEventJsonLd(baseEvent, 'https://letsrevel.io/events/acme/summer-festival');
 		expect(ld['@context']).toBe('https://schema.org');
