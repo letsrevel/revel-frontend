@@ -28,9 +28,14 @@ export const DEFAULT_FEATURES: Features = {
 	 * - `oauth_provider`: `/oauth/authorize`, `/account/connected-apps` and
 	 *   `/account/developer-apps` 404 in their `+page.ts`, and every
 	 *   `/api/oauth/*` route answers 404 while the provider has no signing key.
+	 * - `org_webhooks`: the org admin Webhooks pages 404 in their
+	 *   `+page.server.ts`, and every `/organization-admin/{slug}/webhooks/*`
+	 *   route answers 404 (`org_webhooks_disabled`) while the backend's
+	 *   `WEBHOOKS_ORG_ENABLED` is off.
 	 */
 	referral_applications: false,
-	oauth_provider: false
+	oauth_provider: false,
+	org_webhooks: false
 };
 
 export function resolveFeatures(raw?: Partial<Features> | null): Features {

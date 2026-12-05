@@ -12312,5 +12312,6 @@
 	"eventTicketsAdmin.scanError_sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
 	"eventTicketsAdmin.scanError_forbidden": "Du hast keine Berechtigung, Tickets für diese Veranstaltung einzulösen.",
 	"profilePage.pronounsNotSpecified": "Keine Angabe",
-	"eventTicketsAdmin.scanError_invalidCode": "Dieser Code ist für diese Veranstaltung nicht gültig"
+	"eventTicketsAdmin.scanError_invalidCode": "Dieser Code ist für diese Veranstaltung nicht gültig",
+	"orgAdmin.nav.webhooks": "Webhooks"
 }

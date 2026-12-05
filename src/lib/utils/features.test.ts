@@ -32,6 +32,12 @@ describe('resolveFeatures', () => {
 		expect(resolveFeatures({ oauth_provider: true }).oauth_provider).toBe(true);
 	});
 
+	it('defaults org_webhooks to false (fail-CLOSED) and respects an explicit true', () => {
+		expect(DEFAULT_FEATURES.org_webhooks).toBe(false);
+		expect(resolveFeatures({}).org_webhooks).toBe(false);
+		expect(resolveFeatures({ org_webhooks: true }).org_webhooks).toBe(true);
+	});
+
 	it('respects an explicit referral_applications: true', () => {
 		expect(resolveFeatures({ referral_applications: true }).referral_applications).toBe(true);
 	});
@@ -42,7 +48,8 @@ describe('resolveFeatures', () => {
 			telegram: false,
 			llm_evaluation: false,
 			referral_applications: true,
-			oauth_provider: true
+			oauth_provider: true,
+			org_webhooks: true
 		};
 		expect(resolveFeatures(raw)).toEqual(raw);
 	});

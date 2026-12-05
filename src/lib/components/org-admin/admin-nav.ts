@@ -21,7 +21,8 @@ import {
 	Tag,
 	Ticket,
 	Users,
-	Wallet
+	Wallet,
+	Webhook
 } from '@lucide/svelte';
 
 export interface NavItem {
@@ -47,6 +48,8 @@ export interface AdminNavOptions {
 	orgSlug: string;
 	isOwner: boolean;
 	canVerifyMembers: boolean;
+	/** Flag on AND (owner OR `manage_webhooks`); see `canManageWebhooks`. */
+	canManageWebhooks: boolean;
 	billingWarning: boolean;
 }
 
@@ -57,7 +60,7 @@ export interface AdminNavOptions {
  */
 export function buildAdminNav(opts: AdminNavOptions): AdminNav {
 	const slug = opts.orgSlug;
-	const { isOwner, canVerifyMembers, billingWarning } = opts;
+	const { isOwner, canVerifyMembers, canManageWebhooks, billingWarning } = opts;
 
 	const dashboard: NavItem = {
 		id: 'dashboard',
@@ -168,6 +171,16 @@ export function buildAdminNav(opts: AdminNavOptions): AdminNav {
 					icon: Settings,
 					href: resolve('/(auth)/org/[slug]/admin/settings', { slug })
 				},
+				...(canManageWebhooks
+					? [
+							{
+								id: 'webhooks',
+								label: m['orgAdmin.nav.webhooks'](),
+								icon: Webhook,
+								href: resolve('/(auth)/org/[slug]/admin/webhooks', { slug })
+							}
+						]
+					: []),
 				{
 					id: 'venues',
 					label: m['orgAdmin.nav.venues'](),

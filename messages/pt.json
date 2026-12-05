@@ -12362,5 +12362,6 @@
 	"eventTicketsAdmin.scanError_sessionExpired": "A tua sessão expirou. Inicia sessão novamente.",
 	"eventTicketsAdmin.scanError_forbidden": "Não tens permissão para registar bilhetes deste evento.",
 	"profilePage.pronounsNotSpecified": "Prefiro não dizer",
-	"eventTicketsAdmin.scanError_invalidCode": "Este código não é válido para este evento"
+	"eventTicketsAdmin.scanError_invalidCode": "Este código não é válido para este evento",
+	"orgAdmin.nav.webhooks": "Webhooks"
 }

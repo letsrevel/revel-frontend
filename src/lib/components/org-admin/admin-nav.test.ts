@@ -5,6 +5,7 @@ const base = {
 	orgSlug: 'acme',
 	isOwner: false,
 	canVerifyMembers: false,
+	canManageWebhooks: false,
 	billingWarning: false
 };
 const ids = (o: Partial<typeof base>) =>
@@ -28,6 +29,16 @@ describe('buildAdminNav', () => {
 	it('shows verify members only when allowed', () => {
 		expect(ids({})).not.toContain('verify-members');
 		expect(ids({ canVerifyMembers: true })).toContain('verify-members');
+	});
+
+	it('shows webhooks only when allowed, right after settings', () => {
+		expect(ids({})).not.toContain('webhooks');
+		expect(ids({ isOwner: true })).not.toContain('webhooks');
+		const org = buildAdminNav({ ...base, canManageWebhooks: true }).groups.find(
+			(g) => g.id === 'organization'
+		);
+		expect(org?.items.map((i) => i.id).slice(0, 2)).toEqual(['settings', 'webhooks']);
+		expect(org?.items[1].href).toBe('/org/acme/admin/webhooks');
 	});
 
 	it('has one Members entry and no separate member register', () => {

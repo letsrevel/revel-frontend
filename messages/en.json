@@ -12312,5 +12312,6 @@
 	"eventTicketsAdmin.scanError_sessionExpired": "Your session has expired. Please log in again.",
 	"eventTicketsAdmin.scanError_forbidden": "You don't have permission to check in tickets for this event.",
 	"profilePage.pronounsNotSpecified": "Prefer not to say",
-	"eventTicketsAdmin.scanError_invalidCode": "This code is not valid for this event"
+	"eventTicketsAdmin.scanError_invalidCode": "This code is not valid for this event",
+	"orgAdmin.nav.webhooks": "Webhooks"
 }
