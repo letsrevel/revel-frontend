@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.46.0] - 2026-12-06
+
+### Added
+- Organization admin: the owner can transfer the organization to another person from a new "Transfer ownership" page under Settings. The owner gives the new owner's email address, chooses to stay as staff or leave, and signs in again with the password and, when two-factor authentication is on, the two-factor code. The page shows each step of an open transfer and lets the owner cancel it. The new owner opens the offer from an email link, sees what stays with the organization, and accepts or declines it. A new "Ownership transfers" page in the account area lists the transfers offered to the user. All of this appears only when the platform turns the feature on. (#1374)
+- Account privacy page: a switch lets users object to organizations receiving their name in webhook messages, with a link to the privacy policy. (#1371)
+- Integrations: connecting a platform while the organization finishes an ownership change shows a clear "try again in a few minutes" message. (#1374)
+
 ### Fixed
 - Membership page: after you join a tier, the "You're in!" confirmation stays open until you close it. It sometimes closed by itself while the page refreshed.
 - Organization blacklist on phones: an entry with a long email no longer makes the page wider than the screen. Long names, emails and Telegram handles wrap onto the next line, and the "Add to Blacklist" dialog fits the screen again.
@@ -15,9 +22,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Organization admin: a new Webhooks page sends organization notifications to Discord, Slack or Pushover. Admins with the new "Manage webhooks" permission can add, edit, test, turn on or off and delete destinations. They pick the events and an optional daily or weekly summary. Saved credentials are never shown again. The page appears only when the platform turns the feature on. (#1353)
-- Organization admin: the owner can transfer the organization to another person from a new "Transfer ownership" page under Settings. The owner gives the new owner's email address, chooses to stay as staff or leave, and signs in again with the password and, when two-factor authentication is on, the two-factor code. The page shows each step of an open transfer and lets the owner cancel it. The new owner opens the offer from an email link, sees what stays with the organization, and accepts or declines it. A new "Ownership transfers" page in the account area lists the transfers offered to the user. All of this appears only when the platform turns the feature on. (#1374)
-- Account privacy page: a switch lets users object to organizations receiving their name in webhook messages, with a link to the privacy policy. (#1371)
-- Integrations: connecting a platform while the organization finishes an ownership change shows a clear "try again in a few minutes" message. (#1374)
 
 ### Fixed
 - Event editor, event wizard and recurring wizard: clearing the venue also clears the address and the city that came from it. They no longer stay as the event's own custom address. (#1269)
