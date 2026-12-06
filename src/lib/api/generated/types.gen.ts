@@ -65,6 +65,10 @@ export type FeaturesSchema = {
      * Org Webhooks
      */
     org_webhooks: boolean;
+    /**
+     * Ownership Transfer
+     */
+    ownership_transfer: boolean;
 };
 
 /**
@@ -11392,7 +11396,96 @@ export type DestinationSchema = {
 /**
  * Provider
  */
-export type Provider = 'discord' | 'pushover' | 'slack';
+export type Provider = 'discord' | 'pushover' | 'slack' | 'generic';
+
+/**
+ * DestinationCreatedSchema
+ *
+ * The response to a create. ``secret`` is the signing secret of a generic destination. It is shown only here.
+ */
+export type DestinationCreatedSchema = {
+    provider: Provider;
+    /**
+     * Paused Until
+     */
+    paused_until?: string | null;
+    /**
+     * Include Attendee Names
+     */
+    include_attendee_names: boolean;
+    /**
+     * Attendee Names Enabled At
+     */
+    attendee_names_enabled_at?: string | null;
+    /**
+     * Attendee Names Terms Current
+     *
+     * True when the accepted attendee names terms version is the current one. When include_attendee_names is true and this is false, names are paused until the terms are accepted again.
+     */
+    attendee_names_terms_current?: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Event Types
+     */
+    event_types?: Array<unknown> | null;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Disabled Reason
+     */
+    disabled_reason?: string | null;
+    /**
+     * Target Hint
+     */
+    target_hint?: string | null;
+    /**
+     * Consecutive Failures
+     */
+    consecutive_failures?: number;
+    /**
+     * Summary Cadence
+     */
+    summary_cadence?: string;
+    /**
+     * Summary Hour
+     */
+    summary_hour?: number;
+    /**
+     * Timezone
+     */
+    timezone?: string;
+    /**
+     * Send Empty Summary
+     */
+    send_empty_summary?: boolean;
+    /**
+     * Attendee Names Terms Version
+     */
+    attendee_names_terms_version?: string | null;
+    /**
+     * Secret
+     *
+     * The signing secret of a generic destination. This is the only time it is shown. Null for other providers.
+     */
+    secret?: string | null;
+};
 
 /**
  * WebhookErrorSchema
@@ -11433,7 +11526,9 @@ export type DestinationCreateSchema = {
         provider: 'slack';
     } & SlackCredentialsIn) | ({
         provider: 'pushover';
-    } & PushoverCredentialsIn);
+    } & PushoverCredentialsIn) | ({
+        provider: 'generic';
+    } & GenericCredentialsIn);
     summary_cadence?: SummaryCadence;
     /**
      * Summary Hour
@@ -11479,6 +11574,22 @@ export type DiscordCredentialsIn = {
      * Thread Id
      */
     thread_id?: string | null;
+};
+
+/**
+ * GenericCredentialsIn
+ *
+ * Generic signed webhook credentials. Revel makes the signing secret: it cannot be sent.
+ */
+export type GenericCredentialsIn = {
+    /**
+     * Provider
+     */
+    provider: 'generic';
+    /**
+     * Url
+     */
+    url: string;
 };
 
 /**
@@ -11549,7 +11660,9 @@ export type DestinationUpdateSchema = {
         provider: 'slack';
     } & SlackCredentialsPatch) | ({
         provider: 'pushover';
-    } & PushoverCredentialsPatch) | null;
+    } & PushoverCredentialsPatch) | ({
+        provider: 'generic';
+    } & GenericCredentialsPatch) | null;
     summary_cadence?: SummaryCadence | null;
     /**
      * Summary Hour
@@ -11591,6 +11704,22 @@ export type DiscordCredentialsPatch = {
      * Thread Id
      */
     thread_id?: string | null;
+};
+
+/**
+ * GenericCredentialsPatch
+ *
+ * Partial generic credentials: a field left out keeps the stored value.
+ */
+export type GenericCredentialsPatch = {
+    /**
+     * Provider
+     */
+    provider: 'generic';
+    /**
+     * Url
+     */
+    url?: string | null;
 };
 
 /**
@@ -11651,6 +11780,18 @@ export type TestSendResultSchema = {
      * Status
      */
     status?: number | null;
+};
+
+/**
+ * RotatedSecretSchema
+ *
+ * The new signing secret after a rotation. It is shown only in this response.
+ */
+export type RotatedSecretSchema = {
+    /**
+     * Secret
+     */
+    secret: string;
 };
 
 /**
@@ -11733,6 +11874,140 @@ export type PaginatedResponseSchemaDeliverySchema = {
      * Results
      */
     results: Array<DeliverySchema>;
+};
+
+/**
+ * OwnershipTransferOrganizationSchema
+ *
+ * The organization of a transfer.
+ */
+export type OwnershipTransferOrganizationSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+};
+
+/**
+ * OwnershipTransferSchema
+ *
+ * A transfer, as the owner or the recipient sees it. Admin and token data never appear here.
+ */
+export type OwnershipTransferSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    organization: OwnershipTransferOrganizationSchema;
+    status: OwnershipTransferStatus;
+    /**
+     * Recipient Email
+     */
+    recipient_email: string;
+    previous_owner_role: PreviousOwnerRole;
+    /**
+     * Disconnect Integrations
+     */
+    disconnect_integrations: boolean;
+    /**
+     * From User
+     */
+    from_user?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Offered At
+     */
+    offered_at?: string | null;
+    /**
+     * Accepted At
+     */
+    accepted_at?: string | null;
+    /**
+     * Completes At
+     */
+    completes_at?: string | null;
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+};
+
+/**
+ * OwnershipTransferStatus
+ *
+ * Lifecycle of a transfer. The first three are open; the rest are terminal.
+ */
+export type OwnershipTransferStatus = 'pending_confirmation' | 'offered' | 'accepted' | 'completed' | 'cancelled' | 'expired' | 'failed';
+
+/**
+ * PreviousOwnerRole
+ */
+export type PreviousOwnerRole = 'stay_staff' | 'leave';
+
+/**
+ * OwnershipTransferErrorCode
+ *
+ * Stable ``code`` of a refused ownership transfer step (#1668). The frontend switches on it.
+ *
+ * ``recipient_gone``, ``owner_changed`` and ``email_changed`` end a transfer at completion (beat task);
+ * ``reason_required`` and ``owner_changed`` also refuse the admin action. They do not reach the API.
+ */
+export type OwnershipTransferErrorCode = 'invalid_token' | 'acknowledgement_required' | 'email_mismatch' | 'already_owner' | 'password_required' | 'invalid_password' | 'invalid_otp' | 'recently_changed' | 'already_open' | 'cannot_own' | 'banned' | 'forbidden' | 'reason_required' | 'owner_changed' | 'recipient_gone' | 'email_changed';
+
+/**
+ * OwnershipTransferErrorSchema
+ *
+ * 400 body of an ownership transfer step. ``code`` is stable; ``detail`` is translated.
+ *
+ * A refused permission check (not the owner, impersonated session) answers 403 with ``detail`` only, the declared
+ * API-wide shape. ``code: forbidden`` comes only when the owner changed during the request.
+ */
+export type OwnershipTransferErrorSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    code: OwnershipTransferErrorCode;
+};
+
+/**
+ * OwnershipTransferStartSchema
+ *
+ * The owner starts a transfer. The password (and the TOTP code, when on) re-authenticate the owner.
+ */
+export type OwnershipTransferStartSchema = {
+    /**
+     * Recipient Email
+     */
+    recipient_email: string;
+    /**
+     * Recipient Email Confirm
+     */
+    recipient_email_confirm: string;
+    previous_owner_role: PreviousOwnerRole;
+    /**
+     * Password
+     */
+    password: string;
+    /**
+     * Otp
+     */
+    otp?: string | null;
+    /**
+     * Acknowledge
+     */
+    acknowledge: boolean;
 };
 
 /**
@@ -18965,6 +19240,91 @@ export type MemberRegisterInviteClaimErrorSchema = {
 };
 
 /**
+ * OwnershipTransferTokenSchema
+ *
+ * The raw token of a link in an ownership transfer email.
+ */
+export type OwnershipTransferTokenSchema = {
+    /**
+     * Token
+     */
+    token: string;
+};
+
+/**
+ * OwnershipTransferOfferOrganizationSchema
+ *
+ * The organization an offer link is for.
+ */
+export type OwnershipTransferOfferOrganizationSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Logo
+     */
+    logo?: string | null;
+};
+
+/**
+ * OwnershipTransferOfferSchema
+ *
+ * What an offer link shows before the recipient signs in.
+ *
+ * No email address field is part of it. ``from_name`` is the previous owner's display name: the
+ * preferred name, the full name, or the username when the owner has no name (the username can be an address).
+ */
+export type OwnershipTransferOfferSchema = {
+    organization: OwnershipTransferOfferOrganizationSchema;
+    /**
+     * From Name
+     */
+    from_name?: string | null;
+    previous_owner_role: PreviousOwnerRole;
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+    /**
+     * Connected Integrations
+     */
+    connected_integrations: Array<string>;
+};
+
+/**
+ * OwnershipTransferAcceptSchema
+ *
+ * The recipient accepts the offer.
+ */
+export type OwnershipTransferAcceptSchema = {
+    /**
+     * Token
+     */
+    token: string;
+    /**
+     * Otp
+     */
+    otp?: string | null;
+    /**
+     * Acknowledge
+     */
+    acknowledge: boolean;
+    /**
+     * Disconnect Integrations
+     */
+    disconnect_integrations?: boolean;
+};
+
+/**
  * PaginatedResponseSchema[TagSchema]
  */
 export type PaginatedResponseSchemaTagSchema = {
@@ -19882,7 +20242,7 @@ export type ConnectionStatus = 'pending' | 'active' | 'revoked' | 'error';
  *
  * Spec §9. Keep values stable — they are a contract with the frontend.
  */
-export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'import_failed';
+export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'ownership_change_pending' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'import_failed';
 
 /**
  * IntegrationErrorSchema
@@ -32035,7 +32395,7 @@ export type OrganizationadminwebhooksCreateDestinationResponses = {
     /**
      * Created
      */
-    201: DestinationSchema;
+    201: DestinationCreatedSchema;
 };
 
 export type OrganizationadminwebhooksCreateDestinationResponse = OrganizationadminwebhooksCreateDestinationResponses[keyof OrganizationadminwebhooksCreateDestinationResponses];
@@ -32312,6 +32672,52 @@ export type OrganizationadminwebhooksTestDestinationResponses = {
 
 export type OrganizationadminwebhooksTestDestinationResponse = OrganizationadminwebhooksTestDestinationResponses[keyof OrganizationadminwebhooksTestDestinationResponses];
 
+export type OrganizationadminwebhooksRotateDestinationSecretData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+        /**
+         * Destination Id
+         */
+        destination_id: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/webhooks/destinations/{destination_id}/rotate-secret';
+};
+
+export type OrganizationadminwebhooksRotateDestinationSecretErrors = {
+    /**
+     * Bad Request
+     */
+    400: WebhookErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type OrganizationadminwebhooksRotateDestinationSecretError = OrganizationadminwebhooksRotateDestinationSecretErrors[keyof OrganizationadminwebhooksRotateDestinationSecretErrors];
+
+export type OrganizationadminwebhooksRotateDestinationSecretResponses = {
+    /**
+     * OK
+     */
+    200: RotatedSecretSchema;
+};
+
+export type OrganizationadminwebhooksRotateDestinationSecretResponse = OrganizationadminwebhooksRotateDestinationSecretResponses[keyof OrganizationadminwebhooksRotateDestinationSecretResponses];
+
 export type OrganizationadminwebhooksListDeliveriesData = {
     body?: never;
     path: {
@@ -32363,6 +32769,144 @@ export type OrganizationadminwebhooksListDeliveriesResponses = {
 };
 
 export type OrganizationadminwebhooksListDeliveriesResponse = OrganizationadminwebhooksListDeliveriesResponses[keyof OrganizationadminwebhooksListDeliveriesResponses];
+
+export type OrganizationadminownershiptransferCancelTransferData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/ownership-transfer';
+};
+
+export type OrganizationadminownershiptransferCancelTransferErrors = {
+    /**
+     * Bad Request
+     */
+    400: OwnershipTransferErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LoginRateLimitSchema;
+};
+
+export type OrganizationadminownershiptransferCancelTransferError = OrganizationadminownershiptransferCancelTransferErrors[keyof OrganizationadminownershiptransferCancelTransferErrors];
+
+export type OrganizationadminownershiptransferCancelTransferResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type OrganizationadminownershiptransferCancelTransferResponse = OrganizationadminownershiptransferCancelTransferResponses[keyof OrganizationadminownershiptransferCancelTransferResponses];
+
+export type OrganizationadminownershiptransferGetTransferData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/ownership-transfer';
+};
+
+export type OrganizationadminownershiptransferGetTransferErrors = {
+    /**
+     * Bad Request
+     */
+    400: OwnershipTransferErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LoginRateLimitSchema;
+};
+
+export type OrganizationadminownershiptransferGetTransferError = OrganizationadminownershiptransferGetTransferErrors[keyof OrganizationadminownershiptransferGetTransferErrors];
+
+export type OrganizationadminownershiptransferGetTransferResponses = {
+    /**
+     * OK
+     */
+    200: OwnershipTransferSchema;
+};
+
+export type OrganizationadminownershiptransferGetTransferResponse = OrganizationadminownershiptransferGetTransferResponses[keyof OrganizationadminownershiptransferGetTransferResponses];
+
+export type OrganizationadminownershiptransferStartTransferData = {
+    body: OwnershipTransferStartSchema;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/ownership-transfer';
+};
+
+export type OrganizationadminownershiptransferStartTransferErrors = {
+    /**
+     * Bad Request
+     */
+    400: OwnershipTransferErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LoginRateLimitSchema;
+};
+
+export type OrganizationadminownershiptransferStartTransferError = OrganizationadminownershiptransferStartTransferErrors[keyof OrganizationadminownershiptransferStartTransferErrors];
+
+export type OrganizationadminownershiptransferStartTransferResponses = {
+    /**
+     * Created
+     */
+    201: OwnershipTransferSchema;
+};
+
+export type OrganizationadminownershiptransferStartTransferResponse = OrganizationadminownershiptransferStartTransferResponses[keyof OrganizationadminownershiptransferStartTransferResponses];
 
 export type EventpublicdiscoveryListEventsData = {
     body?: never;
@@ -41233,6 +41777,235 @@ export type MemberregisterinvitesClaimInviteResponses = {
 };
 
 export type MemberregisterinvitesClaimInviteResponse = MemberregisterinvitesClaimInviteResponses[keyof MemberregisterinvitesClaimInviteResponses];
+
+export type OwnershiptransfersConfirmTransferData = {
+    body: OwnershipTransferTokenSchema;
+    path?: never;
+    query?: never;
+    url: '/api/ownership-transfers/confirm';
+};
+
+export type OwnershiptransfersConfirmTransferErrors = {
+    /**
+     * Bad Request
+     */
+    400: OwnershipTransferErrorSchema;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LoginRateLimitSchema;
+};
+
+export type OwnershiptransfersConfirmTransferError = OwnershiptransfersConfirmTransferErrors[keyof OwnershiptransfersConfirmTransferErrors];
+
+export type OwnershiptransfersConfirmTransferResponses = {
+    /**
+     * OK
+     */
+    200: OwnershipTransferSchema;
+};
+
+export type OwnershiptransfersConfirmTransferResponse = OwnershiptransfersConfirmTransferResponses[keyof OwnershiptransfersConfirmTransferResponses];
+
+export type OwnershiptransfersPreviewOfferData = {
+    body: OwnershipTransferTokenSchema;
+    path?: never;
+    query?: never;
+    url: '/api/ownership-transfers/offer';
+};
+
+export type OwnershiptransfersPreviewOfferErrors = {
+    /**
+     * Bad Request
+     */
+    400: OwnershipTransferErrorSchema;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LoginRateLimitSchema;
+};
+
+export type OwnershiptransfersPreviewOfferError = OwnershiptransfersPreviewOfferErrors[keyof OwnershiptransfersPreviewOfferErrors];
+
+export type OwnershiptransfersPreviewOfferResponses = {
+    /**
+     * OK
+     */
+    200: OwnershipTransferOfferSchema;
+};
+
+export type OwnershiptransfersPreviewOfferResponse = OwnershiptransfersPreviewOfferResponses[keyof OwnershiptransfersPreviewOfferResponses];
+
+export type OwnershiptransfersAcceptTransferData = {
+    body: OwnershipTransferAcceptSchema;
+    path?: never;
+    query?: never;
+    url: '/api/ownership-transfers/accept';
+};
+
+export type OwnershiptransfersAcceptTransferErrors = {
+    /**
+     * Bad Request
+     */
+    400: OwnershipTransferErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LoginRateLimitSchema;
+};
+
+export type OwnershiptransfersAcceptTransferError = OwnershiptransfersAcceptTransferErrors[keyof OwnershiptransfersAcceptTransferErrors];
+
+export type OwnershiptransfersAcceptTransferResponses = {
+    /**
+     * OK
+     */
+    200: OwnershipTransferSchema;
+};
+
+export type OwnershiptransfersAcceptTransferResponse = OwnershiptransfersAcceptTransferResponses[keyof OwnershiptransfersAcceptTransferResponses];
+
+export type OwnershiptransfersCancelByTokenData = {
+    body: OwnershipTransferTokenSchema;
+    path?: never;
+    query?: never;
+    url: '/api/ownership-transfers/cancel';
+};
+
+export type OwnershiptransfersCancelByTokenErrors = {
+    /**
+     * Bad Request
+     */
+    400: OwnershipTransferErrorSchema;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LoginRateLimitSchema;
+};
+
+export type OwnershiptransfersCancelByTokenError = OwnershiptransfersCancelByTokenErrors[keyof OwnershiptransfersCancelByTokenErrors];
+
+export type OwnershiptransfersCancelByTokenResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type OwnershiptransfersCancelByTokenResponse = OwnershiptransfersCancelByTokenResponses[keyof OwnershiptransfersCancelByTokenResponses];
+
+export type OwnershiptransfersListMineData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/ownership-transfers/mine';
+};
+
+export type OwnershiptransfersListMineErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+};
+
+export type OwnershiptransfersListMineError = OwnershiptransfersListMineErrors[keyof OwnershiptransfersListMineErrors];
+
+export type OwnershiptransfersListMineResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<OwnershipTransferSchema>;
+};
+
+export type OwnershiptransfersListMineResponse = OwnershiptransfersListMineResponses[keyof OwnershiptransfersListMineResponses];
+
+export type OwnershiptransfersCancelByRecipientData = {
+    body?: never;
+    path: {
+        /**
+         * Transfer Id
+         */
+        transfer_id: string;
+    };
+    query?: never;
+    url: '/api/ownership-transfers/{transfer_id}/cancel';
+};
+
+export type OwnershiptransfersCancelByRecipientErrors = {
+    /**
+     * Bad Request
+     */
+    400: OwnershipTransferErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: LoginRateLimitSchema;
+};
+
+export type OwnershiptransfersCancelByRecipientError = OwnershiptransfersCancelByRecipientErrors[keyof OwnershiptransfersCancelByRecipientErrors];
+
+export type OwnershiptransfersCancelByRecipientResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type OwnershiptransfersCancelByRecipientResponse = OwnershiptransfersCancelByRecipientResponses[keyof OwnershiptransfersCancelByRecipientResponses];
 
 export type StripewebhookHandleWebhookData = {
     body?: never;
