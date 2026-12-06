@@ -54,16 +54,15 @@ async function findCheckoutFormFrame(page: Page): Promise<Frame> {
  * mobile-chrome project a pointer click there never lands: Playwright's hit
  * test reports "<html> intercepts pointer events" for every target inside the
  * nested js.stripe.com frame, and the click retries until the test times out.
- * Focus + Enter needs no hit test and works on desktop too.
+ * Enter needs no hit test and works on desktop too.
  */
 async function pressButton(button: Locator): Promise<void> {
-	// focus() and press() skip Playwright's actionability checks, so wait for
+	// press() skips Playwright's actionability checks, so wait for
 	// what click() used to wait for: a visible, enabled button. Stripe disables
 	// its submit button while it validates the card.
 	await expect(button).toBeVisible();
 	await expect(button).toBeEnabled();
-	await button.focus();
-	await expect(button).toBeFocused();
+	// press() focuses the element itself before the key goes down.
 	await button.press('Enter');
 }
 
