@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- Organization blacklist on phones: an entry with a long email no longer makes the page wider than the screen. Long names and contact details are cut short with an ellipsis, and the "Add to Blacklist" dialog fits the screen again.
+- Organization blacklist on phones: an entry with a long email no longer makes the page wider than the screen. Long names and contact details wrap onto the next line, and the "Add to Blacklist" dialog fits the screen again.
 
 ## [2.45.0] - 2026-12-06
 
