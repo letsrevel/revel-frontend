@@ -8,7 +8,7 @@
 	import OfferAcceptForm from '$lib/components/ownership-transfer/OfferAcceptForm.svelte';
 	import OfferDecline from '$lib/components/ownership-transfer/OfferDecline.svelte';
 	import { loginHref, withReturnUrl } from '$lib/utils/safe-redirect';
-	import { formatDate } from '$lib/utils/date';
+	import { formatDate, formatDateTime } from '$lib/utils/date';
 	import { stripTokenFromAddressBar } from '$lib/utils/ownership-transfer-link';
 	import type { LinkActionData } from '$lib/server/ownership-transfer-link';
 	import type { OfferPageState } from './+page.server';
@@ -37,7 +37,7 @@
 	const offer = $derived(data.state === 'ready' ? data.offer : null);
 	const leaves = $derived(offer?.previous_owner_role === 'leave');
 	const expiresOn = $derived(offer?.expires_at ? formatDate(offer.expires_at) : null);
-	const completesOn = $derived(form?.completesAt ? formatDate(form.completesAt) : null);
+	const completesOn = $derived(form?.completesAt ? formatDateTime(form.completesAt) : null);
 </script>
 
 <svelte:head>
@@ -93,6 +93,13 @@
 		title={m['ownershipTransfer.offer.declinedTitle']()}
 		subtitle={m['ownershipTransfer.offer.declinedBody']()}
 	/>
+{:else if (data.state === 'missing' || !token) && form?.error}
+	<!-- No-JS re-render of a failed action: the token is gone from the URL, so show the real error. -->
+	<AuthBandLayout width="lg" chip={warnChip} title={m['ownershipTransfer.link.invalidTitle']()}>
+		<div role="alert" class="rounded-lg border-2 border-destructive bg-destructive/10 p-6">
+			<p class="text-sm font-medium text-destructive">{form.error}</p>
+		</div>
+	</AuthBandLayout>
 {:else if data.state === 'missing' || !token}
 	<AuthBandLayout
 		width="lg"
@@ -179,7 +186,7 @@
 			{/if}
 
 			<div class="border-t border-border pt-4">
-				<OfferDecline {token} />
+				<OfferDecline {token} {form} />
 			</div>
 		</div>
 	</AuthBandLayout>

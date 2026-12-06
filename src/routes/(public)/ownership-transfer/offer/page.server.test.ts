@@ -192,5 +192,6 @@ describe('decline action', () => {
 		const out = await action('decline', { token: 'offer-tok' });
 		expect(out.status).toBe(400);
 		expect(out.data?.error).toContain('not valid any more');
+		expect(out.data?.action).toBe('decline');
 	});
 });

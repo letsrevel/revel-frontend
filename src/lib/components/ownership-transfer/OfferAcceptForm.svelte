@@ -26,7 +26,8 @@
 
 	// A wrong code also shows the field: the 2FA flag may not have loaded.
 	const showOtp = $derived(totpActive || form?.code === 'invalid_otp');
-	const errorMessage = $derived(form?.error ?? null);
+	// A refused decline shows next to the decline button, not here.
+	const errorMessage = $derived(form?.action === 'decline' ? null : (form?.error ?? null));
 	const ackInvalid = $derived(form?.code === 'acknowledgement_required');
 	const hasIntegrations = $derived(integrations.length > 0);
 </script>
@@ -34,8 +35,11 @@
 <form
 	method="POST"
 	action="?/accept"
-	use:enhance={() => {
-		if (isSubmitting) return;
+	use:enhance={({ cancel }) => {
+		if (isSubmitting) {
+			cancel();
+			return;
+		}
 		isSubmitting = true;
 		return async ({ result }) => {
 			isSubmitting = false;

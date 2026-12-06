@@ -1,4 +1,4 @@
-import { fail } from '@sveltejs/kit';
+import { fail, type ActionFailure } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import {
 	accountMe,
@@ -139,8 +139,11 @@ export const actions: Actions = {
 			(token) => ownershiptransfersCancelByToken({ body: { token }, fetch }),
 			'ownership_transfer_decline_error'
 		);
-		return 'success' in outcome && outcome.success
-			? ({ success: true, done: 'declined' } satisfies LinkActionData)
-			: outcome;
+		if ('success' in outcome && outcome.success) {
+			return { success: true, done: 'declined' } satisfies LinkActionData;
+		}
+		// Tag the refusal so the page shows it next to the decline button, signed in or out.
+		const failed = outcome as ActionFailure<LinkActionData>;
+		return fail(failed.status, { ...failed.data, action: 'decline' } satisfies LinkActionData);
 	}
 };

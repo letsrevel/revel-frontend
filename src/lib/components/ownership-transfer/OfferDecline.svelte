@@ -3,11 +3,16 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 
+	import type { LinkActionData } from '$lib/server/ownership-transfer-link';
+
 	interface Props {
 		token: string;
+		form?: LinkActionData | null;
 	}
 
-	const { token }: Props = $props();
+	const { token, form = null }: Props = $props();
+
+	const declineError = $derived(form?.action === 'decline' ? (form.error ?? null) : null);
 
 	let isOpen = $state(false);
 	let isSubmitting = $state(false);
@@ -23,8 +28,11 @@
 	bind:this={formEl}
 	method="POST"
 	action="?/decline"
-	use:enhance={() => {
-		if (isSubmitting) return;
+	use:enhance={({ cancel }) => {
+		if (isSubmitting) {
+			cancel();
+			return;
+		}
 		isSubmitting = true;
 		return async ({ result }) => {
 			isSubmitting = false;
@@ -34,6 +42,11 @@
 	}}
 >
 	<input type="hidden" name="token" value={token} />
+	{#if declineError}
+		<div role="alert" class="mb-3 rounded-md border border-destructive bg-destructive/10 p-4">
+			<p class="text-sm font-medium text-destructive">{declineError}</p>
+		</div>
+	{/if}
 	<button
 		type="button"
 		disabled={isSubmitting}

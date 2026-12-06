@@ -2,14 +2,7 @@ import { render, screen } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as m from '$lib/paraglide/messages.js';
 
-const nav = vi.hoisted(() => ({ replaceState: vi.fn(), href: '' }));
-vi.mock('$app/navigation', () => ({
-	replaceState: nav.replaceState,
-	goto: vi.fn(),
-	invalidateAll: vi.fn(),
-	beforeNavigate: vi.fn(),
-	afterNavigate: vi.fn()
-}));
+const nav = vi.hoisted(() => ({ href: '' }));
 vi.mock('$app/state', () => ({
 	page: {
 		get url() {
@@ -34,8 +27,11 @@ function mount(form: Record<string, unknown> | null = null) {
 	});
 }
 
+let replaceState: ReturnType<typeof vi.spyOn>;
+
 beforeEach(() => {
-	nav.replaceState.mockReset();
+	replaceState = vi.spyOn(window.history, 'replaceState').mockImplementation(() => undefined);
+	replaceState.mockClear();
 	nav.href = 'http://localhost/ownership-transfer/confirm?token=secret-1&keep=1#x';
 });
 
@@ -44,8 +40,8 @@ describe('TransferLinkAction', () => {
 		mount();
 		const hidden = document.querySelector<HTMLInputElement>('input[name="token"]');
 		expect(hidden?.value).toBe('secret-1');
-		expect(nav.replaceState).toHaveBeenCalledTimes(1);
-		const [url] = nav.replaceState.mock.calls[0];
+		expect(replaceState).toHaveBeenCalledTimes(1);
+		const url = replaceState.mock.calls[0][2];
 		expect(url).toBe('/ownership-transfer/confirm?keep=1#x');
 		expect(url).not.toContain('secret-1');
 	});
@@ -55,7 +51,14 @@ describe('TransferLinkAction', () => {
 		mount();
 		expect(screen.getByText(m['ownershipTransfer.link.missingTitle']())).toBeTruthy();
 		expect(screen.queryByRole('button')).toBeNull();
-		expect(nav.replaceState).not.toHaveBeenCalled();
+		expect(replaceState).not.toHaveBeenCalled();
+	});
+
+	it('shows the action failure instead of the missing-link state when the token is gone', () => {
+		nav.href = 'http://localhost/ownership-transfer/confirm';
+		mount({ error: 'Link is expired' });
+		expect(screen.getByRole('alert').textContent).toContain('Link is expired');
+		expect(screen.queryByText(m['ownershipTransfer.link.missingTitle']())).toBeNull();
 	});
 
 	it('shows a failure in a role=alert region', () => {

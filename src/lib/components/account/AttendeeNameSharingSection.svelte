@@ -60,8 +60,11 @@
 					method="POST"
 					action="?/setAttendeeNameSharing"
 					class="mt-4"
-					use:enhance={() => {
-						if (isSaving) return;
+					use:enhance={({ cancel }) => {
+						if (isSaving) {
+							cancel();
+							return;
+						}
 						isSaving = true;
 						status = '';
 						error = '';

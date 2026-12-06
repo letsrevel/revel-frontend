@@ -197,7 +197,7 @@
 		{/if}
 	</div>
 
-	{#if totpActive}
+	{#if totpActive || form?.field === 'otp'}
 		<div class="space-y-1.5">
 			<Label for="{uid}-otp">{m['ownershipTransfer.owner.form.otp']()}</Label>
 			<Input

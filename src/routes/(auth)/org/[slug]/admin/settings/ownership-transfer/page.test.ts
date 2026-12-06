@@ -79,6 +79,17 @@ describe('ownership transfer page: start form', () => {
 		expect(otp.name).toBe('otp');
 	});
 
+	it('shows the 2FA field and its error after an otp refusal even when 2FA state is unknown', () => {
+		setup(
+			{ totpActive: false },
+			{ action: 'start', field: 'otp', error: 'The two-factor code is not correct.' }
+		);
+		const otp = screen.getByLabelText(m['ownershipTransfer.owner.form.otp']());
+		expect(otp).toBeTruthy();
+		expect(otp.getAttribute('aria-invalid')).toBe('true');
+		expect(screen.getByRole('alert').textContent).toContain('The two-factor code is not correct.');
+	});
+
 	it('posts acknowledge only after the box is ticked', async () => {
 		const { container } = setup({});
 		const hidden = container.querySelector('input[name="acknowledge"]') as HTMLInputElement;

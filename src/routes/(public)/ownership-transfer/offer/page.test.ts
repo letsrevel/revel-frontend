@@ -1,22 +1,15 @@
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const nav = vi.hoisted(() => ({ replaceState: vi.fn() }));
-vi.mock('$app/navigation', () => ({
-	replaceState: nav.replaceState,
-	goto: vi.fn(),
-	invalidateAll: vi.fn(),
-	beforeNavigate: vi.fn(),
-	afterNavigate: vi.fn()
-}));
 vi.mock('$app/state', () => ({
 	page: {
 		get url() {
-			return new URL('http://localhost/ownership-transfer/offer?token=offer-secret');
+			return new URL('http://localhost/ownership-transfer/offer?token=offer-secret&keep=1#x');
 		}
 	}
 }));
 
+import * as m from '$lib/paraglide/messages.js';
 import Page from './+page.svelte';
 
 const OFFER = {
@@ -39,12 +32,20 @@ const ready = (over: Record<string, unknown> = {}) => ({
 	...over
 });
 
-beforeEach(() => nav.replaceState.mockReset());
+let replaceState: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+	replaceState = vi.spyOn(window.history, 'replaceState').mockImplementation(() => undefined);
+	replaceState.mockClear();
+});
 
 describe('offer page', () => {
 	it('strips the token from the address bar after mount', () => {
 		mount(ready());
-		expect(nav.replaceState).toHaveBeenCalledWith('/ownership-transfer/offer', {});
+		expect(replaceState).toHaveBeenCalledTimes(1);
+		const url = replaceState.mock.calls[0][2] as string;
+		expect(url).toBe('/ownership-transfer/offer?keep=1#x');
+		expect(url).not.toContain('offer-secret');
 	});
 
 	it('names the sender and the organization', () => {
@@ -94,6 +95,22 @@ describe('offer page', () => {
 	it('shows an accept failure in a role=alert region', () => {
 		mount(ready(), { error: 'Addresses differ', code: 'email_mismatch' });
 		expect(screen.getByRole('alert').textContent).toContain('Addresses differ');
+	});
+
+	it('signed out: shows a refused decline in a role=alert region', () => {
+		mount(ready({ signedIn: false }), { error: 'Link already used', action: 'decline' });
+		expect(screen.getByRole('alert').textContent).toContain('Link already used');
+	});
+
+	it('signed in: shows a refused decline once, not twice', () => {
+		mount(ready(), { error: 'Link already used', action: 'decline' });
+		expect(screen.getAllByText('Link already used')).toHaveLength(1);
+	});
+
+	it('shows the action failure when the no-JS re-render lost the token', () => {
+		mount({ state: 'missing', signedIn: true }, { error: 'Offer expired' });
+		expect(screen.getByRole('alert').textContent).toContain('Offer expired');
+		expect(screen.queryByText(m['ownershipTransfer.link.missingTitle']())).toBeNull();
 	});
 
 	it('shows the success status after accepting', () => {

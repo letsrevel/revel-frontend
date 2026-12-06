@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as m from '$lib/paraglide/messages.js';
 import type { OwnershipTransferSchema } from '$lib/api/generated/types.gen';
+import { invalidateAll } from '$app/navigation';
 import Page from './+page.svelte';
 
 type EnhanceResult =
@@ -40,6 +41,7 @@ function renderPage(transfers: OwnershipTransferSchema[], loadError: string | nu
 }
 
 beforeEach(() => {
+	vi.clearAllMocks();
 	holder.next = { type: 'success' } satisfies EnhanceResult;
 });
 
@@ -99,6 +101,7 @@ describe('incoming ownership transfers page', () => {
 			m['ownershipTransfer.incoming.cancelled']({ organization: 'Acme Club' })
 		);
 		expect(status.closest('[aria-live="polite"]')).not.toBeNull();
+		expect(invalidateAll).toHaveBeenCalledTimes(1);
 	});
 
 	it('shows the mapped error and returns focus to the trigger when the cancel fails', async () => {
@@ -113,5 +116,6 @@ describe('incoming ownership transfers page', () => {
 		);
 		expect(await screen.findByText('Mapped cancel failure')).toBeInTheDocument();
 		await waitFor(() => expect(trigger).toHaveFocus());
+		expect(invalidateAll).not.toHaveBeenCalled();
 	});
 });

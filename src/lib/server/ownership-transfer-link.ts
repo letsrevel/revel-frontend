@@ -13,6 +13,8 @@ export interface LinkActionData {
 	signInRequired?: boolean;
 	completesAt?: string | null;
 	done?: 'accepted' | 'declined';
+	/** Which form action produced a failure, when the page has more than one. */
+	action?: 'accept' | 'decline';
 }
 
 /**

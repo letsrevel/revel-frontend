@@ -69,7 +69,7 @@
 			</a>
 		</div>
 	</AuthBandLayout>
-{:else if !token}
+{:else if !token && !errorMessage}
 	<AuthBandLayout
 		width="lg"
 		chip={warnChip}
@@ -93,33 +93,38 @@
 					<p class="text-sm font-medium text-destructive">{errorMessage}</p>
 				</div>
 			{/if}
-			<form
-				method="POST"
-				action="?/{action}"
-				use:enhance={() => {
-					if (isSubmitting) return;
-					isSubmitting = true;
-					return async ({ result }) => {
-						isSubmitting = false;
-						// No invalidation: the load would run again without the token.
-						await applyAction(result);
-					};
-				}}
-			>
-				<input type="hidden" name="token" value={token} />
-				<button
-					type="submit"
-					disabled={isSubmitting}
-					class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+			{#if token}
+				<form
+					method="POST"
+					action="?/{action}"
+					use:enhance={({ cancel }) => {
+						if (isSubmitting) {
+							cancel();
+							return;
+						}
+						isSubmitting = true;
+						return async ({ result }) => {
+							isSubmitting = false;
+							// No invalidation: the load would run again without the token.
+							await applyAction(result);
+						};
+					}}
 				>
-					{#if isSubmitting}
-						<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
-						<span>{m['ownershipTransfer.link.working']()}</span>
-					{:else}
-						<span>{submitLabel}</span>
-					{/if}
-				</button>
-			</form>
+					<input type="hidden" name="token" value={token} />
+					<button
+						type="submit"
+						disabled={isSubmitting}
+						class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+					>
+						{#if isSubmitting}
+							<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
+							<span>{m['ownershipTransfer.link.working']()}</span>
+						{:else}
+							<span>{submitLabel}</span>
+						{/if}
+					</button>
+				</form>
+			{/if}
 		</div>
 	</AuthBandLayout>
 {/if}
