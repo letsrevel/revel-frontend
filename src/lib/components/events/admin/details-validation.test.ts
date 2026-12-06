@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateDetailsFields } from './details-validation';
+import { validateDetailsFields, validateMapsEmbedField } from './details-validation';
 
 describe('validateDetailsFields', () => {
 	it('passes with a city and no embed', () => {
@@ -22,5 +22,13 @@ describe('validateDetailsFields', () => {
 				location_maps_embed: 'https://www.google.com/maps/embed?pb=abc'
 			})
 		).toEqual({});
+	});
+
+	it('validateMapsEmbedField ignores an untouched stored value and checks a changed one', () => {
+		expect(validateMapsEmbedField({ location_maps_embed: 'legacy' }, 'legacy')).toBe('');
+		expect(validateMapsEmbedField({ location_maps_embed: 'garbage' }, null)).not.toBe('');
+		expect(validateMapsEmbedField({ venue_id: 'v', location_maps_embed: 'garbage' }, null)).toBe(
+			''
+		);
 	});
 });

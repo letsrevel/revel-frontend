@@ -14,13 +14,22 @@ export function validateDetailsFields(
 	if (!formData.city_id) {
 		errors.city_id = m['eventWizard.error_cityRequired']();
 	}
-	// A stored value the user did not touch is never blocked: the API accepts embeds the
-	// allow-list rejects, so an old event must stay editable.
+	const embedError = validateMapsEmbedField(formData, initialMapsEmbed);
+	if (embedError) errors.location_maps_embed = embedError;
+	return errors;
+}
+
+/** The map embed rule alone (#1367). Returns the message, or '' when the value can be saved. */
+export function validateMapsEmbedField(
+	formData: { venue_id?: string | null; location_maps_embed?: string | null },
+	initialMapsEmbed?: string | null
+): string {
+	// A stored value the user did not touch is never blocked.
 	const untouched = (formData.location_maps_embed || null) === (initialMapsEmbed || null);
 	// With a venue selected, the venue's embed is the one shown (#1266); a leftover event-level
 	// value has no visible field, so it must not block the save.
 	if (!formData.venue_id && !untouched && !isValidMapEmbedInput(formData.location_maps_embed)) {
-		errors.location_maps_embed = m['locationSection.mapsEmbedInvalid']();
+		return m['locationSection.mapsEmbedInvalid']();
 	}
-	return errors;
+	return '';
 }

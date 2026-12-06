@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isValidMapEmbedInput } from './maps';
+import { extractMapEmbedUrl, isValidMapEmbedInput } from './maps';
 
 describe('isValidMapEmbedInput', () => {
 	it.each([null, undefined, '', '   '])('accepts an empty value (%j)', (v) => {
@@ -27,5 +27,13 @@ describe('isValidMapEmbedInput', () => {
 		'<iframe></iframe>'
 	])('rejects %s', (v) => {
 		expect(isValidMapEmbedInput(v)).toBe(false);
+	});
+});
+
+describe('extractMapEmbedUrl scheme case (#1367 review)', () => {
+	it('accepts an uppercase HTTPS scheme and lowercases it', () => {
+		expect(extractMapEmbedUrl('HTTPS://www.google.com/maps/embed?pb=abc')).toBe(
+			'https://www.google.com/maps/embed?pb=abc'
+		);
 	});
 });

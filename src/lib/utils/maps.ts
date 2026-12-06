@@ -66,7 +66,7 @@ export function extractMapEmbedUrl(input: string | null | undefined): string | n
 	if (!trimmed) return null;
 
 	// If it starts with https, try it directly
-	if (trimmed.startsWith('https://')) {
+	if (trimmed.toLowerCase().startsWith('https://')) {
 		return sanitizeMapEmbedUrl(trimmed);
 	}
 

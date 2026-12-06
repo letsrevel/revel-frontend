@@ -39,6 +39,8 @@
 		onUpdate: (data: Record<string, unknown>) => void;
 		onCitySelect: (city: CitySchema | null) => void;
 		onVenueSelect: (venue: VenueDetailSchema | null) => void;
+		/** Embed as last saved. A value equal to it is never flagged (old events stay editable). */
+		savedMapsEmbed?: string | null;
 		/** Inside an editor section card: no own border/padding and no duplicate title. */
 		embedded?: boolean;
 	}
@@ -52,6 +54,7 @@
 		onUpdate,
 		onCitySelect,
 		embedded = false,
+		savedMapsEmbed,
 		onVenueSelect
 	}: Props = $props();
 
@@ -67,7 +70,11 @@
 	let userSelectedMode = $state<LocationMode | null>(null);
 
 	// Location mode: use user selection if available, otherwise derive from data
-	const locationMode = $derived(userSelectedMode ?? derivedMode);
+	// A blocked embed save must keep its field visible, even after the address was cleared.
+	const locationMode = $derived(
+		userSelectedMode ??
+			(derivedMode === 'none' && validationErrors.location_maps_embed ? 'address' : derivedMode)
+	);
 
 	// Maps section expanded state - derive from whether maps data exists
 	const hasMapsData = $derived(!!formData.location_maps_url || !!formData.location_maps_embed);
@@ -194,9 +201,14 @@
 	}
 
 	// Live check only. A value stored before this form opened is not flagged (see validateDetailsFields).
-	const initialMapsEmbed = formData.location_maps_embed || null;
+	// The baseline is the saved embed, so a remount does not turn typed input into "untouched".
+	// Without a saved value from the parent (no event yet), the value at first render is the baseline.
+	const firstMapsEmbed = formData.location_maps_embed || null;
+	const mapsEmbedBaseline = $derived(
+		savedMapsEmbed === undefined ? firstMapsEmbed : savedMapsEmbed || null
+	);
 	const mapsEmbedError = $derived(
-		(formData.location_maps_embed || null) === initialMapsEmbed ||
+		(formData.location_maps_embed || null) === mapsEmbedBaseline ||
 			isValidMapEmbedInput(formData.location_maps_embed)
 			? ''
 			: m['locationSection.mapsEmbedInvalid']()

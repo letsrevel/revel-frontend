@@ -40,6 +40,8 @@
 	let address = $state(venue?.address ?? '');
 	let locationMapsUrl = $state(venue?.location_maps_url ?? '');
 	let locationMapsEmbed = $state(venue?.location_maps_embed ?? '');
+	// A stored value the user did not touch is never blocked: the API accepts embeds the allow-list rejects.
+	const savedMapsEmbed = venue?.location_maps_embed ?? '';
 
 	// Maps section collapsed state - auto-expand if there's data
 	const hasMapsData = $derived(!!locationMapsUrl || !!locationMapsEmbed);
@@ -59,7 +61,10 @@
 	}
 
 	const safeMapsEmbed = $derived(extractMapEmbedUrl(locationMapsEmbed));
-	const mapsEmbedInvalid = $derived(!isValidMapEmbedInput(locationMapsEmbed));
+	const mapsEmbedUntouched = $derived(locationMapsEmbed === savedMapsEmbed);
+	const mapsEmbedInvalid = $derived(
+		!mapsEmbedUntouched && !isValidMapEmbedInput(locationMapsEmbed)
+	);
 
 	// Helper to extract error message from API response
 	function getErrorMessage(error: unknown): string {
@@ -159,7 +164,9 @@
 			city_id: cityId || undefined,
 			address: address.trim() || undefined,
 			location_maps_url: locationMapsUrl.trim() || undefined,
-			location_maps_embed: safeMapsEmbed ?? undefined
+			// Untouched stored value goes back as stored; the API replaces the whole venue.
+			location_maps_embed:
+				(mapsEmbedUntouched ? savedMapsEmbed || undefined : safeMapsEmbed) ?? undefined
 		};
 
 		if (isEditing) {

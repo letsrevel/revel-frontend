@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import { validateDetailsFields } from './details-validation';
+	import { validateDetailsFields, validateMapsEmbedField } from './details-validation';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import {
 		organizationadmincoreCreateEvent,
@@ -339,6 +339,13 @@
 			// Note: Backend API has incorrect enum types, using type assertions as workaround
 
 			if (eventId) {
+				// Step 2 may hold a malformed embed the user typed, then went back to Step 1 (#1367).
+				const embedError = validateMapsEmbedField(formData, existingEvent?.location_maps_embed);
+				if (embedError) {
+					validationErrors = { location_maps_embed: embedError };
+					errorMessage = embedError;
+					return;
+				}
 				// Update existing event - MUST include ALL fields because backend uses PUT (full replacement)
 				const updateData = buildWizardStep1UpdateData(formData);
 				await updateEventMutation.mutateAsync({ id: eventId, data: updateData });
@@ -604,6 +611,7 @@
 				{selectedCity}
 				{selectedVenue}
 				{validationErrors}
+				savedMapsEmbed={existingEvent?.location_maps_embed ?? null}
 				{isEditMode}
 				effectiveVatCountry={existingEvent?.effective_vat_country || ''}
 				vatCountryMismatch={existingEvent?.vat_country_mismatch || false}

@@ -591,6 +591,7 @@
 		{selectedVenue}
 		onCitySelect={handleCitySelect}
 		onVenueSelect={handleVenueSelect}
+		savedMapsEmbed={existingEvent?.location_maps_embed ?? null}
 		effectiveVatCountry={existingEvent?.effective_vat_country || ''}
 		vatCountryMismatch={existingEvent?.vat_country_mismatch || false}
 		{selectedResourceIds}
