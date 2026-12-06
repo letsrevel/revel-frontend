@@ -79,9 +79,7 @@ test.describe('J12 invitation claim then complete profile @p1', () => {
 		}
 	});
 
-	test('public event: a granting link never hides the Complete Profile CTA', async ({
-		browser
-	}) => {
+	test('public event: claim, then Complete Profile', async ({ browser }) => {
 		test.setTimeout(120_000);
 
 		const [event, user] = await Promise.all([
@@ -100,8 +98,14 @@ test.describe('J12 invitation claim then complete profile @p1', () => {
 			await gotoHydrated(page, `${event.path}?et=${token.id}`);
 			await waitForClientAuth(page);
 
-			// No invitation is needed to get in, so nothing to claim: the profile
-			// step is the only action offered.
+			// A granting link always offers the claim first, even when the event is
+			// public (#1275). After the claim, the profile step is the only action.
+			const claim = page.getByRole('button', { name: CLAIM });
+			await expect(claim).toBeVisible({ timeout: 15_000 });
+			await claim.click();
+			await page.waitForURL((url) => !url.searchParams.has('et'), { timeout: 15_000 });
+			await page.locator('body[data-hydrated="true"]').waitFor({ state: 'attached' });
+			await waitForClientAuth(page);
 			await expect(page.getByRole('button', { name: COMPLETE_PROFILE })).toBeVisible({
 				timeout: 15_000
 			});

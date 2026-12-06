@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Membership page: after you join a tier, the "You're in!" confirmation stays open until you close it. It sometimes closed by itself while the page refreshed.
+- Organization blacklist on phones: an entry with a long email no longer makes the page wider than the screen. Long names, emails and Telegram handles wrap onto the next line, and the "Add to Blacklist" dialog fits the screen again.
+
 ## [2.45.0] - 2026-12-06
 
 ### Added

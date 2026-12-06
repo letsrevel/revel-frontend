@@ -4,10 +4,11 @@ import { addToBlacklist, createOrganization, uniqueEmail } from '../../support/f
 import { fillRegistrationForm } from '../../support/auth-forms';
 import { authenticateContext } from '../../support/session';
 import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
+import { extractLink, waitForEmail } from '../../support/mailpit';
 
 // J13.4 (USER_JOURNEYS.md) — auto-linking. A blacklist entry can be added for
 // an email that has no account yet; when someone later REGISTERS that email,
-// the backend's RevelUser post_save signal links the entry to the new user's
+// the backend links the entry to the new user's
 // FK (upgrading it to a hard, account-bound block) and applies the ban
 // consequences. On the org's blacklist page this is the entry card gaining
 // the "Registered User" badge.
@@ -61,8 +62,12 @@ test.describe('J13 blacklist auto-links on registration @p2', () => {
 			await page.getByRole('button', { name: 'Create your account' }).click();
 			await page.waitForURL(/\/register\/check-email/);
 
-			// After: the same entry is now bound to the new account. Linking runs
-			// on account creation, so no email verification is needed first.
+			// Linking runs only once the email is VERIFIED, so open the verification link.
+			const message = await waitForEmail({ to: email });
+			await page.goto(extractLink(message, /token=/));
+			await page.waitForURL(/\/account\/profile/);
+
+			// After: the same entry is now bound to the new account.
 			await expect(async () => {
 				await gotoHydrated(ownerPage, `/org/${org.slug}/admin/blacklist`);
 				await expect(entryCard(ownerPage, email).getByText('Registered User')).toBeVisible({

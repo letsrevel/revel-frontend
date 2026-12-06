@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
+	import { onDestroy } from 'svelte';
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { MembershipStatus, MembershipTierSchema } from '$lib/api/generated/types.gen';
 	import { authStore } from '$lib/stores/auth.svelte';
@@ -79,6 +80,12 @@
 		 * `proceed_to_payment` verdict points at them instead of linking away.
 		 */
 		plansInline?: boolean;
+		/**
+		 * Reports whether this CTA's application dialog is open. A parent that may
+		 * replace the CTA (TierCard swaps it for a note once the viewer joins) must
+		 * keep it mounted while this is true, or the dialog is destroyed mid-read.
+		 */
+		onDialogOpenChange?: (open: boolean) => void;
 	}
 
 	const {
@@ -94,7 +101,8 @@
 		tierId = null,
 		tierName = null,
 		planId = null,
-		plansInline = false
+		plansInline = false,
+		onDialogOpenChange
 	}: Props = $props();
 
 	const isTierMode = $derived(!!tierId);
@@ -249,9 +257,20 @@
 	let applyOpen = $state(false);
 	let applyMode = $state<'join' | 'reapply'>('join');
 
+	function setApplyOpen(next: boolean): void {
+		applyOpen = next;
+		onDialogOpenChange?.(next);
+	}
+
+	// Destroyed with the dialog open (e.g. the viewer became staff): tell the
+	// parent, so its "keep the CTA mounted" flag does not outlive the dialog.
+	onDestroy(() => {
+		if (applyOpen) onDialogOpenChange?.(false);
+	});
+
 	function openApply(mode: 'join' | 'reapply'): void {
 		applyMode = mode;
-		applyOpen = true;
+		setApplyOpen(true);
 	}
 </script>
 
@@ -514,7 +533,7 @@
 {#if isTierMode}
 	<ApplyDialog
 		open={applyOpen}
-		onOpenChange={(next) => (applyOpen = next)}
+		onOpenChange={setApplyOpen}
 		{organizationSlug}
 		{organizationName}
 		{tierId}

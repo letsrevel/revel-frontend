@@ -34,6 +34,8 @@ playwright/.cache/
 .tests.output
 .tests.output.full
 .e2e.output
+.e2e-stripe.pid
+.e2e-stripe.log
 
 # Vite
 vite.config.js.timestamp-*
