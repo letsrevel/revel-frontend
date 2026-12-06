@@ -16,7 +16,6 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { enhance } from '$app/forms';
 	import { Button } from '$lib/components/ui/button';
-	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group';
@@ -71,14 +70,17 @@
 			// Never keep a secret in the page after an answer, success or not.
 			password = '';
 			otp = '';
-			await update({ reset: false });
 			submitting = false;
+			// Reset BEFORE update(): on success the reloaded data has an open transfer and
+			// this form unmounts, so writing its (bound) state afterwards would touch
+			// destroyed inputs.
 			if (result.type === 'success') {
 				recipientEmail = '';
 				recipientEmailConfirm = '';
 				role = 'stay_staff';
 				acknowledged = false;
 			}
+			await update({ reset: false });
 		};
 	}}
 >
@@ -225,18 +227,23 @@
 
 	<div class="space-y-1.5 rounded-md border border-border bg-muted/40 p-4">
 		<div class="flex items-start gap-3">
-			<Checkbox
+			<!-- Native checkbox, same as the offer page: the shared Checkbox renders round
+			     under the Bubble radius. -->
+			<input
+				type="checkbox"
 				id="{uid}-acknowledge"
+				name="acknowledge"
+				value="true"
 				bind:checked={acknowledged}
 				aria-invalid={fieldErrors.acknowledge ? 'true' : undefined}
 				aria-describedby={describedBy('acknowledge')}
+				class="mt-0.5 h-4 w-4 shrink-0 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			/>
 			<Label for="{uid}-acknowledge" class="space-y-2 font-normal leading-normal">
 				<span class="block">{m['ownershipTransfer.legal.ownerStripe']()}</span>
 				<span class="block font-medium">{m['ownershipTransfer.owner.form.acknowledgeLine']()}</span>
 			</Label>
 		</div>
-		<input type="hidden" name="acknowledge" value={acknowledged ? 'true' : ''} />
 		{#if fieldErrors.acknowledge}
 			<p id="{uid}-acknowledge-error" role="alert" class="text-sm text-destructive">
 				{fieldErrors.acknowledge}

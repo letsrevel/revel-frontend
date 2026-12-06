@@ -92,10 +92,13 @@ describe('ownership transfer page: start form', () => {
 
 	it('posts acknowledge only after the box is ticked', async () => {
 		const { container } = setup({});
-		const hidden = container.querySelector('input[name="acknowledge"]') as HTMLInputElement;
-		expect(hidden.value).toBe('');
-		await userEvent.click(screen.getByRole('checkbox'));
-		expect(hidden.value).toBe('true');
+		const form = container.querySelector('form') as HTMLFormElement;
+		const box = screen.getByRole('checkbox') as HTMLInputElement;
+		// A native (square) checkbox: only a ticked box is part of the form data.
+		expect(box.type).toBe('checkbox');
+		expect(new FormData(form).get('acknowledge')).toBeNull();
+		await userEvent.click(box);
+		expect(new FormData(form).get('acknowledge')).toBe('true');
 	});
 
 	it('shows a field error under its input, tied with aria-describedby, and keeps typed values', () => {

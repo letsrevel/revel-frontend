@@ -128,7 +128,9 @@ test.describe('J33 ownership transfer @p1', () => {
 
 		// The owner page now shows the offered state.
 		await gotoHydrated(page, `/org/${org.slug}/admin/settings/ownership-transfer`);
-		await expect(page.getByTestId('transfer-status-card').getByText('Offered')).toBeVisible({
+		await expect(
+			page.getByTestId('transfer-status-card').getByText('Offered', { exact: true })
+		).toBeVisible({
 			timeout: 15_000
 		});
 		await page.context().close();
@@ -157,7 +159,7 @@ test.describe('J33 ownership transfer @p1', () => {
 		const row = page.getByTestId('incoming-transfer').filter({ hasText: org.name });
 		await expect(row).toBeVisible({ timeout: 15_000 });
 		// "Accepted" once completes_at is set, "Accepted, waiting" before the notice arrives.
-		await expect(row.getByTestId('status-badge')).toHaveText(/^Accepted/);
+		await expect(row.getByTestId('status-badge')).toHaveText(/^\s*Accepted/);
 		await page.context().close();
 	});
 
