@@ -85,14 +85,14 @@ post-processes the response (see [Canonical redirects](#canonical-redirects-from
 | `/events/{uuid}`, `/events/{uuid}/{uuid}`, `/events/{uuid}/series/{uuid}`        | Allowed (legacy UUID routes redirect to slug URLs, which are re-checked; `events/[id]` renders on the platform but 303s to the slug URL on a tenant host). Any other shape under a UUID goes to `/` |
 | `/embed/{tenant slug}...`                                                        | Allowed                                                                   |
 | `login`, `logout`, `register`, `password-reset`, `verify`                        | Allowed                                                                   |
-| `account` (except the three platform pages below), `dashboard`, `legal`, `unsubscribe`, `join` | Allowed                                                      |
-| `/account/referral...`, `/account/developer-apps...`, `/account/connected-apps...` | 302 to the same path and query on the platform origin                   |
+| `account` (except the four platform pages below), `dashboard`, `legal`, `unsubscribe`, `join` | Allowed                                                      |
+| `/account/referral...`, `/account/developer-apps...`, `/account/connected-apps...`, `/account/ownership-transfers...` | 302 to the same path and query on the platform origin                   |
 | `api`, `auth`, `_app`, `.well-known`                                             | Allowed                                                                   |
 | `robots.txt`, `feed.xml`, `opensearch.xml`, `oembed`                             | Allowed (each handler is tenant-aware, see [SEO](#seo-on-tenant-hosts))   |
 | `llms.txt`                                                                       | Allowed through the router; the handler itself returns 404 on a tenant host (platform marketing copy) |
 | `sitemap.xml`, `sitemap-static.xml`, `sitemap-{events,series,orgs}-N.xml`, `favicon[-x].{png,ico,svg}`, `manifest.{json,webmanifest}` (anchored patterns, so a lookalike such as `/manifesto` is not matched) | Allowed |
 | `/org/{any}/admin...`                                                            | 302 to the same path and query on the platform origin                     |
-| `create-org`, `oauth`, `impersonate`                                             | 302 to the same path and query on the platform origin                     |
+| `create-org`, `oauth`, `impersonate`, `ownership-transfer` (the email links keep their `?token=`) | 302 to the same path and query on the platform origin                     |
 | `/org/{other slug}`, `/events/{other slug}`, `/embed/{other slug}`               | 302 to `/`                                                                |
 | `organizations`, `referral`                                                      | 302 to `/`                                                                |
 | The seven marketing pages (`club-membership-management`, `community-first-event-platform`, `eventbrite-alternative`, `kink-event-ticketing`, `privacy-focused-events`, `queer-event-management`, `self-hosted-event-platform`) | 302 to `/` |
@@ -110,8 +110,8 @@ Notes on the table:
   `/events/{uuid}/series/{uuid}` are the real legacy Stripe-return routes. Extra segments after
   them, or a UUID in any other position, fall through to `/`.
 - The `account` rule is open except for the pages in `PLATFORM_ACCOUNT_PAGES` (`referral`,
-  `developer-apps`, `connected-apps`): those are platform and OAuth settings, so they redirect to
-  the platform. Only the top-level `/referral` page (a different route) goes to `/`.
+  `developer-apps`, `connected-apps`, `ownership-transfers`): those are platform, OAuth and
+  organization ownership pages, so they redirect to the platform. Only the top-level `/referral` page (a different route) goes to `/`.
 - The platform origin is `PLATFORM_ORIGIN`, else `https://` plus the first `PLATFORM_HOSTS`
   entry (see [Environment variables](#environment-variables)). When neither yields a valid
   `http(s)` URL, platform redirects fall back to `/`.

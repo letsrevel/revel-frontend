@@ -29,14 +29,11 @@ export type OfferPageState =
 			offer: OwnershipTransferOfferSchema;
 	  };
 
-async function readTotpActive(
-	accessToken: string | undefined,
-	fetchFn: typeof fetch
-): Promise<boolean> {
-	if (!accessToken) return false;
+async function readTotpActive(bearer: string | undefined, fetchFn: typeof fetch): Promise<boolean> {
+	if (!bearer) return false;
 	try {
 		const me = await accountMe({
-			headers: { Authorization: `Bearer ${accessToken}` },
+			headers: { Authorization: `Bearer ${bearer}` },
 			fetch: fetchFn
 		});
 		return me.data?.totp_active === true;
