@@ -35,7 +35,7 @@ const file = {
 	created_at: '2026-09-01T10:00:00Z'
 };
 
-function renderPage(attendeeNameSharing: boolean | null = true) {
+function renderPage(attendeeNameSharing: boolean | null = true, enabled = true) {
 	// Mirror the app-level QueryClient contract from +layout.svelte: mutations
 	// without a local onError fall through to a global handler that surfaces
 	// the failure. The page's delete mutation must throw for that to happen.
@@ -50,7 +50,10 @@ function renderPage(attendeeNameSharing: boolean | null = true) {
 		props: {
 			client,
 			component: Page,
-			componentProps: { form: null, data: { attendeeNameSharing } }
+			componentProps: {
+				form: null,
+				data: { attendeeNameSharing, attendeeNameSharingEnabled: enabled }
+			}
 		}
 	});
 	return { onMutationError };
@@ -105,6 +108,20 @@ describe('privacy page attendee name sharing (#1371)', () => {
 		expect(
 			screen.getByRole('checkbox', { name: m['accountPrivacyPage.attendeeNames.label']() })
 		).toHaveAttribute('aria-checked', 'true');
+	});
+
+	it('renders no switch, heading or policy link when the platform flag is off', () => {
+		renderPage(true, false);
+		expect(
+			screen.queryByRole('checkbox', { name: m['accountPrivacyPage.attendeeNames.label']() })
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByText(m['accountPrivacyPage.attendeeNames.label']())
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole('link', { name: m['accountPrivacyPage.attendeeNames.policyLink']() })
+		).not.toBeInTheDocument();
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 	});
 
 	it('links to the privacy policy', () => {

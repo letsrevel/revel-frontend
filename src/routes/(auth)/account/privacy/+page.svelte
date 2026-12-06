@@ -265,7 +265,9 @@
 		</div>
 	</section>
 
-	<AttendeeNameSharingSection shared={data.attendeeNameSharing} />
+	{#if data.attendeeNameSharingEnabled}
+		<AttendeeNameSharingSection shared={data.attendeeNameSharing} />
+	{/if}
 
 	<!-- Your Files Section -->
 	<section class="mb-12 rounded-lg border border-border bg-card p-6">
