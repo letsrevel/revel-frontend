@@ -21,8 +21,12 @@
 	let status = $state('');
 	let error = $state('');
 
+	// The last value the server confirmed in a save: only a fallback for a reload
+	// that could not read the choice (`shared` null). Otherwise `shared` wins, so
+	// a later server change always shows.
+	let confirmed = $state<boolean | null>(null);
 	// Follows the saved value; `update({ reset: false })` reloads it after a save.
-	const current = $derived(shared);
+	const current = $derived(shared ?? confirmed);
 	const checked = $derived(draft ?? current ?? true);
 	const dirty = $derived(current !== null && checked !== current);
 </script>
@@ -69,16 +73,23 @@
 						status = '';
 						error = '';
 						return async ({ result, update }) => {
-							isSaving = false;
-							if (result.type === 'success' && typeof result.data?.shared === 'boolean') {
-								draft = null;
-								status = result.data.shared
+							const saved =
+								result.type === 'success' && typeof result.data?.shared === 'boolean'
+									? result.data.shared
+									: null;
+							if (saved !== null) {
+								confirmed = saved;
+								status = saved
 									? m['accountPrivacyPage.attendeeNames.savedOn']()
 									: m['accountPrivacyPage.attendeeNames.savedOff']();
 							} else {
 								error = m['accountPrivacyPage.attendeeNames.saveError']();
 							}
+							// Keep the draft (the value just saved) until the reload has
+							// brought the new `shared`, so the box does not flick back.
 							await update({ reset: false });
+							if (saved !== null) draft = null;
+							isSaving = false;
 						};
 					}}
 				>
