@@ -45,7 +45,7 @@
 		<!-- Entry Info -->
 		<div class="min-w-0 flex-1">
 			<div class="flex items-center gap-2">
-				<h3 class="min-w-0 truncate font-bold text-foreground">
+				<h3 class="min-w-0 truncate font-bold text-foreground" title={displayName}>
 					{displayName}
 				</h3>
 				{#if isLinkedUser}
@@ -63,21 +63,23 @@
 				{#if entry.email}
 					<div class="flex items-center gap-2 text-sm text-muted-foreground">
 						<Mail class="h-3.5 w-3.5 shrink-0" />
-						<span class="min-w-0 truncate">{entry.email}</span>
+						<span class="min-w-0 truncate" title={entry.email}>{entry.email}</span>
 					</div>
 				{/if}
 
 				{#if entry.telegram_username}
 					<div class="flex items-center gap-2 text-sm text-muted-foreground">
 						<MessageCircle class="h-3.5 w-3.5 shrink-0" />
-						<span class="min-w-0 truncate">@{entry.telegram_username}</span>
+						<span class="min-w-0 truncate" title={`@${entry.telegram_username}`}
+							>@{entry.telegram_username}</span
+						>
 					</div>
 				{/if}
 
 				{#if entry.phone_number}
 					<div class="flex items-center gap-2 text-sm text-muted-foreground">
 						<Phone class="h-3.5 w-3.5 shrink-0" />
-						<span class="min-w-0 truncate">{entry.phone_number}</span>
+						<span>{entry.phone_number}</span>
 					</div>
 				{/if}
 			</div>
