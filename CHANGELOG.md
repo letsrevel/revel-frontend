@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.46.0] - 2026-12-06
+
 ### Added
 - Organization admin: the owner can transfer the organization to another person from a new "Transfer ownership" page under Settings. The owner gives the new owner's email address, chooses to stay as staff or leave, and signs in again with the password and, when two-factor authentication is on, the two-factor code. The page shows each step of an open transfer and lets the owner cancel it. The new owner opens the offer from an email link, sees what stays with the organization, and accepts or declines it. A new "Ownership transfers" page in the account area lists the transfers offered to the user. All of this appears only when the platform turns the feature on. (#1374)
 - Account privacy page: a switch lets users object to organizations receiving their name in webhook messages, with a link to the privacy policy. The switch appears only when organization webhooks are enabled on the platform. (#1371)
