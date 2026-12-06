@@ -57,7 +57,13 @@ async function findCheckoutFormFrame(page: Page): Promise<Frame> {
  * Focus + Enter needs no hit test and works on desktop too.
  */
 async function pressButton(button: Locator): Promise<void> {
+	// focus() and press() skip Playwright's actionability checks, so wait for
+	// what click() used to wait for: a visible, enabled button. Stripe disables
+	// its submit button while it validates the card.
+	await expect(button).toBeVisible();
+	await expect(button).toBeEnabled();
 	await button.focus();
+	await expect(button).toBeFocused();
 	await button.press('Enter');
 }
 
@@ -164,9 +170,11 @@ export async function completeStripeCheckout(
 
 export const STRIPE_FORWARDER_MISSING_MESSAGE =
 	'No webhook-driven effect appeared anywhere in this run, across two independent ' +
-	'Stripe flows. The leading hypothesis is a missing webhook forwarder: run ' +
-	'`make run-stripe` in `revel-backend` ' +
-	'(`stripe listen --forward-to localhost:8000/api/stripe/webhook`) before this suite.';
+	'Stripe flows. The leading hypothesis is a missing or rejected webhook forwarder. ' +
+	'`make e2e-setup` starts `stripe listen` (log: `.e2e-stripe.log`); check its warnings: ' +
+	'the Stripe CLI needs `stripe login`, and its signing secret (`stripe listen --print-secret`) ' +
+	"must be in the backend's STRIPE_WEBHOOK_SECRETS / STRIPE_WEBHOOK_SECRET. " +
+	'Restart it with `make e2e-stripe-stop e2e-stripe-start`.';
 
 /**
  * Why the verdict is OBSERVED and never guessed.
@@ -349,7 +357,8 @@ function noteForwarderHypothesis(description: string): void {
 			description:
 				`The wait for ${description} expired and no webhook-driven effect has been ` +
 				'seen anywhere in this run. If this is not an app regression, check that the ' +
-				'`stripe listen` forwarder is running (`make run-stripe` in `revel-backend`).'
+				'`stripe listen` forwarder is running and accepted (`make e2e-stripe-start`, log: ' +
+				'`.e2e-stripe.log`).'
 		});
 	} catch {
 		// Outside a running test there is no report to annotate. A hint we

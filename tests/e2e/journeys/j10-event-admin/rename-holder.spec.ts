@@ -17,8 +17,9 @@ import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 // Staff view of the holder (backend #1455): an offline ticket stays PENDING,
 // and a registered buyer's own pending checkout ticket makes the account
 // "known" to the organization. So the row shows the buyer's profile name with
-// the "(Purchased by …)" line and no "Profile not shared" badge, before and
-// after the rename. The badge itself is covered by unit tests
+// the "(Purchased by …)" line and no "Profile not shared" badge. The spec
+// asserts the buyer's name before the rename, and the line and the missing
+// badge after it. The badge itself is covered by unit tests
 // (TicketCardList.unknown-holder.test.ts).
 //
 // Isolation: an own event with an offline tier (its tickets stay PENDING, so
