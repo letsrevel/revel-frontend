@@ -141,13 +141,16 @@ BACKEND_DIR := ../revel-backend
 
 # Spin up + reseed the backend for an E2E run: docker + PgBouncer + a
 # daemonized gunicorn (pid/log at $(BACKEND_DIR)/.e2e-gunicorn.*), preceded by
-# the canonical reseed. Idempotent — any stale backend on :8000 is killed
-# first. Then it installs any Playwright browser the pinned Playwright version
-# lacks (a no-op when present; after a version bump every Firefox/WebKit spec
-# otherwise fails at launch) and starts the `stripe listen` webhook forwarder
-# (see e2e-stripe-start). Don't run from worktrees: one backend, one :8000.
+# the canonical reseed. Idempotent — the forwarder of an earlier setup and any
+# stale backend on :8000 are stopped first (the forwarder first: its client
+# socket to :8000 makes the backend's stop-e2e abort). Then it installs any
+# Playwright browser the pinned Playwright version lacks (a no-op when present;
+# after a version bump every Firefox/WebKit spec otherwise fails at launch) and
+# starts the `stripe listen` webhook forwarder (see e2e-stripe-start).
+# Don't run from worktrees: one backend, one :8000.
 e2e-setup:
 	@test -d $(BACKEND_DIR) || { echo "❌ $(BACKEND_DIR) not found — expected the backend checkout next to this repo"; exit 1; }
+	$(MAKE) e2e-stripe-stop
 	$(MAKE) -C $(BACKEND_DIR) e2e-seed
 	$(MAKE) -C $(BACKEND_DIR) run-e2e-daemon
 	pnpm exec playwright install chromium firefox webkit
@@ -156,9 +159,12 @@ e2e-setup:
 # Start `stripe listen` in the background (pid/log at .e2e-stripe.*) so the
 # Stripe journeys get their webhooks. Without it those specs FAIL (they never
 # skip; see tests/e2e/README.md). Needs a logged-in Stripe CLI (`stripe login`;
-# the test-mode key expires after ~90 days) whose signing secret equals the
-# backend's STRIPE_WEBHOOK_SECRET. A missing CLI, an expired login or a secret
-# mismatch only WARN: the rest of the suite still runs. Opt out: E2E_STRIPE=0.
+# the test-mode key expires after ~90 days) whose signing secret is one the
+# backend accepts: STRIPE_WEBHOOK_SECRETS (comma list) when set, else
+# STRIPE_WEBHOOK_SECRET, as in the backend's settings/stripe.py. A missing CLI,
+# an expired login or a secret mismatch only WARN: the rest of the suite still
+# runs. A `stripe listen` started by hand is reused, never doubled.
+# Opt out: E2E_STRIPE=0.
 E2E_STRIPE_PID := .e2e-stripe.pid
 E2E_STRIPE_LOG := .e2e-stripe.log
 e2e-stripe-start:
@@ -167,13 +173,18 @@ e2e-stripe-start:
 		echo "⚠️  Stripe CLI not found: the Stripe journeys will FAIL. Install it, then run 'stripe login'."; exit 0; fi; \
 	if [ -f $(E2E_STRIPE_PID) ] && ps -p "$$(cat $(E2E_STRIPE_PID))" -o command= 2>/dev/null | grep -q "stripe listen"; then \
 		echo "✅ stripe listen already running (pid $$(cat $(E2E_STRIPE_PID)))"; exit 0; fi; \
+	other=$$(pgrep -f "stripe listen" | head -1); \
+	if [ -n "$$other" ]; then \
+		echo "ℹ️  A stripe listen started outside e2e-setup is running (pid $$other): reusing it. Stop it yourself before make e2e-teardown."; exit 0; fi; \
 	cli_secret=$$(stripe listen --print-secret 2>/dev/null); \
 	if [ -z "$$cli_secret" ]; then \
 		echo "⚠️  'stripe listen --print-secret' failed (not logged in, or the key expired): run 'stripe login'. The Stripe journeys will FAIL."; exit 0; fi; \
-	be_secret=$$(grep -E '^STRIPE_WEBHOOK_SECRET=' $(BACKEND_DIR)/.env 2>/dev/null | cut -d= -f2- | tr -d "\"'"); \
-	if [ "$$cli_secret" != "$$be_secret" ]; then \
-		echo "⚠️  The Stripe CLI signing secret differs from STRIPE_WEBHOOK_SECRET in $(BACKEND_DIR)/.env."; \
-		echo "    The backend will reject every forwarded webhook. Set it to the output of 'stripe listen --print-secret'."; fi; \
+	be_secrets=$$(grep -E '^(export )?STRIPE_WEBHOOK_SECRETS=' $(BACKEND_DIR)/.env 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"' "); \
+	if [ -z "$$be_secrets" ]; then \
+		be_secrets=$$(grep -E '^(export )?STRIPE_WEBHOOK_SECRET=' $(BACKEND_DIR)/.env 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"' "); fi; \
+	if ! printf '%s\n' "$$be_secrets" | tr ',' '\n' | grep -qxF "$$cli_secret"; then \
+		echo "⚠️  The Stripe CLI signing secret is not in STRIPE_WEBHOOK_SECRETS / STRIPE_WEBHOOK_SECRET of $(BACKEND_DIR)/.env."; \
+		echo "    The backend will reject every forwarded webhook. Add the output of 'stripe listen --print-secret'."; fi; \
 	nohup stripe listen --forward-to localhost:8000/api/stripe/webhook > $(E2E_STRIPE_LOG) 2>&1 & \
 	echo $$! > $(E2E_STRIPE_PID); \
 	i=0; while [ $$i -lt 30 ]; do \
@@ -182,13 +193,18 @@ e2e-stripe-start:
 		sleep 1; i=$$((i+1)); done; \
 	echo "⚠️  stripe listen did not report Ready in 30s: see $(E2E_STRIPE_LOG)"
 
-# Stop the forwarder that e2e-stripe-start started. The pid file stays; a
-# stale one is harmless, because e2e-stripe-start checks the process behind it.
+# Stop the forwarder that e2e-stripe-start started, and wait until it is gone:
+# the backend's stop-e2e runs next and aborts on any client socket to :8000.
+# The pid file stays; a stale one is harmless, because e2e-stripe-start checks
+# the process behind it.
 e2e-stripe-stop:
 	@if [ -f $(E2E_STRIPE_PID) ]; then \
 		pid=$$(cat $(E2E_STRIPE_PID)); \
 		if ps -p "$$pid" -o command= 2>/dev/null | grep -q "stripe listen"; then \
-			echo "Stopping stripe listen (pid $$pid)"; kill "$$pid" 2>/dev/null || true; fi; \
+			echo "Stopping stripe listen (pid $$pid)"; kill "$$pid" 2>/dev/null || true; \
+			i=0; while [ $$i -lt 20 ] && ps -p "$$pid" >/dev/null 2>&1; do sleep 0.5; i=$$((i+1)); done; \
+			if ps -p "$$pid" >/dev/null 2>&1; then kill -9 "$$pid" 2>/dev/null || true; sleep 0.5; fi; \
+		fi; \
 	fi
 
 # Playwright suite with a mass-skip guard: journey specs self-skip when the
