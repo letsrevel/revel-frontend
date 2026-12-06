@@ -300,11 +300,20 @@
 				return null;
 		}
 	});
+	/**
+	 * True while the tier CTA's own application dialog is open. The dialog lives
+	 * inside `MembershipCta`, which the reload after a join may replace (by the
+	 * own-tier note) or drop (another verdict hides the actions slot); the CTA
+	 * stays mounted until the dialog closes.
+	 */
+	let ctaDialogOpen = $state(false);
+
 	// The owner's note is stated once by the page summary, never per card.
 	const showCta = $derived(
-		tierState !== 'owner' &&
-			(!!tierNote ||
-				(showJoinCta && !!tierId && !ctaSentenceElsewhere && !(hasLiveSubscription && hasPlans)))
+		ctaDialogOpen ||
+			(tierState !== 'owner' &&
+				(!!tierNote ||
+					(showJoinCta && !!tierId && !ctaSentenceElsewhere && !(hasLiveSubscription && hasPlans))))
 	);
 
 	/**
@@ -317,13 +326,6 @@
 	let applyPlan = $state<(PublicPlanSchema & { id: string }) | null>(null);
 	let applyMode = $state<'join' | 'reapply'>('join');
 	let applyOpen = $state(false);
-
-	/**
-	 * True while the tier CTA's own application dialog is open. The dialog lives
-	 * inside `MembershipCta`, which the own-tier note replaces as soon as the join
-	 * lands and the page reloads; the CTA stays mounted until the dialog closes.
-	 */
-	let ctaDialogOpen = $state(false);
 
 	function handleApply(plan: PublicPlanSchema & { id: string }, mode: 'join' | 'reapply'): void {
 		applyPlan = plan;
