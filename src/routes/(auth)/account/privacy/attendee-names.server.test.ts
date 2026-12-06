@@ -9,6 +9,8 @@ vi.mock('$lib/api/generated', () => ({
 	attendeenamesharingGetSharing: getSharing,
 	attendeenamesharingSetSharing: setSharing
 }));
+const getFeatures = vi.hoisted(() => vi.fn());
+vi.mock('$lib/server/features', () => ({ getFeatures }));
 vi.mock('$lib/server/logger', () => ({ log: { error: vi.fn() } }));
 
 import { load, actions } from './+page.server';
@@ -42,23 +44,51 @@ function runSet(value: string | null) {
 beforeEach(() => {
 	getSharing.mockReset();
 	setSharing.mockReset();
+	getFeatures.mockReset();
+	getFeatures.mockResolvedValue({ org_webhooks: true });
 });
 
 describe('attendee name sharing load', () => {
 	it('returns the saved choice', async () => {
 		getSharing.mockResolvedValue(ok({ shared: false }));
-		expect(await runLoad()).toEqual({ attendeeNameSharing: false });
+		expect(await runLoad()).toEqual({
+			attendeeNameSharing: false,
+			attendeeNameSharingEnabled: true
+		});
 		expect(getSharing.mock.calls[0][0].headers.Authorization).toBe('Bearer tok');
 	});
 
 	it('returns null when the call fails, so the page still loads', async () => {
 		getSharing.mockResolvedValue(failed(500));
-		expect(await runLoad()).toEqual({ attendeeNameSharing: null });
+		expect(await runLoad()).toEqual({
+			attendeeNameSharing: null,
+			attendeeNameSharingEnabled: true
+		});
 	});
 
 	it('returns null when the request throws', async () => {
 		getSharing.mockRejectedValue(new Error('boom'));
-		expect(await runLoad()).toEqual({ attendeeNameSharing: null });
+		expect(await runLoad()).toEqual({
+			attendeeNameSharing: null,
+			attendeeNameSharingEnabled: true
+		});
+	});
+});
+
+describe('org_webhooks flag off', () => {
+	it.each([{ org_webhooks: false }, {}])('load skips the API (%j)', async (flags) => {
+		getFeatures.mockResolvedValue(flags);
+		expect(await runLoad()).toEqual({
+			attendeeNameSharing: null,
+			attendeeNameSharingEnabled: false
+		});
+		expect(getSharing).not.toHaveBeenCalled();
+	});
+
+	it('action refuses with 404 without calling the API', async () => {
+		getFeatures.mockResolvedValue({ org_webhooks: false });
+		expect(await runSet('true')).toMatchObject({ status: 404 });
+		expect(setSharing).not.toHaveBeenCalled();
 	});
 });
 
