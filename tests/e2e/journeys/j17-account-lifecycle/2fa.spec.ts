@@ -32,10 +32,13 @@ async function submitOtpUntil(
 	page: Page,
 	secret: string,
 	submitName: string,
-	success: () => Promise<void>
+	success: () => Promise<void>,
+	password?: string
 ): Promise<void> {
 	for (let attempt = 1; ; attempt++) {
 		await fillOtp(page, generateSync({ secret }));
+		// Enable and disable also need the account password (FE #1356).
+		if (password) await page.getByLabel('Account password').fill(password);
 		const submit = page.getByRole('button', { name: submitName });
 		await expect(submit).toBeEnabled();
 		await submit.click();
@@ -72,9 +75,15 @@ test.describe('J17 two-factor authentication @p2', () => {
 		const secret = (await page.locator('details code').innerText()).trim();
 		expect(secret).toMatch(/^[A-Z2-7]+$/);
 
-		await submitOtpUntil(page, secret, 'Verify and Enable 2FA', async () => {
-			await expect(page.getByText('Enabled', { exact: true })).toBeVisible({ timeout: 15_000 });
-		});
+		await submitOtpUntil(
+			page,
+			secret,
+			'Verify and Enable 2FA',
+			async () => {
+				await expect(page.getByText('Enabled', { exact: true })).toBeVisible({ timeout: 15_000 });
+			},
+			user.password
+		);
 
 		// The plain password grant no longer yields a token pair…
 		await expect(obtainTokenPair(user.email, user.password)).rejects.toThrow(/2FA/);
@@ -113,11 +122,17 @@ test.describe('J17 two-factor authentication @p2', () => {
 			loginPage.getByRole('heading', { name: 'Disable Two-Factor Authentication' })
 		).toBeVisible();
 
-		await submitOtpUntil(loginPage, secret, 'Disable 2FA', async () => {
-			await expect(loginPage.getByText('Disabled', { exact: true })).toBeVisible({
-				timeout: 15_000
-			});
-		});
+		await submitOtpUntil(
+			loginPage,
+			secret,
+			'Disable 2FA',
+			async () => {
+				await expect(loginPage.getByText('Disabled', { exact: true })).toBeVisible({
+					timeout: 15_000
+				});
+			},
+			user.password
+		);
 
 		// Password-only login works again.
 		await obtainTokenPair(user.email, user.password);

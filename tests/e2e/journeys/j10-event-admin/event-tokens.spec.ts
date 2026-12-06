@@ -61,13 +61,14 @@ test.describe('J10 event tokens @p1', () => {
 			timeout: 15_000
 		});
 
-		// The owner sees the claimer in the direct-invitations table.
-		const claimerName = `${claimer.firstName} ${claimer.lastName}`;
+		// The owner sees the claimer in the direct-invitations table. A token claim
+		// is a staff-origin invitation: it does not make the claimer "known", so
+		// the row shows the email and not the profile name.
 		await gotoHydrated(
 			page,
 			`/org/${event.orgSlug}/admin/events/${event.id}/invitations?tab=invitations`
 		);
-		await expect(page.getByText(claimerName).first()).toBeVisible({ timeout: 20_000 });
+		await expect(page.getByText(claimer.email).first()).toBeVisible({ timeout: 20_000 });
 
 		await claimerContext.close();
 	});

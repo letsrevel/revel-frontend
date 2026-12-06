@@ -96,16 +96,14 @@ test.describe('j27 application flows @p2', () => {
 			page.getByTestId('status-badge').filter({ hasText: `Membership tier: ${DEFAULT_TIER}` })
 		).toBeVisible();
 
-		// The membership grid withdraws the offer tier by tier. The per-tier member
-		// badge is the settle signal: those CTAs resolve asynchronously, so
+		// The membership grid withdraws the offer tier by tier. The per-tier
+		// "already a member" note is the settle signal: those CTAs resolve asynchronously, so
 		// asserting the absence of a Join button without it would pass while the
 		// verdicts were still in flight.
 		await gotoHydrated(page, membershipPath(org.slug));
 		await waitForClientAuth(page);
 		await expect(
-			tierCard(page, DEFAULT_TIER)
-				.getByTestId('status-badge')
-				.filter({ hasText: 'You are a member of this organization' })
+			tierCard(page, DEFAULT_TIER).getByText('You are already a member at this tier.')
 		).toBeVisible({ timeout: 15_000 });
 		await expect(page.getByRole('button', { name: /^Join / })).toHaveCount(0);
 

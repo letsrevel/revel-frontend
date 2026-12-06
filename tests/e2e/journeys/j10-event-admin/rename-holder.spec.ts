@@ -14,11 +14,12 @@ import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 // name with the purchaser underneath, and the backend's guest_name search finds
 // the ticket by its NEW holder name.
 //
-// Staff view of the holder (backend ADR-0020): an offline ticket stays
-// PENDING, and a pending checkout does not make the buyer known to the
-// organization. So the row shows the name on the ticket (guest_name) with a
-// "Profile not shared" badge, never the buyer's profile name, and no
-// "(Purchased by …)" line, before and after the rename.
+// Staff view of the holder (backend #1455): an offline ticket stays PENDING,
+// and a registered buyer's own pending checkout ticket makes the account
+// "known" to the organization. So the row shows the buyer's profile name with
+// the "(Purchased by …)" line and no "Profile not shared" badge, before and
+// after the rename. The badge itself is covered by unit tests
+// (TicketCardList.unknown-holder.test.ts).
 //
 // Isolation: an own event with an offline tier (its tickets stay PENDING, so
 // they remain renamable — the backend 409s once checked in or cancelled) plus
@@ -72,12 +73,15 @@ test.describe('J10 rename ticket holder @p1', () => {
 			await expect(holderCell.first()).toBeVisible({ timeout: 10_000 });
 		}).toPass({ timeout: 60_000 });
 
-		// The holder is still unknown: the badge stays and the buyer's profile name
-		// does not leak through a "(Purchased by …)" line.
+		// The buyer acted toward the org (own pending checkout ticket, BE #1455),
+		// so staff see the account and the purchaser line, and no unknown badge.
+		await expect(page.getByTestId('unknown-holder-badge').filter({ visible: true })).toHaveCount(0);
 		await expect(
-			page.getByTestId('unknown-holder-badge').filter({ visible: true }).first()
+			page
+				.getByText(/\(Purchased by /)
+				.filter({ visible: true })
+				.first()
 		).toBeVisible();
-		await expect(page.getByText(/\(Purchased by /).filter({ visible: true })).toHaveCount(0);
 
 		// Backend search matches guest_name (server-side, URL-driven). Garbage
 		// query FIRST: the row is already on screen, so asserting the holder-name

@@ -358,7 +358,7 @@ test.describe('J23 manage subscription @p2', () => {
 			await expect(settled).toBeVisible({ timeout: 10_000 });
 			await expect(settled.getByText(standard.name)).toBeHidden({ timeout: 5_000 });
 		});
-		await expect(card.getByText('cancelled', { exact: true })).toBeVisible();
+		await expect(card.getByText(/^cancelled$/i)).toBeVisible();
 		await expect(card.getByText(new RegExp(`Member since .*(${MONTH})`))).toBeVisible();
 		await expect(card.getByRole('button', { name: 'Manage billing' })).toBeHidden();
 		await expect(card.getByRole('button', { name: 'Change plan' })).toBeHidden();

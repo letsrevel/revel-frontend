@@ -5,6 +5,7 @@ import {
 	createTicketedEvent,
 	createVerifiedUser,
 	getUserId,
+	requestMembership,
 	rsvpOnBehalf
 } from '../../support/factories';
 import { authenticateContext } from '../../support/session';
@@ -29,7 +30,7 @@ test.describe('J11 feedback questionnaire @p3', () => {
 	test('past-event attendee gives feedback once', async ({ browser }) => {
 		test.setTimeout(180_000);
 
-		const org = await createOrganization();
+		const org = await createOrganization({ acceptMembershipRequests: true });
 		const dayMs = 24 * 60 * 60 * 1000;
 		const start = new Date(Date.now() - 3 * dayMs);
 		const event = await createTicketedEvent({
@@ -62,6 +63,9 @@ test.describe('J11 feedback questionnaire @p3', () => {
 			org.owner
 		);
 		const attendee = await createVerifiedUser('Feedback');
+		// rsvpOnBehalf answers 400 invitation_required unless the account is "known" to
+		// the org; a membership request makes it known (backend known_holder_q).
+		await requestMembership(attendee, org.slug);
 		await rsvpOnBehalf(org.owner, event.id, await getUserId(attendee), 'yes');
 
 		const context = await browser.newContext();
