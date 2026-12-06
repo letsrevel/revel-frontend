@@ -44,7 +44,7 @@ export const actions: Actions = {
 		const accessToken = cookies.get('access_token');
 		if (!accessToken) {
 			return fail(401, {
-				errors: { attendeeNames: m['serverErrors.account.exportLoginRequired']() }
+				errors: { attendeeNames: m['accountPrivacyPage.attendeeNames.loginRequired']() }
 			});
 		}
 		const value = (await request.formData()).get('shared');
