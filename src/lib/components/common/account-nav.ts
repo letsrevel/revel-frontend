@@ -9,7 +9,8 @@ import {
 	Plug,
 	CodeXml,
 	Gift,
-	FileText
+	FileText,
+	ArrowRightLeft
 } from '@lucide/svelte';
 import { resolve } from '$app/paths';
 import * as m from '$lib/paraglide/messages.js';
@@ -25,6 +26,8 @@ export interface AccountNavItem {
 export interface AccountNavOptions {
 	/** `features.oauth_provider`: gates Connected apps and Developer apps (fail-closed). */
 	oauthEnabled: boolean;
+	/** `features.ownership_transfer`: gates Ownership transfers (fail-closed). Optional so older callers keep it hidden. */
+	ownershipTransferEnabled?: boolean;
 	/** On an organization's custom domain the referral program lives on the platform. */
 	isTenant: boolean;
 	/** The user's referral code (any truthy value); its presence makes them a referrer. */
@@ -37,6 +40,7 @@ export interface AccountNavOptions {
  */
 export function getAccountNavItems({
 	oauthEnabled,
+	ownershipTransferEnabled = false,
 	isTenant,
 	referralCode
 }: AccountNavOptions): AccountNavItem[] {
@@ -59,6 +63,15 @@ export function getAccountNavItems({
 		account(resolve('/(auth)/account/settings', {}), m['userMenu.settings'](), Settings),
 		account(resolve('/(auth)/account/invoices', {}), m['userMenu.invoices'](), Receipt),
 		account(resolve('/(auth)/account/memberships', {}), m['userMenu.memberships'](), CreditCard),
+		...(ownershipTransferEnabled
+			? [
+					account(
+						resolve('/(auth)/account/ownership-transfers', {}),
+						m['userMenu.ownershipTransfers'](),
+						ArrowRightLeft
+					)
+				]
+			: []),
 		...(oauthEnabled
 			? [
 					account(

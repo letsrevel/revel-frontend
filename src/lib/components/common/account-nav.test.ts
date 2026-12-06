@@ -21,6 +21,14 @@ describe('getAccountNavItems', () => {
 		expect(list.slice(6)).toEqual(['/account/connected-apps', '/account/developer-apps']);
 	});
 
+	it('adds Ownership transfers (after Memberships) only when the flag is on', () => {
+		const off = hrefs({ oauthEnabled: false, isTenant: false });
+		expect(off).not.toContain('/account/ownership-transfers');
+		const on = hrefs({ oauthEnabled: false, ownershipTransferEnabled: true, isTenant: false });
+		expect(on[6]).toBe('/account/ownership-transfers');
+		expect(on).toHaveLength(7);
+	});
+
 	it('adds referral pages (group referral) for a referrer off a tenant host', () => {
 		const items = getAccountNavItems({ oauthEnabled: false, isTenant: false, referralCode: 'abc' });
 		expect(items.slice(6).map((i) => [i.href, i.group])).toEqual([

@@ -7,9 +7,8 @@ import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelt
 import { resetDismissedForTests } from '$lib/utils/admin-warnings/dismissed.svelte';
 import Page from './+page.svelte';
 
-vi.mock('$app/stores', () => ({
-	page: readable({ data: { features: { telegram: true } } })
-}));
+const pageData = vi.hoisted(() => ({ features: { telegram: true } as Record<string, boolean> }));
+vi.mock('$app/stores', () => ({ page: readable({ data: pageData }) }));
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: vi.fn() }) }));
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),
@@ -37,6 +36,7 @@ function makeOrg(over: Record<string, unknown> = {}) {
 }
 
 function setup(over: {
+	isOwner?: boolean;
 	org?: Record<string, unknown>;
 	warningCounts?: unknown;
 	questionnaires?: unknown[];
@@ -47,6 +47,7 @@ function setup(over: {
 			component: Page,
 			componentProps: {
 				data: {
+					isOwner: over.isOwner ?? false,
 					organization: makeOrg(over.org),
 					membershipQuestionnaires: over.questionnaires ?? [],
 					warningCounts: over.warningCounts === undefined ? COUNTS : over.warningCounts,
@@ -150,5 +151,35 @@ describe('org settings: warnings', () => {
 		expect(within(list).queryByRole('listitem')).toBeNull();
 		await user.selectOptions(screen.getByLabelText(/default.*questionnaire/i), 'oq-2');
 		expect(within(list).getByText('Membership questionnaire is not published')).toBeTruthy();
+	});
+});
+
+describe('org settings: ownership transfer entry', () => {
+	const linkName = 'Go to the transfer page';
+
+	beforeEach(() => {
+		pageData.features = { telegram: true };
+	});
+
+	it('links to the transfer page for the owner when the flag is on', () => {
+		pageData.features = { telegram: true, ownership_transfer: true };
+		setup({ isOwner: true });
+		expect(screen.getByRole('heading', { name: 'Transfer ownership' })).toBeTruthy();
+		const link = screen.getByRole('link', { name: linkName });
+		expect(link.getAttribute('href')).toBe('/org/acme/admin/settings/ownership-transfer');
+	});
+
+	it('hides the entry when the flag is off', () => {
+		pageData.features = { telegram: true, ownership_transfer: false };
+		setup({ isOwner: true });
+		expect(screen.queryByRole('link', { name: linkName })).toBeNull();
+		expect(screen.queryByRole('heading', { name: 'Transfer ownership' })).toBeNull();
+	});
+
+	it('hides the entry from staff even when the flag is on', () => {
+		pageData.features = { telegram: true, ownership_transfer: true };
+		setup({ isOwner: false });
+		expect(screen.queryByRole('link', { name: linkName })).toBeNull();
+		expect(screen.queryByRole('heading', { name: 'Transfer ownership' })).toBeNull();
 	});
 });

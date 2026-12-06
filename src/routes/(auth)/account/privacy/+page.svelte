@@ -3,7 +3,7 @@
 	import { brandName } from '$lib/seo/tenant';
 	import * as m from '$lib/paraglide/messages.js';
 	import { enhance } from '$app/forms';
-	import type { ActionData } from './$types';
+	import type { ActionData, PageData } from './$types';
 	import {
 		Trash2,
 		AlertTriangle,
@@ -24,12 +24,14 @@
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import SectionHeader from '$lib/components/common/SectionHeader.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
+	import AttendeeNameSharingSection from '$lib/components/account/AttendeeNameSharingSection.svelte';
 
 	interface Props {
 		form: ActionData;
+		data: PageData;
 	}
 
-	const { form }: Props = $props();
+	const { form, data }: Props = $props();
 
 	// State for confirmation modal
 	let showDeletionModal = $state(false);
@@ -262,6 +264,8 @@
 			</div>
 		</div>
 	</section>
+
+	<AttendeeNameSharingSection shared={data.attendeeNameSharing} />
 
 	<!-- Your Files Section -->
 	<section class="mb-12 rounded-lg border border-border bg-card p-6">

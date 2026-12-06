@@ -1,3 +1,4 @@
+import * as m from '$lib/paraglide/messages.js';
 import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -34,7 +35,7 @@ const file = {
 	created_at: '2026-09-01T10:00:00Z'
 };
 
-function renderPage() {
+function renderPage(attendeeNameSharing: boolean | null = true) {
 	// Mirror the app-level QueryClient contract from +layout.svelte: mutations
 	// without a local onError fall through to a global handler that surfaces
 	// the failure. The page's delete mutation must throw for that to happen.
@@ -49,7 +50,7 @@ function renderPage() {
 		props: {
 			client,
 			component: Page,
-			componentProps: { form: null }
+			componentProps: { form: null, data: { attendeeNameSharing } }
 		}
 	});
 	return { onMutationError };
@@ -79,5 +80,62 @@ describe('privacy page file delete error handling', () => {
 
 		await waitFor(() => expect(onMutationError).toHaveBeenCalled());
 		expect(screen.getByText('answer.pdf')).toBeInTheDocument();
+	});
+});
+
+describe('privacy page attendee name sharing (#1371)', () => {
+	beforeEach(() => {
+		vi.mocked(questionnairefileListFiles).mockResolvedValue({
+			data: { results: [], count: 0 },
+			error: undefined,
+			response: { ok: true, status: 200 } as Response
+		} as unknown as ListResult);
+	});
+
+	it('renders a labelled toggle with the loaded state', () => {
+		renderPage(false);
+		const box = screen.getByRole('checkbox', {
+			name: m['accountPrivacyPage.attendeeNames.label']()
+		});
+		expect(box).toHaveAttribute('aria-checked', 'false');
+	});
+
+	it('is on when the user shares their name', () => {
+		renderPage(true);
+		expect(
+			screen.getByRole('checkbox', { name: m['accountPrivacyPage.attendeeNames.label']() })
+		).toHaveAttribute('aria-checked', 'true');
+	});
+
+	it('links to the privacy policy', () => {
+		renderPage(true);
+		expect(
+			screen.getByRole('link', { name: m['accountPrivacyPage.attendeeNames.policyLink']() })
+		).toHaveAttribute('href', '/legal/privacy');
+	});
+
+	it('shows an error line and no toggle when the state did not load', () => {
+		renderPage(null);
+		expect(screen.getByRole('alert')).toHaveTextContent(
+			m['accountPrivacyPage.attendeeNames.loadError']()
+		);
+		expect(
+			screen.queryByRole('checkbox', { name: m['accountPrivacyPage.attendeeNames.label']() })
+		).not.toBeInTheDocument();
+	});
+
+	it('posts the changed choice to the action', async () => {
+		const user = userEvent.setup();
+		renderPage(true);
+		const box = screen.getByRole('checkbox', {
+			name: m['accountPrivacyPage.attendeeNames.label']()
+		});
+		const save = screen.getByRole('button', { name: m['accountPrivacyPage.attendeeNames.save']() });
+		expect(save).toBeDisabled();
+		await user.click(box);
+		expect(save).toBeEnabled();
+		const form = save.closest('form') as HTMLFormElement;
+		expect(form.getAttribute('action')).toBe('?/setAttendeeNameSharing');
+		expect(new FormData(form).get('shared')).toBe('false');
 	});
 });

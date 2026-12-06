@@ -1,12 +1,80 @@
 import * as m from '$lib/paraglide/messages.js';
 import { fail, type Actions } from '@sveltejs/kit';
-import { accountDeleteAccountRequest, accountExportData } from '$lib/api/generated';
+import {
+	accountDeleteAccountRequest,
+	accountExportData,
+	attendeenamesharingGetSharing,
+	attendeenamesharingSetSharing
+} from '$lib/api/generated';
 import { backendMessage } from '$lib/utils/api-error-detail';
 import { isImpersonatedSessionError } from '$lib/utils/impersonation';
 import { log } from '$lib/server/logger';
 import { getApiFailure } from '$lib/server/api-result';
 
+import type { PageServerLoad } from './$types';
+
+/**
+ * Whether organizations may receive the user's name in webhook messages (#1371).
+ * `null` means the state could not be read: the page still works and shows the
+ * section with an error line and no toggle.
+ */
+export const load: PageServerLoad = async ({ cookies, fetch }) => {
+	const accessToken = cookies.get('access_token');
+	if (!accessToken) return { attendeeNameSharing: null };
+	try {
+		const result = await attendeenamesharingGetSharing({
+			headers: { Authorization: `Bearer ${accessToken}` },
+			// event.fetch so handleFetch forwards the tenant Origin (#1070)
+			fetch
+		});
+		const failure = getApiFailure(result);
+		if (failure || !result.data) {
+			log.error('attendee_name_sharing_load_failed', { status: failure?.status });
+			return { attendeeNameSharing: null };
+		}
+		return { attendeeNameSharing: result.data.shared };
+	} catch (error) {
+		log.error('attendee_name_sharing_load_failed', { error });
+		return { attendeeNameSharing: null };
+	}
+};
+
 export const actions: Actions = {
+	setAttendeeNameSharing: async ({ cookies, fetch, request }) => {
+		const accessToken = cookies.get('access_token');
+		if (!accessToken) {
+			return fail(401, {
+				errors: { attendeeNames: m['serverErrors.account.exportLoginRequired']() }
+			});
+		}
+		const value = (await request.formData()).get('shared');
+		if (value !== 'true' && value !== 'false') {
+			return fail(400, {
+				errors: { attendeeNames: m['accountPrivacyPage.attendeeNames.saveError']() }
+			});
+		}
+		try {
+			const result = await attendeenamesharingSetSharing({
+				body: { shared: value === 'true' },
+				headers: { Authorization: `Bearer ${accessToken}` },
+				fetch
+			});
+			const failure = getApiFailure(result);
+			if (failure || !result.data) {
+				log.error('attendee_name_sharing_save_failed', { status: failure?.status });
+				return fail(500, {
+					errors: { attendeeNames: m['accountPrivacyPage.attendeeNames.saveError']() }
+				});
+			}
+			return { attendeeNamesSaved: true, shared: result.data.shared };
+		} catch (error) {
+			log.error('attendee_name_sharing_save_failed', { error });
+			return fail(500, {
+				errors: { attendeeNames: m['accountPrivacyPage.attendeeNames.saveError']() }
+			});
+		}
+	},
+
 	exportData: async ({ cookies, fetch }) => {
 		const accessToken = cookies.get('access_token');
 
