@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Frame, type Locator, type Page } from '@playwright/test';
 
 /**
  * Drives Stripe's HOSTED checkout page in test mode.
@@ -25,22 +25,71 @@ export const TEST_CARD = {
 	name: 'E2E Test Buyer'
 } as const;
 
+/**
+ * The frame that holds the hosted checkout's payment form: the top document
+ * (classic layout) or the one iframe that contains it (embedded-form layout).
+ * Polls because the iframe and its content load after the page.
+ */
+async function findCheckoutFormFrame(page: Page): Promise<Frame> {
+	const result: { frame?: Frame } = {};
+	await expect(async () => {
+		for (const frame of page.frames()) {
+			const marker = frame
+				.getByRole('group', { name: 'Payment method' })
+				.or(frame.getByRole('textbox', { name: 'Card number' }))
+				.or(frame.locator('[data-testid="card-accordion-item-button"]'));
+			if ((await marker.count().catch(() => 0)) > 0) {
+				result.frame = frame;
+				return;
+			}
+		}
+		throw new Error('No frame on the Stripe checkout page holds the payment form yet');
+	}).toPass({ timeout: 30_000 });
+	if (!result.frame) throw new Error('Stripe checkout form frame not found');
+	return result.frame;
+}
+
+/**
+ * Activate a button in the embedded-form iframe from the keyboard. On the
+ * mobile-chrome project a pointer click there never lands: Playwright's hit
+ * test reports "<html> intercepts pointer events" for every target inside the
+ * nested js.stripe.com frame, and the click retries until the test times out.
+ * Focus + Enter needs no hit test and works on desktop too.
+ */
+async function pressButton(button: Locator): Promise<void> {
+	await button.focus();
+	await button.press('Enter');
+}
+
 export async function completeStripeCheckout(
 	page: Page,
 	card: typeof TEST_CARD = TEST_CARD
 ): Promise<void> {
 	await page.waitForURL(/checkout\.stripe\.com/, { timeout: 20_000 });
 
-	// The hosted page lists payment methods as a radio accordion (Card,
-	// Klarna, iDEAL, …) and only renders the card fields once Card is
-	// expanded. Single-method sessions show the fields directly, so expand
-	// only when they aren't already there. The Card radio is COVERED by a
-	// zero-size "Pay with card" button that intercepts pointer events, so a
-	// normal click can never land — dispatch the click straight to it.
+	// Stripe serves two hosted layouts and picks one per session:
+	//  - classic: the whole form is in the top document;
+	//  - embedded-form ("checkout_guacamole" beta, seen since 2026-12): the
+	//    page only shows the summary, and contact info, the payment-method
+	//    accordion, the card fields and the Pay button all live in ONE
+	//    js.stripe.com iframe (a Payment Element). page.getByRole() does not
+	//    pierce iframes, so every lookup below runs in whichever frame holds
+	//    the form. The frame is found by CONTENT (the "Payment method" group
+	//    or the card field), never by Stripe's internal frame name or URL.
+	const form = await findCheckoutFormFrame(page);
+
+	// The form lists payment methods as a radio accordion (Card, Klarna,
+	// iDEAL, …) and only renders the card fields once Card is expanded.
+	// Single-method sessions show the fields directly, so expand only when
+	// they aren't already there. Classic layout: the Card radio is COVERED by
+	// a zero-size "Pay with card" button that intercepts pointer events, so a
+	// normal click can never land; dispatch the click straight to it.
+	// Embedded-form layout: a "Card" div[role=button], activated from the
+	// keyboard (see pressButton).
 	// Role-scoped: the adaptive-pricing layout (shown when Stripe geolocates
 	// the runner outside the session's currency zone) names the field the
 	// same but getByLabel stops matching it.
-	const cardNumber = page.getByRole('textbox', { name: 'Card number' }).first();
+	const cardNumber = form.getByRole('textbox', { name: 'Card number' }).first();
 	await expect(async () => {
 		if (await cardNumber.isVisible()) return;
 		// Adaptive pricing variant: a "Choose a currency:" toggle precedes the
@@ -52,16 +101,20 @@ export async function completeStripeCheckout(
 		if ((await euro.count()) > 0) {
 			await euro.first().click();
 		}
-		const accordion = page.locator('[data-testid="card-accordion-item-button"]');
+		const accordion = form.locator('[data-testid="card-accordion-item-button"]');
+		const cardButton = form.getByRole('button', { name: 'Card', exact: true });
 		if ((await accordion.count()) > 0) {
 			await accordion.dispatchEvent('click');
+		} else if ((await cardButton.count()) > 0) {
+			await pressButton(cardButton.first());
 		}
 		await expect(cardNumber).toBeVisible({ timeout: 5_000 });
 	}).toPass({ timeout: 60_000 });
 
 	// Email may be prefilled (session created server-side with the buyer's
-	// email — sometimes rendered as plain text) — only fill an empty input.
-	const email = page.getByLabel('Email');
+	// email — sometimes rendered as plain text or a disabled input), so only
+	// fill an empty, editable input.
+	const email = form.getByLabel('Email');
 	if (
 		(await email.count()) > 0 &&
 		(await email.first().isEditable()) &&
@@ -73,20 +126,31 @@ export async function completeStripeCheckout(
 	// textbox-scoped: plain getByLabel also matches Stripe's decorative
 	// labelled icons (e.g. the CVC card graphic) and trips strict mode.
 	await cardNumber.fill(card.number);
-	await page.getByRole('textbox', { name: 'Expiration' }).fill(card.expiry);
-	await page.getByRole('textbox', { name: /CVC|Security code/ }).fill(card.cvc);
+	await form
+		.getByRole('textbox', { name: /Expiration|MM \/ YY/ })
+		.first()
+		.fill(card.expiry);
+	await form
+		.getByRole('textbox', { name: /CVC|Security code/ })
+		.first()
+		.fill(card.cvc);
 	// The cardholder-name field is not part of every checkout layout.
-	const holder = page.getByRole('textbox', { name: /Cardholder name|Name on card/ });
+	const holder = form.getByRole('textbox', { name: /Cardholder name|Name on card/ });
 	if ((await holder.count()) > 0) {
 		await holder.first().fill(card.name);
 	}
 
 	// Stripe sometimes shows extra opt-ins (Link, save-my-info) — leave defaults.
-	const submit = page.getByTestId('hosted-payment-submit-button');
+	const submit = form.getByTestId('hosted-payment-submit-button');
 	if ((await submit.count()) > 0) {
-		await submit.click();
+		await pressButton(submit.first());
 	} else {
-		await page.getByRole('button', { name: 'Pay', exact: true }).click();
+		// "Pay" for one-off payments; "Pay and subscribe" (or "Subscribe", or a
+		// trial wording) for subscription-mode sessions. Exact names: a prefix
+		// match would also hit "Pay securely with Link".
+		await pressButton(
+			form.getByRole('button', { name: /^(Pay|Pay and subscribe|Subscribe|Start trial)$/ }).first()
+		);
 	}
 
 	// Back on the app after payment (success URL is app-origin).
