@@ -27,6 +27,7 @@ const MESSAGES: Record<IntegrationErrorCode, (args: Args) => string> = {
 	state_invalid: () => m['integrations.error.state_invalid'](),
 	account_unknown: (a) => m['integrations.error.account_unknown'](a),
 	webhook_registration_failed: () => m['integrations.error.webhook_registration_failed'](),
+	ownership_change_pending: () => m['integrations.error.ownership_change_pending'](),
 	event_private: (a) => m['integrations.error.event_private'](a),
 	event_open_ended: (a) => m['integrations.error.event_open_ended'](a),
 	event_no_tickets: (a) => m['integrations.error.event_no_tickets'](a),

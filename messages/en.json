@@ -108,8 +108,13 @@
 		"deleteFile": "Delete file",
 		"filesCount": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} file uploaded",
 					"countPlural=*": "{count} files uploaded"
@@ -1413,8 +1418,13 @@
 		"eventSummary_restrictionsHeading": "Dietary Restrictions",
 		"eventSummary_attendeeCount": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} attendee",
 					"countPlural=*": "{count} attendees"
@@ -1599,8 +1609,13 @@
 		"missingProfileFields": "Please add the following to your profile:",
 		"questionnairesRequired": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} questionnaire required",
 					"countPlural=*": "{count} questionnaires required"
@@ -1609,8 +1624,13 @@
 		],
 		"questionnairesPendingReview": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} questionnaire pending review",
 					"countPlural=*": "{count} questionnaires pending review"
@@ -1619,8 +1639,13 @@
 		],
 		"questionnairesFailed": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} questionnaire failed",
 					"countPlural=*": "{count} questionnaires failed"
@@ -1914,8 +1939,13 @@
 		"bulkEditDialogTitle": "Bulk Edit Invitations",
 		"bulkEditDialogDescription": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "Update {count} selected invitation. All selected invitations will be updated with the same properties.",
 					"countPlural=*": "Update {count} selected invitations. All selected invitations will be updated with the same properties."
@@ -1924,8 +1954,13 @@
 		],
 		"updateInvitations": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "Update {count} Invitation",
 					"countPlural=*": "Update {count} Invitations"
@@ -2063,8 +2098,13 @@
 		"events_heading": "Events in this Series",
 		"events_count": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} event total",
 					"countPlural=*": "{count} events total"
@@ -2448,8 +2488,13 @@
 			"add": "Add {tag} filter",
 			"count": [
 				{
-					"declarations": ["input count", "local countPlural = count: plural"],
-					"selectors": ["countPlural"],
+					"declarations": [
+						"input count",
+						"local countPlural = count: plural"
+					],
+					"selectors": [
+						"countPlural"
+					],
 					"match": {
 						"countPlural=one": "{count} tag selected",
 						"countPlural=*": "{count} tags selected"
@@ -2463,8 +2508,13 @@
 			"clearAll": "Clear all filters",
 			"showResults": [
 				{
-					"declarations": ["input count", "local countPlural = count: plural"],
-					"selectors": ["countPlural"],
+					"declarations": [
+						"input count",
+						"local countPlural = count: plural"
+					],
+					"selectors": [
+						"countPlural"
+					],
 					"match": {
 						"countPlural=one": "Show {count} event",
 						"countPlural=*": "Show {count} events"
@@ -2878,8 +2928,13 @@
 		"updateInvitation": "Update Invitation",
 		"updateInvitations": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "Update {count} Invitation",
 					"countPlural=*": "Update {count} Invitations"
@@ -2923,8 +2978,13 @@
 		"editDialogDescriptionPending": "Editing invitation for {email}",
 		"bulkEditDescription": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "Update {count} selected invitation. All selected invitations will be updated with the same properties.",
 					"countPlural=*": "Update {count} selected invitations. All selected invitations will be updated with the same properties."
@@ -3760,8 +3820,13 @@
 				"heading": "Needs your attention",
 				"membershipRequests": [
 					{
-						"declarations": ["input count", "local countPlural = count: plural"],
-						"selectors": ["countPlural"],
+						"declarations": [
+							"input count",
+							"local countPlural = count: plural"
+						],
+						"selectors": [
+							"countPlural"
+						],
 						"match": {
 							"countPlural=one": "{count} membership request is waiting",
 							"countPlural=*": "{count} membership requests are waiting"
@@ -3773,8 +3838,13 @@
 				"fix": "Complete",
 				"drafts": [
 					{
-						"declarations": ["input count", "local countPlural = count: plural"],
-						"selectors": ["countPlural"],
+						"declarations": [
+							"input count",
+							"local countPlural = count: plural"
+						],
+						"selectors": [
+							"countPlural"
+						],
 						"match": {
 							"countPlural=one": "{count} upcoming event is still a draft",
 							"countPlural=*": "{count} upcoming events are still drafts"
@@ -3783,8 +3853,13 @@
 				],
 				"awaitingPayment": [
 					{
-						"declarations": ["input count", "local countPlural = count: plural"],
-						"selectors": ["countPlural"],
+						"declarations": [
+							"input count",
+							"local countPlural = count: plural"
+						],
+						"selectors": [
+							"countPlural"
+						],
 						"match": {
 							"countPlural=one": "{count} awaiting first payment",
 							"countPlural=*": "{count} awaiting first payment"
@@ -4094,8 +4169,13 @@
 				"create": "Create Tier",
 				"memberCount": [
 					{
-						"declarations": ["input count", "local countPlural = count: plural"],
-						"selectors": ["countPlural"],
+						"declarations": [
+							"input count",
+							"local countPlural = count: plural"
+						],
+						"selectors": [
+							"countPlural"
+						],
 						"match": {
 							"countPlural=one": "{count} member",
 							"countPlural=*": "{count} members"
@@ -4642,8 +4722,13 @@
 	"orgAdmin.events.pageTitle": "Events",
 	"orgAdmin.events.sections.cancelled": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} Cancelled Event",
 				"countPlural=*": "{count} Cancelled Events"
@@ -4652,8 +4737,13 @@
 	],
 	"orgAdmin.events.sections.closed": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} Closed Event",
 				"countPlural=*": "{count} Closed Events"
@@ -4662,8 +4752,13 @@
 	],
 	"orgAdmin.events.sections.drafts": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} Draft Event",
 				"countPlural=*": "{count} Draft Events"
@@ -4672,8 +4767,13 @@
 	],
 	"orgAdmin.events.sections.open": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} Open Event",
 				"countPlural=*": "{count} Open Events"
@@ -4682,8 +4782,13 @@
 	],
 	"orgAdmin.events.sections.past": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} Past Event",
 				"countPlural=*": "{count} Past Events"
@@ -4717,8 +4822,13 @@
 	"orgAdmin.tickets.salesBySource.eventFilterAll": "All events",
 	"orgAdmin.tickets.salesBySource.eventFilterCount": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} event",
 				"countPlural=*": "{count} events"
@@ -4728,8 +4838,13 @@
 	"orgAdmin.tickets.salesBySource.noResults": "No results for these filters.",
 	"orgAdmin.tickets.salesBySource.resultsAnnouncement": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Showing {count} source",
 				"countPlural=*": "Showing {count} sources"
@@ -4838,8 +4953,13 @@
 		},
 		"attendeeCreditNotes.count": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} credit note",
 					"countPlural=*": "{count} credit notes"
@@ -4853,8 +4973,13 @@
 	"orgAdmin.billing.attendeeInvoices.detailLoadError": "Failed to load invoice",
 	"orgAdmin.billing.attendeeInvoices.count": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "1 invoice",
 				"countPlural=*": "{count} invoices"
@@ -4866,8 +4991,13 @@
 	"orgAdmin.billing.invoices.detail.vatLine": "VAT: {vatId}",
 	"orgAdmin.billing.invoices.count": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "1 invoice",
 				"countPlural=*": "{count} invoices"
@@ -4877,8 +5007,13 @@
 	"orgAdmin.billing.creditNotes.loadError": "Failed to load credit notes",
 	"orgAdmin.billing.creditNotes.count": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "1 credit note",
 				"countPlural=*": "{count} credit notes"
@@ -5093,8 +5228,13 @@
 	"orgAdmin.sectors.card.noSeats": "No seats configured",
 	"orgAdmin.sectors.card.seats": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} seat",
 				"countPlural=*": "{count} seats"
@@ -5147,8 +5287,13 @@
 	"orgAdmin.venues.card.noCapacity": "No capacity set",
 	"orgAdmin.venues.card.sectors": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} sector",
 				"countPlural=*": "{count} sectors"
@@ -5211,8 +5356,13 @@
 	"orgAdmin.waitlist.table.user": "User",
 	"orgAdmin.waitlist.totalCount": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} person waiting",
 				"countPlural=*": "{count} people waiting"
@@ -5236,8 +5386,13 @@
 		"delete_usesLabel": "Uses:",
 		"delete_usesDescription": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} person already joined using this link",
 					"countPlural=*": "{count} people already joined using this link"
@@ -5948,8 +6103,13 @@
 			"eventSeriesTitle": "Event Series",
 			"eventCount": [
 				{
-					"declarations": ["input count", "local countPlural = count: plural"],
-					"selectors": ["countPlural"],
+					"declarations": [
+						"input count",
+						"local countPlural = count: plural"
+					],
+					"selectors": [
+						"countPlural"
+					],
 					"match": {
 						"countPlural=one": "{count} event",
 						"countPlural=*": "{count} events"
@@ -6306,8 +6466,13 @@
 	"resourceList": {
 		"showingCount": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "Showing {count} resource",
 					"countPlural=*": "Showing {count} resources"
@@ -7115,8 +7280,13 @@
 	"announcements.form.noEventsMatch": "No events match your search",
 	"announcements.form.eventResultsCount": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} event found",
 				"countPlural=*": "{count} events found"
@@ -7211,8 +7381,13 @@
 	"tickets.salesBySource.filterRow": "Filter tickets by {label}",
 	"tickets.list.resultsAnnouncement": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Showing {count} ticket",
 				"countPlural=*": "Showing {count} tickets"
@@ -9431,8 +9606,13 @@
 	"seatGridEditor.instructions": "Click cells to toggle seats. Drag from empty to empty to fill area with seats. Hover between labels to add aisles.",
 	"seatGridEditor.seatsSelected": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} seat selected",
 				"countPlural=*": "{count} seats selected"
@@ -9460,8 +9640,13 @@
 	"seatGridEditor.totalLabel": "Total:",
 	"seatGridEditor.totalSeatsSuffix": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "seat",
 				"countPlural=*": "seats"
@@ -9568,8 +9753,13 @@
 	"seatGridEditor.shapeFit.title": "Outline no longer fits",
 	"seatGridEditor.shapeFit.body": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} seat now falls outside this sector's drawn outline. Regenerate a fitted outline, or clear it and redraw it later in the designer.",
 				"countPlural=*": "{count} seats now fall outside this sector's drawn outline. Regenerate a fitted outline, or clear it and redraw it later in the designer."
@@ -10641,8 +10831,13 @@
 		"eventLimitReached": "You've reached this event's ticket limit per person.",
 		"ticketCount": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} ticket",
 					"countPlural=*": "{count} tickets"
@@ -10656,8 +10851,13 @@
 		"saleWindowClosed": "The sale window for a ticket in your cart just closed. Please refresh the page.",
 		"eventTicketsLeft": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "You can get {count} more ticket for this event",
 					"countPlural=*": "You can get {count} more tickets for this event"
@@ -10673,8 +10873,13 @@
 		"pickSeats": "Pick seats…",
 		"seatsPicked": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} seat · edit",
 					"countPlural=*": "{count} seats · edit"
@@ -10693,8 +10898,14 @@
 		"claim": "Claim",
 		"groupTickets": [
 			{
-				"declarations": ["input tierName", "input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input tierName",
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{tierName} × {count}",
 					"countPlural=*": "{tierName} × {count}"
@@ -10716,8 +10927,13 @@
 		"close": "Close",
 		"confirmedTicketCount": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} ticket confirmed",
 					"countPlural=*": "{count} tickets confirmed"
@@ -10738,8 +10954,13 @@
 		"after": "{duration} after event start",
 		"days": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} day",
 					"countPlural=*": "{count} days"
@@ -10748,8 +10969,13 @@
 		],
 		"hours": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} hour",
 					"countPlural=*": "{count} hours"
@@ -10758,8 +10984,13 @@
 		],
 		"minutes": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} minute",
 					"countPlural=*": "{count} minutes"
@@ -11356,8 +11587,13 @@
 	"memberRegister.inviteAllConfirm": "Send invitations",
 	"memberRegister.inviteAllSent": [
 		{
-			"declarations": ["input invited", "local invitedPlural = invited: plural"],
-			"selectors": ["invitedPlural"],
+			"declarations": [
+				"input invited",
+				"local invitedPlural = invited: plural"
+			],
+			"selectors": [
+				"invitedPlural"
+			],
 			"match": {
 				"invitedPlural=one": "{invited} invitation sent",
 				"invitedPlural=*": "{invited} invitations sent"
@@ -11671,8 +11907,13 @@
 		"lessThanHour": "Less than 1 hour",
 		"days": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} day",
 					"countPlural=*": "{count} days"
@@ -11681,8 +11922,13 @@
 		],
 		"hours": [
 			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
+				"declarations": [
+					"input count",
+					"local countPlural = count: plural"
+				],
+				"selectors": [
+					"countPlural"
+				],
 				"match": {
 					"countPlural=one": "{count} hour",
 					"countPlural=*": "{count} hours"
@@ -11965,8 +12211,13 @@
 	"attendeesAdmin.invitationRequired": "This person has no connection to your organization yet, so you cannot RSVP for them. Invite them to the event, or ask them to RSVP, buy a ticket or apply themselves first.",
 	"totpLock.paused": [
 		{
-			"declarations": ["input minutes", "local minutesPlural = minutes: plural"],
-			"selectors": ["minutesPlural"],
+			"declarations": [
+				"input minutes",
+				"local minutesPlural = minutes: plural"
+			],
+			"selectors": [
+				"minutesPlural"
+			],
 			"match": {
 				"minutesPlural=one": "Two-factor verification is paused for your security. Try again in {minutes} minute.",
 				"minutesPlural=*": "Two-factor verification is paused for your security. Try again in {minutes} minutes."
@@ -11993,8 +12244,13 @@
 	"totpLock.passwordRejected": "The password was not accepted.",
 	"totpLock.passwordPaused": [
 		{
-			"declarations": ["input minutes", "local minutesPlural = minutes: plural"],
-			"selectors": ["minutesPlural"],
+			"declarations": [
+				"input minutes",
+				"local minutesPlural = minutes: plural"
+			],
+			"selectors": [
+				"minutesPlural"
+			],
 			"match": {
 				"minutesPlural=one": "Password entry is paused for your security. Try again in {minutes} minute.",
 				"minutesPlural=*": "Password entry is paused for your security. Try again in {minutes} minutes."
@@ -12027,8 +12283,13 @@
 	"emailChangeRevert.error_generic": "Something went wrong. Please try again.",
 	"moreTags.label": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "+{count} more tag",
 				"countPlural=*": "+{count} more tags"
@@ -12038,8 +12299,13 @@
 	"moreTags.listLabel": "Remaining tags",
 	"tagsFilter.showMore": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Show 1 more tag",
 				"countPlural=*": "Show {count} more tags"
@@ -12180,8 +12446,13 @@
 	"tierCard.salesFrom": "From {date}",
 	"staffCard.permissionsGranted": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} permission granted",
 				"countPlural=*": "{count} permissions granted"
@@ -12194,8 +12465,13 @@
 	"staffCard.unknownUser": "Unknown User",
 	"recurrence.everyDay": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Every day",
 				"countPlural=*": "Every {count} days"
@@ -12204,8 +12480,13 @@
 	],
 	"recurrence.everyWeek": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Every week",
 				"countPlural=*": "Every {count} weeks"
@@ -12214,8 +12495,13 @@
 	],
 	"recurrence.everyMonth": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Every month",
 				"countPlural=*": "Every {count} months"
@@ -12224,8 +12510,13 @@
 	],
 	"recurrence.everyYear": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Every year",
 				"countPlural=*": "Every {count} years"
@@ -12234,8 +12525,13 @@
 	],
 	"recurrence.weeklyOn": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Every {days}",
 				"countPlural=*": "Every {count} weeks on {days}"
@@ -12244,8 +12540,13 @@
 	],
 	"recurrence.monthlyOnDay": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Every month on day {day}",
 				"countPlural=*": "Every {count} months on day {day}"
@@ -12254,8 +12555,14 @@
 	],
 	"recurrence.monthlyNth1": [
 		{
-			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"input wd",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Every month on the first {weekday}",
 				"countPlural=*": "Every {count} months on the first {weekday}"
@@ -12264,8 +12571,14 @@
 	],
 	"recurrence.monthlyNth2": [
 		{
-			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"input wd",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Every month on the second {weekday}",
 				"countPlural=*": "Every {count} months on the second {weekday}"
@@ -12274,8 +12587,14 @@
 	],
 	"recurrence.monthlyNth3": [
 		{
-			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"input wd",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Every month on the third {weekday}",
 				"countPlural=*": "Every {count} months on the third {weekday}"
@@ -12284,8 +12603,14 @@
 	],
 	"recurrence.monthlyNth4": [
 		{
-			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"input wd",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Every month on the fourth {weekday}",
 				"countPlural=*": "Every {count} months on the fourth {weekday}"
@@ -12294,8 +12619,14 @@
 	],
 	"recurrence.monthlyNthLast": [
 		{
-			"declarations": ["input count", "input wd", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"input wd",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Every month on the last {weekday}",
 				"countPlural=*": "Every {count} months on the last {weekday}"
@@ -12304,8 +12635,13 @@
 	],
 	"recurrence.boundaryCount": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "for {count} occurrence",
 				"countPlural=*": "for {count} occurrences"
@@ -12450,5 +12786,55 @@
 		"error_unknown": "Something went wrong. Try again."
 	},
 	"permissionsEditor.perms.manageWebhooks.label": "Manage Webhooks",
-	"permissionsEditor.perms.manageWebhooks.description": "Add, change, and delete webhook destinations"
+	"permissionsEditor.perms.manageWebhooks.description": "Add, change, and delete webhook destinations",
+	"ownershipTransfer.error.invalid_token": "This link is not valid any more. It was used already, it expired, or the transfer ended.",
+	"ownershipTransfer.error.acknowledgement_required": "Confirm that you read what stays with the organization.",
+	"ownershipTransfer.error.email_mismatch": "The email addresses do not match. Check the address, or sign in with the verified account of the address that got the offer.",
+	"ownershipTransfer.error.already_owner": "You already own this organization.",
+	"ownershipTransfer.error.password_required": "Set a password for your account before you transfer ownership. You can set one on the security page.",
+	"ownershipTransfer.error.invalid_password": "The password is not correct.",
+	"ownershipTransfer.error.invalid_otp": "The two-factor code is not valid. Enter the current code from your authenticator app.",
+	"ownershipTransfer.error.recently_changed": "Your sign-in details changed recently. You can continue 48 hours after the change.",
+	"ownershipTransfer.error.already_open": "A transfer of this organization is already open. Cancel it before you start a new one.",
+	"ownershipTransfer.error.cannot_own": "This account cannot own the organization. For example, it already owns an organization, or it is being deleted.",
+	"ownershipTransfer.error.banned": "This account cannot own the organization because the organization blocked it.",
+	"ownershipTransfer.error.forbidden": "Only the owner of the organization can do this.",
+	"ownershipTransfer.error.owner_changed": "The owner of the organization changed. The transfer ended.",
+	"ownershipTransfer.error.recipient_gone": "The account of the new owner does not exist any more. The transfer ended.",
+	"ownershipTransfer.error.email_changed": "The email address of the new owner changed. The transfer ended.",
+	"ownershipTransfer.error.not_found": "There is no open transfer for this link or organization.",
+	"ownershipTransfer.error.generic": "Something went wrong. Please try again.",
+	"ownershipTransfer.error.throttledNoTime": "Too many attempts. Please wait a moment and try again.",
+	"ownershipTransfer.error.throttled": [
+		{
+			"declarations": [
+				"input minutes",
+				"local minutesPlural = minutes: plural"
+			],
+			"selectors": [
+				"minutesPlural"
+			],
+			"match": {
+				"minutesPlural=one": "Too many attempts. Try again in {minutes} minute.",
+				"minutesPlural=*": "Too many attempts. Try again in {minutes} minutes."
+			}
+		}
+	],
+	"ownershipTransfer.status.pending_confirmation": "Waiting for the owner to confirm",
+	"ownershipTransfer.status.offered": "Offered",
+	"ownershipTransfer.status.accepted": "Accepted",
+	"ownershipTransfer.status.waiting": "Accepted, waiting",
+	"ownershipTransfer.status.completed": "Completed",
+	"ownershipTransfer.status.cancelled": "Cancelled",
+	"ownershipTransfer.status.expired": "Expired",
+	"ownershipTransfer.status.failed": "Did not complete",
+	"ownershipTransfer.legal.ownerStripe": "After the transfer, the new owner controls this organization, its connected Stripe account, its VAT number and its billing details. Payouts keep going to the connected Stripe account until the new owner connects another one.",
+	"ownershipTransfer.legal.recipientStripe": "The organization keeps its connected Stripe account, VAT number and billing details. Payouts keep going to that Stripe account until you connect another one. You become responsible for them when the transfer completes.",
+	"ownershipTransfer.legal.allStripe": "The organization keeps its connected Stripe account, VAT number and billing details. Payouts keep going to that Stripe account until the new owner connects another one.",
+	"ownershipTransfer.legal.coolingOff": "After you accept, there is a waiting period of 48 hours. During this period, you or the owner can cancel the transfer.",
+	"ownershipTransfer.legal.completesOn": "The transfer completes on {date}. Until then, the owner or the new owner can cancel it.",
+	"ownershipTransfer.legal.waiting": "The transfer is waiting. The previous owner did not get the notice yet. When the notice arrives, a new waiting period of 48 hours starts. Until the transfer completes, the owner or the new owner can cancel it.",
+	"ownershipTransfer.legal.staysStaff": "The previous owner stays in the organization as a staff member.",
+	"ownershipTransfer.legal.leaves": "The previous owner leaves the organization.",
+	"integrations.error.ownership_change_pending": "The organization is finishing an ownership change. Try again in a few minutes."
 }

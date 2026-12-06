@@ -32,10 +32,14 @@ export const DEFAULT_FEATURES: Features = {
 	 *   `+page.server.ts`, and every `/organization-admin/{slug}/webhooks/*`
 	 *   route answers 404 (`org_webhooks_disabled`) while the backend's
 	 *   `WEBHOOKS_ORG_ENABLED` is off.
+	 * - `ownership_transfer`: the transfer pages 404 in their server loads, and
+	 *   every ownership transfer endpoint answers 404 while the backend's
+	 *   `FEATURE_ORGANIZATION_TRANSFER` is off.
 	 */
 	referral_applications: false,
 	oauth_provider: false,
-	org_webhooks: false
+	org_webhooks: false,
+	ownership_transfer: false
 };
 
 export function resolveFeatures(raw?: Partial<Features> | null): Features {

@@ -38,6 +38,12 @@ describe('resolveFeatures', () => {
 		expect(resolveFeatures({ org_webhooks: true }).org_webhooks).toBe(true);
 	});
 
+	it('defaults ownership_transfer to false (fail-CLOSED) and respects an explicit true', () => {
+		expect(DEFAULT_FEATURES.ownership_transfer).toBe(false);
+		expect(resolveFeatures({}).ownership_transfer).toBe(false);
+		expect(resolveFeatures({ ownership_transfer: true }).ownership_transfer).toBe(true);
+	});
+
 	it('respects an explicit referral_applications: true', () => {
 		expect(resolveFeatures({ referral_applications: true }).referral_applications).toBe(true);
 	});
@@ -49,7 +55,8 @@ describe('resolveFeatures', () => {
 			llm_evaluation: false,
 			referral_applications: true,
 			oauth_provider: true,
-			org_webhooks: true
+			org_webhooks: true,
+			ownership_transfer: true
 		};
 		expect(resolveFeatures(raw)).toEqual(raw);
 	});
