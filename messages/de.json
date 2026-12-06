@@ -12627,5 +12627,6 @@
 	"accountPrivacyPage.attendeeNames.saveError": "Wir konnten deine Auswahl nicht speichern. Versuche es erneut.",
 	"accountPrivacyPage.attendeeNames.loadError": "Wir konnten deine Auswahl nicht laden. Lade die Seite neu und versuche es erneut.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Datenschutzerklärung lesen",
-	"accountPrivacyPage.attendeeNames.loginRequired": "Deine Sitzung ist abgelaufen. Melde dich erneut an, um deine Auswahl zu speichern."
+	"accountPrivacyPage.attendeeNames.loginRequired": "Deine Sitzung ist abgelaufen. Melde dich erneut an, um deine Auswahl zu speichern.",
+	"ownershipTransfer.link.reopenHint": "Um es noch einmal zu versuchen, öffne den Link aus der E-Mail erneut."
 }

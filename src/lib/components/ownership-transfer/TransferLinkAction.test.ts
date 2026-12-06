@@ -59,6 +59,7 @@ describe('TransferLinkAction', () => {
 		mount({ error: 'Link is expired' });
 		expect(screen.getByRole('alert').textContent).toContain('Link is expired');
 		expect(screen.queryByText(m['ownershipTransfer.link.missingTitle']())).toBeNull();
+		expect(screen.getByText(m['ownershipTransfer.link.reopenHint']())).toBeTruthy();
 	});
 
 	it('shows a failure in a role=alert region', () => {

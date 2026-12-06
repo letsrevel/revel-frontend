@@ -95,10 +95,11 @@
 	/>
 {:else if (data.state === 'missing' || !token) && form?.error}
 	<!-- No-JS re-render of a failed action: the token is gone from the URL, so show the real error. -->
-	<AuthBandLayout width="lg" chip={warnChip} title={m['ownershipTransfer.link.invalidTitle']()}>
+	<AuthBandLayout width="lg" chip={warnChip} title={m['ownershipTransfer.link.errorTitle']()}>
 		<div role="alert" class="rounded-lg border-2 border-destructive bg-destructive/10 p-6">
 			<p class="text-sm font-medium text-destructive">{form.error}</p>
 		</div>
+		<p class="mt-4 text-sm text-muted-foreground">{m['ownershipTransfer.link.reopenHint']()}</p>
 	</AuthBandLayout>
 {:else if data.state === 'missing' || !token}
 	<AuthBandLayout

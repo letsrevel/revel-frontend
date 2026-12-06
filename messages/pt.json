@@ -12677,5 +12677,6 @@
 	"accountPrivacyPage.attendeeNames.saveError": "Não conseguimos guardar a tua escolha. Tenta novamente.",
 	"accountPrivacyPage.attendeeNames.loadError": "Não conseguimos carregar a tua escolha. Recarrega a página para tentar novamente.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Ler a política de privacidade",
-	"accountPrivacyPage.attendeeNames.loginRequired": "A tua sessão terminou. Inicia sessão novamente para guardar a tua escolha."
+	"accountPrivacyPage.attendeeNames.loginRequired": "A tua sessão terminou. Inicia sessão novamente para guardar a tua escolha.",
+	"ownershipTransfer.link.reopenHint": "Para tentares de novo, abre novamente o link do email."
 }

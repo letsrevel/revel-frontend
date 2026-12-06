@@ -12629,5 +12629,6 @@
 	"accountPrivacyPage.attendeeNames.saveError": "Nous n'avons pas pu enregistrer ton choix. Réessaie.",
 	"accountPrivacyPage.attendeeNames.loadError": "Nous n'avons pas pu charger ton choix. Recharge la page pour réessayer.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Lire la politique de confidentialité",
-	"accountPrivacyPage.attendeeNames.loginRequired": "Ta session est terminée. Connecte-toi à nouveau pour enregistrer ton choix."
+	"accountPrivacyPage.attendeeNames.loginRequired": "Ta session est terminée. Connecte-toi à nouveau pour enregistrer ton choix.",
+	"ownershipTransfer.link.reopenHint": "Pour réessayer, ouvre à nouveau le lien de l'e-mail."
 }

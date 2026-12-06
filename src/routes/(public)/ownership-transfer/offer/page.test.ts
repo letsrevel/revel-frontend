@@ -111,6 +111,10 @@ describe('offer page', () => {
 		mount({ state: 'missing', signedIn: true }, { error: 'Offer expired' });
 		expect(screen.getByRole('alert').textContent).toContain('Offer expired');
 		expect(screen.queryByText(m['ownershipTransfer.link.missingTitle']())).toBeNull();
+		// The link may still be valid (e.g. the session ended): neutral title, reopen hint.
+		expect(screen.queryByText(m['ownershipTransfer.link.invalidTitle']())).toBeNull();
+		expect(screen.getByText(m['ownershipTransfer.link.errorTitle']())).toBeTruthy();
+		expect(screen.getByText(m['ownershipTransfer.link.reopenHint']())).toBeTruthy();
 	});
 
 	it('shows the success status after accepting', () => {

@@ -12627,5 +12627,6 @@
 	"accountPrivacyPage.attendeeNames.saveError": "We could not save your choice. Try again.",
 	"accountPrivacyPage.attendeeNames.loadError": "We could not load your choice. Reload the page to try again.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Read the privacy policy",
-	"accountPrivacyPage.attendeeNames.loginRequired": "Your session ended. Sign in again to save your choice."
+	"accountPrivacyPage.attendeeNames.loginRequired": "Your session ended. Sign in again to save your choice.",
+	"ownershipTransfer.link.reopenHint": "To try again, open the link from the email again."
 }

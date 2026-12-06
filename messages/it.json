@@ -12637,5 +12637,6 @@
 	"accountPrivacyPage.attendeeNames.saveError": "Non siamo riusciti a salvare la tua scelta. Riprova.",
 	"accountPrivacyPage.attendeeNames.loadError": "Non siamo riusciti a caricare la tua scelta. Ricarica la pagina per riprovare.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Leggi l'informativa sulla privacy",
-	"accountPrivacyPage.attendeeNames.loginRequired": "La tua sessione è terminata. Accedi di nuovo per salvare la tua scelta."
+	"accountPrivacyPage.attendeeNames.loginRequired": "La tua sessione è terminata. Accedi di nuovo per salvare la tua scelta.",
+	"ownershipTransfer.link.reopenHint": "Per riprovare, apri di nuovo il link dall'email."
 }

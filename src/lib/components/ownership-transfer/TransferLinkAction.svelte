@@ -92,6 +92,9 @@
 				<div role="alert" class="rounded-md border border-destructive bg-destructive/10 p-4">
 					<p class="text-sm font-medium text-destructive">{errorMessage}</p>
 				</div>
+				{#if !token}
+					<p class="text-sm text-muted-foreground">{m['ownershipTransfer.link.reopenHint']()}</p>
+				{/if}
 			{/if}
 			{#if token}
 				<form
