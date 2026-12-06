@@ -37,3 +37,11 @@ describe('extractMapEmbedUrl scheme case (#1367 review)', () => {
 		);
 	});
 });
+
+describe('extractMapEmbedUrl uppercase iframe attribute (#1367)', () => {
+	it('accepts an uppercase SRC attribute', () => {
+		expect(
+			extractMapEmbedUrl('<iframe SRC="https://www.google.com/maps/embed?pb=abc"></iframe>')
+		).not.toBeNull();
+	});
+});

@@ -340,11 +340,9 @@
 
 			if (eventId) {
 				// Step 2 may hold a malformed embed the user typed, then went back to Step 1 (#1367).
-				const embedError = validateMapsEmbedField(formData, existingEvent?.location_maps_embed);
-				if (embedError) {
-					validationErrors = { location_maps_embed: embedError };
-					errorMessage = embedError;
-					return;
+				// The field is not on this step, so keep the saved value instead of blocking.
+				if (validateMapsEmbedField(formData, existingEvent?.location_maps_embed)) {
+					formData.location_maps_embed = existingEvent?.location_maps_embed ?? '';
 				}
 				// Update existing event - MUST include ALL fields because backend uses PUT (full replacement)
 				const updateData = buildWizardStep1UpdateData(formData);

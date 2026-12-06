@@ -72,7 +72,7 @@ export function extractMapEmbedUrl(input: string | null | undefined): string | n
 
 	// If it looks like an iframe, extract the src attribute
 	if (trimmed.toLowerCase().startsWith('<iframe')) {
-		const match = trimmed.match(/src=["']([^"']+)["']/);
+		const match = trimmed.match(/src=["']([^"']+)["']/i);
 		if (match?.[1]) {
 			return sanitizeMapEmbedUrl(match[1]);
 		}

@@ -534,6 +534,7 @@
 
 			<DetailsStep
 				{formData}
+				savedMapsEmbed={null}
 				{questionnaires}
 				organizationId={organization.id}
 				organizationSlug={organization.slug}
