@@ -87,9 +87,13 @@
 							}
 							// Keep the draft (the value just saved) until the reload has
 							// brought the new `shared`, so the box does not flick back.
-							await update({ reset: false });
-							if (saved !== null) draft = null;
-							isSaving = false;
+							try {
+								await update({ reset: false });
+							} finally {
+								// Also when the reload throws: never leave the control locked.
+								if (saved !== null) draft = null;
+								isSaving = false;
+							}
 						};
 					}}
 				>

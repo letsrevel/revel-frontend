@@ -11,7 +11,8 @@ type Callback = (o: {
 }) => Promise<void>;
 const holder = vi.hoisted(() => ({
 	pending: null as null | (() => Promise<void> | undefined),
-	update: null as null | (() => Promise<void>)
+	update: null as null | (() => Promise<void>),
+	result: null as null | { type: string; data?: unknown }
 }));
 
 vi.mock('$app/forms', () => ({
@@ -25,7 +26,7 @@ vi.mock('$app/forms', () => ({
 			// The test decides when the request "returns".
 			holder.pending = () =>
 				callback?.({
-					result: { type: 'success', data: { shared: false } },
+					result: holder.result ?? { type: 'success', data: { shared: false } },
 					update: () => (holder.update ? holder.update() : Promise.resolve())
 				});
 		};
@@ -39,6 +40,7 @@ const label = () => m['accountPrivacyPage.attendeeNames.label']();
 beforeEach(() => {
 	holder.pending = null;
 	holder.update = null;
+	holder.result = null;
 });
 
 async function saveOff(user: ReturnType<typeof userEvent.setup>): Promise<void> {
@@ -111,5 +113,30 @@ describe('AttendeeNameSharingSection', () => {
 		const box = screen.getByRole('checkbox', { name: label() });
 		expect(box).toHaveAttribute('aria-checked', 'false');
 		expect(screen.queryByText(m['accountPrivacyPage.attendeeNames.loadError']())).toBeNull();
+	});
+
+	it('shows the error, unlocks the box and keeps the edit when the save fails', async () => {
+		const user = userEvent.setup();
+		render(AttendeeNameSharingSection, { props: { shared: true } });
+		holder.result = { type: 'failure', data: {} };
+		await saveOff(user);
+		await holder.pending?.();
+		await tick();
+		const box = screen.getByRole('checkbox', { name: label() });
+		expect(box).toBeEnabled();
+		expect(box).toHaveAttribute('aria-checked', 'false');
+		expect(screen.getByRole('alert').textContent).toContain(
+			m['accountPrivacyPage.attendeeNames.saveError']()
+		);
+	});
+
+	it('unlocks the box when the reload after a save throws', async () => {
+		const user = userEvent.setup();
+		render(AttendeeNameSharingSection, { props: { shared: true } });
+		holder.update = () => Promise.reject(new Error('reload failed'));
+		await saveOff(user);
+		await expect(holder.pending?.()).rejects.toThrow('reload failed');
+		await tick();
+		expect(screen.getByRole('checkbox', { name: label() })).toBeEnabled();
 	});
 });
