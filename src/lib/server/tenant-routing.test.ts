@@ -145,6 +145,15 @@ describe('tenantRouteDecision', () => {
 			platform('/oauth/authorize?client_id=x')
 		);
 		expect(decide('/impersonate', '?token=t')).toEqual(platform('/impersonate?token=t'));
+		expect(decide('/ownership-transfer/offer', '?token=t')).toEqual(
+			platform('/ownership-transfer/offer?token=t')
+		);
+		expect(decide('/ownership-transfer/confirm', '?token=t')).toEqual(
+			platform('/ownership-transfer/confirm?token=t')
+		);
+		expect(decide('/ownership-transfer/cancel', '?token=t')).toEqual(
+			platform('/ownership-transfer/cancel?token=t')
+		);
 	});
 
 	it.each(PLATFORM_ACCOUNT_PAGES)('/account/%s goes to the platform', (page) => {
@@ -153,10 +162,11 @@ describe('tenantRouteDecision', () => {
 		expect(decide(`/account/${page}`, '', null)).toEqual(HOME);
 	});
 
-	it('the platform account pages are exactly the three real route directories', () => {
+	it('the platform account pages are exactly the four real route directories', () => {
 		expect([...PLATFORM_ACCOUNT_PAGES].sort()).toEqual([
 			'connected-apps',
 			'developer-apps',
+			'ownership-transfers',
 			'referral'
 		]);
 	});

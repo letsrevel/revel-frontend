@@ -663,6 +663,22 @@
 			</section>
 		{/if}
 
+		<!-- Ownership transfer entry (owner-only, platform flag) -->
+		{#if data.isOwner && features?.ownership_transfer}
+			<section class="space-y-2 rounded-lg border border-border bg-card p-6 shadow-sm">
+				<SectionHeader title={m['ownershipTransfer.settingsCard.heading']()} />
+				<p class="text-sm text-muted-foreground">{m['ownershipTransfer.settingsCard.body']()}</p>
+				<a
+					href={resolve('/(auth)/org/[slug]/admin/settings/ownership-transfer', {
+						slug: data.organization.slug
+					})}
+					class="inline-block text-sm font-medium text-primary underline underline-offset-2"
+				>
+					{m['ownershipTransfer.settingsCard.link']()}
+				</a>
+			</section>
+		{/if}
+
 		<!-- Actions -->
 		<div class="flex items-center justify-end gap-3">
 			<a

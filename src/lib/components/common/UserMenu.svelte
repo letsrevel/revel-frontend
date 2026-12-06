@@ -96,6 +96,7 @@
 		getAccountNavItems({
 			// Flag-gated (fail-closed): the route 404s without the provider.
 			oauthEnabled: !!features.oauth_provider,
+			ownershipTransferEnabled: !!features.ownership_transfer,
 			isTenant,
 			referralCode: user?.referral_code
 		})

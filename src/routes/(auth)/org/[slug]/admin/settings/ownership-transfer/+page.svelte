@@ -1,0 +1,76 @@
+<script lang="ts">
+	import * as m from '$lib/paraglide/messages.js';
+	import PageHeader from '$lib/components/common/PageHeader.svelte';
+	import TransferStartForm, {
+		type StartFormState
+	} from '$lib/components/organization/ownership-transfer/TransferStartForm.svelte';
+	import TransferStatusCard from '$lib/components/organization/ownership-transfer/TransferStatusCard.svelte';
+	import type { ActionData, PageData } from './$types';
+
+	interface Props {
+		data: PageData;
+		form?: ActionData;
+	}
+	const { data, form = null }: Props = $props();
+
+	const startState = $derived<StartFormState | null>(
+		form && form.action === 'start' && !('started' in form) ? (form as StartFormState) : null
+	);
+	const cancelError = $derived(
+		form && form.action === 'cancel' && 'error' in form ? form.error : null
+	);
+	// Polite status text for the last successful action. Kept here, not in the form,
+	// because the form unmounts when the open transfer appears.
+	const statusMessage = $derived(
+		form && 'started' in form
+			? m['ownershipTransfer.owner.started']()
+			: form && 'cancelled' in form
+				? m['ownershipTransfer.owner.cancelled']()
+				: ''
+	);
+</script>
+
+<svelte:head>
+	<title
+		>{m['ownershipTransfer.owner.pageTitle']({ organizationName: data.organization.name })}</title
+	>
+	<meta name="robots" content="noindex, nofollow" />
+</svelte:head>
+
+<div class="space-y-6 px-4 md:px-0">
+	<PageHeader
+		volume="studio"
+		kicker={data.organization.name}
+		title={m['ownershipTransfer.owner.title']()}
+		subtitle={m['ownershipTransfer.owner.subtitle']()}
+	/>
+
+	<div aria-live="polite" data-testid="transfer-status-message">
+		{#if statusMessage}
+			<p class="rounded-md border border-border bg-muted/40 p-3 text-sm">{statusMessage}</p>
+		{/if}
+	</div>
+
+	{#if data.loadError}
+		<p
+			role="alert"
+			class="rounded-md border border-destructive/50 p-3 text-sm text-destructive"
+			data-testid="transfer-load-error"
+		>
+			{m['ownershipTransfer.owner.loadError']({ reason: data.loadError })}
+		</p>
+	{:else if data.transfer}
+		<TransferStatusCard transfer={data.transfer} {cancelError} />
+	{:else}
+		<section class="space-y-3 rounded-lg border border-border bg-card p-6 shadow-sm">
+			<h2 class="text-lg font-bold">{m['ownershipTransfer.owner.stepsHeading']()}</h2>
+			<ol class="list-decimal space-y-1 pl-5 text-sm">
+				<li>{m['ownershipTransfer.owner.stepConfirm']()}</li>
+				<li>{m['ownershipTransfer.owner.stepOffer']()}</li>
+				<li>{m['ownershipTransfer.owner.stepWait']()}</li>
+			</ol>
+			<p class="text-sm text-muted-foreground">{m['ownershipTransfer.legal.allStripe']()}</p>
+		</section>
+		<TransferStartForm totpActive={data.totpActive} form={startState} />
+	{/if}
+</div>

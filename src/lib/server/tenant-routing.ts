@@ -41,7 +41,8 @@ export type SegmentRule = 'open' | 'org' | 'events' | 'account' | 'embed' | 'pla
 export const PLATFORM_ACCOUNT_PAGES: readonly string[] = [
 	'referral',
 	'developer-apps',
-	'connected-apps'
+	'connected-apps',
+	'ownership-transfers'
 ];
 
 const LOCALIZED_LANDING_PREFIXES = ['de', 'es', 'fr', 'it', 'pt'] as const;
@@ -89,6 +90,9 @@ export const SEGMENT_RULES: Readonly<Record<string, SegmentRule>> = {
 	'create-org': 'platform',
 	oauth: 'platform',
 	impersonate: 'platform',
+	// Organization ownership transfer links (#1374): the emails link to the platform host,
+	// and the owner and recipient act on their platform account. The query (token) is kept.
+	'ownership-transfer': 'platform',
 	// Platform discovery, referral program and marketing: not a tenant site
 	organizations: 'home',
 	referral: 'home',

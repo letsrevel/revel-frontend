@@ -20,6 +20,7 @@
 	const items = $derived(
 		getAccountNavItems({
 			oauthEnabled: !!features?.oauth_provider,
+			ownershipTransferEnabled: !!features?.ownership_transfer,
 			isTenant,
 			referralCode: authStore.user?.referral_code
 		})
