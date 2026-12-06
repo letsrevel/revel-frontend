@@ -181,8 +181,8 @@ e2e-stripe-start:
 	cli_secret=$$(stripe listen --print-secret 2>/dev/null); \
 	if [ -z "$$cli_secret" ]; then \
 		echo "⚠️  'stripe listen --print-secret' failed (not logged in, or the key expired): run 'stripe login'. The Stripe journeys will FAIL."; exit 0; fi; \
-	env_value() { v=$$(printenv "$$1"); \
-		if [ -z "$$v" ]; then v=$$(grep -E "^(export )?$$1=" $(BACKEND_DIR)/.env 2>/dev/null | tail -1 | cut -d= -f2- | sed -E 's/[[:space:]]+#.*$$//'); fi; \
+	env_value() { if ! v=$$(printenv "$$1"); then \
+		v=$$(grep -E "^(export )?$$1=" $(BACKEND_DIR)/.env 2>/dev/null | tail -1 | cut -d= -f2-); fi; \
 		printf '%s' "$$v" | tr -d "\"' "; }; \
 	be_secrets=$$(env_value STRIPE_WEBHOOK_SECRETS); \
 	if [ -z "$$be_secrets" ]; then be_secrets=$$(env_value STRIPE_WEBHOOK_SECRET); fi; \
@@ -206,7 +206,7 @@ e2e-stripe-check:
 	own=$$(cat $(E2E_STRIPE_PID) 2>/dev/null); \
 	for pid in $$(pgrep -x stripe 2>/dev/null); do \
 		[ "$$pid" = "$$own" ] && continue; \
-		if ps -p "$$pid" -o args= 2>/dev/null | grep -qE '(^|/)stripe listen( |$$)'; then \
+		if ps -p "$$pid" -o args= 2>/dev/null | grep -qE '(^|/)stripe( .*)? listen( |$$)'; then \
 			echo "❌ A stripe listen started outside make e2e-setup is running (pid $$pid)."; \
 			echo "   Stop it first (make e2e-setup starts its own), or run with E2E_STRIPE=0 to keep it."; \
 			exit 1; fi; \
@@ -214,16 +214,17 @@ e2e-stripe-check:
 
 # Stop the forwarder that e2e-stripe-start started, and wait until it is gone:
 # the backend's stop-e2e runs next and aborts on any client socket to :8000.
-# The pid file stays; a stale one is harmless, because e2e-stripe-start checks
-# the process behind it.
+# The pid file is then emptied, so a later process that reuses the pid is
+# never taken for ours.
 e2e-stripe-stop:
 	@if [ -f $(E2E_STRIPE_PID) ]; then \
 		pid=$$(cat $(E2E_STRIPE_PID)); \
-		if ps -p "$$pid" -o command= 2>/dev/null | grep -q "stripe listen"; then \
+		if [ -n "$$pid" ] && ps -p "$$pid" -o command= 2>/dev/null | grep -q "stripe listen"; then \
 			echo "Stopping stripe listen (pid $$pid)"; kill "$$pid" 2>/dev/null || true; \
 			i=0; while [ $$i -lt 20 ] && ps -p "$$pid" >/dev/null 2>&1; do sleep 0.5; i=$$((i+1)); done; \
 			if ps -p "$$pid" >/dev/null 2>&1; then kill -9 "$$pid" 2>/dev/null || true; sleep 0.5; fi; \
 		fi; \
+		: > $(E2E_STRIPE_PID); \
 	fi
 
 # Playwright suite with a mass-skip guard: journey specs self-skip when the
