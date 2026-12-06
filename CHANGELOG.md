@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.45.0] - 2026-12-06
+
 ### Added
 - Organization admin: a new Webhooks page sends organization notifications to Discord, Slack or Pushover. Admins with the new "Manage webhooks" permission can add, edit, test, turn on or off and delete destinations. They pick the events and an optional daily or weekly summary. Saved credentials are never shown again. The page appears only when the platform turns the feature on. (#1353)
 
@@ -19,7 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Event and venue forms: a malformed map embed is refused on save, with a clear message. (#1367)
 
 ### Changed
-- CI: each release image is also tagged with the plain version (`revel-frontend:2.44.2`), like the backend image. The `v2.44.2` tag stays. (#1364)
+- CI: each release image is also tagged with the plain version (`revel-frontend:2.45.0`), like the backend image. The `v2.45.0` tag stays. (#1364)
+- Deploy: each image carries a label with the backend versions it works with (`>=3.7.0 <4.0.0`), checked in CI, so a deploy can refuse an incompatible pair. (#1372)
+
+### Security
+- Bump dependencies with security fixes (svelte, undici). (#1376)
 
 ## [2.44.1] - 2026-12-04
 
