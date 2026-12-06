@@ -1,4 +1,4 @@
-.PHONY: dev build preview format format-check lint lint-fix types types-canary i18n-check i18n-freshness i18n-hardcoded i18n-hardcoded-canary i18n-hardcoded-update i18n-untranslated file-length no-ssr-token audit-images audit-soft-404 audit licensecheck audit-deps check fix test test-coverage test-e2e generate-api bump-version bump-minor release e2e-setup e2e-run e2e e2e-teardown
+.PHONY: dev build preview format format-check lint lint-fix types types-canary i18n-check i18n-freshness i18n-hardcoded i18n-hardcoded-canary i18n-hardcoded-update i18n-untranslated file-length no-ssr-token audit-images audit-soft-404 audit licensecheck audit-deps check fix test test-coverage test-e2e generate-api bump-version bump-minor release e2e-setup e2e-run e2e e2e-teardown e2e-stripe-start e2e-stripe-stop
 
 # ─────────────────────────────────────────────
 # Development
@@ -142,12 +142,54 @@ BACKEND_DIR := ../revel-backend
 # Spin up + reseed the backend for an E2E run: docker + PgBouncer + a
 # daemonized gunicorn (pid/log at $(BACKEND_DIR)/.e2e-gunicorn.*), preceded by
 # the canonical reseed. Idempotent — any stale backend on :8000 is killed
-# first. Out of scope: `stripe listen` (interactive auth; Stripe specs
-# self-skip). Don't run from worktrees: one backend instance, one :8000.
+# first. Then it installs any Playwright browser the pinned Playwright version
+# lacks (a no-op when present; after a version bump every Firefox/WebKit spec
+# otherwise fails at launch) and starts the `stripe listen` webhook forwarder
+# (see e2e-stripe-start). Don't run from worktrees: one backend, one :8000.
 e2e-setup:
 	@test -d $(BACKEND_DIR) || { echo "❌ $(BACKEND_DIR) not found — expected the backend checkout next to this repo"; exit 1; }
 	$(MAKE) -C $(BACKEND_DIR) e2e-seed
 	$(MAKE) -C $(BACKEND_DIR) run-e2e-daemon
+	pnpm exec playwright install chromium firefox webkit
+	$(MAKE) e2e-stripe-start
+
+# Start `stripe listen` in the background (pid/log at .e2e-stripe.*) so the
+# Stripe journeys get their webhooks. Without it those specs FAIL (they never
+# skip; see tests/e2e/README.md). Needs a logged-in Stripe CLI (`stripe login`;
+# the test-mode key expires after ~90 days) whose signing secret equals the
+# backend's STRIPE_WEBHOOK_SECRET. A missing CLI, an expired login or a secret
+# mismatch only WARN: the rest of the suite still runs. Opt out: E2E_STRIPE=0.
+E2E_STRIPE_PID := .e2e-stripe.pid
+E2E_STRIPE_LOG := .e2e-stripe.log
+e2e-stripe-start:
+	@if [ "$${E2E_STRIPE:-1}" = "0" ]; then echo "ℹ️  E2E_STRIPE=0: not starting stripe listen"; exit 0; fi; \
+	if ! command -v stripe >/dev/null 2>&1; then \
+		echo "⚠️  Stripe CLI not found: the Stripe journeys will FAIL. Install it, then run 'stripe login'."; exit 0; fi; \
+	if [ -f $(E2E_STRIPE_PID) ] && ps -p "$$(cat $(E2E_STRIPE_PID))" -o command= 2>/dev/null | grep -q "stripe listen"; then \
+		echo "✅ stripe listen already running (pid $$(cat $(E2E_STRIPE_PID)))"; exit 0; fi; \
+	cli_secret=$$(stripe listen --print-secret 2>/dev/null); \
+	if [ -z "$$cli_secret" ]; then \
+		echo "⚠️  'stripe listen --print-secret' failed (not logged in, or the key expired): run 'stripe login'. The Stripe journeys will FAIL."; exit 0; fi; \
+	be_secret=$$(grep -E '^STRIPE_WEBHOOK_SECRET=' $(BACKEND_DIR)/.env 2>/dev/null | cut -d= -f2- | tr -d "\"'"); \
+	if [ "$$cli_secret" != "$$be_secret" ]; then \
+		echo "⚠️  The Stripe CLI signing secret differs from STRIPE_WEBHOOK_SECRET in $(BACKEND_DIR)/.env."; \
+		echo "    The backend will reject every forwarded webhook. Set it to the output of 'stripe listen --print-secret'."; fi; \
+	nohup stripe listen --forward-to localhost:8000/api/stripe/webhook > $(E2E_STRIPE_LOG) 2>&1 & \
+	echo $$! > $(E2E_STRIPE_PID); \
+	i=0; while [ $$i -lt 30 ]; do \
+		if grep -q "Ready!" $(E2E_STRIPE_LOG) 2>/dev/null; then \
+			echo "✅ stripe listen up (pid $$(cat $(E2E_STRIPE_PID)), log: $(E2E_STRIPE_LOG))"; exit 0; fi; \
+		sleep 1; i=$$((i+1)); done; \
+	echo "⚠️  stripe listen did not report Ready in 30s: see $(E2E_STRIPE_LOG)"
+
+# Stop the forwarder that e2e-stripe-start started. The pid file stays; a
+# stale one is harmless, because e2e-stripe-start checks the process behind it.
+e2e-stripe-stop:
+	@if [ -f $(E2E_STRIPE_PID) ]; then \
+		pid=$$(cat $(E2E_STRIPE_PID)); \
+		if ps -p "$$pid" -o command= 2>/dev/null | grep -q "stripe listen"; then \
+			echo "Stopping stripe listen (pid $$pid)"; kill "$$pid" 2>/dev/null || true; fi; \
+	fi
 
 # Playwright suite with a mass-skip guard: journey specs self-skip when the
 # backend probe fails, so a wedged backend yields exit 0 with hundreds of
@@ -169,9 +211,11 @@ e2e-run:
 e2e: e2e-setup
 	$(MAKE) e2e-run
 
-# Stop the daemonized backend. The docker stack (postgres/redis/mailpit/
-# pgbouncer) stays up — it's the shared dev environment.
+# Stop the stripe listen forwarder and the daemonized backend. The docker
+# stack (postgres/redis/mailpit/pgbouncer) stays up — it's the shared dev
+# environment.
 e2e-teardown:
+	$(MAKE) e2e-stripe-stop
 	$(MAKE) -C $(BACKEND_DIR) stop-e2e
 
 # ─────────────────────────────────────────────
