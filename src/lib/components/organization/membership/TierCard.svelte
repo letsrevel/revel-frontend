@@ -318,6 +318,13 @@
 	let applyMode = $state<'join' | 'reapply'>('join');
 	let applyOpen = $state(false);
 
+	/**
+	 * True while the tier CTA's own application dialog is open. The dialog lives
+	 * inside `MembershipCta`, which the own-tier note replaces as soon as the join
+	 * lands and the page reloads; the CTA stays mounted until the dialog closes.
+	 */
+	let ctaDialogOpen = $state(false);
+
 	function handleApply(plan: PublicPlanSchema & { id: string }, mode: 'join' | 'reapply'): void {
 		applyPlan = plan;
 		applyMode = mode;
@@ -430,7 +437,7 @@
 {/snippet}
 
 {#snippet actions()}
-	{#if tierNote}
+	{#if tierNote && !ctaDialogOpen}
 		<p class="text-sm text-muted-foreground">{tierNote}</p>
 		{#if tierState === 'own_tier'}
 			<a
@@ -450,6 +457,7 @@
 			tierName={tier.name}
 			planId={ctaPlanId}
 			plansInline={hasPlans}
+			onDialogOpenChange={(open) => (ctaDialogOpen = open)}
 		/>
 	{/if}
 {/snippet}
