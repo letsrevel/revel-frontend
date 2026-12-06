@@ -86,7 +86,7 @@ overrides:
   # from Node 22's built-in fetch over HTTPS/HTTP2 (SSR 500s, demo login). See undici-compat.test.ts.
   # 8.12.4 also fixes CVE-2026-120222 (attacker-triggered uncaught exception that would
   # take the SSR Node process down) — #1239.
-  'undici@>=8.0.0 <8.12.4': '>=8.12.4 <9.0.0'
+  'undici@>=8.0.0 <8.14.1': '>=8.14.1 <9.0.0'
   'kysely@<=0.28.13': '>=0.28.14'
   'effect@<3.20.0': '>=3.20.0'
   'handlebars@>=4.0.0 <4.7.9': '>=4.7.9'

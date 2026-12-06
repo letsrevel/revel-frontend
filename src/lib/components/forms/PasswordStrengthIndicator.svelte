@@ -13,7 +13,6 @@
 	// initial value observed by any consumer that binds it before the first effect flush.
 	// Dropping the default (-> undefined) would change that public initial-value contract,
 	// so this is intentionally not "dead".
-	// eslint-disable-next-line no-useless-assignment
 	let { password, showRequirements = true, isValid = $bindable(false) }: Props = $props();
 
 	// Check individual requirements
