@@ -39,6 +39,8 @@
 		selectedVenue: VenueDetailSchema | null;
 		onCitySelect: (city: CitySchema | null) => void;
 		onVenueSelect: (venue: VenueDetailSchema | null) => void;
+		/** Map embed as last saved (see LocationSection). */
+		savedMapsEmbed?: string | null;
 		effectiveVatCountry?: string;
 		vatCountryMismatch?: boolean;
 		selectedResourceIds: string[];
@@ -67,6 +69,7 @@
 		selectedVenue,
 		onCitySelect,
 		onVenueSelect,
+		savedMapsEmbed,
 		effectiveVatCountry = '',
 		vatCountryMismatch = false,
 		selectedResourceIds,
@@ -114,6 +117,7 @@
 			{onCitySelect}
 			{onVenueSelect}
 			{onUpdate}
+			{savedMapsEmbed}
 			{effectiveVatCountry}
 			{vatCountryMismatch}
 		/>
