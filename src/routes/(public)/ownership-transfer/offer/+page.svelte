@@ -30,6 +30,9 @@
 	const signInHref = $derived(loginHref(returnUrl));
 	const registerHref = $derived(withReturnUrl(resolve('/(public)/register', {}), returnUrl));
 
+	// One request at a time: the accept and decline forms share this lock.
+	let busy = $state(false);
+
 	const accepted = $derived(form?.done === 'accepted');
 	const declined = $derived(form?.done === 'declined');
 	// A session that ended during the form: the page switches to the signed-out view.
@@ -158,6 +161,7 @@
 					integrationsForced={leaves}
 					totpActive={data.totpActive}
 					{form}
+					bind:busy
 				/>
 			{:else}
 				<div class="space-y-3">
@@ -187,7 +191,7 @@
 			{/if}
 
 			<div class="border-t border-border pt-4">
-				<OfferDecline {token} {form} />
+				<OfferDecline {token} {form} bind:busy />
 			</div>
 		</div>
 	</AuthBandLayout>

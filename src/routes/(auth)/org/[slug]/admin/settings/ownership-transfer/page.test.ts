@@ -232,3 +232,23 @@ describe('ownership transfer page: messages', () => {
 		);
 	});
 });
+
+describe('ownership transfer page: otp field persistence', () => {
+	it('keeps the OTP field after a later response that has no field', async () => {
+		const { rerender } = setup(
+			{ totpActive: false },
+			{ action: 'start', field: 'otp', error: 'The two-factor code is not correct.' }
+		);
+		expect(screen.getByLabelText(m['ownershipTransfer.owner.form.otp']())).toBeTruthy();
+		await rerender({
+			data: {
+				organization: ORG,
+				transfer: null,
+				loadError: null,
+				totpActive: false
+			},
+			form: { action: 'start', errors: { acknowledge: 'Tick the box.' } }
+		} as never);
+		expect(screen.getByLabelText(m['ownershipTransfer.owner.form.otp']())).toBeTruthy();
+	});
+});

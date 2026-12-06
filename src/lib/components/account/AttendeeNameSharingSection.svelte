@@ -17,12 +17,12 @@
 
 	// The draft starts from the saved choice and follows it after a save.
 	let draft = $state<boolean | null>(null);
-	let saved = $state<boolean | null>(null);
 	let isSaving = $state(false);
 	let status = $state('');
 	let error = $state('');
 
-	const current = $derived(saved ?? shared);
+	// Follows the saved value; `update({ reset: false })` reloads it after a save.
+	const current = $derived(shared);
 	const checked = $derived(draft ?? current ?? true);
 	const dirty = $derived(current !== null && checked !== current);
 </script>
@@ -71,7 +71,6 @@
 						return async ({ result, update }) => {
 							isSaving = false;
 							if (result.type === 'success' && typeof result.data?.shared === 'boolean') {
-								saved = result.data.shared;
 								draft = null;
 								status = result.data.shared
 									? m['accountPrivacyPage.attendeeNames.savedOn']()
@@ -89,6 +88,7 @@
 							id="attendee-names-shared"
 							{checked}
 							onCheckedChange={(value) => (draft = value === true)}
+							disabled={isSaving}
 							aria-describedby="attendee-names-help"
 							class="mt-0.5"
 						/>

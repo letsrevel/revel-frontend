@@ -9,6 +9,19 @@ vi.mock('$app/state', () => ({
 	}
 }));
 
+vi.mock('$app/forms', () => ({
+	applyAction: vi.fn(),
+	enhance: (form: HTMLFormElement, submit: (o: { cancel: () => void }) => unknown) => {
+		const onSubmit = (e: Event) => {
+			e.preventDefault();
+			// The request never returns: the callback is not run.
+			submit({ cancel: () => undefined });
+		};
+		form.addEventListener('submit', onSubmit);
+		return { destroy: () => form.removeEventListener('submit', onSubmit) };
+	}
+}));
+
 import * as m from '$lib/paraglide/messages.js';
 import Page from './+page.svelte';
 
@@ -131,5 +144,23 @@ describe('offer page', () => {
 	it('shows the error state for an invalid link', () => {
 		mount({ state: 'error', signedIn: false, message: 'Link gone' });
 		expect(screen.getByText('Link gone')).toBeTruthy();
+	});
+
+	it('disables decline while the accept request is pending', async () => {
+		const { container } = mount(ready());
+		const accept = screen.getByRole('button', { name: /accept the offer/i });
+		const decline = screen.getByRole('button', { name: /decline the offer/i });
+		expect(decline).toBeEnabled();
+		await fireEvent.submit(container.querySelector('form[action="?/accept"]') as HTMLFormElement);
+		expect(decline).toBeDisabled();
+		expect(accept).toBeDisabled();
+	});
+
+	it('disables accept while the decline request is pending', async () => {
+		const { container } = mount(ready());
+		const accept = screen.getByRole('button', { name: /accept the offer/i });
+		await fireEvent.submit(container.querySelector('form[action="?/decline"]') as HTMLFormElement);
+		expect(accept).toBeDisabled();
+		expect(screen.getByRole('button', { name: /decline the offer/i })).toBeDisabled();
 	});
 });

@@ -12,9 +12,18 @@
 		integrationsForced: boolean;
 		totpActive: boolean;
 		form: LinkActionData | null | undefined;
+		/** Shared with the decline form: one request at a time on the page. */
+		busy?: boolean;
 	}
 
-	const { token, integrations, integrationsForced, totpActive, form }: Props = $props();
+	let {
+		token,
+		integrations,
+		integrationsForced,
+		totpActive,
+		form,
+		busy = $bindable(false)
+	}: Props = $props();
 
 	const uid = $props.id();
 	const errorId = `${uid}-error`;
@@ -36,13 +45,15 @@
 	method="POST"
 	action="?/accept"
 	use:enhance={({ cancel }) => {
-		if (isSubmitting) {
+		if (busy) {
 			cancel();
 			return;
 		}
+		busy = true;
 		isSubmitting = true;
 		return async ({ result }) => {
 			isSubmitting = false;
+			busy = false;
 			// The code is single use: clear it whatever the result.
 			otp = '';
 			// No invalidation: the load would run again without the token.
@@ -119,7 +130,7 @@
 			<p class="text-xs text-muted-foreground">{m['ownershipTransfer.offer.otpHelp']()}</p>
 			<TwoFactorInput
 				bind:value={otp}
-				disabled={isSubmitting}
+				disabled={busy}
 				invalid={form?.code === 'invalid_otp'}
 				describedBy={form?.code === 'invalid_otp' ? errorId : undefined}
 			/>
@@ -142,7 +153,7 @@
 
 	<button
 		type="submit"
-		disabled={isSubmitting}
+		disabled={busy}
 		class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 	>
 		{#if isSubmitting}

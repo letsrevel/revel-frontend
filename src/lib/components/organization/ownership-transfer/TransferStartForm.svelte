@@ -43,6 +43,11 @@
 	let otp = $state('');
 	let acknowledged = $state(false);
 	let submitting = $state(false);
+	// Once an OTP refusal was shown, the field stays until the form unmounts.
+	let otpRefused = $state(false);
+	$effect(() => {
+		if (form?.field === 'otp') otpRefused = true;
+	});
 
 	// An API refusal that belongs to one input shows under it; the rest show in the summary.
 	const fieldErrors = $derived.by(() => {
@@ -199,7 +204,7 @@
 		{/if}
 	</div>
 
-	{#if totpActive || form?.field === 'otp'}
+	{#if totpActive || otpRefused || form?.field === 'otp'}
 		<div class="space-y-1.5">
 			<Label for="{uid}-otp">{m['ownershipTransfer.owner.form.otp']()}</Label>
 			<Input

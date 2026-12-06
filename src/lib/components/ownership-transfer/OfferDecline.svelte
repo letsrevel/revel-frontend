@@ -8,14 +8,15 @@
 	interface Props {
 		token: string;
 		form?: LinkActionData | null;
+		/** Shared with the accept form: one request at a time on the page. */
+		busy?: boolean;
 	}
 
-	const { token, form = null }: Props = $props();
+	let { token, form = null, busy = $bindable(false) }: Props = $props();
 
 	const declineError = $derived(form?.action === 'decline' ? (form.error ?? null) : null);
 
 	let isOpen = $state(false);
-	let isSubmitting = $state(false);
 	let formEl = $state<HTMLFormElement | null>(null);
 
 	function confirm(): void {
@@ -29,13 +30,13 @@
 	method="POST"
 	action="?/decline"
 	use:enhance={({ cancel }) => {
-		if (isSubmitting) {
+		if (busy) {
 			cancel();
 			return;
 		}
-		isSubmitting = true;
+		busy = true;
 		return async ({ result }) => {
-			isSubmitting = false;
+			busy = false;
 			// No invalidation: the load would run again without the token.
 			await applyAction(result);
 		};
@@ -49,7 +50,7 @@
 	{/if}
 	<button
 		type="button"
-		disabled={isSubmitting}
+		disabled={busy}
 		onclick={() => (isOpen = true)}
 		class="inline-flex h-10 w-full items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 	>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance, applyAction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ArrowRightLeft } from '@lucide/svelte';
@@ -153,6 +153,8 @@
 					status = m['ownershipTransfer.incoming.cancelled']({ organization: name });
 					await invalidateAll();
 					statusEl?.focus();
+				} else if (result.type === 'redirect') {
+					await applyAction(result);
 				} else {
 					const failure = result.type === 'failure' ? result.data : undefined;
 					error =

@@ -18,9 +18,10 @@ import type { Page } from '@playwright/test';
 // the offer link, and either side cancels. Plus the attendee name sharing toggle
 // (FE #1371) on /account/privacy.
 //
-// Self-skips when the backend has FEATURE_ORGANIZATION_TRANSFER off (the default):
-// `/api/version` then reports `features.ownership_transfer: false`, the settings
-// link card is hidden and the pages 404.
+// The transfer describe self-skips when the backend has FEATURE_ORGANIZATION_TRANSFER
+// off (the default): `/api/version` then reports `features.ownership_transfer: false`,
+// the settings link card is hidden and the pages 404. The name sharing describe is not
+// flag-gated and always runs.
 //
 // The transfer is never allowed to complete (that needs the 48 h cooling-off and a
 // beat task), so every journey ends in cancel or decline and leaves the org owned
@@ -221,13 +222,6 @@ test.describe('J33 ownership transfer @p1', () => {
 });
 
 test.describe('J33 attendee name sharing @p2', () => {
-	test.beforeEach(async () => {
-		test.skip(
-			!(await featureEnabled('ownership_transfer')),
-			'ownership_transfer flag off in the test backend (FEATURE_ORGANIZATION_TRANSFER)'
-		);
-	});
-
 	test('user switches name sharing off, it persists, then switches it on again', async ({
 		browser
 	}) => {

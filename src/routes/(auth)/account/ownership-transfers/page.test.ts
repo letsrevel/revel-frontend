@@ -4,15 +4,27 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as m from '$lib/paraglide/messages.js';
 import type { OwnershipTransferSchema } from '$lib/api/generated/types.gen';
 import { invalidateAll } from '$app/navigation';
+import { applyAction } from '$app/forms';
 import Page from './+page.svelte';
 
 type EnhanceResult =
-	{ type: 'success'; data?: unknown } | { type: 'failure'; data?: { cancelError?: string } };
-const holder = vi.hoisted(() => ({ next: null as unknown }));
+	| { type: 'success'; data?: unknown }
+	| { type: 'failure'; data?: { cancelError?: string } }
+	| { type: 'redirect'; status: number; location: string };
+const holder = vi.hoisted(() => ({
+	next: null as unknown,
+	// What the enhance mock saw when the form was submitted.
+	seen: { action: '', transferId: '' as FormDataEntryValue | null }
+}));
 vi.mock('$app/forms', () => ({
+	applyAction: vi.fn(),
 	enhance: (form: HTMLFormElement, submit: () => (o: { result: unknown }) => Promise<void>) => {
 		const onSubmit = (e: Event) => {
 			e.preventDefault();
+			holder.seen = {
+				action: form.getAttribute('action') ?? '',
+				transferId: new FormData(form).get('transfer_id')
+			};
 			const done = submit();
 			void done?.({ result: holder.next });
 		};
@@ -116,6 +128,43 @@ describe('incoming ownership transfers page', () => {
 		);
 		expect(await screen.findByText('Mapped cancel failure')).toBeInTheDocument();
 		await waitFor(() => expect(trigger).toHaveFocus());
+		expect(invalidateAll).not.toHaveBeenCalled();
+	});
+
+	it('cancels the transfer that was clicked, not the first one in the list', async () => {
+		const user = userEvent.setup();
+		renderPage([
+			transfer({ id: 't1', organization: { id: 'o1', name: 'First Club', slug: 'first' } }),
+			transfer({ id: 't2', organization: { id: 'o2', name: 'Second Club', slug: 'second' } })
+		]);
+		const buttons = screen.getAllByRole('button', {
+			name: m['ownershipTransfer.incoming.cancel']()
+		});
+		await user.click(buttons[1]);
+		const dialog = await screen.findByRole('dialog');
+		await user.click(
+			within(dialog).getByRole('button', { name: m['ownershipTransfer.incoming.cancelConfirm']() })
+		);
+		await screen.findByText(
+			m['ownershipTransfer.incoming.cancelled']({ organization: 'Second Club' })
+		);
+		expect(holder.seen.action).toBe('?/cancel');
+		expect(holder.seen.transferId).toBe('t2');
+	});
+
+	it('hands a redirect result to applyAction and shows no error', async () => {
+		holder.next = { type: 'redirect', status: 303, location: '/login' };
+		const user = userEvent.setup();
+		renderPage([transfer({})]);
+		await user.click(
+			screen.getByRole('button', { name: m['ownershipTransfer.incoming.cancel']() })
+		);
+		const dialog = await screen.findByRole('dialog');
+		await user.click(
+			within(dialog).getByRole('button', { name: m['ownershipTransfer.incoming.cancelConfirm']() })
+		);
+		await waitFor(() => expect(applyAction).toHaveBeenCalledWith(holder.next));
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 		expect(invalidateAll).not.toHaveBeenCalled();
 	});
 });
