@@ -111,7 +111,7 @@
 			showBackButton: true,
 			showHomeButton: true
 		},
-		// SSR loads answer 503 when the backend is throttling (429) or briefly
+		// SSR loads answer 429 when the backend is throttling, or 503 when it is briefly
 		// down (5xx) — the page exists, it's just busy (#890). Warning, not
 		// danger: nothing is broken and nothing was the visitor's fault.
 		503: {
@@ -128,6 +128,8 @@
 			showHomeButton: true
 		}
 	};
+	// A throttled upstream is passed through as 429 (#1368): same page as 503.
+	errorConfigs[429] = errorConfigs[503];
 
 	// Get config for current status or default
 	const config = $derived(

@@ -60,3 +60,17 @@ describe('generateICalFromRevelEvent links', () => {
 		expect(urlOf(ics)).toBe(`${window.location.origin}/events/acme/party`);
 	});
 });
+
+describe('generateICalFromRevelEvent open-ended', () => {
+	const org = { slug: 'acme', name: 'Acme' };
+
+	it('writes DTEND for a regular event', () => {
+		expect(generateICalFromRevelEvent(event(org))).toMatch(/^DTEND:/m);
+	});
+
+	it('writes no DTEND for an open-ended event', () => {
+		const ics = generateICalFromRevelEvent({ ...event(org), is_open_ended: true });
+		expect(ics).toMatch(/^DTSTART:/m);
+		expect(ics).not.toMatch(/DTEND/);
+	});
+});

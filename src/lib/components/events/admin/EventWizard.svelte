@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
+	import { validateDetailsFields, validateMapsEmbedField } from './details-validation';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import {
 		organizationadmincoreCreateEvent,
@@ -315,11 +316,7 @@
 	 * Validate Step 2 (Details) - validates city is selected
 	 */
 	function validateStep2(): boolean {
-		const errors: Record<string, string> = {};
-
-		if (!formData.city_id) {
-			errors.city_id = m['eventWizard.error_cityRequired']();
-		}
+		const errors = validateDetailsFields(formData, existingEvent?.location_maps_embed);
 
 		validationErrors = errors;
 		return Object.keys(errors).length === 0;
@@ -342,6 +339,11 @@
 			// Note: Backend API has incorrect enum types, using type assertions as workaround
 
 			if (eventId) {
+				// Step 2 may hold a malformed embed the user typed, then went back to Step 1 (#1367).
+				// The field is not on this step, so keep the saved value instead of blocking.
+				if (validateMapsEmbedField(formData, existingEvent?.location_maps_embed)) {
+					formData.location_maps_embed = existingEvent?.location_maps_embed ?? '';
+				}
 				// Update existing event - MUST include ALL fields because backend uses PUT (full replacement)
 				const updateData = buildWizardStep1UpdateData(formData);
 				await updateEventMutation.mutateAsync({ id: eventId, data: updateData });
@@ -607,6 +609,7 @@
 				{selectedCity}
 				{selectedVenue}
 				{validationErrors}
+				savedMapsEmbed={existingEvent?.location_maps_embed ?? null}
 				{isEditMode}
 				effectiveVatCountry={existingEvent?.effective_vat_country || ''}
 				vatCountryMismatch={existingEvent?.vat_country_mismatch || false}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
+	import { validateDetailsFields } from '$lib/components/events/admin/details-validation';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { authStore } from '$lib/stores/auth.svelte';
@@ -248,9 +249,7 @@
 				errors.start = m['eventWizard.error_startFuture']();
 			}
 		}
-		if (!formData.city_id) {
-			errors.city_id = m['eventWizard.error_cityRequired']();
-		}
+		Object.assign(errors, validateDetailsFields(formData));
 		validationErrors = errors;
 		return Object.keys(errors).length === 0;
 	}
@@ -535,6 +534,7 @@
 
 			<DetailsStep
 				{formData}
+				savedMapsEmbed={null}
 				{questionnaires}
 				organizationId={organization.id}
 				organizationSlug={organization.slug}

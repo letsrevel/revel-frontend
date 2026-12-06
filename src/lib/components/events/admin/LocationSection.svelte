@@ -19,7 +19,7 @@
 		HelpCircle,
 		ArrowLeft
 	} from '@lucide/svelte';
-	import { extractMapEmbedUrl } from '$lib/utils/maps';
+	import { extractMapEmbedUrl, isValidMapEmbedInput, sanitizeMapEmbedUrl } from '$lib/utils/maps';
 
 	type LocationMode = 'none' | 'address' | 'venue';
 
@@ -39,6 +39,8 @@
 		onUpdate: (data: Record<string, unknown>) => void;
 		onCitySelect: (city: CitySchema | null) => void;
 		onVenueSelect: (venue: VenueDetailSchema | null) => void;
+		/** Embed as last saved. A value equal to it is never flagged (old events stay editable). */
+		savedMapsEmbed?: string | null;
 		/** Inside an editor section card: no own border/padding and no duplicate title. */
 		embedded?: boolean;
 	}
@@ -52,6 +54,7 @@
 		onUpdate,
 		onCitySelect,
 		embedded = false,
+		savedMapsEmbed,
 		onVenueSelect
 	}: Props = $props();
 
@@ -67,7 +70,11 @@
 	let userSelectedMode = $state<LocationMode | null>(null);
 
 	// Location mode: use user selection if available, otherwise derive from data
-	const locationMode = $derived(userSelectedMode ?? derivedMode);
+	// A blocked embed save must keep its field visible, even after the address was cleared.
+	const locationMode = $derived(
+		userSelectedMode ??
+			(derivedMode === 'none' && validationErrors.location_maps_embed ? 'address' : derivedMode)
+	);
 
 	// Maps section expanded state - derive from whether maps data exists
 	const hasMapsData = $derived(!!formData.location_maps_url || !!formData.location_maps_embed);
@@ -80,6 +87,10 @@
 		const has = hasMapsData;
 		if (has && !hadMapsData) mapsExpanded = true;
 		hadMapsData = has;
+	});
+	// Never hide the field that blocks the save.
+	$effect(() => {
+		if (validationErrors.location_maps_embed) mapsExpanded = true;
 	});
 
 	/**
@@ -189,12 +200,28 @@
 		}
 	}
 
+	// Live check only. A value stored before this form opened is not flagged (see validateDetailsFields).
+	// The baseline is the saved embed, so a remount does not turn typed input into "untouched".
+	// Without a saved value from the parent (no event yet), the value at first render is the baseline.
+	const firstMapsEmbed = formData.location_maps_embed || null;
+	const mapsEmbedBaseline = $derived(
+		savedMapsEmbed === undefined ? firstMapsEmbed : savedMapsEmbed || null
+	);
+	const mapsEmbedError = $derived(
+		(formData.location_maps_embed || null) === mapsEmbedBaseline ||
+			isValidMapEmbedInput(formData.location_maps_embed)
+			? ''
+			: m['locationSection.mapsEmbedInvalid']()
+	);
+	const safeMapsEmbed = $derived(sanitizeMapEmbedUrl(formData.location_maps_embed));
+
 	/**
 	 * Handle maps embed input - validates and sanitizes the URL
 	 */
 	function handleMapsEmbedInput(value: string | null): void {
-		const extractedUrl = extractMapEmbedUrl(value);
-		onUpdate({ location_maps_embed: extractedUrl });
+		// A valid value is stored as the extracted URL. An invalid one stays as typed so the
+		// field shows the error and the save is refused (#1367) instead of silently dropping it.
+		onUpdate({ location_maps_embed: extractMapEmbedUrl(value) ?? (value?.trim() ? value : null) });
 	}
 
 	/**
@@ -416,6 +443,8 @@
 							</label>
 							<textarea
 								id="location-maps-embed"
+								aria-invalid={mapsEmbedError ? 'true' : undefined}
+								aria-describedby={mapsEmbedError ? 'location-maps-embed-error' : undefined}
 								value={formData.location_maps_embed || ''}
 								oninput={(e) => handleMapsEmbedInput(e.currentTarget.value || null)}
 								placeholder={m['detailsStep.mapsEmbedPlaceholder']()}
@@ -425,15 +454,20 @@
 							<p class="text-xs text-muted-foreground">
 								{m['locationSection.mapsEmbedHint']()}
 							</p>
+							{#if mapsEmbedError}
+								<p id="location-maps-embed-error" class="text-sm text-destructive" role="alert">
+									{mapsEmbedError}
+								</p>
+							{/if}
 						</div>
 
 						<!-- Preview -->
-						{#if formData.location_maps_embed}
+						{#if safeMapsEmbed}
 							<div class="space-y-2">
 								<p class="text-sm font-medium">{m['detailsStep.mapsPreview']()}</p>
 								<div class="overflow-hidden rounded-lg border">
 									<iframe
-										src={formData.location_maps_embed}
+										src={safeMapsEmbed}
 										width="100%"
 										height="200"
 										style="border:0;"

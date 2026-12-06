@@ -18,7 +18,7 @@ export interface EventJsonLd {
 	name: string;
 	description?: string;
 	startDate: string;
-	endDate: string;
+	endDate?: string;
 	eventStatus: string;
 	eventAttendanceMode: string;
 	location: PlaceLD;
@@ -50,7 +50,8 @@ function buildLocation(event: EventDetailSchema): PlaceLD {
 
 export function generateEventJsonLd(event: EventDetailSchema, eventUrl: string): EventJsonLd {
 	const startDate = event.start || new Date().toISOString();
-	const endDate = event.end || startDate;
+	// An open-ended event has no real end (the API's internal end is start + 24 h).
+	const endDate = event.is_open_ended ? undefined : event.end || startDate;
 
 	const ld: EventJsonLd = {
 		'@context': 'https://schema.org',

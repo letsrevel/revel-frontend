@@ -60,6 +60,8 @@
 		selectedCity?: CitySchema | null;
 		selectedVenue?: VenueDetailSchema | null;
 		validationErrors?: Record<string, string>;
+		/** Map embed as last saved (see LocationSection). */
+		savedMapsEmbed?: string | null;
 		isEditMode?: boolean;
 		/** Server-derived VAT country readout (edit mode only). */
 		effectiveVatCountry?: string;
@@ -100,6 +102,7 @@
 		selectedCity = null,
 		selectedVenue = null,
 		validationErrors = {},
+		savedMapsEmbed,
 		isEditMode = false,
 		effectiveVatCountry = '',
 		vatCountryMismatch = false,
@@ -181,6 +184,7 @@
 		{selectedVenue}
 		organizationSlug={organizationSlug || ''}
 		{validationErrors}
+		{savedMapsEmbed}
 		{onUpdate}
 		{onCitySelect}
 		{onVenueSelect}

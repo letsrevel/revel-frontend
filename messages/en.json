@@ -3139,6 +3139,7 @@
 		"mapsUrlHint": "Shareable link to the location (e.g., Google Maps)",
 		"mapsEmbed": "Embed Code",
 		"mapsEmbedHint": "Paste iframe HTML from Google Maps",
+		"mapsEmbedInvalid": "This map embed is not valid. Paste an https link or an iframe from Google Maps, OpenStreetMap, Bing, Yandex or Baidu.",
 		"mapsPreview": "Preview",
 		"addressLabelVirtual": "Address or meeting link",
 		"addressPlaceholderVirtual": "e.g. https://meet.example.com/room, or a street address",

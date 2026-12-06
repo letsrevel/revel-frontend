@@ -132,7 +132,7 @@ describe('event [id] loader — invitation-link token', () => {
 		expect(result.eventTokenDetails?.id).toBe('tok-1');
 	});
 
-	it.each([429, 500, 502, 503, 504])(
+	it.each([500, 502, 503, 504])(
 		'surfaces an upstream %i as a 503, never a 404 (#890)',
 		async (upstreamStatus: number): Promise<void> => {
 			// The API client resolves throttled/failing responses as "no data";
@@ -147,6 +147,16 @@ describe('event [id] loader — invitation-link token', () => {
 			await expect(load(loadEvent())).rejects.toMatchObject({ status: 503 });
 		}
 	);
+
+	it('passes an upstream 429 through as a 429, never a 404 or 5xx (#1368)', async (): Promise<void> => {
+		getEvent.mockResolvedValue({
+			data: undefined,
+			error: { detail: 'Request was throttled.' },
+			response: new Response(null, { status: 429 })
+		} as never);
+
+		await expect(load(loadEvent())).rejects.toMatchObject({ status: 429 });
+	});
 
 	it('still 404s when the API actually says 404', async (): Promise<void> => {
 		getEvent.mockResolvedValue({

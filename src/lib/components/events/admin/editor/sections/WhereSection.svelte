@@ -16,6 +16,8 @@
 		onCitySelect: (city: CitySchema | null) => void;
 		onVenueSelect: (venue: VenueDetailSchema | null) => void;
 		onUpdate: EditorUpdate;
+		/** Map embed as last saved. */
+		savedMapsEmbed?: string | null;
 		/** Server-derived VAT country readout (edit mode only). */
 		effectiveVatCountry?: string;
 		/** Server-computed organizer warning (edit mode only, BE #869). */
@@ -31,6 +33,7 @@
 		onCitySelect,
 		onVenueSelect,
 		onUpdate,
+		savedMapsEmbed,
 		effectiveVatCountry = '',
 		vatCountryMismatch = false
 	}: Props = $props();
@@ -48,6 +51,7 @@
 		{selectedVenue}
 		{organizationSlug}
 		{validationErrors}
+		{savedMapsEmbed}
 		{onUpdate}
 		{onCitySelect}
 		{onVenueSelect}

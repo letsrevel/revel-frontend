@@ -72,6 +72,7 @@
 			description: undefined,
 			start: event.start,
 			end: event.end || event.start, // Fallback to start if end not available
+			is_open_ended: event.is_open_ended,
 			location: event.venue?.address,
 			venue_name: event.venue?.name,
 			organization: undefined

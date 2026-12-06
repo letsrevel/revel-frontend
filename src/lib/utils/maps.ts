@@ -66,13 +66,13 @@ export function extractMapEmbedUrl(input: string | null | undefined): string | n
 	if (!trimmed) return null;
 
 	// If it starts with https, try it directly
-	if (trimmed.startsWith('https://')) {
+	if (trimmed.toLowerCase().startsWith('https://')) {
 		return sanitizeMapEmbedUrl(trimmed);
 	}
 
 	// If it looks like an iframe, extract the src attribute
 	if (trimmed.toLowerCase().startsWith('<iframe')) {
-		const match = trimmed.match(/src=["']([^"']+)["']/);
+		const match = trimmed.match(/src=["']([^"']+)["']/i);
 		if (match?.[1]) {
 			return sanitizeMapEmbedUrl(match[1]);
 		}
@@ -80,4 +80,14 @@ export function extractMapEmbedUrl(input: string | null | undefined): string | n
 
 	// Reject anything else (javascript:, data:, http:, bare strings, etc.)
 	return null;
+}
+
+/**
+ * True when a map embed field value can be saved: it is empty (no embed), or it
+ * is a raw URL / iframe snippet that {@link extractMapEmbedUrl} accepts. Use it
+ * to refuse a save with a clear message instead of silently dropping the value.
+ */
+export function isValidMapEmbedInput(input: string | null | undefined): boolean {
+	if (!input?.trim()) return true;
+	return extractMapEmbedUrl(input) !== null;
 }

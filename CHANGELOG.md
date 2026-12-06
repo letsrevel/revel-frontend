@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Event editor, event wizard and recurring wizard: clearing the venue also clears the address and the city that came from it. They no longer stay as the event's own custom address. (#1269)
 - Event editor: the Maps section can be closed while map data exists. It opens by itself only when the data first appears. (#1270)
 - Event page: an event with a venue shows the venue's map only. An old map embed from an earlier custom address no longer covers it. (#1266)
+- Error handling: when the backend answers "too many requests" (429), the app answers 429 and keeps `Retry-After`. It no longer counts as a server error in metrics. (#1368)
+- Open-ended events: the calendar file (ICS), the search-engine data and the organizer events list show no end time. (#1369)
+- Event and venue forms: a malformed map embed is refused on save, with a clear message. (#1367)
 
 ### Changed
 - CI: each release image is also tagged with the plain version (`revel-frontend:2.44.2`), like the backend image. The `v2.44.2` tag stays. (#1364)
