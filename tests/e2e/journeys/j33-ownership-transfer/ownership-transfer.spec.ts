@@ -182,10 +182,10 @@ test.describe('J33 ownership transfer @p1', () => {
 		const dialog = page.getByRole('dialog', { name: 'Cancel this transfer?' });
 		await expect(dialog).toBeVisible();
 		await dialog.getByRole('button', { name: 'Cancel the transfer' }).click();
-		await expect(page.getByRole('status').filter({ hasText: /is cancelled\./ })).toContainText(
-			`The transfer of ${org.name} is cancelled.`,
-			{ timeout: 15_000 }
-		);
+		const cancelled = page.getByText(`The transfer of ${org.name} is cancelled.`);
+		await expect(cancelled).toBeVisible({ timeout: 15_000 });
+		// The cancel button is gone with its row: focus lands on the result.
+		await expect(cancelled).toBeFocused();
 
 		// Owner side: no open transfer, so the start form is back.
 		const ownerPage = await pageAs(browser, org.owner);

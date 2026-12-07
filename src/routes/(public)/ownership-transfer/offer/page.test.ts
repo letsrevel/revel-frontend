@@ -138,7 +138,7 @@ describe('offer page', () => {
 		expect(title.textContent).toContain(m['ownershipTransfer.offer.acceptedTitle']());
 		// The focused block is the announcement: it is not also a live region.
 		const focused = document.activeElement as HTMLElement;
-		expect(focused.contains(title)).toBe(true);
+		expect(focused).toBe(title.closest('header'));
 		expect(focused.textContent).toContain(m['ownershipTransfer.offer.acceptedBody']());
 		expect(screen.queryByRole('status')).toBeNull();
 	});
@@ -148,7 +148,7 @@ describe('offer page', () => {
 		await tick();
 		const title = screen.getByRole('heading', { level: 1 });
 		expect(title.textContent).toContain(m['ownershipTransfer.offer.declinedTitle']());
-		expect((document.activeElement as HTMLElement).contains(title)).toBe(true);
+		expect(document.activeElement).toBe(title.closest('header'));
 		expect(screen.queryByRole('status')).toBeNull();
 	});
 

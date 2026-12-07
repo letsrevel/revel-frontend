@@ -59,11 +59,10 @@
 		class="mb-8"
 	/>
 
+	<!-- A focus target, not a live region: the focus move reads the result once. -->
 	<div
 		bind:this={statusEl}
 		tabindex="-1"
-		role="status"
-		aria-live="polite"
 		class="text-sm text-foreground focus:outline-none"
 	>
 		{status}
