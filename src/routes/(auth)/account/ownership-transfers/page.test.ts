@@ -99,6 +99,24 @@ describe('incoming ownership transfers page', () => {
 		);
 	});
 
+	it('focuses the cancel result before the list reload settles', async () => {
+		// A reload that never settles must not keep the result from being read out.
+		vi.mocked(invalidateAll).mockReturnValueOnce(new Promise<void>(() => undefined));
+		const user = userEvent.setup();
+		renderPage([transfer({})]);
+		await user.click(
+			screen.getByRole('button', { name: m['ownershipTransfer.incoming.cancel']() })
+		);
+		const dialog = await screen.findByRole('dialog');
+		await user.click(
+			within(dialog).getByRole('button', { name: m['ownershipTransfer.incoming.cancelConfirm']() })
+		);
+		const status = await screen.findByText(
+			m['ownershipTransfer.incoming.cancelled']({ organization: 'Acme Club' })
+		);
+		await waitFor(() => expect(document.activeElement).toBe(status));
+	});
+
 	it('cancels after confirming, focuses the result once and refreshes the list', async () => {
 		const user = userEvent.setup();
 		renderPage([transfer({})]);

@@ -74,6 +74,7 @@ describe('TransferLinkAction', () => {
 		const title = screen.getByRole('heading', { level: 1 });
 		expect(title.textContent).toContain('Done title');
 		expect(document.activeElement).toBe(title);
+		expect(title).toHaveAccessibleDescription(/Done body/);
 		expect(screen.queryByRole('status')).toBeNull();
 	});
 });

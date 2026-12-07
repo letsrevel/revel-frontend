@@ -139,6 +139,8 @@ describe('offer page', () => {
 		// The focused block is the announcement: it is not also a live region.
 		const focused = document.activeElement as HTMLElement;
 		expect(focused).toBe(title);
+		// The body is read with the title: the h1 is described by the subtitle.
+		expect(focused).toHaveAccessibleDescription(m['ownershipTransfer.offer.acceptedBody']());
 		expect(screen.queryByRole('status')).toBeNull();
 	});
 

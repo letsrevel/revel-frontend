@@ -2,6 +2,7 @@
 	import { enhance, applyAction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
+	import { tick } from 'svelte';
 	import { ArrowRightLeft } from '@lucide/svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { brandName } from '$lib/seo/tenant';
@@ -60,13 +61,15 @@
 	/>
 
 	<!-- A focus target, not a live region: the focus move reads the result once. -->
-	<div
-		bind:this={statusEl}
-		tabindex="-1"
-		class="text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-	>
-		{status}
-	</div>
+	{#if status}
+		<div
+			bind:this={statusEl}
+			tabindex="-1"
+			class="text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+		>
+			{status}
+		</div>
+	{/if}
 	{#if error}
 		<p role="alert" class="mb-4 text-sm font-medium text-destructive">{error}</p>
 	{/if}
@@ -150,8 +153,10 @@
 				if (result.type === 'success') {
 					pending = null;
 					status = m['ownershipTransfer.incoming.cancelled']({ organization: name });
-					await invalidateAll();
+					// Focus first: the result is read out even if the reload fails.
+					await tick();
 					statusEl?.focus();
+					await invalidateAll();
 				} else if (result.type === 'redirect') {
 					await applyAction(result);
 				} else {

@@ -52,8 +52,9 @@
 		 * Moves keyboard focus to the band's h1 on mount (PageHeader's documented
 		 * `titleAttrs` focus target). For a success state reached IN PLACE where
 		 * the control the user activated is gone: focus would otherwise fall to
-		 * the page body. The focused title is read out, so the header is NOT also
-		 * a live region (`status` is ignored): one announcement, not two.
+		 * the page body. The focused title is read out with the subtitle as its
+		 * description, so the header is NOT also a live region (`status` is
+		 * ignored): one announcement, not two.
 		 */
 		focusTitle?: boolean;
 		/**
@@ -77,6 +78,9 @@
 	}: Props = $props();
 
 	let band = $state<HTMLElement | null>(null);
+	// The focused h1 is described by the subtitle, so the body is read out with it.
+	const uid = $props.id();
+	const subtitleId = `${uid}-subtitle`;
 
 	onMount(() => {
 		if (focusTitle) band?.querySelector<HTMLElement>('h1')?.focus();
@@ -100,7 +104,10 @@
 				{title}
 				{subtitle}
 				role={status && !focusTitle ? 'status' : undefined}
-				titleAttrs={focusTitle ? { tabindex: -1 } : undefined}
+				titleAttrs={focusTitle
+					? { tabindex: -1, 'aria-describedby': subtitle ? subtitleId : undefined }
+					: undefined}
+				subtitleAttrs={focusTitle && subtitle ? { id: subtitleId } : undefined}
 				class="text-center sm:flex-col sm:items-center"
 			/>
 		</div>
