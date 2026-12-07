@@ -99,7 +99,7 @@ describe('incoming ownership transfers page', () => {
 		);
 	});
 
-	it('cancels after confirming, announces it politely and refreshes the list', async () => {
+	it('cancels after confirming, focuses the result once and refreshes the list', async () => {
 		const user = userEvent.setup();
 		renderPage([transfer({})]);
 		await user.click(
@@ -112,7 +112,10 @@ describe('incoming ownership transfers page', () => {
 		const status = await screen.findByText(
 			m['ownershipTransfer.incoming.cancelled']({ organization: 'Acme Club' })
 		);
-		expect(status.closest('[aria-live="polite"]')).not.toBeNull();
+		// Focus reads the result; a live region on the same element would read it twice.
+		await waitFor(() => expect(document.activeElement).toBe(status));
+		expect(status.closest('[aria-live]')).toBeNull();
+		expect(status.closest('[role="status"]')).toBeNull();
 		expect(invalidateAll).toHaveBeenCalledTimes(1);
 	});
 

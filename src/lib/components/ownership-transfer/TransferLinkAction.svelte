@@ -59,7 +59,7 @@
 {/snippet}
 
 {#if success}
-	<AuthBandLayout width="lg" status chip={okChip} title={successTitle} subtitle={successBody}>
+	<AuthBandLayout width="lg" focusTitle chip={okChip} title={successTitle} subtitle={successBody}>
 		<div class="rounded-lg border-2 border-border bg-card p-6 text-center shadow-poster">
 			<a
 				href={resolve('/(public)', {})}

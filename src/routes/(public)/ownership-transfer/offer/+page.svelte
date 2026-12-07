@@ -69,7 +69,7 @@
 {#if accepted}
 	<AuthBandLayout
 		width="lg"
-		status
+		focusTitle
 		chip={okChip}
 		title={m['ownershipTransfer.offer.acceptedTitle']()}
 		subtitle={m['ownershipTransfer.offer.acceptedBody']()}
@@ -91,7 +91,7 @@
 {:else if declined}
 	<AuthBandLayout
 		width="lg"
-		status
+		focusTitle
 		chip={okChip}
 		title={m['ownershipTransfer.offer.declinedTitle']()}
 		subtitle={m['ownershipTransfer.offer.declinedBody']()}

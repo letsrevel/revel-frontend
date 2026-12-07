@@ -215,17 +215,20 @@ describe('ownership transfer page: messages', () => {
 		expect(screen.queryByTestId('transfer-status-card')).toBeNull();
 	});
 
-	it('announces a started transfer politely', () => {
+	it('shows a started transfer as a focus target, not a live region', () => {
 		setup(
 			{ transfer: transfer({ status: 'pending_confirmation' }) },
 			{ action: 'start', started: true }
 		);
-		const region = screen.getByTestId('transfer-status-message');
-		expect(region.getAttribute('aria-live')).toBe('polite');
-		expect(region.textContent).toContain(m['ownershipTransfer.owner.started']());
+		const message = screen.getByTestId('transfer-status-message');
+		// Focus moves here (start-success.test.ts): a live region would read it twice.
+		expect(message.getAttribute('tabindex')).toBe('-1');
+		expect(message.getAttribute('aria-live')).toBeNull();
+		expect(message.closest('[aria-live]')).toBeNull();
+		expect(message.textContent).toContain(m['ownershipTransfer.owner.started']());
 	});
 
-	it('announces a cancelled transfer politely', () => {
+	it('shows a cancelled transfer', () => {
 		setup({}, { action: 'cancel', cancelled: true });
 		expect(screen.getByTestId('transfer-status-message').textContent).toContain(
 			m['ownershipTransfer.owner.cancelled']()

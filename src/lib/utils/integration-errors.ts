@@ -46,6 +46,7 @@ const MESSAGES: Record<IntegrationErrorCode, (args: Args) => string> = {
 	pause_failed: (a) => m['integrations.error.pause_failed'](a),
 	tier_not_linked: (a) => m['integrations.error.tier_not_linked'](a),
 	stripe_not_connected: () => m['integrations.error.stripe_not_connected'](),
+	tier_below_online_minimum: () => m['integrations.error.tier_below_online_minimum'](),
 	import_failed: () => m['integrations.error.import_failed']()
 };
 

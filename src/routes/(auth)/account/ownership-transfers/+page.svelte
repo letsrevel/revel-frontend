@@ -2,6 +2,7 @@
 	import { enhance, applyAction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
+	import { tick } from 'svelte';
 	import { ArrowRightLeft } from '@lucide/svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { brandName } from '$lib/seo/tenant';
@@ -59,15 +60,16 @@
 		class="mb-8"
 	/>
 
-	<div
-		bind:this={statusEl}
-		tabindex="-1"
-		role="status"
-		aria-live="polite"
-		class="text-sm text-foreground focus:outline-none"
-	>
-		{status}
-	</div>
+	<!-- A focus target, not a live region: the focus move reads the result once. -->
+	{#if status}
+		<div
+			bind:this={statusEl}
+			tabindex="-1"
+			class="text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+		>
+			{status}
+		</div>
+	{/if}
 	{#if error}
 		<p role="alert" class="mb-4 text-sm font-medium text-destructive">{error}</p>
 	{/if}
@@ -151,8 +153,14 @@
 				if (result.type === 'success') {
 					pending = null;
 					status = m['ownershipTransfer.incoming.cancelled']({ organization: name });
-					await invalidateAll();
-					statusEl?.focus();
+					// Reload first: by then the confirm dialog has closed and cannot take focus
+					// back to its trigger. `finally`: a failed reload still focuses the result.
+					try {
+						await invalidateAll();
+					} finally {
+						await tick();
+						statusEl?.focus();
+					}
 				} else if (result.type === 'redirect') {
 					await applyAction(result);
 				} else {

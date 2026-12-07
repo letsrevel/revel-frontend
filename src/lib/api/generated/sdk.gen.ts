@@ -245,7 +245,7 @@ export const otpDisableOtp = <ThrowOnError extends boolean = false>(options: Opt
  *
  * Initiates an asynchronous export of all user data including profile, events, tickets,
  * and submissions. The export will be emailed to the user when ready. Rate-limited to
- * prevent abuse.
+ * prevent abuse. Refused (403) in an impersonated session.
  */
 export const accountExportData = <ThrowOnError extends boolean = false>(options?: Options<AccountExportDataData, ThrowOnError>): RequestResult<AccountExportDataResponses, AccountExportDataErrors, ThrowOnError> => (options?.client ?? client).post<AccountExportDataResponses, AccountExportDataErrors, ThrowOnError>({
     security: [{
@@ -564,7 +564,8 @@ export const accountEmailChangeConfirm = <ThrowOnError extends boolean = false>(
  * are removed. A password reset link is then sent to the restored address. The link is
  * single use and expires after a set period (72 hours by default). Returns 401 for a link that was
  * already used or refused, 400 for an invalid or expired link, and 400 with code `email_taken`
- * if another account that verified the old address holds it.
+ * if another account that verified the old address holds it. An `email_taken` refusal leaves the
+ * link usable: retry once the address is free, until the link expires.
  */
 export const accountEmailChangeRevert = <ThrowOnError extends boolean = false>(options: Options<AccountEmailChangeRevertData, ThrowOnError>): RequestResult<AccountEmailChangeRevertResponses, AccountEmailChangeRevertErrors, ThrowOnError> => (options.client ?? client).post<AccountEmailChangeRevertResponses, AccountEmailChangeRevertErrors, ThrowOnError>({
     url: '/api/account/email-change-revert',
@@ -2015,6 +2016,8 @@ export const organizationadmincoreVerifyContactEmail = <ThrowOnError extends boo
  *
  * **Permissions:**
  * - Requires organization owner permission
+ *
+ * Refused (403) in an impersonated session.
  */
 export const organizationadmincoreStripeConnect = <ThrowOnError extends boolean = false>(options: Options<OrganizationadmincoreStripeConnectData, ThrowOnError>): RequestResult<OrganizationadmincoreStripeConnectResponses, OrganizationadmincoreStripeConnectErrors, ThrowOnError> => (options.client ?? client).post<OrganizationadmincoreStripeConnectResponses, OrganizationadmincoreStripeConnectErrors, ThrowOnError>({
     security: [{
@@ -2327,6 +2330,8 @@ export const organizationadmintokensListOrganizationTokens = <ThrowOnError exten
  * **Error Cases:**
  * - 403: User lacks "manage_members" permission
  * - 404: Organization slug not found or user lacks access
+ *
+ * Refused (403) in an impersonated session.
  */
 export const organizationadmintokensCreateOrganizationToken = <ThrowOnError extends boolean = false>(options: Options<OrganizationadmintokensCreateOrganizationTokenData, ThrowOnError>): RequestResult<OrganizationadmintokensCreateOrganizationTokenResponses, OrganizationadmintokensCreateOrganizationTokenErrors, ThrowOnError> => (options.client ?? client).post<OrganizationadmintokensCreateOrganizationTokenResponses, OrganizationadmintokensCreateOrganizationTokenErrors, ThrowOnError>({
     security: [{
@@ -2423,6 +2428,8 @@ export const organizationadmintokensCreateOrganizationToken = <ThrowOnError exte
  * - 403: User lacks "manage_members" permission
  * - 403: Only the organization owner can delete staff-granting tokens
  * - 404: Token ID not found or doesn't belong to this organization
+ *
+ * Refused (403) in an impersonated session.
  */
 export const organizationadmintokensDeleteOrganizationToken = <ThrowOnError extends boolean = false>(options: Options<OrganizationadmintokensDeleteOrganizationTokenData, ThrowOnError>): RequestResult<OrganizationadmintokensDeleteOrganizationTokenResponses, OrganizationadmintokensDeleteOrganizationTokenErrors, ThrowOnError> => (options.client ?? client).delete<OrganizationadmintokensDeleteOrganizationTokenResponses, OrganizationadmintokensDeleteOrganizationTokenErrors, ThrowOnError>({
     security: [{
@@ -2521,6 +2528,8 @@ export const organizationadmintokensDeleteOrganizationToken = <ThrowOnError exte
  * **Error Cases:**
  * - 403: User lacks "manage_members" permission
  * - 404: Token ID not found or doesn't belong to this organization
+ *
+ * Refused (403) in an impersonated session.
  */
 export const organizationadmintokensUpdateOrganizationToken = <ThrowOnError extends boolean = false>(options: Options<OrganizationadmintokensUpdateOrganizationTokenData, ThrowOnError>): RequestResult<OrganizationadmintokensUpdateOrganizationTokenResponses, OrganizationadmintokensUpdateOrganizationTokenErrors, ThrowOnError> => (options.client ?? client).put<OrganizationadmintokensUpdateOrganizationTokenResponses, OrganizationadmintokensUpdateOrganizationTokenErrors, ThrowOnError>({
     security: [{
@@ -2906,6 +2915,8 @@ export const organizationadminmembersRemoveStaff = <ThrowOnError extends boolean
  * Add Staff
  *
  * Add a staff member to an organization.
+ *
+ * Refused (403) in an impersonated session.
  */
 export const organizationadminmembersAddStaff = <ThrowOnError extends boolean = false>(options: Options<OrganizationadminmembersAddStaffData, ThrowOnError>): RequestResult<OrganizationadminmembersAddStaffResponses, OrganizationadminmembersAddStaffErrors, ThrowOnError> => (options.client ?? client).post<OrganizationadminmembersAddStaffResponses, OrganizationadminmembersAddStaffErrors, ThrowOnError>({
     security: [{
@@ -2925,6 +2936,8 @@ export const organizationadminmembersAddStaff = <ThrowOnError extends boolean = 
  * Update Staff Permissions
  *
  * Update a staff member's permissions.
+ *
+ * Refused (403) in an impersonated session.
  */
 export const organizationadminmembersUpdateStaffPermissions = <ThrowOnError extends boolean = false>(options: Options<OrganizationadminmembersUpdateStaffPermissionsData, ThrowOnError>): RequestResult<OrganizationadminmembersUpdateStaffPermissionsResponses, OrganizationadminmembersUpdateStaffPermissionsErrors, ThrowOnError> => (options.client ?? client).put<OrganizationadminmembersUpdateStaffPermissionsResponses, OrganizationadminmembersUpdateStaffPermissionsErrors, ThrowOnError>({
     security: [{
@@ -5509,6 +5522,8 @@ export const organizationadminwebhooksGetDestinationDetail = <ThrowOnError exten
  * Update Destination
  *
  * Update a destination. Submitted credential fields are merged over the stored ones.
+ *
+ * After an ownership transfer only the owner can change the destination (403 ``owner_review_required``).
  */
 export const organizationadminwebhooksUpdateDestination = <ThrowOnError extends boolean = false>(options: Options<OrganizationadminwebhooksUpdateDestinationData, ThrowOnError>): RequestResult<OrganizationadminwebhooksUpdateDestinationResponses, OrganizationadminwebhooksUpdateDestinationErrors, ThrowOnError> => (options.client ?? client).patch<OrganizationadminwebhooksUpdateDestinationResponses, OrganizationadminwebhooksUpdateDestinationErrors, ThrowOnError>({
     security: [{
@@ -5528,6 +5543,8 @@ export const organizationadminwebhooksUpdateDestination = <ThrowOnError extends 
  * Enable Destination
  *
  * Enable a destination and clear its failure counters. A destination a Revel admin disabled stays off.
+ *
+ * After an ownership transfer only the owner can enable a destination (403 ``owner_review_required``).
  */
 export const organizationadminwebhooksEnableDestination = <ThrowOnError extends boolean = false>(options: Options<OrganizationadminwebhooksEnableDestinationData, ThrowOnError>): RequestResult<OrganizationadminwebhooksEnableDestinationResponses, OrganizationadminwebhooksEnableDestinationErrors, ThrowOnError> => (options.client ?? client).post<OrganizationadminwebhooksEnableDestinationResponses, OrganizationadminwebhooksEnableDestinationErrors, ThrowOnError>({
     security: [{
@@ -5559,7 +5576,8 @@ export const organizationadminwebhooksDisableDestination = <ThrowOnError extends
  *
  * Send a test notification now. No delivery row is written and no failure counter changes.
  *
- * A destination a Revel admin disabled gets no test.
+ * A destination a Revel admin disabled gets no test. After an ownership transfer only the owner can test it
+ * (403 ``owner_review_required``).
  */
 export const organizationadminwebhooksTestDestination = <ThrowOnError extends boolean = false>(options: Options<OrganizationadminwebhooksTestDestinationData, ThrowOnError>): RequestResult<OrganizationadminwebhooksTestDestinationResponses, OrganizationadminwebhooksTestDestinationErrors, ThrowOnError> => (options.client ?? client).post<OrganizationadminwebhooksTestDestinationResponses, OrganizationadminwebhooksTestDestinationErrors, ThrowOnError>({
     security: [{
@@ -5577,7 +5595,8 @@ export const organizationadminwebhooksTestDestination = <ThrowOnError extends bo
  * Make a new signing secret for a generic destination. This is the only time the new secret is shown.
  *
  * The old secret keeps signing next to the new one for 24 hours. Only one old secret is kept: a second rotation
- * inside the 24 hours drops the oldest secret at once.
+ * inside the 24 hours drops the oldest secret at once. After an ownership transfer only the owner can rotate
+ * (403 ``owner_review_required``).
  */
 export const organizationadminwebhooksRotateDestinationSecret = <ThrowOnError extends boolean = false>(options: Options<OrganizationadminwebhooksRotateDestinationSecretData, ThrowOnError>): RequestResult<OrganizationadminwebhooksRotateDestinationSecretResponses, OrganizationadminwebhooksRotateDestinationSecretErrors, ThrowOnError> => (options.client ?? client).post<OrganizationadminwebhooksRotateDestinationSecretResponses, OrganizationadminwebhooksRotateDestinationSecretErrors, ThrowOnError>({
     security: [{
@@ -11531,6 +11550,8 @@ export const oauthappCreateApp = <ThrowOnError extends boolean = false>(options:
  * Delete App
  *
  * Delete one of your apps, along with every token it was issued.
+ *
+ * Refused (403) in an impersonated session.
  */
 export const oauthappDeleteApp = <ThrowOnError extends boolean = false>(options: Options<OauthappDeleteAppData, ThrowOnError>): RequestResult<OauthappDeleteAppResponses, OauthappDeleteAppErrors, ThrowOnError> => (options.client ?? client).delete<OauthappDeleteAppResponses, OauthappDeleteAppErrors, ThrowOnError>({
     security: [{
@@ -11614,6 +11635,8 @@ export const oauthappDeactivate = <ThrowOnError extends boolean = false>(options
  * Activate
  *
  * Switch an app back on. Its users have to authorize it again.
+ *
+ * Refused (403) in an impersonated session.
  */
 export const oauthappActivate = <ThrowOnError extends boolean = false>(options: Options<OauthappActivateData, ThrowOnError>): RequestResult<OauthappActivateResponses, OauthappActivateErrors, ThrowOnError> => (options.client ?? client).post<OauthappActivateResponses, OauthappActivateErrors, ThrowOnError>({
     security: [{
@@ -11634,6 +11657,8 @@ export const oauthappActivate = <ThrowOnError extends boolean = false>(options: 
  * dispatch site for ``THUMBNAIL_CONFIGS`` (R-35), so it is what makes ``logo_thumbnail``
  * — the field the consent card and the connections list both render — exist at all. It also
  * carries the malware scan, the field validators and the old-file cleanup.
+ *
+ * Refused (403) in an impersonated session.
  */
 export const oauthappUploadLogo = <ThrowOnError extends boolean = false>(options: Options<OauthappUploadLogoData, ThrowOnError>): RequestResult<OauthappUploadLogoResponses, OauthappUploadLogoErrors, ThrowOnError> => (options.client ?? client).post<OauthappUploadLogoResponses, OauthappUploadLogoErrors, ThrowOnError>({
     ...formDataBodySerializer,

@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { tick } from 'svelte';
 import * as m from '$lib/paraglide/messages.js';
 
 const nav = vi.hoisted(() => ({ href: '' }));
@@ -67,8 +68,13 @@ describe('TransferLinkAction', () => {
 		expect(screen.getByRole('alert').textContent).toContain('Link is bad');
 	});
 
-	it('shows the success text in a polite status region', () => {
+	it('moves focus to the success title, which is not also a live region', async () => {
 		mount({ success: true });
-		expect(screen.getByRole('status').textContent).toContain('Done title');
+		await tick();
+		const title = screen.getByRole('heading', { level: 1 });
+		expect(title.textContent).toContain('Done title');
+		expect(document.activeElement).toBe(title);
+		expect(title).toHaveAccessibleDescription(/Done body/);
+		expect(screen.queryByRole('status')).toBeNull();
 	});
 });

@@ -10414,6 +10414,7 @@
 	"integrations.error.pause_failed": "{platform} did not change this ticket.",
 	"integrations.error.tier_not_linked": "This ticket is not on {platform}.",
 	"integrations.error.stripe_not_connected": "Sales are paused until Stripe is connected. Resume the ticket afterwards.",
+	"integrations.error.tier_below_online_minimum": "Sales are paused: the price is below the online minimum. Raise the price to resume sales.",
 	"listings.intro": "Where this event appears outside Revel. Revel stays the place you edit; the platforms receive a copy.",
 	"listings.empty.title": "No listing platforms are available on this Revel instance",
 	"listings.empty.body": "Whoever runs this instance can enable Eventbrite in the self-hosting settings.",

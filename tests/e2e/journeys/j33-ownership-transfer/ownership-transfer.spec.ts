@@ -20,8 +20,9 @@ import type { Page } from '@playwright/test';
 //
 // The transfer describe self-skips when the backend has FEATURE_ORGANIZATION_TRANSFER
 // off (the default): `/api/version` then reports `features.ownership_transfer: false`,
-// the settings link card is hidden and the pages 404. The name sharing describe is not
-// flag-gated and always runs.
+// the settings link card is hidden and the pages 404. The name sharing describe
+// self-skips when `features.org_webhooks` is false: the switch is hidden behind that
+// flag (FE #1386).
 //
 // The transfer is never allowed to complete (that needs the 48 h cooling-off and a
 // beat task), so every journey ends in cancel or decline and leaves the org owned
@@ -47,6 +48,8 @@ async function startTransferViaUi(page: Page, org: CreatedOrg, recipient: Throwa
 	await page.getByRole('checkbox', { name: /I have read this and I understand it/ }).click();
 	await page.getByRole('button', { name: 'Start the transfer' }).click();
 	await expect(page.getByTestId('transfer-status-card')).toBeVisible({ timeout: 20_000 });
+	// The start button is gone: keyboard focus lands on the result, not the page body.
+	await expect(page.getByTestId('transfer-status-message')).toBeFocused();
 }
 
 /** Open the emailed confirm link as the owner and confirm; waits for the success text. */
@@ -155,6 +158,7 @@ test.describe('J33 ownership transfer @p1', () => {
 		await expect(page.getByRole('heading', { name: 'You accepted the offer' })).toBeVisible({
 			timeout: 20_000
 		});
+		await expect(page.getByRole('heading', { name: 'You accepted the offer' })).toBeFocused();
 
 		await gotoHydrated(page, '/account/ownership-transfers');
 		const row = page.getByTestId('incoming-transfer').filter({ hasText: org.name });
@@ -177,10 +181,10 @@ test.describe('J33 ownership transfer @p1', () => {
 		const dialog = page.getByRole('dialog', { name: 'Cancel this transfer?' });
 		await expect(dialog).toBeVisible();
 		await dialog.getByRole('button', { name: 'Cancel the transfer' }).click();
-		await expect(page.getByRole('status').filter({ hasText: /is cancelled\./ })).toContainText(
-			`The transfer of ${org.name} is cancelled.`,
-			{ timeout: 15_000 }
-		);
+		const cancelled = page.getByText(`The transfer of ${org.name} is cancelled.`);
+		await expect(cancelled).toBeVisible({ timeout: 15_000 });
+		// The cancel button is gone with its row: focus lands on the result.
+		await expect(cancelled).toBeFocused();
 
 		// Owner side: no open transfer, so the start form is back.
 		const ownerPage = await pageAs(browser, org.owner);
@@ -210,6 +214,7 @@ test.describe('J33 ownership transfer @p1', () => {
 		await expect(page.getByRole('heading', { name: 'You declined the offer' })).toBeVisible({
 			timeout: 20_000
 		});
+		await expect(page.getByRole('heading', { name: 'You declined the offer' })).toBeFocused();
 
 		await gotoHydrated(ownerPage, `/org/${declineOrg.slug}/admin/settings/ownership-transfer`);
 		await expect(ownerPage.getByRole('button', { name: 'Start the transfer' })).toBeVisible({
@@ -222,6 +227,13 @@ test.describe('J33 ownership transfer @p1', () => {
 });
 
 test.describe('J33 attendee name sharing @p2', () => {
+	test.beforeEach(async () => {
+		test.skip(
+			!(await featureEnabled('org_webhooks')),
+			'org_webhooks flag off in the test backend: the name sharing switch is hidden'
+		);
+	});
+
 	test('user switches name sharing off, it persists, then switches it on again', async ({
 		browser
 	}) => {

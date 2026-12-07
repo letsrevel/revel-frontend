@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import TransferStartForm, {
@@ -19,8 +20,8 @@
 	const cancelError = $derived(
 		form && form.action === 'cancel' && 'error' in form ? form.error : null
 	);
-	// Polite status text for the last successful action. Kept here, not in the form,
-	// because the form unmounts when the open transfer appears.
+	// The result text of the last successful action, and its focus target (below).
+	// Kept here, not in the form, because the form unmounts when the open transfer appears.
 	const statusMessage = $derived(
 		form && 'started' in form
 			? m['ownershipTransfer.owner.started']()
@@ -28,6 +29,16 @@
 				? m['ownershipTransfer.owner.cancelled']()
 				: ''
 	);
+
+	// The control the user activated unmounts on success (the start form, or the
+	// status card with its cancel button), so focus moves to the result message.
+	// The message is the announcement: it is a focus target, not a live region,
+	// so a screen reader reads it once.
+	let statusEl = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!form || !statusMessage) return;
+		void tick().then(() => statusEl?.focus());
+	});
 </script>
 
 <svelte:head>
@@ -45,11 +56,16 @@
 		subtitle={m['ownershipTransfer.owner.subtitle']()}
 	/>
 
-	<div aria-live="polite" data-testid="transfer-status-message">
-		{#if statusMessage}
-			<p class="rounded-md border border-border bg-muted/40 p-3 text-sm">{statusMessage}</p>
-		{/if}
-	</div>
+	{#if statusMessage}
+		<p
+			bind:this={statusEl}
+			tabindex="-1"
+			class="rounded-md border border-border bg-muted/40 p-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			data-testid="transfer-status-message"
+		>
+			{statusMessage}
+		</p>
+	{/if}
 
 	{#if data.loadError}
 		<p
