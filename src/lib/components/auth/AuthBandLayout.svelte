@@ -54,7 +54,7 @@
 		 * the control the user activated is gone: focus would otherwise fall to
 		 * the page body. The focused title is read out with the subtitle as its
 		 * description, so the header is NOT also a live region (`status` is
-		 * ignored): one announcement, not two.
+		 * ignored): the focus move announces it, no live region repeats it.
 		 */
 		focusTitle?: boolean;
 		/**

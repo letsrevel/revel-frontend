@@ -153,10 +153,14 @@
 				if (result.type === 'success') {
 					pending = null;
 					status = m['ownershipTransfer.incoming.cancelled']({ organization: name });
-					// Focus first: the result is read out even if the reload fails.
-					await tick();
-					statusEl?.focus();
-					await invalidateAll();
+					// Reload first: by then the confirm dialog has closed and cannot take focus
+					// back to its trigger. `finally`: a failed reload still focuses the result.
+					try {
+						await invalidateAll();
+					} finally {
+						await tick();
+						statusEl?.focus();
+					}
 				} else if (result.type === 'redirect') {
 					await applyAction(result);
 				} else {
