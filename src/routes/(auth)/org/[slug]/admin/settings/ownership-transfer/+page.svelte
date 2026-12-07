@@ -20,8 +20,8 @@
 	const cancelError = $derived(
 		form && form.action === 'cancel' && 'error' in form ? form.error : null
 	);
-	// Polite status text for the last successful action. Kept here, not in the form,
-	// because the form unmounts when the open transfer appears.
+	// The result text of the last successful action, and its focus target (below).
+	// Kept here, not in the form, because the form unmounts when the open transfer appears.
 	const statusMessage = $derived(
 		form && 'started' in form
 			? m['ownershipTransfer.owner.started']()
@@ -60,7 +60,7 @@
 		<p
 			bind:this={statusEl}
 			tabindex="-1"
-			class="rounded-md border border-border bg-muted/40 p-3 text-sm focus:outline-none"
+			class="rounded-md border border-border bg-muted/40 p-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			data-testid="transfer-status-message"
 		>
 			{statusMessage}

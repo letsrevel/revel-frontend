@@ -49,11 +49,11 @@
 		 */
 		status?: boolean;
 		/**
-		 * Moves keyboard focus to the band's heading block on mount. For a
-		 * success state reached IN PLACE where the control the user activated
-		 * is gone: focus would otherwise fall to the page body. The focused block
-		 * is read out, so it is NOT also a live region (`status` is ignored):
-		 * one announcement, not two.
+		 * Moves keyboard focus to the band's h1 on mount (PageHeader's documented
+		 * `titleAttrs` focus target). For a success state reached IN PLACE where
+		 * the control the user activated is gone: focus would otherwise fall to
+		 * the page body. The focused title is read out, so the header is NOT also
+		 * a live region (`status` is ignored): one announcement, not two.
 		 */
 		focusTitle?: boolean;
 		/**
@@ -79,7 +79,7 @@
 	let band = $state<HTMLElement | null>(null);
 
 	onMount(() => {
-		if (focusTitle) band?.querySelector<HTMLElement>('header')?.focus();
+		if (focusTitle) band?.querySelector<HTMLElement>('h1')?.focus();
 	});
 
 	const widthClass = $derived(
@@ -100,8 +100,8 @@
 				{title}
 				{subtitle}
 				role={status && !focusTitle ? 'status' : undefined}
-				tabindex={focusTitle ? -1 : undefined}
-				class="text-center focus:outline-none sm:flex-col sm:items-center"
+				titleAttrs={focusTitle ? { tabindex: -1 } : undefined}
+				class="text-center sm:flex-col sm:items-center"
 			/>
 		</div>
 	</section>

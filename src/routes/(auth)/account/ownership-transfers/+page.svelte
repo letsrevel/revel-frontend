@@ -63,7 +63,7 @@
 	<div
 		bind:this={statusEl}
 		tabindex="-1"
-		class="text-sm text-foreground focus:outline-none"
+		class="text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 	>
 		{status}
 	</div>

@@ -73,7 +73,7 @@ describe('TransferLinkAction', () => {
 		await tick();
 		const title = screen.getByRole('heading', { level: 1 });
 		expect(title.textContent).toContain('Done title');
-		expect(document.activeElement).toBe(title.closest('header'));
+		expect(document.activeElement).toBe(title);
 		expect(screen.queryByRole('status')).toBeNull();
 	});
 });
