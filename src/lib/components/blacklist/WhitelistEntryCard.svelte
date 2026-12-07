@@ -26,13 +26,13 @@
 </script>
 
 <div
-	class="rounded-lg border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md"
+	class="min-w-0 rounded-lg border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md"
 >
 	<div class="flex items-start justify-between gap-4">
 		<!-- Entry Info -->
 		<div class="min-w-0 flex-1">
-			<div class="flex items-center gap-2">
-				<h3 class="truncate font-bold text-foreground">
+			<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+				<h3 class="min-w-0 font-bold text-foreground [overflow-wrap:anywhere]">
 					{entry.user_display_name}
 				</h3>
 				<CommonStatusBadge
@@ -46,7 +46,7 @@
 			<!-- Email -->
 			<div class="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
 				<Mail class="h-3.5 w-3.5 shrink-0" />
-				<span class="truncate">{entry.user_email}</span>
+				<span class="min-w-0 [overflow-wrap:anywhere]">{entry.user_email}</span>
 			</div>
 
 			<!-- Matched blacklist entries info -->
