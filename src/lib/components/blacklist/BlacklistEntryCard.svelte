@@ -88,7 +88,7 @@
 					<p class="text-sm font-medium text-muted-foreground">
 						{m['blacklistEntryCard.reasonLabel']()}
 					</p>
-					<p class="text-sm text-foreground">{entry.reason}</p>
+					<p class="text-sm text-foreground [overflow-wrap:anywhere]">{entry.reason}</p>
 				</div>
 			{/if}
 
