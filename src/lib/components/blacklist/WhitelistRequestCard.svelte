@@ -96,7 +96,7 @@
 					{m['whitelistRequestCard.requested']({ date: createdAgo })}
 				</span>
 				{#if request.status !== 'pending' && decidedAgo}
-					<span>
+					<span class="min-w-0 [overflow-wrap:anywhere]">
 						{request.status === 'approved'
 							? m['whitelistRequestCard.approvedStatus']()
 							: m['whitelistRequestCard.rejectedStatus']()}

@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- Checkboxes stay square in every theme. They no longer look like round radio buttons. (#1381)
+- The shared checkbox stays square in every theme. They no longer look like round radio buttons. (#1381)
 - Organization blacklist on phones: the Verified and Verification requests tabs no longer widen the page when an email or message is long. The text wraps. (#1383)
 
 ## [2.46.0] - 2026-12-06

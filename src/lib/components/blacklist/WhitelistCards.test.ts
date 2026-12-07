@@ -16,6 +16,9 @@ describe('blacklist whitelist cards wrap long values', () => {
 		} as unknown as WhitelistEntrySchema;
 		const { container } = render(WhitelistEntryCard, { props: { entry, onRemove: vi.fn() } });
 		expect(screen.getByText(email).className).toContain('[overflow-wrap:anywhere]');
+		expect(screen.getByRole('heading', { level: 3 }).className).toContain(
+			'[overflow-wrap:anywhere]'
+		);
 		expect((container.firstElementChild as HTMLElement).className).toContain('min-w-0');
 	});
 	it('request card', () => {
@@ -29,8 +32,12 @@ describe('blacklist whitelist cards wrap long values', () => {
 		const { container } = render(WhitelistRequestCard, {
 			props: { request, onApprove: vi.fn(), onReject: vi.fn() }
 		});
+		expect(screen.getAllByText(email)).toHaveLength(2);
 		for (const el of screen.getAllByText(email))
 			expect(el.className).toContain('[overflow-wrap:anywhere]');
+		expect(screen.getByRole('heading', { level: 3 }).className).toContain(
+			'[overflow-wrap:anywhere]'
+		);
 		expect((container.firstElementChild as HTMLElement).className).toContain('min-w-0');
 	});
 });

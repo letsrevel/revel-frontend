@@ -506,7 +506,7 @@
 						: m['blacklistAdminPage.noEntriesHint']()}
 				/>
 			{:else}
-				<div class="grid gap-4 md:grid-cols-2">
+				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 					{#each blacklistEntries as entry (entry.id)}
 						<BlacklistEntryCard {entry} onManage={handleManageEntry} />
 					{/each}
@@ -585,7 +585,7 @@
 					tone="success"
 				/>
 			{:else}
-				<div class="grid gap-4 md:grid-cols-2">
+				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 					{#each whitelistEntries as entry (entry.id)}
 						<WhitelistEntryCard
 							{entry}

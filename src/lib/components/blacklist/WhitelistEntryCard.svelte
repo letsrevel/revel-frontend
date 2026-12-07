@@ -72,7 +72,9 @@
 					{m['whitelistEntryCard.verifiedAgo']({ date: verifiedAgo })}
 				</span>
 				{#if entry.approved_by_name}
-					<span>{m['whitelistEntryCard.byName']({ name: entry.approved_by_name })}</span>
+					<span class="min-w-0 [overflow-wrap:anywhere]"
+						>{m['whitelistEntryCard.byName']({ name: entry.approved_by_name })}</span
+					>
 				{/if}
 			</div>
 		</div>
