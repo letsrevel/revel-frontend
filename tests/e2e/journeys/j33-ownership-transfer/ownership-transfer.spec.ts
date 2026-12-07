@@ -20,8 +20,9 @@ import type { Page } from '@playwright/test';
 //
 // The transfer describe self-skips when the backend has FEATURE_ORGANIZATION_TRANSFER
 // off (the default): `/api/version` then reports `features.ownership_transfer: false`,
-// the settings link card is hidden and the pages 404. The name sharing describe is not
-// flag-gated and always runs.
+// the settings link card is hidden and the pages 404. The name sharing describe
+// self-skips when `features.org_webhooks` is false: the switch is hidden behind that
+// flag (FE #1386).
 //
 // The transfer is never allowed to complete (that needs the 48 h cooling-off and a
 // beat task), so every journey ends in cancel or decline and leaves the org owned
@@ -226,6 +227,13 @@ test.describe('J33 ownership transfer @p1', () => {
 });
 
 test.describe('J33 attendee name sharing @p2', () => {
+	test.beforeEach(async () => {
+		test.skip(
+			!(await featureEnabled('org_webhooks')),
+			'org_webhooks flag off in the test backend: the name sharing switch is hidden'
+		);
+	});
+
 	test('user switches name sharing off, it persists, then switches it on again', async ({
 		browser
 	}) => {
