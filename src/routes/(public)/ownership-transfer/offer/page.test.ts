@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { tick } from 'svelte';
 
 vi.mock('$app/state', () => ({
 	page: {
@@ -130,9 +131,31 @@ describe('offer page', () => {
 		expect(screen.getByText(m['ownershipTransfer.link.reopenHint']())).toBeTruthy();
 	});
 
-	it('shows the success status after accepting', () => {
+	it('moves focus to the success title after accepting', async () => {
 		mount(ready(), { success: true, done: 'accepted', completesAt: null });
-		expect(screen.getByRole('status').textContent).toContain('You accepted the offer');
+		await tick();
+		const title = screen.getByRole('heading', { level: 1 });
+		expect(title.textContent).toContain(m['ownershipTransfer.offer.acceptedTitle']());
+		// The focused block is the announcement: it is not also a live region.
+		const focused = document.activeElement as HTMLElement;
+		expect(focused.contains(title)).toBe(true);
+		expect(focused.textContent).toContain(m['ownershipTransfer.offer.acceptedBody']());
+		expect(screen.queryByRole('status')).toBeNull();
+	});
+
+	it('moves focus to the success title after declining', async () => {
+		mount(ready(), { success: true, done: 'declined' });
+		await tick();
+		const title = screen.getByRole('heading', { level: 1 });
+		expect(title.textContent).toContain(m['ownershipTransfer.offer.declinedTitle']());
+		expect((document.activeElement as HTMLElement).contains(title)).toBe(true);
+		expect(screen.queryByRole('status')).toBeNull();
+	});
+
+	it('does not move focus on the offer itself', async () => {
+		mount(ready());
+		await tick();
+		expect(document.activeElement).toBe(document.body);
 	});
 
 	it('opens a confirm dialog before declining', async () => {

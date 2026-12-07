@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import { cn } from '$lib/utils';
 
@@ -49,6 +49,14 @@
 		 */
 		status?: boolean;
 		/**
+		 * Moves keyboard focus to the band's heading block on mount. For a
+		 * success state reached IN PLACE where the control the user activated
+		 * is gone: focus would otherwise fall to the page body. The focused block
+		 * is read out, so it is NOT also a live region (`status` is ignored):
+		 * one announcement, not two.
+		 */
+		focusTitle?: boolean;
+		/**
 		 * The floating content. Cards already carry the 2px edge + poster float.
 		 * Optional because some interstitials (a successful verification, say)
 		 * are the band and nothing else.
@@ -63,9 +71,16 @@
 		chip,
 		width = 'md',
 		status = false,
+		focusTitle = false,
 		children,
 		class: className = ''
 	}: Props = $props();
+
+	let band = $state<HTMLElement | null>(null);
+
+	onMount(() => {
+		if (focusTitle) band?.querySelector<HTMLElement>('header')?.focus();
+	});
 
 	const widthClass = $derived(
 		width === 'md' ? 'max-w-md' : width === 'lg' ? 'max-w-lg' : 'max-w-2xl'
@@ -73,7 +88,7 @@
 </script>
 
 <div class={cn('min-h-[calc(100vh-4rem)] bg-background', className)}>
-	<section class="bg-secondary text-secondary-foreground">
+	<section bind:this={band} class="bg-secondary text-secondary-foreground">
 		<div class={cn('container mx-auto px-4 pb-20 pt-10 text-center sm:pt-14', widthClass)}>
 			{#if chip}
 				<div class="mb-5 flex justify-center">{@render chip()}</div>
@@ -84,8 +99,9 @@
 				{kicker}
 				{title}
 				{subtitle}
-				role={status ? 'status' : undefined}
-				class="text-center sm:flex-col sm:items-center"
+				role={status && !focusTitle ? 'status' : undefined}
+				tabindex={focusTitle ? -1 : undefined}
+				class="text-center focus:outline-none sm:flex-col sm:items-center"
 			/>
 		</div>
 	</section>

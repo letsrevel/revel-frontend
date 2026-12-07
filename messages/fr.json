@@ -10414,6 +10414,7 @@
 	"integrations.error.pause_failed": "{platform} n'a pas modifié ce billet.",
 	"integrations.error.tier_not_linked": "Ce billet n'est pas sur {platform}.",
 	"integrations.error.stripe_not_connected": "Les ventes sont en pause jusqu'à la connexion de Stripe. Reprenez le billet ensuite.",
+	"integrations.error.tier_below_online_minimum": "Les ventes sont en pause : le prix est inférieur au minimum en ligne. Augmentez le prix pour reprendre les ventes.",
 	"listings.intro": "Où cet événement apparaît en dehors de Revel. Revel reste l'endroit où vous modifiez ; les plateformes reçoivent une copie.",
 	"listings.empty.title": "Aucune plateforme d'annonces n'est disponible sur cette instance Revel",
 	"listings.empty.body": "La personne qui gère cette instance peut activer Eventbrite dans les réglages d'auto-hébergement.",

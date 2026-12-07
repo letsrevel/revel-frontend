@@ -10414,6 +10414,7 @@
 	"integrations.error.pause_failed": "{platform} non ha modificato questo biglietto.",
 	"integrations.error.tier_not_linked": "Questo biglietto non è su {platform}.",
 	"integrations.error.stripe_not_connected": "Le vendite sono in pausa finché Stripe non è collegato. Riprendi il biglietto dopo.",
+	"integrations.error.tier_below_online_minimum": "Le vendite sono in pausa: il prezzo è sotto il minimo online. Aumenta il prezzo per riprendere le vendite.",
 	"listings.intro": "Dove questo evento compare fuori da Revel. Revel resta il posto dove modifichi; le piattaforme ricevono una copia.",
 	"listings.empty.title": "Nessuna piattaforma per gli annunci è disponibile su questa istanza di Revel",
 	"listings.empty.body": "Chi gestisce questa istanza può attivare Eventbrite nelle impostazioni di self-hosting.",

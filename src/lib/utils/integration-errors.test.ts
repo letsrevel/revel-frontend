@@ -23,6 +23,12 @@ describe('integrationErrorMessage', () => {
 		);
 	});
 
+	it('explains a tier paused for a price below the online minimum', () => {
+		const text = integrationErrorMessage('tier_below_online_minimum', 'Eventbrite');
+		expect(text).toContain('below the online minimum');
+		expect(text).toContain('Raise the price');
+	});
+
 	it('returns null for unknown or missing codes', () => {
 		expect(integrationErrorMessage('not_a_code', 'Eventbrite')).toBeNull();
 		expect(integrationErrorMessage(null, 'Eventbrite')).toBeNull();

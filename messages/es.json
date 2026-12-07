@@ -10414,6 +10414,7 @@
 	"integrations.error.pause_failed": "{platform} no cambió esta entrada.",
 	"integrations.error.tier_not_linked": "Esta entrada no está en {platform}.",
 	"integrations.error.stripe_not_connected": "Las ventas están en pausa hasta que conectes Stripe. Reanuda la entrada después.",
+	"integrations.error.tier_below_online_minimum": "Las ventas están en pausa: el precio está por debajo del mínimo en línea. Sube el precio para reanudar las ventas.",
 	"listings.intro": "Dónde aparece este evento fuera de Revel. Revel sigue siendo donde editas; las plataformas reciben una copia.",
 	"listings.empty.title": "No hay plataformas de publicación disponibles en esta instancia de Revel",
 	"listings.empty.body": "Quien administra esta instancia puede activar Eventbrite en la configuración de autoalojamiento.",

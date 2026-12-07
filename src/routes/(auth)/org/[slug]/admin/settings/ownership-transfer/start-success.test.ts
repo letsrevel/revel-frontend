@@ -1,21 +1,18 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import type { SubmitFunction } from '@sveltejs/kit';
+import * as m from '$lib/paraglide/messages.js';
 
 /**
- * The success path of "Start the transfer": the action succeeds, `update()` reloads
- * the page data with the new open transfer, the start form unmounts and the status
- * card replaces it. Nothing in the form's result callback may run against the
- * unmounted form (the E2E run once showed the error page here).
+ * After a successful start or owner cancel, the control the user activated unmounts
+ * (the start form, or the status card with its cancel button). Keyboard focus must
+ * move to the result message, not fall back to the page body.
+ *
+ * The rerender stands in for SvelteKit's `update()` reloading the page data. The
+ * client-side path through `enhance` itself is covered by the E2E ownership-transfer
+ * journey (j33), not here.
  */
-const captured: { submit: SubmitFunction | null } = { submit: null };
-vi.mock('$app/forms', () => ({
-	enhance: (_form: HTMLFormElement, submit: SubmitFunction) => {
-		captured.submit = submit;
-		return { destroy: vi.fn() };
-	}
-}));
+vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: vi.fn() }) }));
 
 import Page from './+page.svelte';
 
@@ -37,47 +34,39 @@ function props(transfer: unknown, form: unknown) {
 	} as never;
 }
 
-describe('ownership transfer page: start success', () => {
-	it('swaps the form for the status card without touching the unmounted form', async () => {
-		const errors: unknown[] = [];
-		const onError = (event: ErrorEvent): void => {
-			errors.push(event.error);
-		};
-		window.addEventListener('error', onError);
-
+describe('ownership transfer page: focus after a successful action', () => {
+	it('moves focus to the result after a start', async () => {
 		const view = render(Page, { props: props(null, null) });
-		const submit = captured.submit;
-		if (!submit) throw new Error('enhance was not attached');
+		screen.getByRole('button', { name: /start the transfer/i }).focus();
 
-		const formEl = document.querySelector('form') as HTMLFormElement;
-		const after = await submit({
-			action: new URL('http://localhost/?/start'),
-			formData: new FormData(formEl),
-			formElement: formEl,
-			controller: new AbortController(),
-			submitter: null,
-			cancel: vi.fn()
-		} as never);
-		expect(typeof after).toBe('function');
-
-		// update() = SvelteKit reloading the data: the new open transfer arrives.
-		const update = vi.fn(async () => {
-			await view.rerender(props(TRANSFER, { action: 'start', started: true }));
-			await tick();
-		});
-		await (after as (opts: unknown) => Promise<void>)({
-			action: new URL('http://localhost/?/start'),
-			formData: new FormData(),
-			formElement: formEl,
-			result: { type: 'success', status: 200, data: { action: 'start', started: true } },
-			update
-		});
+		await view.rerender(props(TRANSFER, { action: 'start', started: true }));
 		await tick();
 
-		window.removeEventListener('error', onError);
-		expect(update).toHaveBeenCalledTimes(1);
-		expect(errors).toEqual([]);
 		expect(screen.getByTestId('transfer-status-card')).toBeTruthy();
 		expect(screen.queryByRole('button', { name: /start the transfer/i })).toBeNull();
+		const message = screen.getByText(m['ownershipTransfer.owner.started']());
+		expect(document.activeElement).toBe(message);
+	});
+
+	it('moves focus to the result after an owner cancel', async () => {
+		const view = render(Page, { props: props(TRANSFER, null) });
+
+		await view.rerender(props(null, { action: 'cancel', cancelled: true }));
+		await tick();
+
+		expect(screen.queryByTestId('transfer-status-card')).toBeNull();
+		const message = screen.getByText(m['ownershipTransfer.owner.cancelled']());
+		expect(document.activeElement).toBe(message);
+	});
+
+	it('does not take focus for a failed start', async () => {
+		const view = render(Page, { props: props(null, null) });
+		const button = screen.getByRole('button', { name: /start the transfer/i });
+		button.focus();
+
+		await view.rerender(props(null, { action: 'start', error: 'Refused.' }));
+		await tick();
+
+		expect(document.activeElement).toBe(button);
 	});
 });

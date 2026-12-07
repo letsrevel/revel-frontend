@@ -47,6 +47,8 @@ async function startTransferViaUi(page: Page, org: CreatedOrg, recipient: Throwa
 	await page.getByRole('checkbox', { name: /I have read this and I understand it/ }).click();
 	await page.getByRole('button', { name: 'Start the transfer' }).click();
 	await expect(page.getByTestId('transfer-status-card')).toBeVisible({ timeout: 20_000 });
+	// The start button is gone: keyboard focus lands on the result, not the page body.
+	await expect(page.getByTestId('transfer-status-message')).toBeFocused();
 }
 
 /** Open the emailed confirm link as the owner and confirm; waits for the success text. */
@@ -155,6 +157,9 @@ test.describe('J33 ownership transfer @p1', () => {
 		await expect(page.getByRole('heading', { name: 'You accepted the offer' })).toBeVisible({
 			timeout: 20_000
 		});
+		await expect(
+			page.locator('header', { has: page.getByRole('heading', { name: 'You accepted the offer' }) })
+		).toBeFocused();
 
 		await gotoHydrated(page, '/account/ownership-transfers');
 		const row = page.getByTestId('incoming-transfer').filter({ hasText: org.name });
@@ -210,6 +215,9 @@ test.describe('J33 ownership transfer @p1', () => {
 		await expect(page.getByRole('heading', { name: 'You declined the offer' })).toBeVisible({
 			timeout: 20_000
 		});
+		await expect(
+			page.locator('header', { has: page.getByRole('heading', { name: 'You declined the offer' }) })
+		).toBeFocused();
 
 		await gotoHydrated(ownerPage, `/org/${declineOrg.slug}/admin/settings/ownership-transfer`);
 		await expect(ownerPage.getByRole('button', { name: 'Start the transfer' })).toBeVisible({

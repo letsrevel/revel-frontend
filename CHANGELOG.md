@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - The shared checkbox stays square in every theme. They no longer look like round radio buttons. (#1381)
 - Organization blacklist on phones: the Verified and Verification requests tabs no longer widen the page when an email or message is long. The text wraps. (#1383)
+- Ownership transfer: after you start or cancel a transfer, keyboard focus moves to the result message. After you accept or decline an offer, focus moves to the result title. Before, focus fell back to the top of the page. (#1382)
+- Integrations sync report: a ticket paused because its price is below the online minimum now shows a translated explanation and tells you to raise the price. (#1377)
 
 ## [2.46.0] - 2026-12-06
 

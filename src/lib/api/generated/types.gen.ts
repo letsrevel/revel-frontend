@@ -11640,7 +11640,10 @@ export type SummaryCadence = 'off' | 'daily' | 'weekly';
 /**
  * DestinationUpdateSchema
  *
- * Update a destination. A field left out is unchanged. The provider cannot change.
+ * Update a destination. A field left out (or null) is unchanged. The provider cannot change.
+ *
+ * An optional field is cleared with an empty string ``""``: ``timezone`` goes back to the default and the
+ * Discord ``credentials.thread_id`` is removed.
  */
 export type DestinationUpdateSchema = {
     /**
@@ -11670,6 +11673,8 @@ export type DestinationUpdateSchema = {
     summary_hour?: number | null;
     /**
      * Timezone
+     *
+     * IANA name. Null or absent: unchanged. An empty string "" resets it to the default: the timezone of the organization city, else the server one.
      */
     timezone?: string | null;
     /**
@@ -11689,7 +11694,7 @@ export type DestinationUpdateSchema = {
 /**
  * DiscordCredentialsPatch
  *
- * Partial Discord credentials: a field left out keeps the stored value.
+ * Partial Discord credentials: a field left out (or null) keeps the stored value.
  */
 export type DiscordCredentialsPatch = {
     /**
@@ -11702,6 +11707,8 @@ export type DiscordCredentialsPatch = {
     url?: string | null;
     /**
      * Thread Id
+     *
+     * Null or absent: unchanged. An empty string "" removes the stored thread id.
      */
     thread_id?: string | null;
 };
@@ -20242,7 +20249,7 @@ export type ConnectionStatus = 'pending' | 'active' | 'revoked' | 'error';
  *
  * Spec §9. Keep values stable — they are a contract with the frontend.
  */
-export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'ownership_change_pending' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'import_failed';
+export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'ownership_change_pending' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'tier_below_online_minimum' | 'import_failed';
 
 /**
  * IntegrationErrorSchema
