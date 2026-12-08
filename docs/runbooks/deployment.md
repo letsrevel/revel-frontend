@@ -16,8 +16,8 @@ This document describes how to deploy the Revel Frontend application using Docke
 # Build the Docker image.
 # NOTE: PUBLIC_API_URL, ORIGIN and the tenant-mode variables are read at RUNTIME (issue #396), not baked
 # into the bundle — set them when you run the container (see below). The same
-# image therefore works against any backend. Only PUBLIC_VERSION (shown in the
-# footer) is embedded at build time.
+# image therefore works against any backend. PUBLIC_VERSION (shown in the
+# footer) is passed as a build arg and stored as the image's runtime ENV.
 docker build \
   --build-arg PUBLIC_VERSION=0.1.2 \
   -t revel-frontend:latest .
@@ -64,7 +64,7 @@ docker run -p 3000:3000 \
 | Variable                     | Description                                                               | Default                 | Required |
 | ---------------------------- | ------------------------------------------------------------------------- | ----------------------- | -------- |
 | `PUBLIC_API_URL`             | Backend API base URL (runtime)                                            | `http://localhost:8000` | Yes      |
-| `PUBLIC_VERSION`             | Frontend version displayed in footer (build-time)                         | `dev`                   | No       |
+| `PUBLIC_VERSION`             | Frontend version displayed in footer (build arg, stored as runtime ENV)                         | `dev`                   | No       |
 | `PUBLIC_HIDE_SOLUTIONS_FOOTER` | Hide the footer's "Solutions" marketing column (runtime); `true` to hide | unset (shown)           | No       |
 | `ORIGIN`                     | Pins the public origin used for the CSRF same-origin check, `url.origin` and form actions (runtime). **Single-host deploys only.** When set it wins over the two headers below, so leave it unset for multi-host | unset (origin derived from the request) | Single-host |
 | `HOST_HEADER`                | Header carrying the public host, e.g. `x-forwarded-host`. Multi-host (custom domains) deploys; replaces `ORIGIN` | unset | Multi-host |
