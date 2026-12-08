@@ -4,15 +4,18 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
 	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { Plus, X, FileText, AlertTriangle } from '@lucide/svelte';
+	import { Plus, X, FileText, AlertTriangle, ExternalLink } from '@lucide/svelte';
 	import type { OrganizationQuestionnaireInListSchema } from '$lib/api/generated';
 	import { questionnaireUnassignEvent } from '$lib/api/generated/sdk.gen';
 	import { invalidateAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
 
 	interface Props {
 		eventId: string | null;
 		assignedQuestionnaires: OrganizationQuestionnaireInListSchema[];
 		organizationId: string;
+		/** Links each name to its questionnaire admin page (#1406); plain text without it. */
+		organizationSlug?: string;
 		accessToken: string;
 		onAssignClick: () => void;
 	}
@@ -21,6 +24,7 @@
 		eventId,
 		assignedQuestionnaires,
 		organizationId: _organizationId,
+		organizationSlug,
 		accessToken,
 		onAssignClick
 	}: Props = $props();
@@ -163,7 +167,24 @@
 									</Tooltip.Root>
 								</Tooltip.Provider>
 							{/if}
-							<p class="font-medium">{questionnaire.questionnaire.name}</p>
+							{#if organizationSlug}
+								<!-- Opens in a new tab so unsaved editor changes survive (#1406). -->
+								<a
+									href={resolve('/(auth)/org/[slug]/admin/questionnaires/[id]', {
+										slug: organizationSlug,
+										id: questionnaire.id
+									})}
+									target="_blank"
+									rel="noopener"
+									class="inline-flex min-h-[44px] items-center gap-1 font-medium underline underline-offset-2 hover:text-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								>
+									{questionnaire.questionnaire.name}
+									<ExternalLink class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+									<span class="sr-only">{m['eventQuestionnaires.opensInNewTab']()}</span>
+								</a>
+							{:else}
+								<p class="font-medium">{questionnaire.questionnaire.name}</p>
+							{/if}
 							<Badge variant="outline" class="text-xs">
 								{typeLabels[questionnaire.questionnaire_type]?.() ||
 									questionnaire.questionnaire_type}

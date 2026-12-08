@@ -2003,7 +2003,8 @@
 		"status_published": "Pubblicato",
 		"unpublishedWarning": "Uno o più questionari non sono pubblicati. Le persone non dovranno completarli fino a quando non saranno pubblicati.",
 		"notEnforcedTooltip": "Non obbligatorio - il questionario deve essere pubblicato",
-		"removeAriaLabel": "Rimuovi {name}"
+		"removeAriaLabel": "Rimuovi {name}",
+		"opensInNewTab": "(si apre in una nuova scheda)"
 	},
 	"eventQuickInfo": {
 		"limitedSpots": "Posti limitati disponibili",

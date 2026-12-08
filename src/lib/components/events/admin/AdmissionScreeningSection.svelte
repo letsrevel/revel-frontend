@@ -24,6 +24,7 @@
 		/** Present only once the event is saved — questionnaires are assigned by id. */
 		eventId?: string | null;
 		organizationId?: string;
+		organizationSlug?: string;
 		accessToken?: string;
 		questionnaires?: OrganizationQuestionnaireInListSchema[];
 		/** Opens the questionnaire-assignment modal (owned by the parent). */
@@ -40,6 +41,7 @@
 		onUpdate,
 		eventId = null,
 		organizationId = '',
+		organizationSlug,
 		accessToken = '',
 		questionnaires = [],
 		onAssignQuestionnaire
@@ -102,6 +104,7 @@
 			{eventId}
 			assignedQuestionnaires={questionnaires}
 			{organizationId}
+			{organizationSlug}
 			{accessToken}
 			onAssignClick={onAssignQuestionnaire}
 		/>

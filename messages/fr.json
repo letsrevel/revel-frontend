@@ -1798,7 +1798,8 @@
 		"status_published": "Publié",
 		"unpublishedWarning": "Un ou plusieurs questionnaires ne sont pas publiés. Les personnes ne devront pas les remplir tant qu'ils ne seront pas publiés.",
 		"notEnforcedTooltip": "Non appliqué - le questionnaire doit être publié",
-		"removeAriaLabel": "Retirer {name}"
+		"removeAriaLabel": "Retirer {name}",
+		"opensInNewTab": "(s'ouvre dans un nouvel onglet)"
 	},
 	"eventQuickInfo": {
 		"limitedSpots": "Places limitées restantes",

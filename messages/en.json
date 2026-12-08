@@ -2003,7 +2003,8 @@
 		"status_published": "Published",
 		"unpublishedWarning": "One or more questionnaires are not published. Users will not be required to complete them until they are published.",
 		"notEnforcedTooltip": "Not enforced - questionnaire must be published",
-		"removeAriaLabel": "Remove {name}"
+		"removeAriaLabel": "Remove {name}",
+		"opensInNewTab": "(opens in a new tab)"
 	},
 	"eventQuickInfo": {
 		"limitedSpots": "Limited spots remaining",

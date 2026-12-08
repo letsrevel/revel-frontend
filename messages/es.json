@@ -2003,7 +2003,8 @@
 		"status_published": "Publicado",
 		"unpublishedWarning": "Uno o más cuestionarios no están publicados. No hará falta completarlos hasta que se publiquen.",
 		"notEnforcedTooltip": "No obligatorio: el cuestionario debe estar publicado",
-		"removeAriaLabel": "Quitar {name}"
+		"removeAriaLabel": "Quitar {name}",
+		"opensInNewTab": "(se abre en una pestaña nueva)"
 	},
 	"eventQuickInfo": {
 		"limitedSpots": "Quedan pocas plazas",

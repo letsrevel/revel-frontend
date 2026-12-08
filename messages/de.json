@@ -2003,7 +2003,8 @@
 		"status_published": "Veröffentlicht",
 		"unpublishedWarning": "Ein oder mehrere Fragebögen sind nicht veröffentlicht. Benutzer*innen müssen diese erst ausfüllen, wenn sie veröffentlicht werden.",
 		"notEnforcedTooltip": "Nicht durchgesetzt - Fragebogen muss veröffentlicht werden",
-		"removeAriaLabel": "{name} entfernen"
+		"removeAriaLabel": "{name} entfernen",
+		"opensInNewTab": "(öffnet in neuem Tab)"
 	},
 	"eventQuickInfo": {
 		"limitedSpots": "Begrenzte Plätze verfügbar",
