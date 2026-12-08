@@ -6766,8 +6766,8 @@
 	},
 	"ticketingStep.eventTicketSettings": "Definições de bilhetes do evento",
 	"ticketingStep.maxTicketsPerUser": "Máximo de bilhetes por pessoa",
-	"ticketingStep.maxTicketsPerUserHint": "Define o número máximo de bilhetes que uma pessoa pode comprar para este evento. Mínimo 1. Isto pode ser substituído em tipos de bilhete específicos.",
-	"ticketingStep.maxTicketsPlaceholder": "1",
+	"ticketingStep.maxTicketsPerUserHint": "Deixa vazio para não haver limite. Um tipo de bilhete pode definir o seu próprio limite: aplica-se o mais baixo.",
+	"ticketingStep.maxTicketsPlaceholder": "Sem limite",
 	"tickets": {
 		"getTickets": "Obter bilhetes",
 		"showTicket": "Mostrar bilhete",
@@ -6957,8 +6957,8 @@
 		"seatingConfig.bestAvailableHelp": "Os melhores lugares adjacentes disponíveis são atribuídos automaticamente na compra. Define o preço de uma ou mais zonas abaixo para permitir que quem compra escolha onde se sentar.",
 		"seatingConfig.userChoiceHelp": "Participantes podem escolher os lugares preferidos",
 		"seatingConfig.maxTickets": "Máx. de bilhetes por pessoa",
-		"seatingConfig.inheritFromEvent": "Usar definição do evento",
-		"seatingConfig.maxTicketsHelp": "Deixa vazio para herdar do evento (a predefinição do evento é 1)",
+		"seatingConfig.inheritFromEvent": "Sem limite para este tipo",
+		"seatingConfig.maxTicketsHelp": "Deixa vazio para não limitar o tipo. O limite do evento continua a aplicar-se; prevalece o mais baixo.",
 		"seatingConfig.venue": "Local",
 		"seatingConfig.sector": "Setor",
 		"seatingConfig.selectSector": "Seleciona um setor",
@@ -12685,5 +12685,6 @@
 	"accountPrivacyPage.attendeeNames.loadError": "Não conseguimos carregar a tua escolha. Recarrega a página para tentar novamente.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Ler a política de privacidade",
 	"accountPrivacyPage.attendeeNames.loginRequired": "A tua sessão terminou. Inicia sessão novamente para guardar a tua escolha.",
-	"ownershipTransfer.link.reopenHint": "Para tentares de novo, abre novamente o link do email."
+	"ownershipTransfer.link.reopenHint": "Para tentares de novo, abre novamente o link do email.",
+	"ticketingStep.maxTicketsTierOverrides": "Tipos de bilhete com limite próprio (aplica-se o mais baixo): {tiers}"
 }

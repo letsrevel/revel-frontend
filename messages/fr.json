@@ -6736,8 +6736,8 @@
 	},
 	"ticketingStep.eventTicketSettings": "Paramètres de billets de l'événement",
 	"ticketingStep.maxTicketsPerUser": "Max. de billets par personne",
-	"ticketingStep.maxTicketsPerUserHint": "Définis le nombre maximum de billets qu'une seule personne peut acheter pour cet événement. Minimum 1. Cette valeur peut être remplacée pour chaque catégorie de billet.",
-	"ticketingStep.maxTicketsPlaceholder": "1",
+	"ticketingStep.maxTicketsPerUserHint": "Laisse vide pour ne pas fixer de limite. Une catégorie de billet peut avoir sa propre limite : la plus basse s'applique.",
+	"ticketingStep.maxTicketsPlaceholder": "Sans limite",
 	"tickets": {
 		"getTickets": "Obtenir des billets",
 		"showTicket": "Afficher le billet",
@@ -6927,8 +6927,8 @@
 		"seatingConfig.bestAvailableHelp": "Les meilleures places adjacentes disponibles sont attribuées automatiquement lors de l'achat. Tarifez une ou plusieurs zones ci-dessous pour laisser les acheteur·euse·s choisir où s'asseoir.",
 		"seatingConfig.userChoiceHelp": "Les participant·es peuvent choisir leurs places préférées",
 		"seatingConfig.maxTickets": "Max. de billets par personne",
-		"seatingConfig.inheritFromEvent": "Utiliser le paramètre de l'événement",
-		"seatingConfig.maxTicketsHelp": "Laisser vide pour hériter de l'événement (la valeur par défaut de l'événement est 1)",
+		"seatingConfig.inheritFromEvent": "Sans limite pour cette catégorie",
+		"seatingConfig.maxTicketsHelp": "Laisse vide pour ne pas limiter la catégorie. La limite de l'événement s'applique toujours ; la plus basse l'emporte.",
 		"seatingConfig.venue": "Lieu",
 		"seatingConfig.sector": "Secteur",
 		"seatingConfig.selectSector": "Sélectionner un secteur",
@@ -12637,5 +12637,6 @@
 	"accountPrivacyPage.attendeeNames.loadError": "Nous n'avons pas pu charger ton choix. Recharge la page pour réessayer.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Lire la politique de confidentialité",
 	"accountPrivacyPage.attendeeNames.loginRequired": "Ta session est terminée. Connecte-toi à nouveau pour enregistrer ton choix.",
-	"ownershipTransfer.link.reopenHint": "Pour réessayer, ouvre à nouveau le lien de l'e-mail."
+	"ownershipTransfer.link.reopenHint": "Pour réessayer, ouvre à nouveau le lien de l'e-mail.",
+	"ticketingStep.maxTicketsTierOverrides": "Catégories avec leur propre limite (la plus basse s'applique) : {tiers}"
 }

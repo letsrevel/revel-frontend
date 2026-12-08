@@ -496,7 +496,8 @@
 			vat_exemption_reason: zeroRuleInputs.vatExemptionReason,
 			// Venue and seating configuration
 			seat_assignment_mode: seatAssignmentMode,
-			max_tickets_per_user: maxTicketsPerUser ? parseInt(maxTicketsPerUser) : null,
+			max_tickets_per_user:
+				maxTicketsPerUser && parseInt(maxTicketsPerUser) > 0 ? parseInt(maxTicketsPerUser) : null,
 			...grantsPayload(grantsMembershipTierId, !!tier),
 			// Per-mode venue/sector nulling mirrors server validation
 			// (see tier-seating-payload.ts).

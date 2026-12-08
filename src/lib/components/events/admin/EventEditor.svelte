@@ -101,7 +101,8 @@
 		address: existingEvent?.address || '',
 		rsvp_before: toDateTimeLocal(existingEvent?.rsvp_before) || null,
 		max_attendees: existingEvent?.max_attendees || undefined,
-		max_tickets_per_user: existingEvent?.max_tickets_per_user ?? 1,
+		// A saved null means "no limit" (#1410): keep it. Only a new event starts at 1.
+		max_tickets_per_user: existingEvent ? (existingEvent.max_tickets_per_user ?? null) : 1,
 		waitlist_open: existingEvent?.waitlist_open || false,
 		invitation_message: existingEvent?.invitation_message || '',
 		check_in_starts_at: toDateTimeLocal(existingEvent?.check_in_starts_at) || null,

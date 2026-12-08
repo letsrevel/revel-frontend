@@ -14,9 +14,8 @@
 	} from '$lib/api/generated/sdk.gen';
 	import type { TicketTierDetailSchema } from '$lib/api/generated/types.gen';
 	import { Button } from '$lib/components/ui/button';
-	import { Input } from '$lib/components/ui/input';
-	import { Label } from '$lib/components/ui/label';
-	import { Info, Ticket } from '@lucide/svelte';
+	import { Ticket } from '@lucide/svelte';
+	import MaxTicketsField from './MaxTicketsField.svelte';
 	import TierCard from './TierCard.svelte';
 	import TierForm from './TierForm.svelte';
 	import VereinPresetCard from './VereinPresetCard.svelte';
@@ -380,43 +379,6 @@
 		reorderMutation.mutate(tierIds);
 	}
 
-	// Max tickets per user - stored as string for input, converted to number (default: 1).
-	// The string is a free-text buffer while the field has focus: empty and "0" are legal
-	// mid-edit states, and clamping only happens on blur. Clamping on every keystroke made
-	// the value impossible to edit — backspacing the last digit refilled the field with "1"
-	// under the caret, so the only possible edit was appending digits to it.
-	let maxTicketsInput = $state(formData.max_tickets_per_user?.toString() ?? '1');
-
-	// A committed limit is always a whole positive number. `type="number"` hands us the
-	// raw text of anything that parses as a floating-point literal, so "1.5" and "1e2"
-	// both arrive verbatim — `parseInt` would silently commit 1 for either.
-	function parseWholeTickets(raw: string): number | null {
-		const trimmed = raw.trim();
-		if (!/^\d+$/.test(trimmed)) return null;
-		const num = Number(trimmed);
-		return Number.isSafeInteger(num) && num > 0 ? num : null;
-	}
-
-	function handleMaxTicketsInput(value: string): void {
-		maxTicketsInput = value;
-		const num = parseWholeTickets(value);
-		if (num !== null) {
-			onUpdate({ max_tickets_per_user: num });
-		}
-		// Anything else (empty, "0", a half-typed decimal, garbage) commits nothing: the
-		// last valid value stands until blur settles the field.
-	}
-
-	function handleMaxTicketsBlur(): void {
-		// Settle whatever is left in the buffer by flooring the number the user actually
-		// entered ("05" -> 5, "10.5" -> 10, "1e2" -> 100) rather than truncating a prefix.
-		// Empty, zero, negative and unparseable values fall back to the minimum of 1.
-		const floored = Math.floor(Number(maxTicketsInput.trim()));
-		const clamped = Number.isSafeInteger(floored) && floored > 0 ? floored : 1;
-		maxTicketsInput = String(clamped);
-		onUpdate({ max_tickets_per_user: clamped });
-	}
-
 	function handleEditTier(tier: TicketTierDetailSchema) {
 		// Following the banner to fix the tier makes the last refusal stale.
 		pauseError = null;
@@ -447,27 +409,11 @@
 		</div>
 
 		<div class="space-y-4">
-			<div class="space-y-2">
-				<Label for="max-tickets-per-user">
-					{m['ticketingStep.maxTicketsPerUser']()}
-				</Label>
-				<Input
-					id="max-tickets-per-user"
-					type="number"
-					min="1"
-					placeholder={m['ticketingStep.maxTicketsPlaceholder']()}
-					value={maxTicketsInput}
-					oninput={(e) => handleMaxTicketsInput(e.currentTarget.value)}
-					onblur={handleMaxTicketsBlur}
-					class="max-w-xs"
-				/>
-				<div class="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
-					<Info class="mt-0.5 h-4 w-4 shrink-0" />
-					<p>
-						{m['ticketingStep.maxTicketsPerUserHint']()}
-					</p>
-				</div>
-			</div>
+			<MaxTicketsField
+				value={formData.max_tickets_per_user}
+				{tiers}
+				onChange={(v) => onUpdate({ max_tickets_per_user: v })}
+			/>
 		</div>
 	</div>
 

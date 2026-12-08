@@ -70,27 +70,27 @@ describe('TicketingStep — max tickets per user', () => {
 		expect(onUpdate).toHaveBeenLastCalledWith({ max_tickets_per_user: 5 });
 	});
 
-	it('does not commit a value while the field is empty', async () => {
+	it('commits null (no limit) as soon as the field is emptied', async () => {
 		renderStep(5);
 		const input = maxTicketsField();
 
 		await fireEvent.input(input, { target: { value: '' } });
 
-		expect(onUpdate).not.toHaveBeenCalled();
+		expect(onUpdate).toHaveBeenLastCalledWith({ max_tickets_per_user: null });
 	});
 
-	it('normalizes an empty field back to 1 on blur', async () => {
+	it('keeps an emptied field empty on blur (no limit)', async () => {
 		renderStep(5);
 		const input = maxTicketsField();
 
 		await fireEvent.input(input, { target: { value: '' } });
 		await fireEvent.blur(input);
 
-		expect(input.value).toBe('1');
-		expect(onUpdate).toHaveBeenLastCalledWith({ max_tickets_per_user: 1 });
+		expect(input.value).toBe('');
+		expect(onUpdate).toHaveBeenLastCalledWith({ max_tickets_per_user: null });
 	});
 
-	it('normalizes 0 back to 1 on blur but allows it while typing', async () => {
+	it('settles 0 to no limit on blur but allows it while typing', async () => {
 		renderStep(1);
 		const input = maxTicketsField();
 
@@ -98,7 +98,7 @@ describe('TicketingStep — max tickets per user', () => {
 		await fireEvent.input(input, { target: { value: '' } });
 		await fireEvent.input(input, { target: { value: '0' } });
 		expect(input.value).toBe('0');
-		expect(onUpdate).not.toHaveBeenCalled();
+		expect(onUpdate).not.toHaveBeenLastCalledWith({ max_tickets_per_user: 0 });
 
 		await fireEvent.input(input, { target: { value: '10' } });
 		expect(input.value).toBe('10');
@@ -106,8 +106,8 @@ describe('TicketingStep — max tickets per user', () => {
 
 		await fireEvent.input(input, { target: { value: '0' } });
 		await fireEvent.blur(input);
-		expect(input.value).toBe('1');
-		expect(onUpdate).toHaveBeenLastCalledWith({ max_tickets_per_user: 1 });
+		expect(input.value).toBe('');
+		expect(onUpdate).toHaveBeenLastCalledWith({ max_tickets_per_user: null });
 	});
 
 	it('never commits a truncated prefix of a decimal or exponent while typing', async () => {
@@ -116,7 +116,6 @@ describe('TicketingStep — max tickets per user', () => {
 
 		// type=number hands the page "1.5" / "1e2" verbatim — both are valid
 		// floating-point literals — and parseInt would have committed 1 for either.
-		await fireEvent.input(input, { target: { value: '' } });
 		await fireEvent.input(input, { target: { value: '1.5' } });
 		expect(onUpdate).not.toHaveBeenCalled();
 
@@ -139,15 +138,15 @@ describe('TicketingStep — max tickets per user', () => {
 		expect(onUpdate).toHaveBeenLastCalledWith({ max_tickets_per_user: 100 });
 	});
 
-	it('falls back to the minimum for a negative or unparseable entry on blur', async () => {
+	it('settles a negative or unparseable entry to no limit on blur', async () => {
 		renderStep(5);
 		const input = maxTicketsField();
 
 		await fireEvent.input(input, { target: { value: '-5' } });
 		await fireEvent.blur(input);
 
-		expect(input.value).toBe('1');
-		expect(onUpdate).toHaveBeenLastCalledWith({ max_tickets_per_user: 1 });
+		expect(input.value).toBe('');
+		expect(onUpdate).toHaveBeenLastCalledWith({ max_tickets_per_user: null });
 	});
 
 	it('strips leading zeros on blur', async () => {

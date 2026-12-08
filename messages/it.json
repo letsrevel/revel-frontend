@@ -6766,8 +6766,8 @@
 	},
 	"ticketingStep.eventTicketSettings": "Impostazioni Biglietti Evento",
 	"ticketingStep.maxTicketsPerUser": "Max Biglietti per Utente",
-	"ticketingStep.maxTicketsPerUserHint": "Imposta il numero massimo di biglietti che una singola persona può acquistare per questo evento. Minimo 1. Questo può essere sovrascritto per singole categorie di biglietti.",
-	"ticketingStep.maxTicketsPlaceholder": "1",
+	"ticketingStep.maxTicketsPerUserHint": "Lascia vuoto per nessun limite. Una categoria di biglietti può avere un limite proprio: vale il più basso.",
+	"ticketingStep.maxTicketsPlaceholder": "Nessun limite",
 	"tickets": {
 		"getTickets": "Ottieni biglietti",
 		"showTicket": "Mostra biglietto",
@@ -6957,8 +6957,8 @@
 		"seatingConfig.bestAvailableHelp": "I migliori posti adiacenti disponibili vengono assegnati automaticamente al momento dell'acquisto. Imposta il prezzo di una o più zone qui sotto per far scegliere dove sedersi.",
 		"seatingConfig.userChoiceHelp": "Le persone partecipanti possono scegliere i loro posti preferiti",
 		"seatingConfig.maxTickets": "Max Biglietti per Utente",
-		"seatingConfig.inheritFromEvent": "Usa impostazione evento",
-		"seatingConfig.maxTicketsHelp": "Lascia vuoto per ereditare dall'evento (default evento è 1)",
+		"seatingConfig.inheritFromEvent": "Nessun limite per questa categoria",
+		"seatingConfig.maxTicketsHelp": "Lascia vuoto per nessun limite di categoria. Il limite dell'evento si applica comunque; vale il più basso.",
 		"seatingConfig.venue": "Sede",
 		"seatingConfig.sector": "Settore",
 		"seatingConfig.selectSector": "Seleziona un settore",
@@ -12645,5 +12645,6 @@
 	"accountPrivacyPage.attendeeNames.loadError": "Non siamo riusciti a caricare la tua scelta. Ricarica la pagina per riprovare.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Leggi l'informativa sulla privacy",
 	"accountPrivacyPage.attendeeNames.loginRequired": "La tua sessione è terminata. Accedi di nuovo per salvare la tua scelta.",
-	"ownershipTransfer.link.reopenHint": "Per riprovare, apri di nuovo il link dall'email."
+	"ownershipTransfer.link.reopenHint": "Per riprovare, apri di nuovo il link dall'email.",
+	"ticketingStep.maxTicketsTierOverrides": "Categorie con un limite proprio (vale il più basso): {tiers}"
 }

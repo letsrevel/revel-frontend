@@ -6766,8 +6766,8 @@
 	},
 	"ticketingStep.eventTicketSettings": "Ticket-Einstellungen für Veranstaltung",
 	"ticketingStep.maxTicketsPerUser": "Max. Tickets pro Benutzer*in",
-	"ticketingStep.maxTicketsPerUserHint": "Lege die maximale Anzahl an Tickets fest, die ein*e einzelne*r Benutzer*in für diese Veranstaltung kaufen kann. Minimum 1. Dies kann für einzelne Ticket-Kategorien überschrieben werden.",
-	"ticketingStep.maxTicketsPlaceholder": "1",
+	"ticketingStep.maxTicketsPerUserHint": "Leer lassen für kein Limit. Eine Ticket-Kategorie kann ein eigenes Limit festlegen: Es gilt das niedrigere.",
+	"ticketingStep.maxTicketsPlaceholder": "Kein Limit",
 	"tickets": {
 		"getTickets": "Tickets kaufen",
 		"showTicket": "Ticket anzeigen",
@@ -6957,8 +6957,8 @@
 		"seatingConfig.bestAvailableHelp": "Die besten verfügbaren nebeneinanderliegenden Plätze werden beim Kauf automatisch zugewiesen. Bepreise unten eine oder mehrere Zonen, damit Käufer*innen wählen können, wo sie sitzen.",
 		"seatingConfig.userChoiceHelp": "Teilnehmer*innen können ihre bevorzugten Plätze wählen",
 		"seatingConfig.maxTickets": "Max. Tickets pro Benutzer*in",
-		"seatingConfig.inheritFromEvent": "Eventeinstellung verwenden",
-		"seatingConfig.maxTicketsHelp": "Leer lassen, um vom Event zu erben (Event-Standard ist 1)",
+		"seatingConfig.inheritFromEvent": "Kein Limit für diese Kategorie",
+		"seatingConfig.maxTicketsHelp": "Leer lassen für kein Kategorie-Limit. Das Event-Limit gilt weiterhin; das niedrigere setzt sich durch.",
 		"seatingConfig.venue": "Veranstaltungsort",
 		"seatingConfig.sector": "Sektor",
 		"seatingConfig.selectSector": "Sektor auswählen",
@@ -12635,5 +12635,6 @@
 	"accountPrivacyPage.attendeeNames.loadError": "Wir konnten deine Auswahl nicht laden. Lade die Seite neu und versuche es erneut.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Datenschutzerklärung lesen",
 	"accountPrivacyPage.attendeeNames.loginRequired": "Deine Sitzung ist abgelaufen. Melde dich erneut an, um deine Auswahl zu speichern.",
-	"ownershipTransfer.link.reopenHint": "Um es noch einmal zu versuchen, öffne den Link aus der E-Mail erneut."
+	"ownershipTransfer.link.reopenHint": "Um es noch einmal zu versuchen, öffne den Link aus der E-Mail erneut.",
+	"ticketingStep.maxTicketsTierOverrides": "Kategorien mit eigenem Limit (es gilt das niedrigere): {tiers}"
 }

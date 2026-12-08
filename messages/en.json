@@ -6766,8 +6766,8 @@
 	},
 	"ticketingStep.eventTicketSettings": "Event Ticket Settings",
 	"ticketingStep.maxTicketsPerUser": "Max Tickets Per User",
-	"ticketingStep.maxTicketsPerUserHint": "Set the maximum number of tickets a single user can purchase for this event. Minimum 1. This can be overridden on individual ticket tiers.",
-	"ticketingStep.maxTicketsPlaceholder": "1",
+	"ticketingStep.maxTicketsPerUserHint": "Leave empty for no limit. A ticket tier can set its own limit too: the lower one applies.",
+	"ticketingStep.maxTicketsPlaceholder": "No limit",
 	"tickets": {
 		"getTickets": "Get Tickets",
 		"showTicket": "Show Ticket",
@@ -6957,8 +6957,8 @@
 		"seatingConfig.bestAvailableHelp": "The best available adjacent seats are assigned automatically at purchase. Price one or more zones below to let buyers choose where to sit.",
 		"seatingConfig.userChoiceHelp": "Attendees can choose their preferred seats",
 		"seatingConfig.maxTickets": "Max Tickets Per User",
-		"seatingConfig.inheritFromEvent": "Use event setting",
-		"seatingConfig.maxTicketsHelp": "Leave empty to inherit from event (event default is 1)",
+		"seatingConfig.inheritFromEvent": "No limit for this tier",
+		"seatingConfig.maxTicketsHelp": "Leave empty for no tier limit. The event limit still applies; the lower one wins.",
 		"seatingConfig.venue": "Venue",
 		"seatingConfig.sector": "Sector",
 		"seatingConfig.selectSector": "Select a sector",
@@ -12635,5 +12635,6 @@
 	"accountPrivacyPage.attendeeNames.loadError": "We could not load your choice. Reload the page to try again.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Read the privacy policy",
 	"accountPrivacyPage.attendeeNames.loginRequired": "Your session ended. Sign in again to save your choice.",
-	"ownershipTransfer.link.reopenHint": "To try again, open the link from the email again."
+	"ownershipTransfer.link.reopenHint": "To try again, open the link from the email again.",
+	"ticketingStep.maxTicketsTierOverrides": "Tiers with their own limit (the lower one applies): {tiers}"
 }
