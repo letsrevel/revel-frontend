@@ -130,11 +130,11 @@ routes/events/[slug]/+page.server.ts
 ```typescript
 import type { PageServerLoad } from './$types';
 import { error } from '@sveltejs/kit';
-import { eventpublicdetailsGetEvent } from '$lib/api';
+import { eventpublicdetailsGetEventBySlugs } from '$lib/api';
 
 export const load: PageServerLoad = async ({ params }) => {
 	try {
-		const { data: event } = await eventpublicdetailsGetEvent({
+		const { data: event } = await eventpublicdetailsGetEventBySlugs({
 			path: { org_slug: params.org, event_slug: params.slug }
 		});
 		return { event };
