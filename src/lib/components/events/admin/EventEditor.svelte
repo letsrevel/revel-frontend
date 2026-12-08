@@ -1,21 +1,13 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import { validateDetailsFields } from './details-validation';
-	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
+	import { useQueryClient } from '@tanstack/svelte-query';
 	import {
-		organizationadmincoreCreateEvent,
-		eventadmincoreUpdateEvent,
 		eventpublicdetailsListResources,
-		questionnaireListOrgQuestionnaires,
-		eventadmincoreUpdateEventSchedule
+		questionnaireListOrgQuestionnaires
 	} from '$lib/api/generated/sdk.gen';
-	import { toDateTimeLocal, toISOString } from '$lib/utils/datetime';
-	import { saveResourceAssociations, saveTagAssociations } from './event-associations';
-	import { createEventImageMutations } from './event-image-mutations.svelte';
-	import { buildEventCreateData, buildEditorUpdateData } from './event-payload';
+	import { toDateTimeLocal } from '$lib/utils/datetime';
+	import { createEventSave } from './editor/event-save.svelte';
 	import type {
-		EventCreateSchema,
-		EventEditSchema,
 		EventDetailSchema,
 		CitySchema,
 		VenueDetailSchema,
@@ -24,7 +16,6 @@
 		EventSeriesRetrieveSchema
 	} from '$lib/api/generated/types.gen';
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import DetailsSections from './editor/DetailsSections.svelte';
 	import type { EditorFormData, EditorMode, EditorUpdate, ImageUpdate } from './editor/types';
@@ -48,11 +39,9 @@
 	import { onMount, tick } from 'svelte';
 	import ListingsStep from './listings/ListingsStep.svelte';
 	import * as Tabs from '$lib/components/ui/tabs';
-	import { toast } from 'svelte-sonner';
 	import EditorTabList from './editor/EditorTabList.svelte';
 	import NextStepCard from './editor/NextStepCard.svelte';
 	import type { NavTab } from './editor/EditorSectionNav.svelte';
-	import { scrollToFirstInvalid } from '$lib/utils/scroll';
 
 	interface Props {
 		organization: OrganizationRetrieveSchema;
@@ -296,226 +285,96 @@
 	// Save lives on Details and Ticketing (event-level ticket settings); Listings saves its own rows.
 	const showSave = $derived(!showTabs || activeTab !== 'listings');
 
-	// --- Mutations ---
+	// --- Save flow (create / update) ---
 
-	const createEventMutation = createMutation(() => ({
-		mutationFn: async (data: EventCreateSchema) => {
-			const response = await organizationadmincoreCreateEvent({
-				path: { slug: organization.slug },
-				body: data
-			});
-			if (!response.data) throw new Error(m['eventWizard.error_failedToCreate']());
-			return response.data;
+	const { handleSave, handleCreateEvent } = createEventSave({
+		get formData() {
+			return formData;
 		},
-		onError: (error: Error) => {
-			errorMessage = error.message || m['eventWizard.error_failedToCreate']();
-		}
-	}));
-
-	const updateEventMutation = createMutation(() => ({
-		mutationFn: async ({ id, data }: { id: string; data: Partial<EventEditSchema> }) => {
-			const response = await eventadmincoreUpdateEvent({
-				path: { event_id: id },
-				body: data as EventEditSchema
-			});
-			if (!response.data) throw new Error(m['eventWizard.error_failedToUpdate']());
-			return response.data;
+		get eventId() {
+			return eventId;
 		},
-		onError: (error: Error) => {
-			errorMessage = error.message || m['eventWizard.error_failedToUpdate']();
-		}
-	}));
-
-	// Image mutations (upload/delete logo & cover art) — shared factory
-	const { uploadLogoMutation, uploadCoverArtMutation, deleteLogoMutation, deleteCoverArtMutation } =
-		createEventImageMutations();
-
-	// --- Schedule ---
-
-	async function saveSchedule(currentEventId: string): Promise<void> {
-		const response = await eventadmincoreUpdateEventSchedule({
-			path: { event_id: currentEventId },
-			body: { sessions: scheduleSessions }
-		});
-		if (response.error) {
-			throw new Error(m['eventScheduleAdmin.saveError']());
-		}
-	}
-
-	// --- Validation ---
-
-	function validateEssentials(): boolean {
-		const errors: Record<string, string> = {};
-		if (!formData.name || formData.name.trim().length < 3) {
-			errors.name = m['eventWizard.error_nameRequired']();
-		}
-		if (!formData.start) {
-			errors.start = m['eventWizard.error_startRequired']();
-		} else if (!isEditMode) {
-			// Future-start is only enforced at creation: editing may legitimately
-			// happen after the event began (the backend allows it).
-			const startDate = new Date(formData.start);
-			if (startDate <= new Date()) {
-				errors.start = m['eventWizard.error_startFuture']();
-			}
-		}
-		if (!formData.is_open_ended) {
-			if (!formData.end) {
-				errors.end = m['essentialsStep.error_endRequired']();
-			} else if (formData.start && new Date(formData.end) <= new Date(formData.start)) {
-				errors.end = m['essentialsStep.error_endAfterStart']();
-			}
-		}
-		validationErrors = errors;
-		return Object.keys(errors).length === 0;
-	}
-
-	function validateDetails(): boolean {
-		const errors = validateDetailsFields(formData, existingEvent?.location_maps_embed);
-		validationErrors = errors;
-		return Object.keys(errors).length === 0;
-	}
+		set eventId(v) {
+			eventId = v;
+		},
+		get isSaving() {
+			return isSaving;
+		},
+		set isSaving(v) {
+			isSaving = v;
+		},
+		get errorMessage() {
+			return errorMessage;
+		},
+		set errorMessage(v) {
+			errorMessage = v;
+		},
+		get validationErrors() {
+			return validationErrors;
+		},
+		set validationErrors(v) {
+			validationErrors = v;
+		},
+		get scheduleAttempted() {
+			return scheduleAttempted;
+		},
+		set scheduleAttempted(v) {
+			scheduleAttempted = v;
+		},
+		get scheduleValid() {
+			return scheduleValid;
+		},
+		get scheduleSessions() {
+			return scheduleSessions;
+		},
+		get selectedResourceIds() {
+			return selectedResourceIds;
+		},
+		get initialResourceIds() {
+			return initialResourceIds;
+		},
+		get initialTags() {
+			return initialTags;
+		},
+		set initialTags(v) {
+			initialTags = v;
+		},
+		get logoFile() {
+			return logoFile;
+		},
+		get coverArtFile() {
+			return coverArtFile;
+		},
+		get deleteLogo() {
+			return deleteLogo;
+		},
+		get deleteCoverArt() {
+			return deleteCoverArt;
+		},
+		get showTabs() {
+			return showTabs;
+		},
+		get isEditMode() {
+			return isEditMode;
+		},
+		get existingEvent() {
+			return existingEvent;
+		},
+		get organization() {
+			return organization;
+		},
+		queryClient,
+		captureBaseline: () => {
+			baseline = captureState();
+		},
+		handleTabChange
+	});
 
 	const CREATE_FORM_ID = 'create-event-form';
 
 	function handleCreateSubmit(e: SubmitEvent): void {
 		e.preventDefault();
 		void handleCreateEvent();
-	}
-
-	function gotoEditPage(id: string): Promise<void> {
-		return goto(
-			resolve('/(auth)/org/[slug]/admin/events/[event_id]/edit', {
-				slug: organization.slug,
-				event_id: id
-			})
-		);
-	}
-
-	// --- Creation flow: Step 1 submit ---
-
-	async function handleCreateEvent(): Promise<void> {
-		if (eventId) return gotoEditPage(eventId); // already created: never POST twice
-		if (!validateEssentials()) {
-			errorMessage = m['eventWizard.error_fixValidation']();
-			toast.error(m['eventEditor.validationErrorToast']());
-			scrollToFirstInvalid();
-			return;
-		}
-
-		errorMessage = null;
-		isSaving = true;
-
-		try {
-			const startIso = toISOString(formData.start);
-			if (!formData.name || !startIso) {
-				errorMessage = m['eventWizard.error_fixValidation']();
-				return;
-			}
-			const createData = buildEventCreateData(formData, formData.name, startIso);
-
-			const result = await createEventMutation.mutateAsync(createData);
-			eventId = result.id;
-			baseline = captureState();
-			toast.success(m['eventWizard.eventCreatedSuccess']());
-			// Hand over to the full editor on its own page (top of page, tabs, status).
-			invalidateEventQueries(result.id);
-			await gotoEditPage(result.id);
-		} catch (error) {
-			console.error('Create event error:', error);
-		} finally {
-			isSaving = false;
-		}
-	}
-
-	function invalidateEventQueries(id: string): void {
-		queryClient.invalidateQueries({ queryKey: ['events'] });
-		queryClient.invalidateQueries({ queryKey: ['event', id] });
-		// Keep the dashboard truthful after create/update (prefix match covers
-		// the parameterised "Your Events" / calendar keys).
-		queryClient.invalidateQueries({ queryKey: ['dashboard-your-events'] });
-		queryClient.invalidateQueries({ queryKey: ['dashboard-has-events'] });
-		queryClient.invalidateQueries({ queryKey: ['dashboard-calendar'] });
-	}
-
-	// --- Unified save function ---
-
-	async function handleSave(andExit: boolean): Promise<void> {
-		if (!validateEssentials() || !validateDetails()) {
-			errorMessage = m['eventWizard.error_fixValidation']();
-			toast.error(m['eventEditor.validationErrorToast']());
-			// Name / city live in Details; Save is also reachable from Ticketing.
-			if (showTabs) handleTabChange('details');
-			await tick();
-			scrollToFirstInvalid();
-			return;
-		}
-
-		if (!scheduleValid) {
-			scheduleAttempted = true;
-			// ScheduleEditor lives in the Details tab — surface it before scrolling.
-			if (showTabs) handleTabChange('details');
-			errorMessage = m['eventScheduleAdmin.incompleteError']();
-			toast.error(m['eventScheduleAdmin.incompleteError']());
-			await tick();
-			scrollToFirstInvalid();
-			return;
-		}
-
-		if (!eventId) {
-			errorMessage = m['eventWizard.error_eventIdNotFound']();
-			return;
-		}
-
-		errorMessage = null;
-		isSaving = true;
-
-		try {
-			const startIso = toISOString(formData.start);
-			if (!formData.name || !startIso || !formData.city_id) {
-				errorMessage = m['eventWizard.error_fixValidation']();
-				return;
-			}
-			const updateData = buildEditorUpdateData(formData, startIso);
-
-			await updateEventMutation.mutateAsync({ id: eventId, data: updateData });
-
-			// Handle images
-			if (deleteLogo) await deleteLogoMutation.mutateAsync(eventId);
-			if (deleteCoverArt) await deleteCoverArtMutation.mutateAsync(eventId);
-			if (logoFile) await uploadLogoMutation.mutateAsync({ id: eventId, file: logoFile });
-			if (coverArtFile)
-				await uploadCoverArtMutation.mutateAsync({ id: eventId, file: coverArtFile });
-
-			// Save associations
-			await saveResourceAssociations({
-				organizationSlug: organization.slug,
-				selectedResourceIds,
-				initialResourceIds,
-				eventId
-			});
-			initialTags = await saveTagAssociations({
-				eventId,
-				currentTags: formData.tags || [],
-				initialTags
-			});
-			await saveSchedule(eventId);
-
-			invalidateEventQueries(eventId);
-
-			baseline = captureState();
-			scheduleAttempted = false;
-			toast.success(m['eventWizard.eventUpdatedSuccess']());
-
-			if (andExit) {
-				goto(resolve('/(auth)/org/[slug]/admin/events', { slug: organization.slug }));
-			}
-		} catch (error) {
-			console.error('Save error:', error);
-			errorMessage = m['eventWizard.error_failedToSaveDetails']();
-		} finally {
-			isSaving = false;
-		}
 	}
 
 	// --- Form data update helpers ---
