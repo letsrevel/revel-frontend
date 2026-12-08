@@ -18,10 +18,20 @@
 		organizationSlug: string;
 		organizationId: string;
 		onClose: () => void;
-		onSuccess: () => void;
+		/** Receives the created or updated resource. */
+		onSuccess: (resource?: AdditionalResourceSchema) => void;
+		/** Events preselected when creating a new resource. */
+		initialEventIds?: string[];
 	}
 
-	const { resource = null, organizationSlug, organizationId, onClose, onSuccess }: Props = $props();
+	const {
+		resource = null,
+		organizationSlug,
+		organizationId,
+		onClose,
+		onSuccess,
+		initialEventIds = []
+	}: Props = $props();
 
 	const accessToken = $derived(authStore.accessToken);
 	let errorMessage = $state<string | null>(null);
@@ -109,10 +119,10 @@
 				throw new Error(error.detail || m['resourceModal.error_failedToCreate']());
 			}
 
-			return await response.json();
+			return (await response.json()) as AdditionalResourceSchema;
 		},
-		onSuccess: () => {
-			onSuccess();
+		onSuccess: (created: AdditionalResourceSchema) => {
+			onSuccess(created);
 		},
 		onError: (error: Error) => {
 			errorMessage = error.message;
@@ -192,8 +202,8 @@
 
 			return response.data;
 		},
-		onSuccess: () => {
-			onSuccess();
+		onSuccess: (updated: AdditionalResourceSchema) => {
+			onSuccess(updated);
 		},
 		onError: (error: Error) => {
 			errorMessage = error.message;
@@ -301,6 +311,7 @@
 			<ResourceForm
 				{resource}
 				{organizationId}
+				{initialEventIds}
 				onSubmit={handleSubmit}
 				{isSubmitting}
 				errors={fieldErrors}

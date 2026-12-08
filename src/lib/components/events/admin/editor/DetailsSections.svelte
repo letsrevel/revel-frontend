@@ -45,6 +45,8 @@
 		vatCountryMismatch?: boolean;
 		selectedResourceIds: string[];
 		onResourcesChange: (ids: string[]) => void;
+		/** A resource was created from the editor; the backend already linked it to the event. */
+		onResourceCreated?: (resourceId: string) => void;
 		scheduleRows: ScheduleRow[];
 		disabled: boolean;
 		/** Saved event status; unset while creating. */
@@ -74,6 +76,7 @@
 		vatCountryMismatch = false,
 		selectedResourceIds,
 		onResourcesChange,
+		onResourceCreated,
 		scheduleRows = $bindable(),
 		disabled,
 		status
@@ -146,8 +149,10 @@
 			{onUpdate}
 			{eventId}
 			{organizationSlug}
+			{organizationId}
 			{selectedResourceIds}
 			{onResourcesChange}
+			{onResourceCreated}
 		/>
 	{/if}
 </div>

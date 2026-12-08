@@ -2039,7 +2039,9 @@
 		"description": "Ficheiros, links e documentos deste evento",
 		"untitledResource": "Recurso sem título",
 		"download": "Transferir",
-		"open": "Abrir"
+		"open": "Abrir",
+		"addResource": "Adicionar recurso",
+		"manageResources": "Gerir recursos"
 	},
 	"eventResourcesAdmin": {
 		"attachResources": "Anexar recursos",
@@ -6304,7 +6306,9 @@
 		"privateInvitedAttendees": "Apenas pessoas convidadas ou participantes",
 		"attendeesOnlyHelp": "Visível apenas a quem confirmou presença ou comprou um bilhete para o(s) evento(s) atribuído(s)",
 		"privateVisibilityHelp": "Visível apenas a quem foi convidado ou participa no(s) evento(s) atribuído(s)",
-		"controlsVisibility": "Determina quem pode ver este recurso"
+		"controlsVisibility": "Determina quem pode ver este recurso",
+		"dropFileHint": "Ou largue um ficheiro aqui.",
+		"dropFileActive": "Largue o ficheiro para o selecionar."
 	},
 	"resourceList": {
 		"showingCount": [
@@ -6769,6 +6773,7 @@
 	"ticketingStep.maxTicketsPerUser": "Máximo de bilhetes por pessoa",
 	"ticketingStep.maxTicketsPerUserHint": "Deixa vazio para não haver limite. Um tipo de bilhete pode definir o seu próprio limite: aplica-se o mais baixo.",
 	"ticketingStep.maxTicketsPlaceholder": "Sem limite",
+	"ticketingStep.maxTicketsTierOverrides": "Tipos de bilhete com limite próprio (aplica-se o mais baixo): {tiers}",
 	"tickets": {
 		"getTickets": "Obter bilhetes",
 		"showTicket": "Mostrar bilhete",
@@ -12686,6 +12691,5 @@
 	"accountPrivacyPage.attendeeNames.loadError": "Não conseguimos carregar a tua escolha. Recarrega a página para tentar novamente.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Ler a política de privacidade",
 	"accountPrivacyPage.attendeeNames.loginRequired": "A tua sessão terminou. Inicia sessão novamente para guardar a tua escolha.",
-	"ownershipTransfer.link.reopenHint": "Para tentares de novo, abre novamente o link do email.",
-	"ticketingStep.maxTicketsTierOverrides": "Tipos de bilhete com limite próprio (aplica-se o mais baixo): {tiers}"
+	"ownershipTransfer.link.reopenHint": "Para tentares de novo, abre novamente o link do email."
 }

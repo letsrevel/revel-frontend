@@ -2039,7 +2039,9 @@
 		"description": "File, link e documenti per questo evento",
 		"untitledResource": "Risorsa senza titolo",
 		"download": "Scarica",
-		"open": "Apri"
+		"open": "Apri",
+		"addResource": "Aggiungi risorsa",
+		"manageResources": "Gestisci risorse"
 	},
 	"eventResourcesAdmin": {
 		"attachResources": "Allega Risorse",
@@ -6304,7 +6306,9 @@
 		"privateInvitedAttendees": "Solo persone invitate o partecipanti",
 		"attendeesOnlyHelp": "Visibile solo alle persone che hanno confermato la partecipazione o acquistato un biglietto per gli eventi assegnati",
 		"privateVisibilityHelp": "Visibile solo alle persone invitate o che partecipano all'evento assegnato",
-		"controlsVisibility": "Controlla chi può visualizzare questa risorsa"
+		"controlsVisibility": "Controlla chi può visualizzare questa risorsa",
+		"dropFileHint": "Oppure trascina qui un file.",
+		"dropFileActive": "Rilascia il file per selezionarlo."
 	},
 	"resourceList": {
 		"showingCount": [
@@ -6769,6 +6773,7 @@
 	"ticketingStep.maxTicketsPerUser": "Max Biglietti per Utente",
 	"ticketingStep.maxTicketsPerUserHint": "Lascia vuoto per nessun limite. Una categoria di biglietti può avere un limite proprio: vale il più basso.",
 	"ticketingStep.maxTicketsPlaceholder": "Nessun limite",
+	"ticketingStep.maxTicketsTierOverrides": "Categorie con un limite proprio (vale il più basso): {tiers}",
 	"tickets": {
 		"getTickets": "Ottieni biglietti",
 		"showTicket": "Mostra biglietto",
@@ -12646,6 +12651,5 @@
 	"accountPrivacyPage.attendeeNames.loadError": "Non siamo riusciti a caricare la tua scelta. Ricarica la pagina per riprovare.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Leggi l'informativa sulla privacy",
 	"accountPrivacyPage.attendeeNames.loginRequired": "La tua sessione è terminata. Accedi di nuovo per salvare la tua scelta.",
-	"ownershipTransfer.link.reopenHint": "Per riprovare, apri di nuovo il link dall'email.",
-	"ticketingStep.maxTicketsTierOverrides": "Categorie con un limite proprio (vale il più basso): {tiers}"
+	"ownershipTransfer.link.reopenHint": "Per riprovare, apri di nuovo il link dall'email."
 }

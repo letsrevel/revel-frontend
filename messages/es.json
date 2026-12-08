@@ -2039,7 +2039,9 @@
 		"description": "Archivos, enlaces y documentos de este evento",
 		"untitledResource": "Recurso sin título",
 		"download": "Descargar",
-		"open": "Abrir"
+		"open": "Abrir",
+		"addResource": "Añadir recurso",
+		"manageResources": "Gestionar recursos"
 	},
 	"eventResourcesAdmin": {
 		"attachResources": "Adjuntar recursos",
@@ -6304,7 +6306,9 @@
 		"privateInvitedAttendees": "Solo personas invitadas o asistentes",
 		"attendeesOnlyHelp": "Visible solo para quienes hayan confirmado su asistencia o comprado una entrada para el evento o los eventos asignados",
 		"privateVisibilityHelp": "Visible solo para las personas invitadas a los eventos asignados o que asisten a ellos",
-		"controlsVisibility": "Controla quién puede ver este recurso"
+		"controlsVisibility": "Controla quién puede ver este recurso",
+		"dropFileHint": "O suelta un archivo aquí.",
+		"dropFileActive": "Suelta el archivo para seleccionarlo."
 	},
 	"resourceList": {
 		"showingCount": [
@@ -6769,6 +6773,7 @@
 	"ticketingStep.maxTicketsPerUser": "Máximo de entradas por persona",
 	"ticketingStep.maxTicketsPerUserHint": "Déjalo vacío para no poner límite. Un tipo de entrada puede fijar su propio límite: se aplica el más bajo.",
 	"ticketingStep.maxTicketsPlaceholder": "Sin límite",
+	"ticketingStep.maxTicketsTierOverrides": "Tipos de entrada con límite propio (se aplica el más bajo): {tiers}",
 	"tickets": {
 		"getTickets": "Conseguir entradas",
 		"showTicket": "Mostrar entrada",
@@ -12636,6 +12641,5 @@
 	"accountPrivacyPage.attendeeNames.loadError": "No pudimos cargar tu elección. Recarga la página para intentarlo de nuevo.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Leer la política de privacidad",
 	"accountPrivacyPage.attendeeNames.loginRequired": "Tu sesión ha terminado. Vuelve a iniciar sesión para guardar tu elección.",
-	"ownershipTransfer.link.reopenHint": "Para intentarlo de nuevo, abre otra vez el enlace del correo.",
-	"ticketingStep.maxTicketsTierOverrides": "Tipos de entrada con límite propio (se aplica el más bajo): {tiers}"
+	"ownershipTransfer.link.reopenHint": "Para intentarlo de nuevo, abre otra vez el enlace del correo."
 }

@@ -1834,7 +1834,9 @@
 		"description": "Fichiers, liens et documents pour cet événement",
 		"untitledResource": "Ressource sans titre",
 		"download": "Télécharger",
-		"open": "Ouvrir"
+		"open": "Ouvrir",
+		"addResource": "Ajouter une ressource",
+		"manageResources": "Gérer les ressources"
 	},
 	"eventResourcesAdmin": {
 		"attachResources": "Joindre des ressources",
@@ -6274,7 +6276,9 @@
 		"privateInvitedAttendees": "Personnes invitées ou participant·es uniquement",
 		"attendeesOnlyHelp": "Visible uniquement par les personnes ayant confirmé leur présence ou acheté un billet pour le(s) événement(s) attribué(s)",
 		"privateVisibilityHelp": "Visible uniquement par les personnes invitées ou participant·es au(x) événement(s) attribué(s)",
-		"controlsVisibility": "Détermine qui peut voir cette ressource"
+		"controlsVisibility": "Détermine qui peut voir cette ressource",
+		"dropFileHint": "Ou déposez un fichier ici.",
+		"dropFileActive": "Déposez le fichier pour le sélectionner."
 	},
 	"resourceList": {
 		"showingCount": [
@@ -6739,6 +6743,7 @@
 	"ticketingStep.maxTicketsPerUser": "Max. de billets par personne",
 	"ticketingStep.maxTicketsPerUserHint": "Laisse vide pour ne pas fixer de limite. Une catégorie de billet peut avoir sa propre limite : la plus basse s'applique.",
 	"ticketingStep.maxTicketsPlaceholder": "Sans limite",
+	"ticketingStep.maxTicketsTierOverrides": "Catégories avec leur propre limite (la plus basse s'applique) : {tiers}",
 	"tickets": {
 		"getTickets": "Obtenir des billets",
 		"showTicket": "Afficher le billet",
@@ -12638,6 +12643,5 @@
 	"accountPrivacyPage.attendeeNames.loadError": "Nous n'avons pas pu charger ton choix. Recharge la page pour réessayer.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Lire la politique de confidentialité",
 	"accountPrivacyPage.attendeeNames.loginRequired": "Ta session est terminée. Connecte-toi à nouveau pour enregistrer ton choix.",
-	"ownershipTransfer.link.reopenHint": "Pour réessayer, ouvre à nouveau le lien de l'e-mail.",
-	"ticketingStep.maxTicketsTierOverrides": "Catégories avec leur propre limite (la plus basse s'applique) : {tiers}"
+	"ownershipTransfer.link.reopenHint": "Pour réessayer, ouvre à nouveau le lien de l'e-mail."
 }

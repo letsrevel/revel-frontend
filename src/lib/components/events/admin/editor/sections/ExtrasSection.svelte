@@ -14,8 +14,11 @@
 		/** Resources attach to a saved event. */
 		eventId: string | null;
 		organizationSlug: string;
+		organizationId?: string;
 		selectedResourceIds: string[];
 		onResourcesChange: (ids: string[]) => void;
+		/** A resource was created from the editor (already linked to this event). */
+		onResourceCreated?: (resourceId: string) => void;
 	}
 
 	const {
@@ -24,8 +27,10 @@
 		onUpdate,
 		eventId,
 		organizationSlug,
+		organizationId,
 		selectedResourceIds,
-		onResourcesChange
+		onResourcesChange,
+		onResourceCreated
 	}: Props = $props();
 
 	// Tag draft state is owned here (not in DetailsStepTagsInput) to match the
@@ -73,9 +78,11 @@
 		<EditorSubGroup>
 			<EventResources
 				{organizationSlug}
+				{organizationId}
 				{eventId}
 				{selectedResourceIds}
 				onSelectionChange={onResourcesChange}
+				{onResourceCreated}
 			/>
 		</EditorSubGroup>
 	{/if}

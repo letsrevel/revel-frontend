@@ -2039,7 +2039,9 @@
 		"description": "Files, links, and documents for this event",
 		"untitledResource": "Untitled Resource",
 		"download": "Download",
-		"open": "Open"
+		"open": "Open",
+		"addResource": "Add resource",
+		"manageResources": "Manage resources"
 	},
 	"eventResourcesAdmin": {
 		"attachResources": "Attach Resources",
@@ -6304,7 +6306,9 @@
 		"privateInvitedAttendees": "Invited users or attendees only",
 		"attendeesOnlyHelp": "Only visible to users who have RSVP'd yes or purchased a ticket for the assigned event(s)",
 		"privateVisibilityHelp": "Only visible to users who are invited to or attending the assigned event(s)",
-		"controlsVisibility": "Controls who can view this resource"
+		"controlsVisibility": "Controls who can view this resource",
+		"dropFileHint": "Or drop a file here.",
+		"dropFileActive": "Drop the file to select it."
 	},
 	"resourceList": {
 		"showingCount": [
@@ -6769,6 +6773,7 @@
 	"ticketingStep.maxTicketsPerUser": "Max Tickets Per User",
 	"ticketingStep.maxTicketsPerUserHint": "Leave empty for no limit. A ticket tier can set its own limit too: the lower one applies.",
 	"ticketingStep.maxTicketsPlaceholder": "No limit",
+	"ticketingStep.maxTicketsTierOverrides": "Tiers with their own limit (the lower one applies): {tiers}",
 	"tickets": {
 		"getTickets": "Get Tickets",
 		"showTicket": "Show Ticket",
@@ -12636,6 +12641,5 @@
 	"accountPrivacyPage.attendeeNames.loadError": "We could not load your choice. Reload the page to try again.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Read the privacy policy",
 	"accountPrivacyPage.attendeeNames.loginRequired": "Your session ended. Sign in again to save your choice.",
-	"ownershipTransfer.link.reopenHint": "To try again, open the link from the email again.",
-	"ticketingStep.maxTicketsTierOverrides": "Tiers with their own limit (the lower one applies): {tiers}"
+	"ownershipTransfer.link.reopenHint": "To try again, open the link from the email again."
 }

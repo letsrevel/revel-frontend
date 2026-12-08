@@ -386,6 +386,15 @@
 		void handleCreateEvent();
 	}
 
+	// A resource added from the editor (#1402) is linked to the event by its create
+	// call, so it joins the selection AND the saved state: it is not an unsaved change.
+	function handleResourceCreated(id: string): void {
+		if (selectedResourceIds.includes(id)) return;
+		selectedResourceIds = [...selectedResourceIds, id];
+		initialResourceIds = [...initialResourceIds, id];
+		if (baseline) baseline = { ...baseline, resourceIds: [...baseline.resourceIds, id] };
+	}
+
 	// --- Form data update helpers ---
 
 	const updateFormData: EditorUpdate = (updates) => {
@@ -464,6 +473,7 @@
 		vatCountryMismatch={existingEvent?.vat_country_mismatch || false}
 		{selectedResourceIds}
 		onResourcesChange={(ids) => (selectedResourceIds = ids)}
+		onResourceCreated={handleResourceCreated}
 		bind:scheduleRows
 		disabled={isSaving}
 		status={existingEvent?.status}

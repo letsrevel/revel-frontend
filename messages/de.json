@@ -2039,7 +2039,9 @@
 		"description": "Dateien, Links und Dokumente für diese Veranstaltung",
 		"untitledResource": "Unbenannte Ressource",
 		"download": "Herunterladen",
-		"open": "Öffnen"
+		"open": "Öffnen",
+		"addResource": "Ressource hinzufügen",
+		"manageResources": "Ressourcen verwalten"
 	},
 	"eventResourcesAdmin": {
 		"attachResources": "Ressourcen anhängen",
@@ -6304,7 +6306,9 @@
 		"privateInvitedAttendees": "Nur eingeladene Benutzer*innen oder Teilnehmer*innen",
 		"attendeesOnlyHelp": "Nur sichtbar für Benutzer*innen, die mit \"Ja\" zugesagt oder ein Ticket für die zugewiesenen Veranstaltungen gekauft haben",
 		"privateVisibilityHelp": "Nur sichtbar für Benutzer*innen, die zur zugewiesenen Veranstaltung eingeladen sind oder daran teilnehmen",
-		"controlsVisibility": "Kontrolliert, wer diese Ressource sehen kann"
+		"controlsVisibility": "Kontrolliert, wer diese Ressource sehen kann",
+		"dropFileHint": "Oder eine Datei hierher ziehen.",
+		"dropFileActive": "Datei loslassen, um sie auszuwählen."
 	},
 	"resourceList": {
 		"showingCount": [
@@ -6769,6 +6773,7 @@
 	"ticketingStep.maxTicketsPerUser": "Max. Tickets pro Benutzer*in",
 	"ticketingStep.maxTicketsPerUserHint": "Leer lassen für kein Limit. Eine Ticket-Kategorie kann ein eigenes Limit festlegen: Es gilt das niedrigere.",
 	"ticketingStep.maxTicketsPlaceholder": "Kein Limit",
+	"ticketingStep.maxTicketsTierOverrides": "Kategorien mit eigenem Limit (es gilt das niedrigere): {tiers}",
 	"tickets": {
 		"getTickets": "Tickets kaufen",
 		"showTicket": "Ticket anzeigen",
@@ -12636,6 +12641,5 @@
 	"accountPrivacyPage.attendeeNames.loadError": "Wir konnten deine Auswahl nicht laden. Lade die Seite neu und versuche es erneut.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Datenschutzerklärung lesen",
 	"accountPrivacyPage.attendeeNames.loginRequired": "Deine Sitzung ist abgelaufen. Melde dich erneut an, um deine Auswahl zu speichern.",
-	"ownershipTransfer.link.reopenHint": "Um es noch einmal zu versuchen, öffne den Link aus der E-Mail erneut.",
-	"ticketingStep.maxTicketsTierOverrides": "Kategorien mit eigenem Limit (es gilt das niedrigere): {tiers}"
+	"ownershipTransfer.link.reopenHint": "Um es noch einmal zu versuchen, öffne den Link aus der E-Mail erneut."
 }
