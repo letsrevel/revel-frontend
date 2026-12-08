@@ -299,7 +299,8 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 			});
 			ctx.initialTags = await saveTagAssociations({
 				eventId,
-				currentTags: formData.tags || [],
+				// Read after the PUT: a tag added while it was in flight must still be saved.
+				currentTags: ctx.formData.tags || [],
 				initialTags: ctx.initialTags
 			});
 			await saveSchedule(eventId);

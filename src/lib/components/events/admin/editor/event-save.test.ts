@@ -13,10 +13,11 @@ const sdk = vi.hoisted(() => ({
 	eventadmincoreUpdateEventSchedule: vi.fn()
 }));
 vi.mock('$lib/api/generated/sdk.gen', () => sdk);
-vi.mock('../event-associations', () => ({
-	saveResourceAssociations: vi.fn().mockResolvedValue(undefined),
-	saveTagAssociations: vi.fn().mockResolvedValue([])
+const associations = vi.hoisted(() => ({
+	saveResourceAssociations: vi.fn(),
+	saveTagAssociations: vi.fn()
 }));
+vi.mock('../event-associations', () => associations);
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -76,6 +77,8 @@ const refused = (errors: Record<string, string[]>) => ({
 describe('event save: backend refusals are shown (#1342)', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		associations.saveResourceAssociations.mockResolvedValue(undefined);
+		associations.saveTagAssociations.mockResolvedValue([]);
 		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue({ data: {}, error: undefined });
 	});
 
@@ -120,5 +123,28 @@ describe('refusalMessage', () => {
 		expect(refusalMessage({ errors: { name: ['Too short.'] } }, 'x')).toBe('Too short.');
 		expect(refusalMessage({ detail: 'Not allowed.' }, 'x')).toBe('Not allowed.');
 		expect(refusalMessage(undefined, 'fallback')).toBe('fallback');
+	});
+});
+
+describe('event save: tags added during the save', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		associations.saveResourceAssociations.mockResolvedValue(undefined);
+		associations.saveTagAssociations.mockResolvedValue([]);
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue({ data: {}, error: undefined });
+	});
+
+	it('saves the tags as they are after the event update, not before', async () => {
+		const ctx = makeCtx();
+		sdk.eventadmincoreUpdateEvent.mockImplementation(async () => {
+			// The organizer adds a tag while the PUT is in flight (the form object is replaced).
+			(ctx as { formData: EditorFormData }).formData = { ...ctx.formData, tags: ['late'] };
+			return { data: { id: 'event-1' }, error: undefined };
+		});
+		await mountSave(ctx).handleSave(false);
+
+		expect(associations.saveTagAssociations).toHaveBeenCalledWith(
+			expect.objectContaining({ currentTags: ['late'] })
+		);
 	});
 });
