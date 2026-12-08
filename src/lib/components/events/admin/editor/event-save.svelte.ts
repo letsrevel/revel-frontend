@@ -18,6 +18,7 @@ import type {
 } from '$lib/api/generated/types.gen';
 import { toISOString } from '$lib/utils/datetime';
 import { scrollToFirstInvalid } from '$lib/utils/scroll';
+import { backendMessage, extractValidationErrors } from '$lib/utils/api-error-detail';
 import { validateDetailsFields } from '../details-validation';
 import { saveResourceAssociations, saveTagAssociations } from '../event-associations';
 import { createEventImageMutations } from '../event-image-mutations.svelte';
@@ -54,6 +55,26 @@ export interface EventSaveContext {
 	handleTabChange: (value: string) => void;
 }
 
+/**
+ * A save step refused by the backend. Its message is already the text to show:
+ * the backend's own (translated) reason, or a localized fallback.
+ */
+export class SaveStepError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = 'SaveStepError';
+	}
+}
+
+/**
+ * The text for a refused save (#1342): the field errors of a 400
+ * (`{"errors": {"event_type": [...]}}`), else any other readable backend
+ * message, else `fallback`.
+ */
+export function refusalMessage(error: unknown, fallback: string): string {
+	return extractValidationErrors(error) ?? backendMessage(error) ?? fallback;
+}
+
 export interface EventSave {
 	handleSave: (andExit: boolean) => Promise<void>;
 	handleCreateEvent: () => Promise<void>;
@@ -68,7 +89,10 @@ function createCreateEventMutation(ctx: EventSaveContext) {
 				path: { slug: ctx.organization.slug },
 				body: data
 			});
-			if (!response.data) throw new Error(m['eventWizard.error_failedToCreate']());
+			if (!response.data)
+				throw new SaveStepError(
+					refusalMessage(response.error, m['eventWizard.error_failedToCreate']())
+				);
 			return response.data;
 		},
 		onError: (error: Error) => {
@@ -84,7 +108,10 @@ function createUpdateEventMutation(ctx: EventSaveContext) {
 				path: { event_id: id },
 				body: data as EventEditSchema
 			});
-			if (!response.data) throw new Error(m['eventWizard.error_failedToUpdate']());
+			if (!response.data)
+				throw new SaveStepError(
+					refusalMessage(response.error, m['eventWizard.error_failedToUpdate']())
+				);
 			return response.data;
 		},
 		onError: (error: Error) => {
@@ -112,7 +139,7 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 			body: { sessions: ctx.scheduleSessions }
 		});
 		if (response.error) {
-			throw new Error(m['eventScheduleAdmin.saveError']());
+			throw new SaveStepError(refusalMessage(response.error, m['eventScheduleAdmin.saveError']()));
 		}
 	}
 
@@ -288,7 +315,13 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 			}
 		} catch (error) {
 			console.error('Save error:', error);
-			ctx.errorMessage = m['eventWizard.error_failedToSaveDetails']();
+			// A refused step names its reason; anything else (network, an unexpected
+			// throw) keeps the generic message. The schedule is saved last, so a refusal
+			// earlier on must be visible or the organizer believes the schedule saved.
+			ctx.errorMessage =
+				error instanceof SaveStepError
+					? error.message
+					: m['eventWizard.error_failedToSaveDetails']();
 		} finally {
 			ctx.isSaving = false;
 		}
