@@ -43,10 +43,11 @@ The backend can return errors in various formats, all of which are handled:
 #### Usage Example
 
 ```typescript
+import { eventpublicdiscoveryListEvents } from '$lib/api';
 import { extractErrorMessage } from '$lib/utils/errors';
 
 try {
-	await api.someEndpoint();
+	await eventpublicdiscoveryListEvents();
 } catch (error) {
 	const message = extractErrorMessage(error);
 	toast.error(message);
@@ -57,25 +58,27 @@ try {
 
 **Location:** `src/routes/+layout.svelte`
 
-All TanStack Query operations (queries and mutations) have global error handlers configured:
+The root `QueryClient` sets defaults for queries and one global error handler for mutations:
 
 ```typescript
 const queryClient = new QueryClient({
 	defaultOptions: {
 		queries: {
-			onError: (error: unknown) => {
-				if (isAuthError(error)) return; // Skip 401/403 (handled by auth interceptor)
-
-				const message = extractErrorMessage(error);
-				toast.error('Error loading data', { description: message });
-			}
+			staleTime: 60 * 1000,
+			retry: shouldRetry, // 401/403/404 fail fast, anything else retries up to twice
+			refetchOnWindowFocus: false
 		},
 		mutations: {
 			onError: (error: unknown) => {
+				if (isImpersonatedSessionError(error)) {
+					// toast with an impersonation-specific description
+					return;
+				}
 				if (isAuthError(error)) return; // Skip 401/403 (handled by auth interceptor)
+				if ((error as { silent?: boolean })?.silent === true) return; // already toasted inline
 
 				const message = extractErrorMessage(error);
-				toast.error('Action failed', { description: message });
+				toast.error(m['rootLayout.actionFailed'](), { description: message });
 			}
 		}
 	}
@@ -84,16 +87,16 @@ const queryClient = new QueryClient({
 
 #### What This Means
 
-- **Every query failure** automatically shows a toast notification
-- **Every mutation failure** automatically shows a toast notification
-- **No need to add error handling** to individual queries/mutations (unless you want custom behavior)
+- **Every mutation failure** shows a toast, unless the error is an auth error or is marked `silent`
+- **Query failures do not toast.** Show the query's error state in the component (for example an alert or an `EmptyState`).
+- **No need to add `onError`** to individual mutations (unless you want custom behavior). A local `onError` replaces the global one.
 - **Auth errors (401/403)** are handled separately by the auth interceptor (automatic token refresh)
 
 ### 3. Toast Notification System
 
 **Library:** `svelte-sonner`
 **Location:** `src/routes/+layout.svelte` (Toaster component)
-**Position:** Top-right corner
+**Position:** Top center (`position="top-center"`)
 **Features:** Rich colors, auto-dismiss, action buttons
 
 ## Usage Patterns
@@ -104,14 +107,14 @@ For most queries and mutations, you don't need to add any error handling:
 
 ```typescript
 // ✅ GOOD: Let global handler take care of errors
-const eventsQuery = createQuery({
+const eventsQuery = createQuery(() => ({
 	queryKey: ['events'],
-	queryFn: () => api.events.listEvents()
-	// No onError needed!
-});
+	queryFn: () => eventpublicdiscoveryListEvents()
+	// No onError here: the query only shows its error state.
+}));
 
 const mutation = createMutation({
-	mutationFn: async (data) => api.events.createEvent({ body: data }),
+	mutationFn: async (data) => organizationadmincoreCreateEvent({ body: data }),
 	onSuccess: () => {
 		toast.success('Event created!');
 		queryClient.invalidateQueries({ queryKey: ['events'] });
@@ -134,7 +137,7 @@ If you need custom error behavior, you can override the global handler:
 ```typescript
 // ✅ GOOD: Custom error handling for specific needs
 const mutation = createMutation({
-	mutationFn: async (data) => api.auth.login({ body: data }),
+	mutationFn: async (data) => authObtainToken({ body: data }),
 	onSuccess: () => {
 		toast.success('Welcome back!');
 	},
@@ -172,7 +175,7 @@ For forms that need to show inline validation errors:
 let errorMessage = $state<string | null>(null);
 
 const mutation = createMutation({
-	mutationFn: async (data) => api.events.createEvent({ body: data }),
+	mutationFn: async (data) => organizationadmincoreCreateEvent({ body: data }),
 	onMutate: () => {
 		errorMessage = null; // Clear previous errors
 	},
@@ -207,7 +210,7 @@ If you want to handle errors entirely yourself (rare):
 
 ```typescript
 const mutation = createMutation({
-	mutationFn: async (data) => api.events.createEvent({ body: data }),
+	mutationFn: async (data) => organizationadmincoreCreateEvent({ body: data }),
 	onError: () => {
 		// Do nothing - suppress global handler
 	}
@@ -234,7 +237,7 @@ export const load = async ({ locals, params }) => {
 	}
 
 	try {
-		const response = await api.events.getEvent({
+		const response = await eventpublicdetailsGetEvent({
 			path: { event_id: params.id },
 			headers: { Authorization: `Bearer ${locals.user.accessToken}` }
 		});
@@ -288,7 +291,7 @@ export const actions = {
 			const formData = await request.formData();
 			const title = formData.get('title');
 
-			const response = await api.events.createEvent({
+			const response = await organizationadmincoreCreateEvent({
 				body: { title },
 				headers: { Authorization: `Bearer ${locals.user.accessToken}` }
 			});
@@ -431,7 +434,7 @@ describe('extractErrorMessage', () => {
 ```typescript
 // ❌ OLD: No error handling
 const mutation = createMutation({
-	mutationFn: async (data) => api.events.createEvent({ body: data }),
+	mutationFn: async (data) => organizationadmincoreCreateEvent({ body: data }),
 	onSuccess: () => {
 		toast.success('Created!');
 	}
@@ -444,7 +447,7 @@ const mutation = createMutation({
 ```typescript
 // ✅ NEW: Automatic error handling via global config
 const mutation = createMutation({
-	mutationFn: async (data) => api.events.createEvent({ body: data }),
+	mutationFn: async (data) => organizationadmincoreCreateEvent({ body: data }),
 	onSuccess: () => {
 		toast.success('Created!');
 	}
@@ -457,7 +460,7 @@ const mutation = createMutation({
 ```typescript
 // ⚠️ BEFORE: Manual error handling
 const mutation = createMutation({
-	mutationFn: async (data) => api.events.createEvent({ body: data }),
+	mutationFn: async (data) => organizationadmincoreCreateEvent({ body: data }),
 	onSuccess: () => {
 		toast.success('Created!');
 	},
@@ -472,7 +475,7 @@ const mutation = createMutation({
 import { extractErrorMessage } from '$lib/utils/errors';
 
 const mutation = createMutation({
-	mutationFn: async (data) => api.events.createEvent({ body: data }),
+	mutationFn: async (data) => organizationadmincoreCreateEvent({ body: data }),
 	onSuccess: () => {
 		toast.success('Created!');
 	},

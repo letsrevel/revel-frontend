@@ -15,63 +15,46 @@ This document provides instructions for completing the Progressive Web App (PWA)
 - Swipe gestures for mobile sheets
 - Landscape orientation optimizations
 
-⚠️ **To Complete:**
+⚠️ **Open items:**
 
-- Add PWA icons (see below)
+- Optional: Add PNG icons at 192x192 and 512x512 (see below)
 - Optional: Add service worker for offline support
 - Optional: Add screenshots for app stores
 
-## Required PWA Icons
+## PWA Icons
 
-You need to create the following icon files and place them in the `static/` directory:
+`static/manifest.json` lists these icons today:
 
-### 1. App Icons
+- `/logo-v2.svg` (`sizes: 512x512`, `purpose: any maskable`)
+- `/favicon-v2.png` (32x32, `purpose: any`)
 
-- **icon-192.png** (192x192 pixels)
-  - Used for Android home screen
-  - Should work well as both square and circular (maskable)
-
-- **icon-512.png** (512x512 pixels)
-  - Used for splash screens and high-res displays
-  - Should work well as both square and circular (maskable)
+No `icon-192.png` or `icon-512.png` exists. The manifest does not need them to load. Some installability checks (Chrome, Lighthouse) want raster icons at 192px and 512px. Add them only if you need that.
 
 ### Icon Design Guidelines
 
-- Use the Revel logo/brand identity
+- Use the Revel logo/brand identity (`RevelMark`)
 - Ensure the icon looks good on both light and dark backgrounds
 - For maskable icons, keep important content in the "safe zone" (80% of the canvas)
-- Background color should match your theme: `#8b5cf6` (purple primary)
+- The brand primary is Hearty Purple `#8C3CDD` (the `theme-color` meta tag in `src/app.html`). `manifest.json` still has `theme_color: #8b5cf6`.
 
 ### Creating Icons from Your Logo
 
-If you have an SVG or high-res PNG logo:
+If you add PNG icons, you can start from the SVG or a high-res PNG logo:
 
 1. **Using online tools:**
    - [Maskable.app](https://maskable.app/) - Create maskable icons
    - [PWA Asset Generator](https://www.pwabuilder.com/imageGenerator)
 
-2. **Using design tools:**
-   - Create a 512x512 canvas
-   - Center your logo
-   - Ensure 80% safe zone for maskable support
-   - Export as PNG
-
-3. **Using ImageMagick (command line):**
+2. **Using ImageMagick (command line):**
    ```bash
    # Resize and add padding for safe zone
    convert logo.png -resize 410x410 -gravity center -extent 512x512 icon-512.png
    convert icon-512.png -resize 192x192 icon-192.png
    ```
 
-### Example Icon Structure
+3. Add both files to `static/` and list them in `manifest.json`.
 
-```
-static/
-├── icon-192.png      ← Create this
-├── icon-512.png      ← Create this
-├── manifest.json     ✅ Already configured
-└── favicon.png       ✅ Already exists
-```
+For tenant (white-label) installs, the manifest is generated per organization. See [Tenant mode](../tenant-mode.md) ("PWA icons").
 
 ## Optional: Screenshots
 
@@ -179,7 +162,7 @@ Register in `src/app.html`:
 
 Before deploying to production:
 
-- [ ] Add icon-192.png and icon-512.png
+- [ ] Optional: add icon-192.png and icon-512.png
 - [ ] Test manifest.json loads correctly
 - [ ] Test "Add to Home Screen" on Android
 - [ ] Test "Add to Home Screen" on iOS

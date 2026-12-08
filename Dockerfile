@@ -31,12 +31,12 @@ COPY . .
 #   - ORIGIN / HOST_HEADER / PROTOCOL_HEADER by adapter-node (see below)
 
 # Compile Paraglide i18n translations
-# Generates runtime files from messages/*.json (en, de, it)
+# Generates runtime files from messages/*.json (en, de, it, fr, es, pt)
 RUN pnpm paraglide:compile
 
 # Build the application
 # This creates the production build in the `build` directory
-# SvelteKit will embed PUBLIC_* env vars into the client bundle
+# PUBLIC_API_URL and PUBLIC_VERSION are read at runtime via $env/dynamic/public (see above)
 ENV NODE_OPTIONS="--max-old-space-size=8192"
 RUN pnpm build
 

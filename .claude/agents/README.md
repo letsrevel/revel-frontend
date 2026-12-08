@@ -127,6 +127,42 @@ Think of them as expert teammates you can call upon for specialized work.
 
 ---
 
+### 🐞 svelte5-debugger
+
+**Description:** Debug Svelte 5 runtime errors, reactivity problems with Runes and rendering issues
+
+**Use when:**
+
+- A `$derived` or `$effect` does not update as expected
+- A component throws a runtime error
+- Rendering or state behaves unexpectedly
+
+**Invocation:**
+
+```
+"My $derived value does not update. Use the svelte5-debugger subagent."
+```
+
+---
+
+### 🎨 ux-designer
+
+**Description:** Plan features, user flows and UX decisions before implementation
+
+**Use when:**
+
+- Planning a new feature or user flow
+- Evaluating a UX decision (for example filters, multi-step forms)
+- Reviewing a design for simplification
+
+**Invocation:**
+
+```
+"Map the user journey for event creation. Use the ux-designer subagent."
+```
+
+---
+
 ## How to Use Subagents
 
 ### Method 1: Explicit Invocation (Recommended)
@@ -262,6 +298,8 @@ Together, they provide comprehensive AI assistance for the project.
 | Write tests         | `testing-helper`        | "Use testing-helper subagent"        |
 | Check accessibility | `accessibility-checker` | "Use accessibility-checker subagent" |
 | Plan feature        | `project-manager`       | "Use project-manager subagent"       |
+| Debug Svelte 5 code | `svelte5-debugger`      | "Use svelte5-debugger subagent"      |
+| UX / user flows     | `ux-designer`           | "Use ux-designer subagent"           |
 
 ## Resources
 

@@ -71,7 +71,7 @@ corepack prepare pnpm@11.6.0 --activate
 Verify installation:
 
 ```bash
-pnpm --version  # Should show 9.x.x
+pnpm --version  # Should show 11.x.x
 ```
 
 ### 3. Clone the Repository

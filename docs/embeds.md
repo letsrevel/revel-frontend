@@ -14,7 +14,7 @@ all rendered server-side, anonymously, and with **no client bundle** (`csr = fal
 | Param                                                             | Applies to     | Notes                                                            |
 | ----------------------------------------------------------------- | -------------- | ---------------------------------------------------------------- |
 | `theme=light\|dark\|auto`                                          | all            | Default `auto` (host's `prefers-color-scheme`)                    |
-| `lang=en\|de\|it\|fr`                                              | all            | Resolved without cookies — embeds write none                      |
+| `lang=en\|de\|it\|fr\|es\|pt`                                        | all            | Resolved without cookies — embeds write none                      |
 | `tags`, `city_id`, `event_type`, `event_series`, `include_past`, `order_by`, `page_size` | list, series   | Mirror the public discovery filters; `page_size` is clamped       |
 | `utm_content`                                                      | all            | Host page hostname, added by the loader; echoed onto outbound links |
 | `src=oembed`                                                       | all            | Set by `/oembed`; switches `utm_medium` to `oembed`               |

@@ -54,7 +54,7 @@ gh issue close 123
 
 1. Read backend context if feature relates to API
    - Check `backend_context/USER_JOURNEY.md`
-   - Check `backend_context/openapi.json` for endpoints
+   - Check `../revel-backend/.artifacts/openapi.json` for endpoints
 2. Understand the requirement
    - What problem are we solving?
    - Who is this for? (Attendees/Organizers/Staff)
@@ -125,7 +125,7 @@ gh issue create \
 
 ### API Integration
 
-- `api.resource.method()` - [Purpose]
+- `resourceOperationName()` (generated SDK function from `$lib/api`) - [Purpose]
 
 ### State Management
 
