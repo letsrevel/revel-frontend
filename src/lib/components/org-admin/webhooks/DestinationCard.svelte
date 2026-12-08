@@ -219,9 +219,11 @@
 			data-testid="owner-review"
 		>
 			<span class="font-medium">{m['orgAdminWebhooks.card_owner_review']()}</span>
-			{isOwner
-				? m['orgAdminWebhooks.card_owner_review_owner']()
-				: m['orgAdminWebhooks.card_owner_review_staff']()}
+			{#if !isOwner}
+				{m['orgAdminWebhooks.card_owner_review_staff']()}
+			{:else if supported}
+				{m['orgAdminWebhooks.card_owner_review_owner']()}
+			{/if}
 		</p>
 	{/if}
 	{#if lockedByRevel}

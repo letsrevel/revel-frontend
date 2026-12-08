@@ -142,6 +142,13 @@ describe('DestinationCard', () => {
 			expect(screen.getByRole('button', { name: /Delete/ }).hasAttribute('disabled')).toBe(false);
 		});
 
+		it('gives the owner no "enable it" instruction on an unsupported provider', () => {
+			setup({ ...marked, provider: 'generic' }, { isOwner: true });
+			const text = screen.getByTestId('owner-review').textContent ?? '';
+			expect(text).toContain('Review needed after the ownership transfer');
+			expect(text).not.toContain('enable it');
+		});
+
 		it('keeps disable available to staff on an enabled marked destination', () => {
 			setup({ enabled: true, owner_review_required: true }, { isOwner: false });
 			expect(screen.getByRole('button', { name: /Disable/ }).hasAttribute('disabled')).toBe(false);
