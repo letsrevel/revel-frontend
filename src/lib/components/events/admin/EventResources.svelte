@@ -52,7 +52,11 @@
 		await queryClient.invalidateQueries({
 			queryKey: ['organization-resources-for-event', organizationSlug, eventId]
 		});
-		if (created?.id) onResourceCreated?.(created.id);
+		// Adopt it as attached-and-saved only when the create call linked it to this
+		// event: the organizer can untick the event in the form before saving.
+		if (created?.id && eventId && created.event_ids?.includes(eventId)) {
+			onResourceCreated?.(created.id);
+		}
 		await closeModal();
 	}
 

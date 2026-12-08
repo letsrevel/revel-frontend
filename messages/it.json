@@ -2357,7 +2357,8 @@
 		"glanceRsvp": "RSVP",
 		"unsavedChanges": "Modifiche non salvate",
 		"allSaved": "Tutte le modifiche sono salvate",
-		"opensInNewTab": "(si apre in una nuova scheda)"
+		"opensInNewTab": "(si apre in una nuova scheda)",
+		"publishNeedsSave": "Salva le modifiche prima di pubblicare."
 	},
 	"eventsAdminPage": {
 		"title": "Eventi - Revel",
@@ -8657,7 +8658,6 @@
 	"essentialsStep.whoCanAttend_invited": "solo le persone invitate",
 	"essentialsStep.viewDescription_unlisted": "Questo evento è nascosto dai risultati di ricerca e dagli elenchi — accessibile solo tramite link diretto",
 	"essentialsStep.viewDescription_default": "{who} può vedere questo evento nei risultati di ricerca e negli elenchi",
-	"eventResources.addNewResource": "Aggiungi nuova risorsa",
 	"eventResources.failedToLoad": "Impossibile caricare le risorse",
 	"eventResources.loadingResources": "Caricamento delle risorse",
 	"eventResources.createFirstResource": "Crea la tua prima risorsa",
@@ -10981,8 +10981,6 @@
 	"orgSetup.steps.stripe": "Pagamenti online attivi",
 	"orgSetup.steps.done": "Fatto",
 	"orgSetup.steps.toDo": "Da fare",
-	"eventEditor.publishCard.draftTitle": "Salvato. Vuoi pubblicarlo?",
-	"eventEditor.publishCard.draftBody": "Solo tu e il tuo staff potete vedere le bozze. Pubblicando, l'evento compare sulla tua pagina con un link da condividere. Potrai comunque modificarlo dopo.",
 	"eventEditor.publishCard.publish": "Pubblica evento",
 	"eventEditor.publishCard.preview": "Anteprima",
 	"eventEditor.publishCard.liveTitle": "È online. Ora fallo sapere.",

@@ -2152,7 +2152,8 @@
 		"glanceRsvp": "RSVP",
 		"unsavedChanges": "Modifications non enregistrées",
 		"allSaved": "Toutes les modifications sont enregistrées",
-		"opensInNewTab": "(s'ouvre dans un nouvel onglet)"
+		"opensInNewTab": "(s'ouvre dans un nouvel onglet)",
+		"publishNeedsSave": "Enregistre tes modifications avant de publier."
 	},
 	"eventsAdminPage": {
 		"title": "Événements - Revel",
@@ -8627,7 +8628,6 @@
 	"essentialsStep.whoCanAttend_invited": "uniquement les personnes invitées",
 	"essentialsStep.viewDescription_unlisted": "Cet événement est masqué des résultats de recherche et des listes — accessible uniquement via le lien direct",
 	"essentialsStep.viewDescription_default": "{who} peut voir cet événement dans les résultats de recherche et les listes",
-	"eventResources.addNewResource": "Ajouter une nouvelle ressource",
 	"eventResources.failedToLoad": "Échec du chargement des ressources",
 	"eventResources.loadingResources": "Chargement des ressources",
 	"eventResources.createFirstResource": "Crée ta première ressource",
@@ -10981,8 +10981,6 @@
 	"orgSetup.steps.stripe": "Paiements en ligne activés",
 	"orgSetup.steps.done": "Fait",
 	"orgSetup.steps.toDo": "À faire",
-	"eventEditor.publishCard.draftTitle": "Enregistré. Tu veux le publier ?",
-	"eventEditor.publishCard.draftBody": "Pour l'instant, seule ton équipe peut voir les brouillons. En publiant, l'événement apparaît sur ta page avec un lien à partager. Tu pourras toujours le modifier ensuite.",
 	"eventEditor.publishCard.publish": "Publier l'événement",
 	"eventEditor.publishCard.preview": "Aperçu",
 	"eventEditor.publishCard.liveTitle": "C'est en ligne. Maintenant, fais passer le mot.",

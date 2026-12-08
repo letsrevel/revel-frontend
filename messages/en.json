@@ -2357,7 +2357,8 @@
 		"glanceRsvp": "RSVP",
 		"unsavedChanges": "Unsaved changes",
 		"allSaved": "All changes saved",
-		"opensInNewTab": "(opens in a new tab)"
+		"opensInNewTab": "(opens in a new tab)",
+		"publishNeedsSave": "Save your changes before you publish."
 	},
 	"eventsAdminPage": {
 		"title": "Events - Revel",
@@ -8657,7 +8658,6 @@
 	"essentialsStep.whoCanAttend_invited": "only invited people",
 	"essentialsStep.viewDescription_unlisted": "This event is hidden from search results and listings — only accessible via direct link",
 	"essentialsStep.viewDescription_default": "{who} can see this event in search results and listings",
-	"eventResources.addNewResource": "Add new resource",
 	"eventResources.failedToLoad": "Failed to load resources",
 	"eventResources.loadingResources": "Loading resources",
 	"eventResources.createFirstResource": "Create your first resource",
@@ -10981,8 +10981,6 @@
 	"orgSetup.steps.stripe": "Ready for online payments",
 	"orgSetup.steps.done": "Done",
 	"orgSetup.steps.toDo": "To do",
-	"eventEditor.publishCard.draftTitle": "Saved. Ready to go live?",
-	"eventEditor.publishCard.draftBody": "Only you and your staff can see drafts. Publishing puts it on your page with a link to share. You can still edit it afterwards.",
 	"eventEditor.publishCard.publish": "Publish event",
 	"eventEditor.publishCard.preview": "Preview",
 	"eventEditor.publishCard.liveTitle": "It's live. Now tell people.",

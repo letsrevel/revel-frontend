@@ -55,6 +55,20 @@ describe('EventResources add resource', () => {
 		await waitFor(() => expect(add).toHaveFocus());
 	});
 
+	it('does not adopt a resource that was created without this event', async () => {
+		const onResourceCreated = vi.fn();
+		const client = renderIt({ eventId: 'ev1', organizationId: 'org1', onResourceCreated });
+		const invalidate = vi.spyOn(client, 'invalidateQueries');
+		await userEvent.click(await screen.findByRole('button', { name: 'Add resource' }));
+		await userEvent.click(screen.getByRole('button', { name: 'finish unlinked' }));
+
+		await waitFor(() => expect(screen.queryByTestId('preselected')).toBeNull());
+		expect(invalidate).toHaveBeenCalledWith({
+			queryKey: ['organization-resources-for-event', 'acme', 'ev1']
+		});
+		expect(onResourceCreated).not.toHaveBeenCalled();
+	});
+
 	it('hides the button without an event id', async () => {
 		renderIt({ eventId: null, organizationId: 'org1' });
 		await waitFor(() => expect(list).toHaveBeenCalled());

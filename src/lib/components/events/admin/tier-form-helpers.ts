@@ -119,3 +119,13 @@ export function isBillingInfoRequiredError(message: string): boolean {
 	const lower = message.toLowerCase();
 	return BILLING_REQUIRED_FRAGMENTS.some((fragment) => lower.includes(fragment));
 }
+
+/**
+ * A tier's "Max Tickets Per User" for the API (#1410): a whole positive number, or
+ * `null` for no tier limit (empty, 0, negative or unparseable). The event limit
+ * still applies on top of it.
+ */
+export function tierMaxTicketsPayload(value: string | number | null | undefined): number | null {
+	const parsed = parseInt(String(value ?? ''), 10);
+	return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}

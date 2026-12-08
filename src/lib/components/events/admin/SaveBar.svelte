@@ -44,6 +44,10 @@
 	}: Props = $props();
 
 	const isBar = $derived(variant === 'bar');
+	// Publishing reloads the page with the SAVED event: unsaved edits would be lost,
+	// so Publish waits until they are saved (and no save is running).
+	const publishBlocked = $derived(isDirty || isSaving);
+	const publishHintId = $derived(`save-bar-publish-hint-${variant}`);
 </script>
 
 <!--
@@ -127,12 +131,21 @@
 			type="button"
 			size={isBar ? 'sm' : 'default'}
 			onclick={onPublish}
-			disabled={publishing}
+			disabled={publishing || publishBlocked}
+			aria-describedby={publishBlocked ? publishHintId : undefined}
 			class={cn('min-h-[44px] font-semibold', isBar && 'flex-1')}
 		>
 			<CheckCircle aria-hidden="true" />
 			{m['eventEditor.publishCard.publish']()}
 		</Button>
+	{/if}
+{/snippet}
+
+{#snippet publishHint()}
+	{#if onPublish && publishBlocked}
+		<p id={publishHintId} class="text-xs text-muted-foreground">
+			{m['eventEditor.publishNeedsSave']()}
+		</p>
 	{/if}
 {/snippet}
 
@@ -174,6 +187,7 @@
 				{@render previewLink()}
 				{@render publishButton()}
 			</div>
+			{@render publishHint()}
 		{/if}
 	</div>
 {:else}
@@ -188,6 +202,7 @@
 			<div class="flex flex-col gap-2 border-t border-border pt-3">
 				{@render previewLink()}
 				{@render publishButton()}
+				{@render publishHint()}
 			</div>
 		{/if}
 	</div>

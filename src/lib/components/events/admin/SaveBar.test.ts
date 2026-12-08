@@ -24,6 +24,21 @@ describe.each(['rail', 'bar'] as const)('SaveBar (%s): preview and publish', (va
 		expect(screen.getByRole('button', { name: 'Publish event' })).toBeDisabled();
 	});
 
+	it('blocks Publish while there are unsaved changes or a save is running', async () => {
+		const onPublish = vi.fn();
+		const { rerender } = render(SaveBar, { props: { ...base, variant, onPublish, isDirty: true } });
+		const publish = screen.getByRole('button', { name: 'Publish event' });
+		expect(publish).toBeDisabled();
+		expect(publish).toHaveAccessibleDescription('Save your changes before you publish.');
+
+		await rerender({ ...base, variant, onPublish, isDirty: false, isSaving: true });
+		expect(screen.getByRole('button', { name: 'Publish event' })).toBeDisabled();
+
+		await rerender({ ...base, variant, onPublish, isDirty: false, isSaving: false });
+		expect(screen.getByRole('button', { name: 'Publish event' })).toBeEnabled();
+		expect(screen.queryByText('Save your changes before you publish.')).toBeNull();
+	});
+
 	it('has no Publish button without onPublish, and no Preview without previewHref', () => {
 		render(SaveBar, { props: { ...base, variant } });
 		expect(screen.queryByRole('button', { name: 'Publish event' })).toBeNull();

@@ -53,6 +53,7 @@
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { markSilent } from '$lib/utils/errors';
 	import { CURRENCY_SYMBOLS, toTimezoneAwareISO, normalizeDecimalInput } from './tier-form-helpers';
+	import { tierMaxTicketsPayload } from './tier-form-helpers';
 	import { linkedTierIds, membershipLinksPayload } from './tier-membership-links';
 	import { grantsError, grantsPayload, hasGrant } from './tier-grants';
 	import {
@@ -496,8 +497,7 @@
 			vat_exemption_reason: zeroRuleInputs.vatExemptionReason,
 			// Venue and seating configuration
 			seat_assignment_mode: seatAssignmentMode,
-			max_tickets_per_user:
-				maxTicketsPerUser && parseInt(maxTicketsPerUser) > 0 ? parseInt(maxTicketsPerUser) : null,
+			max_tickets_per_user: tierMaxTicketsPayload(maxTicketsPerUser),
 			...grantsPayload(grantsMembershipTierId, !!tier),
 			// Per-mode venue/sector nulling mirrors server validation
 			// (see tier-seating-payload.ts).
