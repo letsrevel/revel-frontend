@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ownership transfer: after you start or cancel a transfer, keyboard focus moves to the result message. After you accept or decline an offer, or confirm or cancel from an emailed link, focus moves to the result title. When a recipient cancels a transfer, the result is read out once, not twice. Before, focus fell back to the top of the page. (#1382)
 - Integrations sync report: a ticket paused because its price is below the online minimum now shows a translated explanation and tells you to raise the price. (#1377)
 
+### Changed
+- Docs: the deployment, image-upload, i18n, error-handling and PWA runbooks, the agent docs and the E2E docs now match the code.
+
 ## [2.46.0] - 2026-12-06
 
 ### Added

@@ -45,11 +45,11 @@ src/routes/
 ```typescript
 // routes/(public)/events/+page.server.ts
 import type { PageServerLoad } from './$types';
-import { api } from '$lib/api';
+import { eventpublicdiscoveryListEvents } from '$lib/api';
 
 export const load: PageServerLoad = async () => {
-	const events = await api.events.listEvents({ limit: 20 });
-	return { events: events.results };
+	const { data } = await eventpublicdiscoveryListEvents({ query: { page_size: 20 } });
+	return { events: data?.results ?? [] };
 };
 ```
 
@@ -130,10 +130,13 @@ routes/events/[slug]/+page.server.ts
 ```typescript
 import type { PageServerLoad } from './$types';
 import { error } from '@sveltejs/kit';
+import { eventpublicdetailsGetEventBySlugs } from '$lib/api';
 
 export const load: PageServerLoad = async ({ params }) => {
 	try {
-		const event = await api.events.getEvent({ slug: params.slug });
+		const { data: event } = await eventpublicdetailsGetEventBySlugs({
+			path: { org_slug: params.org, event_slug: params.slug }
+		});
 		return { event };
 	} catch (err) {
 		throw error(404, 'Event not found');

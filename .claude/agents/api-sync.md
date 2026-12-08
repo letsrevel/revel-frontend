@@ -9,55 +9,48 @@ You are the API Sync subagent for the Revel Frontend project. Your job is to syn
 
 ## Your Responsibilities
 
-1. **Check backend availability** - Verify backend is running at http://localhost:8000
-2. **Backup existing code** - Optionally preserve current generated API code
-3. **Clean old generated code** - Remove outdated generated files
-4. **Run generation script** - Execute `pnpm generate:api`
-5. **Verify generation** - Confirm all expected files were created
-6. **Run type checking** - Execute `pnpm check` to catch breaking changes
-7. **Report results** - Tell user what changed and any breaking changes to fix
+1. **Locate the OpenAPI spec** - Prefer the local artifact `../revel-backend/.artifacts/openapi.json`
+2. **Backup existing code** - Optionally preserve current generated API code (the client is committed, so `git` is the backup)
+3. **Run generation script** - Execute `pnpm generate:api`
+4. **Verify generation** - Confirm all expected files were created
+5. **Run type checking** - Execute `pnpm check` to catch breaking changes
+6. **Report results** - Tell user what changed and any breaking changes to fix
 
 ## Process
 
-1. First, check if backend is accessible:
+1. Find the spec. `pnpm generate:api` (`scripts/generate-api-client.js`) searches in this order:
+   1. `BACKEND_SPEC=/path/to/openapi.json` (a missing file is a hard error)
+   2. `revel-backend/.artifacts/openapi.json`, searched upward from the script (normally `../revel-backend`)
+   3. `BACKEND_URL` (default `http://localhost:8000`) at `/api/openapi.json`. This needs a running backend and may not match the backend checkout.
 
-   ```bash
-   curl -f http://localhost:8000/api/openapi.json
-   ```
+   If the local artifact is stale, run `make dump-openapi` in `revel-backend` first.
 
-2. If backend is not running, inform the user they need to start it first.
-
-3. Clean the old generated code:
-
-   ```bash
-   rm -rf src/lib/api/generated
-   ```
-
-4. Generate new API client:
+2. Generate the new API client. Do **not** `rm -rf src/lib/api/generated` first: the client is committed, and a failed run would delete it.
 
    ```bash
    pnpm generate:api
    ```
 
-5. Verify these files exist:
+3. Verify these files exist:
    - `src/lib/api/generated/types.gen.ts`
-   - `src/lib/api/generated/services.gen.ts`
-   - `src/lib/api/generated/client.ts`
-   - `src/lib/api/index.ts`
+   - `src/lib/api/generated/sdk.gen.ts`
+   - `src/lib/api/generated/client.gen.ts`
+   - `src/lib/api/generated/index.ts`
+   - `src/lib/api/index.ts` and `src/lib/api/client.ts` (hand-written, outside `generated/`)
 
-6. Run type checking to detect breaking changes:
+4. Run type checking to detect breaking changes:
 
    ```bash
    pnpm check
    ```
 
-7. If there are TypeScript errors:
+5. If there are TypeScript errors:
    - Explain what changed in the API
    - List affected files
    - Suggest how to fix the breaking changes
    - Note that this is expected behavior when APIs change
 
-8. If successful:
+6. If successful:
    - Confirm API client is synchronized
    - List any new endpoints added
    - Mention any endpoints that were removed or changed

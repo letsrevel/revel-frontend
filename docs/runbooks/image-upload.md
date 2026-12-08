@@ -2,322 +2,104 @@
 
 ## Overview
 
-The Revel Frontend now includes a comprehensive image upload system with **automatic cropping** and **dimension enforcement** to ensure optimal social media previews across WhatsApp, Facebook, Twitter, LinkedIn, and other platforms.
+`ImageUploader` is the shared upload field. It can send the selected file through an
+interactive cropper first. Use the cropper for logos and cover art, so that the stored
+images have the aspect ratio that social link previews (WhatsApp, Facebook, X, LinkedIn)
+need.
 
-## Key Features
+## Components and utilities
 
-✅ **Automatic Image Cropping** - Interactive cropper with zoom and pan
-✅ **Aspect Ratio Enforcement** - Square (1:1) for logos, Landscape (1.91:1) for cover art
-✅ **Dimension Requirements** - Enforces minimum and recommended sizes
-✅ **Social Media Optimization** - 1200x630px for perfect link previews
-✅ **User Guidance** - Clear visual feedback and helpful instructions
-✅ **Mobile Friendly** - Touch gestures, pinch to zoom
-✅ **Accessibility** - Full keyboard navigation and ARIA labels
+| File | Purpose |
+| --- | --- |
+| `src/lib/components/forms/ImageUploader.svelte` | Drag-and-drop upload field with preview, size and type validation, and optional cropping |
+| `src/lib/components/common/ImageCropperModal.svelte` | Cropper dialog (`svelte-easy-crop`). `ImageUploader` opens it when `crop` is set. It also converts HEIC/HEIF photos. |
+| `src/lib/utils/image-crop.ts` | `COVER_ASPECT_RATIO` (1200/630), `LOGO_ASPECT_RATIO` (1), `computeCropOutputSize` |
 
-## Components
+## `ImageUploader` props
 
-### 1. ImageUploader (Enhanced)
+| Prop | Default | Meaning |
+| --- | --- | --- |
+| `value` (`$bindable`) | `null` | Selected `File` (the cropped file when `crop` is set) |
+| `preview` | `null` | URL of the existing image |
+| `label`, `id`, `class`, `required`, `disabled`, `error` | | Normal field props |
+| `accept` | `image/jpeg,image/png,image/webp` | Accepted file types |
+| `maxSize` | 5 MB | Maximum file size in bytes |
+| `aspectRatio` | `'wide'` | Preview shape: `'square'` or `'wide'` |
+| `compact` | `false` | Dense layout for tight slots |
+| `onFileSelect` | | Callback with the selected file (or `null`) |
+| `crop` | `false` | Send the selected file through the cropper before it is emitted |
+| `cropAspectRatio` | `1` | Crop width/height ratio |
+| `cropShape` | `'rect'` | `'rect'` or `'round'` |
+| `cropOutputFormat` | `'image/jpeg'` | `'image/jpeg'` or `'image/png'` |
 
-**Location:** `src/lib/components/forms/ImageUploader.svelte`
+## Usage examples
 
-The main upload component with integrated cropping functionality.
-
-### 2. ImageCropper (New)
-
-**Location:** `src/lib/components/forms/ImageCropper.svelte`
-
-Interactive cropper modal that appears when a user selects an image.
-
-### 3. Image Validation Utilities (New)
-
-**Location:** `src/lib/utils/image-validation.ts`
-
-Dimension checking, aspect ratio validation, and requirements definitions.
-
-## Usage Examples
-
-### For Event Cover Art (Landscape 1.91:1)
+### Cover art (landscape)
 
 ```svelte
 <script lang="ts">
+	import { COVER_ASPECT_RATIO } from '$lib/utils/image-crop';
 	let coverArtFile = $state<File | null>(null);
 </script>
 
 <ImageUploader
 	bind:value={coverArtFile}
 	label="Event Cover Art"
-	imageType="coverArt"
 	aspectRatio="wide"
-	enableCropping={true}
-	maxSize={5 * 1024 * 1024}
-	required
+	crop
+	cropAspectRatio={COVER_ASPECT_RATIO}
 />
 ```
 
-**Output:** 1200x630px PNG, perfect for social media link previews
-
-### For Event/Organization Logo (Square 1:1)
+### Logo (square)
 
 ```svelte
 <script lang="ts">
+	import { LOGO_ASPECT_RATIO } from '$lib/utils/image-crop';
 	let logoFile = $state<File | null>(null);
 </script>
 
 <ImageUploader
 	bind:value={logoFile}
 	label="Organization Logo"
-	imageType="logo"
 	aspectRatio="square"
-	enableCropping={true}
-	maxSize={5 * 1024 * 1024}
-	required
+	crop
+	cropAspectRatio={LOGO_ASPECT_RATIO}
 />
 ```
 
-**Output:** 1024x1024px PNG, ideal for profile pictures and icons
+### Without cropping
 
-### Disable Cropping (Legacy Behavior)
+Leave `crop` off. The file is emitted as selected.
 
-```svelte
-<ImageUploader
-	bind:value={imageFile}
-	label="Event Banner"
-	enableCropping={false}
-	aspectRatio="wide"
-/>
-```
+## Cropper behavior
 
-## Image Requirements
+- Drag to reposition. Scroll or pinch to zoom.
+- The modal output is capped at `maxOutputSize` (1200 px on the longest side, never upscaled).
+- The default output format is JPEG (quality 0.9). Pass `cropOutputFormat="image/png"` for PNG.
+- Cropping runs in the browser. Nothing is uploaded until the form is saved.
 
-### Cover Art (Landscape)
+## Backend endpoints
 
-- **Recommended:** 1200x630px (1.91:1 aspect ratio)
-- **Minimum:** 800x420px
-- **Tolerance:** ±15% aspect ratio
-- **Purpose:** Social media link previews (WhatsApp, Facebook, Twitter, LinkedIn)
+The upload routes are in the generated SDK (`src/lib/api/generated/sdk.gen.ts`):
 
-### Logo (Square)
+- `/api/organization-admin/{slug}/upload-logo` and `/upload-cover-art`
+- `/api/event-admin/{event_id}/upload-logo` and `/upload-cover-art`
+- `/api/event-series-admin/{series_id}/upload-logo` and `/upload-cover-art`
 
-- **Recommended:** 1024x1024px (1:1 aspect ratio)
-- **Minimum:** 400x400px
-- **Tolerance:** ±5% aspect ratio
-- **Purpose:** Profile pictures, icons, circular avatars
+Call them with the generated functions. Do not hand-write the requests. The backend sets
+the file size limits.
 
-## Cropper Features
+## Testing checklist
 
-### User Controls
+- [ ] Upload and crop a cover image and a logo
+- [ ] Zoom, reset and cancel in the cropper
+- [ ] Keyboard navigation and visible focus
+- [ ] Touch drag and pinch on a phone
+- [ ] Files that are too large, wrong type or corrupted show an accessible error
 
-- **Drag:** Reposition the crop area
-- **Scroll/Pinch:** Zoom in/out
-- **Reset Button:** Reset to center position
-- **Zoom Slider:** Fine-tune zoom level (1x - 3x)
-- **Apply Crop:** Process and upload the cropped image
-- **Cancel:** Discard and start over
+## Common issues
 
-### Visual Feedback
-
-- Real-time preview of crop area
-- Target dimensions displayed (e.g., "1200x630px")
-- Aspect ratio info (e.g., "1.91:1 Social Media")
-- Helpful tips and guidance messages
-- Dark mode support
-
-### Technical Details
-
-- Uses `svelte-easy-crop` library
-- Outputs PNG format (lossless quality)
-- Client-side processing (no server upload until finalized)
-- CORS-safe with cross-origin image handling
-- Touch and mouse gesture support
-
-## Migration Guide
-
-### For Existing Components
-
-#### Before (Old ImageUploader):
-
-```svelte
-<ImageUploader bind:value={eventCoverArt} label="Event Banner" aspectRatio="wide" />
-```
-
-#### After (With Cropping):
-
-```svelte
-<ImageUploader
-	bind:value={eventCoverArt}
-	label="Event Cover Art"
-	imageType="coverArt"
-	aspectRatio="wide"
-	enableCropping={true}
-/>
-```
-
-**Key Changes:**
-
-1. Add `imageType="coverArt"` or `imageType="logo"`
-2. Set `enableCropping={true}` (default)
-3. Aspect ratio is now enforced automatically
-
-### Update All Upload Forms
-
-Search for existing `ImageUploader` usages:
-
-```bash
-grep -r "ImageUploader" src/routes/ src/lib/components/
-```
-
-Update each instance with the appropriate `imageType`:
-
-- **Event cover art** → `imageType="coverArt"`
-- **Event logo** → `imageType="logo"`
-- **Organization cover art** → `imageType="coverArt"`
-- **Organization logo** → `imageType="logo"`
-- **Event Series cover art** → `imageType="coverArt"`
-- **Event Series logo** → `imageType="logo"`
-
-## SEO Impact
-
-### Before This Update
-
-- ❌ Square logos (1024x1024) used for link previews
-- ❌ WhatsApp/Facebook cropped or ignored images
-- ❌ No aspect ratio enforcement
-- ❌ Event description shown in previews
-
-### After This Update
-
-- ✅ Landscape cover art (1200x630) prioritized
-- ✅ Perfect display in WhatsApp/Facebook/Twitter
-- ✅ Automatic aspect ratio enforcement
-- ✅ City and date shown in link previews
-- ✅ Professional, consistent appearance
-
-### Link Preview Example
-
-**Before:**
-
-```
-Title: Spring Community Potluck & Garden Party
-Description: # Spring Community Potluck & Garden Party 🌸 Celebrate the...
-Image: [Square logo, 1024x1024, cropped awkwardly]
-```
-
-**After:**
-
-```
-Title: Spring Community Potluck & Garden Party
-Description: Fri, Nov 15 • 5:00 PM - 11:00 PM • Vienna, Austria
-Image: [Landscape cover art, 1200x630, perfect fit]
-```
-
-## Testing Checklist
-
-### Desktop Testing
-
-- [ ] Upload and crop an image for event cover art
-- [ ] Upload and crop an image for event logo
-- [ ] Test zoom slider (1x - 3x)
-- [ ] Test reset button
-- [ ] Test cancel button
-- [ ] Verify cropped image dimensions
-- [ ] Test dark mode appearance
-
-### Mobile Testing
-
-- [ ] Touch drag to reposition
-- [ ] Pinch to zoom
-- [ ] Tap controls work correctly
-- [ ] Upload from camera
-- [ ] Upload from gallery
-- [ ] Cropper UI fits on small screens
-
-### Accessibility Testing
-
-- [ ] Keyboard navigation works
-- [ ] Focus indicators visible
-- [ ] Screen reader announces controls
-- [ ] ARIA labels are correct
-- [ ] Error messages are accessible
-
-### Edge Cases
-
-- [ ] Very small images (below minimum)
-- [ ] Very large images (above max size)
-- [ ] Wrong aspect ratio images
-- [ ] Non-image files
-- [ ] Corrupted images
-
-## Common Issues
-
-### Issue: Cropper doesn't appear
-
-**Solution:** Ensure `imageType` prop is set (`"logo"` or `"coverArt"`)
-
-### Issue: Image quality is poor
-
-**Solution:** The cropper outputs PNG at full quality. Check source image quality.
-
-### Issue: Wrong aspect ratio error
-
-**Solution:** The cropper enforces aspect ratios automatically. This shouldn't occur unless cropping is disabled.
-
-### Issue: Upload fails after cropping
-
-**Solution:** Check backend file size limits and CORS configuration.
-
-## Backend Considerations
-
-### Media Upload Endpoints
-
-Ensure backend endpoints accept PNG format:
-
-- `/api/events/{id}/upload-logo/`
-- `/api/events/{id}/upload-cover-art/`
-- `/api/organizations/{id}/upload-logo/`
-- `/api/organizations/{id}/upload-cover-art/`
-
-### File Size Limits
-
-Cropped images are typically 100-500KB (PNG). Ensure backend accepts:
-
-- Minimum: 1MB
-- Recommended: 5MB
-- Maximum: 10MB
-
-### Image Processing
-
-Backend should:
-
-1. Accept cropped images as-is (already correctly sized)
-2. Optionally convert PNG → WebP for storage
-3. Serve images with proper CORS headers
-4. Set cache headers (`max-age=86400`)
-
-## Future Enhancements
-
-- [ ] WebP output format (smaller file sizes)
-- [ ] Multiple aspect ratio presets
-- [ ] Batch image processing
-- [ ] Image filters and effects
-- [ ] Advanced cropping (freeform, circular)
-- [ ] Image compression quality settings
-- [ ] Upload progress indicator
-- [ ] Retry logic for failed uploads
-
-## Related Files
-
-- `src/lib/utils/seo.ts` - Updated image priority hierarchy
-- `src/lib/utils/image-validation.ts` - Dimension validation logic
-- `src/lib/components/forms/ImageUploader.svelte` - Main upload component
-- `src/lib/components/forms/ImageCropper.svelte` - Cropper modal
-- `package.json` - Added `svelte-easy-crop` dependency
-
-## Questions?
-
-For issues or questions about the image upload system:
-
-1. Check this guide first
-2. Review component prop documentation
-3. Test in browser DevTools
-4. Check browser console for errors
-5. Open a GitHub issue if needed
+- **The cropper does not appear:** set the `crop` prop.
+- **The crop has the wrong shape:** set `cropAspectRatio` (and `cropShape` for round crops).
+- **Upload fails after cropping:** check the backend file size limits.

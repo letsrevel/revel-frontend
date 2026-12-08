@@ -45,7 +45,7 @@ i18n-check:
 # Assert the compiled Paraglide bundle (src/lib/paraglide/messages/*.js) covers
 # every key in messages/*.json, BEFORE i18n-check recompiles it out from under
 # us. A stale bundle here means messages/*.json changed and `pnpm
-# paraglide:compile` wasn't re-run and committed — any page referencing the
+# paraglide:compile` wasn't re-run locally (the bundle is gitignored) — any page referencing the
 # missing key hard-500s at runtime (#789). Also the first step of `pnpm build`
 # so the same staleness fails a build, not just `make check`.
 i18n-freshness:
@@ -139,7 +139,8 @@ test-e2e:
 
 BACKEND_DIR := ../revel-backend
 
-# Spin up + reseed the backend for an E2E run: docker + PgBouncer + a
+# Spin up + migrate + reseed the backend for an E2E run (the backend's e2e-seed
+# runs the migrations itself): docker + PgBouncer + a
 # daemonized gunicorn (pid/log at $(BACKEND_DIR)/.e2e-gunicorn.*), preceded by
 # the canonical reseed. Idempotent — the forwarder of an earlier setup and any
 # stale backend on :8000 are stopped first (the forwarder first: its client

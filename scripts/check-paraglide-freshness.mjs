@@ -2,14 +2,14 @@
 // Paraglide compiled-bundle freshness gate (#789).
 //
 // A stale compiled bundle happens when `messages/*.json` gains (or loses) keys
-// but nobody re-ran `pnpm paraglide:compile` and committed the result. Any page
+// but nobody re-ran `pnpm paraglide:compile` locally (the bundle is gitignored). Any page
 // that references a key missing from the compiled bundle hard-500s at runtime —
 // this produced 22 false e2e failures in one checkpoint run and is invisible
 // until the page actually renders.
 //
 // Detection strategy: recompile the catalogs into a scratch directory with the
 // exact same compiler `pnpm paraglide:compile` uses, then diff the exported
-// message identifiers against what's checked into `src/lib/paraglide/messages/`.
+// message identifiers against the locally compiled `src/lib/paraglide/messages/`.
 // This deliberately does NOT try to reimplement Paraglide's key -> identifier
 // scheme (lowercased, underscore-joined, numeric disambiguation suffix per
 // message — e.g. `eventSchedule.title` -> `eventschedule_title1`, catalogs use
@@ -94,7 +94,9 @@ async function main() {
 					if (extra.length > 5) console.error(`    ... and ${extra.length - 5} more`);
 				}
 			}
-			console.error('\nRun `pnpm paraglide:compile` and commit the result.\n');
+			console.error(
+				'\nRun `pnpm paraglide:compile` (the bundle is gitignored, so there is nothing to commit).\n'
+			);
 			process.exitCode = 1;
 			return;
 		}
@@ -109,6 +111,8 @@ async function main() {
 
 main().catch((err) => {
 	console.error('✗ Paraglide freshness check failed to run:', err);
-	console.error('\nRun `pnpm paraglide:compile` and commit the result.\n');
+	console.error(
+		'\nRun `pnpm paraglide:compile` (the bundle is gitignored, so there is nothing to commit).\n'
+	);
 	process.exitCode = 1;
 });

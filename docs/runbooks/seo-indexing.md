@@ -1,7 +1,5 @@
 # SEO Indexing Guide for Revel Landing Pages
 
-> **Note:** This file is for internal reference only. Do not commit to the repository.
-
 ## Overview
 
 This guide covers how to get the new SEO landing pages indexed by Google and improve their search rankings.
@@ -15,8 +13,10 @@ This guide covers how to get the new SEO landing pages indexed by Google and imp
 | `/kink-event-ticketing` | kink event ticketing, fetish party management |
 | `/self-hosted-event-platform` | self-hosted events, open source event platform |
 | `/privacy-focused-events` | privacy-focused events, GDPR compliant ticketing |
+| `/community-first-event-platform` | community event platform, meetup alternative, recurring events |
+| `/club-membership-management` | club membership management, members-only events, digital membership card |
 
-Each page is available in 3 languages: English (`/`), German (`/de/`), Italian (`/it/`)
+Each page is available in 6 languages: English (`/`), German (`/de/`), Italian (`/it/`), French (`/fr/`), Spanish (`/es/`), Portuguese (`/pt/`)
 
 ---
 
@@ -52,7 +52,7 @@ Priority order for manual submission:
 Internal links help Google discover and understand page importance.
 
 ### Current Internal Links:
-- **Footer**: "Solutions" section links to all 5 landing pages
+- **Footer**: "Solutions" section links to all 7 landing pages
 - **Homepage**: "Use Cases" section with cards linking to landing pages
 - Links are locale-aware (German users see `/de/` links)
 

@@ -16,14 +16,14 @@ This document describes how to deploy the Revel Frontend application using Docke
 # Build the Docker image.
 # NOTE: PUBLIC_API_URL, ORIGIN and the tenant-mode variables are read at RUNTIME (issue #396), not baked
 # into the bundle — set them when you run the container (see below). The same
-# image therefore works against any backend. Only PUBLIC_VERSION (shown in the
-# footer) is embedded at build time.
+# image therefore works against any backend. PUBLIC_VERSION (shown in the
+# footer) is passed as a build arg and stored as the image's runtime ENV.
 docker build \
   --build-arg PUBLIC_VERSION=0.1.2 \
   -t revel-frontend:latest .
 
-# Or with a specific version from the version file
-VERSION=$(cat version)
+# Or with the version from package.json
+VERSION=$(jq -r .version package.json)
 docker build \
   --build-arg PUBLIC_VERSION=$VERSION \
   -t revel-frontend:$VERSION .
@@ -64,7 +64,7 @@ docker run -p 3000:3000 \
 | Variable                     | Description                                                               | Default                 | Required |
 | ---------------------------- | ------------------------------------------------------------------------- | ----------------------- | -------- |
 | `PUBLIC_API_URL`             | Backend API base URL (runtime)                                            | `http://localhost:8000` | Yes      |
-| `PUBLIC_VERSION`             | Frontend version displayed in footer (build-time)                         | `dev`                   | No       |
+| `PUBLIC_VERSION`             | Frontend version displayed in footer (build arg, stored as runtime ENV)                         | `dev`                   | No       |
 | `PUBLIC_HIDE_SOLUTIONS_FOOTER` | Hide the footer's "Solutions" marketing column (runtime); `true` to hide | unset (shown)           | No       |
 | `ORIGIN`                     | Pins the public origin used for the CSRF same-origin check, `url.origin` and form actions (runtime). **Single-host deploys only.** When set it wins over the two headers below, so leave it unset for multi-host | unset (origin derived from the request) | Single-host |
 | `HOST_HEADER`                | Header carrying the public host, e.g. `x-forwarded-host`. Multi-host (custom domains) deploys; replaces `ORIGIN` | unset | Multi-host |
@@ -104,61 +104,31 @@ docker run -p 3000:3000 \
 
 ### Workflows
 
-The project uses three GitHub Actions workflows:
+The project uses these GitHub Actions workflows (`.github/workflows/`):
 
-#### 1. **test.yaml** - Pull Request Testing
-
-- Triggers on: PR creation/update
-- Runs:
-  - pnpm lockfile validation
-  - TypeScript type checking (`pnpm check`)
-  - Linting (`pnpm lint`)
-  - Unit tests (`pnpm test`)
-  - Production build
-
-#### 2. **build.yaml** - Docker Image Build
-
-- Triggers on: Push/PR to `main`
-- Runs:
-  - Builds Docker image (doesn't push)
-  - Tags with version from `version` file
-  - Validates Docker build succeeds
-
-#### 3. **publish.yaml** - Release Publishing
-
-- Triggers on: GitHub Release published
-- Runs:
-  - Builds Docker image
-  - Pushes to GitHub Container Registry
-  - Tags as `latest` and release version
+| Workflow | Trigger | Purpose |
+| --- | --- | --- |
+| `ci.yml` ("CI") | Push and pull request | Prettier, ESLint, Paraglide compile, `svelte-check`, type-gate canary, file-length, no-ssr-token, compat and image audits, sharded Vitest, i18n checks, build |
+| `build.yaml` ("Build") | Push to `main` that touches `Dockerfile`, `.dockerignore`, `package.json`, `pnpm-lock.yaml` or `patches/` | Builds the Docker image (version from `package.json`) and scans it with Trivy. It does not publish. |
+| `release.yaml` ("Release") | A merged PR from a `release/vX.Y.Z` branch | Creates the git tag and the GitHub release |
+| `publish.yaml` ("Publish") | GitHub release published (or manual dispatch) | Builds the multi-arch image and pushes it to GHCR. It tags `vX.Y.Z` and `X.Y.Z`. It moves `latest` only when the version is the highest release. |
+| `publish-beta.yaml` ("Publish Beta") | PR with the `beta` label | Pushes the PR image as the mutable `:beta` tag. Only one PR can hold the label at a time. |
+| `deps.yml`, `deps-noop.yml` | Pull request and push to `main` | Dependency checks |
+| `nightly-audit.yml` | Nightly schedule | Dependency audit |
+| `security.yml` | Push and pull request | Security scans |
 
 ### Release Process
 
-1. **Update version file:**
+Never create tags or releases by hand. The version lives in `package.json`.
 
-   ```bash
-   echo "0.2.0" > version
-   git add version
-   git commit -m "chore: bump version to 0.2.0"
-   ```
+1. **Run the `/release` command** (`.claude/commands/release.md`) from an up-to-date `main`.
+   It reconciles the CHANGELOG, bumps `package.json` and opens a `release/vX.Y.Z` pull request.
 
-2. **Create and push tag:**
+2. **Merge the release PR.** `release.yaml` creates the tag and the GitHub release.
 
-   ```bash
-   git tag v0.2.0
-   git push && git push --tags
-   ```
-
-3. **Create GitHub Release:**
-
-   ```bash
-   gh release create v0.2.0 --title "Release v0.2.0" --notes "Release notes here"
-   ```
-
-4. **Automated publishing:**
-   - GitHub Actions automatically builds and pushes Docker image to GHCR
-   - Image available at: `ghcr.io/letsrevel/revel-frontend:v0.2.0` (also `:0.2.0`)
-   - Also tagged as `latest`
+3. **Automated publishing:** the release triggers `publish.yaml`. It pushes the Docker image to GHCR:
+   - `ghcr.io/letsrevel/revel-frontend:vX.Y.Z` (also `:X.Y.Z`)
+   - `latest`, if this is the highest released version
 
 ### Pulling Published Images
 
