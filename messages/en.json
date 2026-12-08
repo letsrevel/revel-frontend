@@ -1350,7 +1350,8 @@
 		"vatCountryHint": "Two-letter country code (ISO). Leave empty to use the country derived from the venue or event city, falling back to your organization's VAT country.",
 		"effectiveVatCountry": "Effective VAT country: {country}",
 		"vatCountryMismatchTitle": "VAT country differs from your organization's",
-		"vatCountryMismatchBody": "This event is taxed in {country}, which differs from your organization's VAT country. A local VAT registration or OSS may be required — ask your tax adviser."
+		"vatCountryMismatchBody": "This event is taxed in {country}, which differs from your organization's VAT country. A local VAT registration or OSS may be required — ask your tax adviser.",
+		"capacityLimitHint": "Capacity limit: {count}"
 	},
 	"dialogContent": {
 		"close": "Close"

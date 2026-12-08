@@ -1350,7 +1350,8 @@
 		"vatCountryHint": "Zweibuchstabiger Ländercode (ISO). Leer lassen, um das aus Venue bzw. Veranstaltungsstadt abgeleitete Land zu verwenden, ersatzweise das USt.-Land deiner Organisation.",
 		"effectiveVatCountry": "Effektives USt.-Land: {country}",
 		"vatCountryMismatchTitle": "USt.-Land weicht von dem deiner Organisation ab",
-		"vatCountryMismatchBody": "Dieses Event wird in {country} besteuert — das weicht vom USt.-Land deiner Organisation ab. Eventuell ist eine lokale USt.-Registrierung oder OSS nötig — frag deine Steuerberatung."
+		"vatCountryMismatchBody": "Dieses Event wird in {country} besteuert — das weicht vom USt.-Land deiner Organisation ab. Eventuell ist eine lokale USt.-Registrierung oder OSS nötig — frag deine Steuerberatung.",
+		"capacityLimitHint": "Kapazitätsgrenze: {count}"
 	},
 	"dialogContent": {
 		"close": "Schließen"

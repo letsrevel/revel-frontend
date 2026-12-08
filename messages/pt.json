@@ -1350,7 +1350,8 @@
 		"vatCountryHint": "Código de país de duas letras (ISO). Deixa vazio para usar o país derivado do local ou da cidade do evento; caso contrário, o país de IVA da tua organização.",
 		"effectiveVatCountry": "País de IVA efetivo: {country}",
 		"vatCountryMismatchTitle": "O país de IVA difere do da tua organização",
-		"vatCountryMismatchBody": "Este evento é tributado em {country}, um país diferente do país de IVA da tua organização. Pode ser necessário um registo de IVA local ou o balcão único (OSS) — consulta o teu consultor fiscal."
+		"vatCountryMismatchBody": "Este evento é tributado em {country}, um país diferente do país de IVA da tua organização. Pode ser necessário um registo de IVA local ou o balcão único (OSS) — consulta o teu consultor fiscal.",
+		"capacityLimitHint": "Limite de capacidade: {count}"
 	},
 	"dialogContent": {
 		"close": "Fechar"

@@ -34,7 +34,29 @@ describe('CapacityFields admin warnings', () => {
 		renderWith({ formData: { max_attendees: 150 }, selectedVenue: venue, onUpdate: vi.fn() });
 		expect(warnIn('C3b')).toHaveTextContent('Limit is above the venue capacity');
 		expect(document.body.textContent).not.toContain('⚠️');
-		// Only the new callout mentions the numbers: no second box.
-		expect(screen.getAllByText(/150/)).toHaveLength(1);
+		// Only the new callout and the field hint mention the numbers: no second box.
+		expect(screen.getAllByText(/150/)).toHaveLength(2);
+		expect(document.getElementById('max-attendees-hint')).toHaveTextContent('150');
+	});
+});
+
+describe('CapacityFields capacity hint (#1404)', () => {
+	const hint = (): HTMLElement =>
+		screen
+			.getByLabelText('Maximum Attendees')
+			.ownerDocument.getElementById('max-attendees-hint') as HTMLElement;
+
+	it('says "unlimited" only while no maximum is set', () => {
+		renderWith({ formData: {}, selectedVenue: null, onUpdate: vi.fn() });
+		expect(hint()).toHaveTextContent('Unlimited capacity');
+	});
+
+	it('follows the value when a maximum is set', () => {
+		renderWith({ formData: { max_attendees: 8 }, selectedVenue: null, onUpdate: vi.fn() });
+		expect(hint()).toHaveTextContent('Capacity limit: 8');
+		expect(hint()).not.toHaveTextContent('Unlimited');
+		expect(screen.getByLabelText('Maximum Attendees')).toHaveAccessibleDescription(
+			'Capacity limit: 8'
+		);
 	});
 });

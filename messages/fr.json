@@ -1145,7 +1145,8 @@
 		"vatCountryHint": "Code pays à deux lettres (ISO). Laissez vide pour utiliser le pays déduit du lieu ou de la ville de l'événement, sinon le pays de TVA de votre organisation.",
 		"effectiveVatCountry": "Pays de TVA effectif : {country}",
 		"vatCountryMismatchTitle": "Le pays de TVA diffère de celui de votre organisation",
-		"vatCountryMismatchBody": "Cet événement est taxé en {country}, un pays différent du pays de TVA de votre organisation. Une immatriculation locale à la TVA ou le guichet unique (OSS) peut être nécessaire — consultez votre conseil fiscal."
+		"vatCountryMismatchBody": "Cet événement est taxé en {country}, un pays différent du pays de TVA de votre organisation. Une immatriculation locale à la TVA ou le guichet unique (OSS) peut être nécessaire — consultez votre conseil fiscal.",
+		"capacityLimitHint": "Limite de capacité : {count}"
 	},
 	"dialogContent": {
 		"close": "Fermer"

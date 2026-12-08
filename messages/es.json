@@ -1350,7 +1350,8 @@
 		"vatCountryHint": "Código de país de dos letras (ISO). Déjalo vacío para usar el país derivado del recinto o de la ciudad del evento; si no, el país de IVA de tu organización.",
 		"effectiveVatCountry": "País de IVA efectivo: {country}",
 		"vatCountryMismatchTitle": "El país de IVA difiere del de tu organización",
-		"vatCountryMismatchBody": "Este evento tributa en {country}, un país distinto del país de IVA de tu organización. Puede requerirse un registro de IVA local o la ventanilla única (OSS): consulta a tu asesoría fiscal."
+		"vatCountryMismatchBody": "Este evento tributa en {country}, un país distinto del país de IVA de tu organización. Puede requerirse un registro de IVA local o la ventanilla única (OSS): consulta a tu asesoría fiscal.",
+		"capacityLimitHint": "Límite de aforo: {count}"
 	},
 	"dialogContent": {
 		"close": "Cerrar"
