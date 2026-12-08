@@ -20,6 +20,16 @@ describe('involvesMoney', () => {
 	});
 });
 
+describe('org:settings', () => {
+	it('shows the backend label as served and is not a money scope', () => {
+		const vocab = [
+			{ name: 'org:settings', label: 'Edit your organization profile', group: 'org' as const }
+		];
+		expect(rowsFor(['org:settings'], vocab)).toEqual(vocab);
+		expect(involvesMoney('org:settings')).toBe(false);
+	});
+});
+
 describe('groupHeading', () => {
 	it('gives every group a distinct non-empty heading', () => {
 		const headings = GROUP_ORDER.map(groupHeading);

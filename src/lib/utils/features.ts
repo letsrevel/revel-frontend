@@ -35,11 +35,13 @@ export const DEFAULT_FEATURES: Features = {
 	 * - `ownership_transfer`: the transfer pages 404 in their server loads, and
 	 *   every ownership transfer endpoint answers 404 while the backend's
 	 *   `FEATURE_ORGANIZATION_TRANSFER` is off.
+	 * - `mcp`: the backend's MCP server is off. No UI reads it yet.
 	 */
 	referral_applications: false,
 	oauth_provider: false,
 	org_webhooks: false,
-	ownership_transfer: false
+	ownership_transfer: false,
+	mcp: false
 };
 
 export function resolveFeatures(raw?: Partial<Features> | null): Features {

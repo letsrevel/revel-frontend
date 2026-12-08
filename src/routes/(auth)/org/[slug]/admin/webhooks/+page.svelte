@@ -237,6 +237,7 @@
 				<li>
 					<DestinationCard
 						{destination}
+						isOwner={data.isOwner}
 						editHref={editHref(destination.id)}
 						testResult={testResults[id] ?? null}
 						testing={isPending('test', id)}

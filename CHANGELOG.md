@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Organization webhooks: after an ownership transfer, a destination can wait for the new owner's review. The card shows a notice. Staff can still disable or delete the destination, but only the owner can enable, test or edit it. (#1378)
+
 ### Fixed
 - The shared checkbox stays square in every theme. They no longer look like round radio buttons. (#1381)
 - Organization blacklist on phones: the Verified and Verification requests tabs no longer widen the page when an email or message is long. The text wraps. (#1383)

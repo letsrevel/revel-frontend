@@ -69,6 +69,10 @@ export type FeaturesSchema = {
      * Ownership Transfer
      */
     ownership_transfer: boolean;
+    /**
+     * Mcp
+     */
+    mcp: boolean;
 };
 
 /**
@@ -5003,6 +5007,58 @@ export type OrganizationEditSchema = {
      * Default Requires Membership Approval
      */
     default_requires_membership_approval?: boolean;
+};
+
+/**
+ * OrganizationProfileEditSchema
+ *
+ * Body of ``PATCH /organization-admin/{slug}/profile``: the profile fields only (PATCH semantics).
+ *
+ * A subset of ``OrganizationEditSchema`` without the money and membership-policy fields
+ * (``revenue_report_cadence``, ``accept_membership_requests``, ``membership_*``, ``default_membership_*``).
+ * Every field is
+ * optional: only the fields the caller sends change. An explicit ``null`` for a non-nullable
+ * field is a 422, never a 500. Unknown keys are ignored.
+ */
+export type OrganizationProfileEditSchema = {
+    /**
+     * Instagram Url
+     */
+    instagram_url?: string | null;
+    /**
+     * Facebook Url
+     */
+    facebook_url?: string | null;
+    /**
+     * Bluesky Url
+     */
+    bluesky_url?: string | null;
+    /**
+     * Telegram Url
+     */
+    telegram_url?: string | null;
+    /**
+     * City Id
+     */
+    city_id?: number | null;
+    /**
+     * Address
+     */
+    address?: string | null;
+    /**
+     * Location Maps Url
+     */
+    location_maps_url?: string | null;
+    /**
+     * Location Maps Embed
+     */
+    location_maps_embed?: string | null;
+    /**
+     * Description
+     */
+    description?: string;
+    visibility?: Visibility;
+    contact_method?: ContactMethod;
 };
 
 /**
@@ -11344,6 +11400,12 @@ export type DestinationSchema = {
      */
     updated_at: string;
     /**
+     * Owner Review Required
+     *
+     * True while an ownership transfer holds the destination for the new owner's review. Only the owner can enable it then.
+     */
+    owner_review_required?: boolean;
+    /**
      * Id
      */
     id?: string | null;
@@ -11431,6 +11493,12 @@ export type DestinationCreatedSchema = {
      * Updated At
      */
     updated_at: string;
+    /**
+     * Owner Review Required
+     *
+     * True while an ownership transfer holds the destination for the new owner's review. Only the owner can enable it then.
+     */
+    owner_review_required?: boolean;
     /**
      * Id
      */
@@ -24475,6 +24543,44 @@ export type OrganizationadmincoreUpdateOrganizationResponses = {
 
 export type OrganizationadmincoreUpdateOrganizationResponse = OrganizationadmincoreUpdateOrganizationResponses[keyof OrganizationadmincoreUpdateOrganizationResponses];
 
+export type OrganizationadmincoreUpdateOrganizationProfileData = {
+    body: OrganizationProfileEditSchema;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/profile';
+};
+
+export type OrganizationadmincoreUpdateOrganizationProfileErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type OrganizationadmincoreUpdateOrganizationProfileError = OrganizationadmincoreUpdateOrganizationProfileErrors[keyof OrganizationadmincoreUpdateOrganizationProfileErrors];
+
+export type OrganizationadmincoreUpdateOrganizationProfileResponses = {
+    /**
+     * OK
+     */
+    200: OrganizationRetrieveSchema;
+};
+
+export type OrganizationadmincoreUpdateOrganizationProfileResponse = OrganizationadmincoreUpdateOrganizationProfileResponses[keyof OrganizationadmincoreUpdateOrganizationProfileResponses];
+
 export type OrganizationadmincoreUpdateBrandingData = {
     body: OrganizationBranding;
     path: {
@@ -35145,6 +35251,44 @@ export type EventadmincoreDeleteEventResponses = {
 };
 
 export type EventadmincoreDeleteEventResponse = EventadmincoreDeleteEventResponses[keyof EventadmincoreDeleteEventResponses];
+
+export type EventadmincoreGetEventAdminData = {
+    body?: never;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/event-admin/{event_id}';
+};
+
+export type EventadmincoreGetEventAdminErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type EventadmincoreGetEventAdminError = EventadmincoreGetEventAdminErrors[keyof EventadmincoreGetEventAdminErrors];
+
+export type EventadmincoreGetEventAdminResponses = {
+    /**
+     * OK
+     */
+    200: EventDetailSchema;
+};
+
+export type EventadmincoreGetEventAdminResponse = EventadmincoreGetEventAdminResponses[keyof EventadmincoreGetEventAdminResponses];
 
 export type EventadmincoreUpdateEventData = {
     body: EventEditSchema;

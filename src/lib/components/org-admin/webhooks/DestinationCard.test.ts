@@ -121,4 +121,50 @@ describe('DestinationCard', () => {
 			expect(screen.queryByText('Paused')).toBeNull();
 		});
 	});
+
+	describe('owner review', () => {
+		const marked = { enabled: false, owner_review_required: true } as const;
+
+		it('lets the owner enable and shows the review notice', async () => {
+			const h = setup(marked, { isOwner: true });
+			expect(screen.getByTestId('owner-review').textContent).toContain(
+				'Review needed after the ownership transfer'
+			);
+			await userEvent.click(screen.getByRole('button', { name: /Enable/ }));
+			expect(h.onToggle).toHaveBeenCalled();
+		});
+
+		it('disables enable, test and edit for staff, keeps delete', () => {
+			setup(marked, { isOwner: false });
+			expect(screen.getByRole('button', { name: /Enable/ }).hasAttribute('disabled')).toBe(true);
+			expect(screen.getByRole('button', { name: /Send test/ }).hasAttribute('disabled')).toBe(true);
+			expect(screen.getByRole('button', { name: /Edit/ }).hasAttribute('disabled')).toBe(true);
+			expect(screen.getByRole('button', { name: /Delete/ }).hasAttribute('disabled')).toBe(false);
+		});
+
+		it('gives the owner no "enable it" instruction on an unsupported provider', () => {
+			setup({ ...marked, provider: 'generic' }, { isOwner: true });
+			const text = screen.getByTestId('owner-review').textContent ?? '';
+			expect(text).toContain('Review needed after the ownership transfer');
+			expect(text).not.toContain('enable it');
+		});
+
+		it('keeps disable available to staff on an enabled marked destination', () => {
+			setup({ enabled: true, owner_review_required: true }, { isOwner: false });
+			expect(screen.getByRole('button', { name: /Disable/ }).hasAttribute('disabled')).toBe(false);
+		});
+
+		it('shows no review notice for a plain disabled destination', () => {
+			setup({ enabled: false });
+			expect(screen.queryByTestId('owner-review')).toBeNull();
+			expect(screen.getByRole('button', { name: /Enable/ }).hasAttribute('disabled')).toBe(false);
+		});
+
+		it('lets the Revel lock win: no review notice, no actions', () => {
+			setup({ ...marked, disabled_reason: 'disabled by an admin' }, { isOwner: true });
+			expect(screen.queryByTestId('owner-review')).toBeNull();
+			expect(screen.getByTestId('locked-by-revel')).toBeTruthy();
+			expect(screen.queryByRole('button', { name: /Enable/ })).toBeNull();
+		});
+	});
 });

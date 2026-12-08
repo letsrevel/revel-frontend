@@ -11,6 +11,8 @@ import {
 	emptyFormValues,
 	formValuesFromDestination,
 	groupEventTypes,
+	isAwaitingOwnerReview,
+	isBlockedForStaff,
 	isLockedByRevel,
 	isSupportedProvider,
 	mapWebhookError,
@@ -397,5 +399,40 @@ describe('testResultKind', () => {
 		[{ ok: false, error_class: 'http_500' }, 'other']
 	] as const)('%j -> %s', (r, kind) => {
 		expect(testResultKind(r)).toBe(kind);
+	});
+});
+
+describe('owner review state', () => {
+	const marked = dest({ enabled: false, owner_review_required: true });
+
+	it('flags a marked destination, never a plain disabled one', () => {
+		expect(isAwaitingOwnerReview(marked)).toBe(true);
+		expect(isAwaitingOwnerReview(dest({ enabled: false, disabled_reason: 'x' }))).toBe(false);
+		expect(isAwaitingOwnerReview(dest({ owner_review_required: false }))).toBe(false);
+	});
+
+	it('lets the Revel lock win over the review state', () => {
+		const locked = dest({
+			enabled: false,
+			owner_review_required: true,
+			disabled_reason: DISABLED_BY_ADMIN_REASON
+		});
+		expect(isAwaitingOwnerReview(locked)).toBe(false);
+		expect(isBlockedForStaff(locked, false)).toBe(false);
+	});
+
+	it('blocks staff but not the owner', () => {
+		expect(isBlockedForStaff(marked, false)).toBe(true);
+		expect(isBlockedForStaff(marked, true)).toBe(false);
+		expect(isBlockedForStaff(dest({ enabled: false }), false)).toBe(false);
+	});
+
+	it('maps the 403 owner_review_required code, and keeps the operator code distinct', () => {
+		expect(
+			mapWebhookError(new WebhookApiError(403, { code: 'owner_review_required' })).formError
+		).toEqual({ kind: 'owner_review' });
+		expect(
+			mapWebhookError(new WebhookApiError(400, { code: 'disabled_by_operator' })).formError
+		).toEqual({ kind: 'operator' });
 	});
 });

@@ -13,6 +13,8 @@
 		DISABLED_BY_ADMIN_REASON,
 		DISABLED_BY_ORG_REASON,
 		destinationHealth,
+		isAwaitingOwnerReview,
+		isBlockedForStaff,
 		isLockedByRevel,
 		isSupportedProvider,
 		mapWebhookError
@@ -29,6 +31,8 @@
 
 	interface Props {
 		destination: DestinationSchema;
+		/** The current user owns the organization (only the owner can act on a destination in owner review). */
+		isOwner?: boolean;
 		editHref: string;
 		/** Result of the last test send for this destination, if any. */
 		testResult?: TestSendResultSchema | null;
@@ -47,6 +51,7 @@
 
 	const {
 		destination,
+		isOwner = false,
 		editHref,
 		testResult = null,
 		testing = false,
@@ -87,6 +92,8 @@
 	const health = $derived(destinationHealth(destination, now ?? new Date(clock)));
 	const supported = $derived(isSupportedProvider(destination.provider));
 	const lockedByRevel = $derived(isLockedByRevel(destination));
+	const awaitingReview = $derived(isAwaitingOwnerReview(destination));
+	const staffBlocked = $derived(isBlockedForStaff(destination, isOwner));
 	// Unsupported providers (e.g. generic) are read-only here: only Delete is offered.
 	const actionsLocked = $derived(lockedByRevel || !supported);
 	const Icon = $derived(
@@ -205,6 +212,20 @@
 			<AlertDescription>{actionError}</AlertDescription>
 		</Alert>
 	{/if}
+	{#if awaitingReview}
+		<p
+			id="destination-{destination.id}-review"
+			class="rounded-md border border-highlight p-2 text-sm"
+			data-testid="owner-review"
+		>
+			<span class="font-medium">{m['orgAdminWebhooks.card_owner_review']()}</span>
+			{#if !isOwner}
+				{m['orgAdminWebhooks.card_owner_review_staff']()}
+			{:else if supported}
+				{m['orgAdminWebhooks.card_owner_review_owner']()}
+			{/if}
+		</p>
+	{/if}
 	{#if lockedByRevel}
 		<p class="rounded-md border p-2 text-sm text-muted-foreground" data-testid="locked-by-revel">
 			{m['orgAdminWebhooks.card_locked_by_revel']()}
@@ -221,19 +242,46 @@
 
 	<div class="flex flex-wrap gap-2">
 		{#if !actionsLocked}
-			<Button variant="outline" size="sm" href={editHref}>
-				<Pencil aria-hidden="true" />
-				{m['orgAdminWebhooks.card_edit']()}
-				<span class="sr-only">{destination.name}</span>
-			</Button>
-			<Button variant="outline" size="sm" disabled={testing} onclick={onTest}>
+			{#if staffBlocked}
+				<Button
+					variant="outline"
+					size="sm"
+					disabled
+					aria-describedby="destination-{destination.id}-review"
+				>
+					<Pencil aria-hidden="true" />
+					{m['orgAdminWebhooks.card_edit']()}
+					<span class="sr-only">{destination.name}</span>
+				</Button>
+			{:else}
+				<Button variant="outline" size="sm" href={editHref}>
+					<Pencil aria-hidden="true" />
+					{m['orgAdminWebhooks.card_edit']()}
+					<span class="sr-only">{destination.name}</span>
+				</Button>
+			{/if}
+			<Button
+				variant="outline"
+				size="sm"
+				disabled={testing || staffBlocked}
+				aria-describedby={staffBlocked ? `destination-${destination.id}-review` : undefined}
+				onclick={onTest}
+			>
 				{#if testing}<Loader2 class="animate-spin" aria-hidden="true" />{:else}<Send
 						aria-hidden="true"
 					/>{/if}
 				{m['orgAdminWebhooks.card_test']()}
 				<span class="sr-only">{destination.name}</span>
 			</Button>
-			<Button variant="outline" size="sm" disabled={toggling} onclick={onToggle}>
+			<Button
+				variant="outline"
+				size="sm"
+				disabled={toggling || (staffBlocked && destination.enabled === false)}
+				aria-describedby={staffBlocked && destination.enabled === false
+					? `destination-${destination.id}-review`
+					: undefined}
+				onclick={onToggle}
+			>
 				{#if toggling}<Loader2 class="animate-spin" aria-hidden="true" />{/if}
 				{destination.enabled === false
 					? m['orgAdminWebhooks.card_enable']()

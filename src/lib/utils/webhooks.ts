@@ -238,6 +238,21 @@ export function isLockedByRevel(d: DestinationSchema): boolean {
 	return d.enabled === false && d.disabled_reason === DISABLED_BY_ADMIN_REASON;
 }
 
+/**
+ * True while an ownership transfer holds the destination for the new owner's
+ * review. A Revel lock wins: while it is on, nobody (the owner neither) can
+ * enable, so the review state is not shown. Driven by the API flag, never by
+ * the reason string.
+ */
+export function isAwaitingOwnerReview(d: DestinationSchema): boolean {
+	return d.owner_review_required === true && !isLockedByRevel(d);
+}
+
+/** Staff cannot enable, test or edit a destination that waits for the owner's review. */
+export function isBlockedForStaff(d: DestinationSchema, isOwner: boolean): boolean {
+	return !isOwner && isAwaitingOwnerReview(d);
+}
+
 export type FormField =
 	| 'name'
 	| 'event_types'
@@ -268,6 +283,7 @@ export type FormErrorKind =
 	| 'limit'
 	| 'mismatch'
 	| 'operator'
+	| 'owner_review'
 	| 'changed'
 	| 'unavailable'
 	| 'forbidden'
@@ -364,6 +380,9 @@ export function mapWebhookError(
 			return out;
 		case 'disabled_by_operator':
 			out.formError = { kind: 'operator' };
+			return out;
+		case 'owner_review_required':
+			out.formError = { kind: 'owner_review' };
 			return out;
 		case 'destination_changed':
 			out.formError = { kind: 'changed' };
