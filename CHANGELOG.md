@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.47.0] - 2026-12-08
+
 ### Added
 - Organization webhooks: after an ownership transfer, a destination can wait for the new owner's review. The card shows a notice. Staff can still disable or delete the destination, but only the owner can enable, test or edit it. (#1378)
 
