@@ -24,6 +24,7 @@
 	import {
 		WebhookApiError,
 		buildUpdatePayload,
+		isBlockedForStaff,
 		isLockedByRevel,
 		isSupportedProvider,
 		mapWebhookError,
@@ -172,6 +173,14 @@
 				data-testid="locked-by-revel"
 			>
 				{m['orgAdminWebhooks.card_locked_by_revel']()}
+			</div>
+		{:else if isBlockedForStaff(destination, data.isOwner)}
+			<div
+				class="relative w-full rounded-lg border border-highlight bg-background p-4 text-sm text-foreground"
+				data-testid="owner-review"
+			>
+				<span class="font-medium">{m['orgAdminWebhooks.card_owner_review']()}</span>
+				{m['orgAdminWebhooks.card_owner_review_staff']()}
 			</div>
 		{:else}
 			{#key destination.id}

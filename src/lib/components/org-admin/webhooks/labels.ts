@@ -133,6 +133,8 @@ export function formErrorMessage(kind: FormErrorKind): string {
 			return m['orgAdminWebhooks.error_mismatch']();
 		case 'operator':
 			return m['orgAdminWebhooks.error_operator']();
+		case 'owner_review':
+			return m['orgAdminWebhooks.error_owner_review']();
 		case 'changed':
 			return m['orgAdminWebhooks.error_changed']();
 		case 'unavailable':

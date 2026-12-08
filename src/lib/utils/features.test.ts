@@ -48,6 +48,12 @@ describe('resolveFeatures', () => {
 		expect(resolveFeatures({ referral_applications: true }).referral_applications).toBe(true);
 	});
 
+	it('defaults mcp to false (fail-CLOSED) and respects an explicit true', () => {
+		expect(DEFAULT_FEATURES.mcp).toBe(false);
+		expect(resolveFeatures({}).mcp).toBe(false);
+		expect(resolveFeatures({ mcp: true }).mcp).toBe(true);
+	});
+
 	it('merges a full payload verbatim', () => {
 		const raw = {
 			organization_creation: false,
@@ -56,7 +62,8 @@ describe('resolveFeatures', () => {
 			referral_applications: true,
 			oauth_provider: true,
 			org_webhooks: true,
-			ownership_transfer: true
+			ownership_transfer: true,
+			mcp: true
 		};
 		expect(resolveFeatures(raw)).toEqual(raw);
 	});
