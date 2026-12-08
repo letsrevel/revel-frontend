@@ -2,7 +2,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { Button } from '$lib/components/ui/button';
 	import CopyField from '$lib/components/common/CopyField.svelte';
-	import { CheckCircle, Eye, X, MessageCircle, Send, Mail } from '@lucide/svelte';
+	import { X, MessageCircle, Send, Mail } from '@lucide/svelte';
 	import { cn } from '$lib/utils';
 	import type { EventStatus } from '$lib/api/generated/types.gen';
 
@@ -11,21 +11,9 @@
 		eventName: string;
 		/** Absolute public URL of the event. */
 		eventUrl: string;
-		/** Triggers the page's publish flow (keeps its confirm). */
-		onPublish: () => void;
-		publishing?: boolean;
-		/** Relative or absolute link to the public page, for the draft preview. */
-		previewHref?: string;
 	}
 
-	const {
-		status,
-		eventName,
-		eventUrl,
-		onPublish,
-		publishing = false,
-		previewHref
-	}: Props = $props();
+	const { status, eventName, eventUrl }: Props = $props();
 
 	// Session-only dismissal (no storage by design).
 	let dismissed = $state(false);
@@ -46,33 +34,7 @@
 	);
 </script>
 
-{#if status === 'draft'}
-	<section
-		class="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
-		aria-labelledby="publish-card-title"
-		data-testid="publish-share-card"
-	>
-		<div class="space-y-1">
-			<h2 id="publish-card-title" class="text-lg font-bold">
-				{m['eventEditor.publishCard.draftTitle']()}
-			</h2>
-			<p class="text-sm text-muted-foreground">{m['eventEditor.publishCard.draftBody']()}</p>
-		</div>
-		<div class="flex flex-wrap items-center gap-2">
-			{#if previewHref}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href comes from resolve()/orgHref() in the caller -->
-				<a href={previewHref} target="_blank" rel="noopener noreferrer" class={shareClass}>
-					<Eye class="h-4 w-4" aria-hidden="true" />
-					{m['eventEditor.publishCard.preview']()}
-				</a>
-			{/if}
-			<Button type="button" class="min-h-[44px]" onclick={onPublish} disabled={publishing}>
-				<CheckCircle class="mr-2 h-4 w-4" aria-hidden="true" />
-				{m['eventEditor.publishCard.publish']()}
-			</Button>
-		</div>
-	</section>
-{:else if status === 'open' && !dismissed}
+{#if status === 'open' && !dismissed}
 	<section
 		class="space-y-3 rounded-lg border border-border bg-card p-4"
 		aria-labelledby="publish-card-title"

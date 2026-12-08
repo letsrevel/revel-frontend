@@ -1,34 +1,19 @@
 import { render, screen } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import type { EventStatus } from '$lib/api/generated/types.gen';
 import PublishShareCard from './PublishShareCard.svelte';
 
 const base = {
 	eventName: 'Rooftop & Beats',
-	eventUrl: 'https://letsrevel.io/events/acme/rooftop?x=1',
-	onPublish: vi.fn()
+	eventUrl: 'https://letsrevel.io/events/acme/rooftop?x=1'
 };
 
 describe('PublishShareCard', () => {
-	it('draft: renders the publish CTA and calls the handler', async () => {
-		const onPublish = vi.fn();
-		render(PublishShareCard, { props: { ...base, status: 'draft', onPublish } });
-		await userEvent.click(screen.getByRole('button', { name: 'Publish event' }));
-		expect(onPublish).toHaveBeenCalledOnce();
-		expect(screen.queryByRole('link', { name: 'Share via WhatsApp' })).toBeNull();
-	});
-
-	it('draft: shows a preview link only when given', () => {
-		const { unmount } = render(PublishShareCard, { props: { ...base, status: 'draft' } });
-		expect(screen.queryByRole('link', { name: 'Preview' })).toBeNull();
-		unmount();
-		render(PublishShareCard, {
-			props: { ...base, status: 'draft', previewHref: '/events/acme/rooftop' }
-		});
-		expect(screen.getByRole('link', { name: 'Preview' }).getAttribute('href')).toBe(
-			'/events/acme/rooftop'
-		);
+	it('draft: renders nothing (publishing lives in the editor rail)', () => {
+		render(PublishShareCard, { props: { ...base, status: 'draft' } });
+		expect(screen.queryByTestId('publish-share-card')).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Publish event' })).toBeNull();
 	});
 
 	it('open: renders encoded share links and the copy field', () => {

@@ -59,6 +59,11 @@
 		initialStart?: string | null;
 		/** Optional event-series id to pre-select (create mode only), same chip action. */
 		initialEventSeriesId?: string | null;
+		/** Edit mode: public preview link, shown next to Save in the rail and the bottom bar. */
+		previewHref?: string;
+		/** Edit mode, drafts only: publishes the event. The Publish button renders only when set. */
+		onPublish?: () => void;
+		publishing?: boolean;
 	}
 
 	const {
@@ -72,7 +77,10 @@
 		isOwner = false,
 		canUseVereinPreset = false,
 		initialStart,
-		initialEventSeriesId
+		initialEventSeriesId,
+		previewHref,
+		onPublish,
+		publishing = false
 	}: Props = $props();
 
 	const queryClient = useQueryClient();
@@ -499,7 +507,9 @@
 	</form>
 {/snippet}
 
-<div class="space-y-6">
+<!-- Below xl the sticky bottom bar (up to two rows) overlays the form: a scroll margin keeps
+     a focused field clear of it when the browser scrolls it into view. -->
+<div class="space-y-6 [&_*]:scroll-mb-36 xl:[&_*]:scroll-mb-0">
 	<!-- Error message -->
 	{#if errorMessage}
 		<div
@@ -545,6 +555,9 @@
 					{isDirty}
 					onSave={() => handleSave(false)}
 					onSaveAndExit={() => handleSave(true)}
+					{previewHref}
+					{onPublish}
+					{publishing}
 				/>
 			</Tabs.Content>
 
@@ -561,6 +574,9 @@
 					{isDirty}
 					onSave={() => handleSave(false)}
 					onSaveAndExit={() => handleSave(true)}
+					{previewHref}
+					{onPublish}
+					{publishing}
 				/>
 			</Tabs.Content>
 			<Tabs.Content value="listings">
@@ -593,6 +609,9 @@
 			{isDirty}
 			onSave={() => handleSave(false)}
 			onSaveAndExit={() => handleSave(true)}
+			{previewHref}
+			{onPublish}
+			{publishing}
 		/>
 	{/if}
 
@@ -604,6 +623,9 @@
 			{isDirty}
 			onSave={() => handleSave(false)}
 			onSaveAndExit={() => handleSave(true)}
+			{previewHref}
+			{onPublish}
+			{publishing}
 		/>
 	{/if}
 </div>

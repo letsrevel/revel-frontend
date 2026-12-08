@@ -2354,7 +2354,8 @@
 		"glanceTickets": "Entradas",
 		"glanceRsvp": "Confirmación (RSVP)",
 		"unsavedChanges": "Cambios sin guardar",
-		"allSaved": "Todos los cambios guardados"
+		"allSaved": "Todos los cambios guardados",
+		"opensInNewTab": "(se abre en una pestaña nueva)"
 	},
 	"eventsAdminPage": {
 		"title": "Eventos - Revel",

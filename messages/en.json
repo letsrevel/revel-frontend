@@ -2354,7 +2354,8 @@
 		"glanceTickets": "Tickets",
 		"glanceRsvp": "RSVP",
 		"unsavedChanges": "Unsaved changes",
-		"allSaved": "All changes saved"
+		"allSaved": "All changes saved",
+		"opensInNewTab": "(opens in a new tab)"
 	},
 	"eventsAdminPage": {
 		"title": "Events - Revel",
