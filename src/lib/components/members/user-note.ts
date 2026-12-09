@@ -92,7 +92,7 @@ export function noteCounterOfText(plain: string, max: number = NOTE_MAX_LENGTH):
 }
 
 /**
- * Readable one-paragraph plain text for a note's Markdown (already unescaped):
+ * Readable one-paragraph plain text for a note's Markdown, as typed (entities are not decoded):
  * emphasis markers, heading hashes, quote and list markers are dropped, links
  * keep their text, and whitespace collapses to single spaces.
  */
