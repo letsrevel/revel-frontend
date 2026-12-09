@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Event editor: when the server refuses a save, the editor shows the server's reason, for example why the event type or series cannot change. Before, it showed only "Failed to save event details". (#1342)
 - Event editor: the hint below "Maximum Attendees" shows the limit when one is set. It no longer says "Unlimited capacity". (#1404)
 - Event editor schedule: after "Add session", keyboard focus moves to the title of the new session. (#1401)
+- Markdown editor: text is saved as you type it. Before, `&` was saved as `&amp;` and `<` as `&lt;`, so descriptions read through the API showed `&amp;`. Text that contains `&amp;` now shows as `&amp;` in the editor and keeps it when you save. The text that the page shows does not change. (#1421)
 
 ## [2.47.0] - 2026-12-08
 
