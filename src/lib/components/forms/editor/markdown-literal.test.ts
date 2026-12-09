@@ -86,8 +86,9 @@ describe('isNbspOnlyParagraph', () => {
 
 describe('savedTagRunText', () => {
 	it('reads a saved tag run and undoes Tiptap escapes inside it', () => {
-		expect(savedTagRunText('&lt;a\\_b x=1&2&gt; rest')).toEqual({
-			raw: '&lt;a\\_b x=1&2&gt;',
+		// Tiptap decodes the returned text: the body's &amp; becomes & again.
+		expect(savedTagRunText('&lt;a\\_b x=1&amp;2&gt; rest')).toEqual({
+			raw: '&lt;a\\_b x=1&amp;2&gt;',
 			text: '&lt;a_b x=1&amp;2&gt;'
 		});
 		expect(savedTagRunText('&lt;3 &gt;')).toBeUndefined();
@@ -98,11 +99,17 @@ describe('savedTagRunText', () => {
 		expect(savedTagRunText('&lt;a\\*b&gt;')?.text).toBe('&lt;a*b&gt;');
 	});
 
-	it('a run never holds &lt;, so an opener without a closer stops at the next one', () => {
+	it('SAVE entity-encodes a run body, so LOAD can stop a scan at the next &lt;', () => {
+		// SAVE: every & in a run body becomes &amp;, so no saved body holds &lt; or &gt;.
+		expect(escapeLiteralText('<a &lt; b &gt; c & d>', tiptapEscape)).toBe(
+			'&lt;a &amp;lt; b &amp;gt; c &amp; d&gt;'
+		);
+		expect(savedTagRunText('&lt;a &amp;lt; b &amp;gt; c &amp; d&gt;')?.raw).toBe(
+			'&lt;a &amp;lt; b &amp;gt; c &amp; d&gt;'
+		);
+		// LOAD: an opener without a closer stops at the next opener.
 		expect(savedTagRunText('&lt;a &lt;b&gt;')).toBeUndefined();
 		expect(savedTagRunText('&lt;b&gt;')?.raw).toBe('&lt;b&gt;');
-		// SAVE still closes such a run with &gt; (a raw > would join a bare-URL link).
-		expect(escapeLiteralText('<a &lt; b>', tiptapEscape)).toBe('&lt;a &lt; b&gt;');
 		// Long runs stay runs (no length cap).
 		const url = `https://example.com/${'a_b'.repeat(200)}`;
 		const saved = escapeLiteralText(`<${url}>`, tiptapEscape);

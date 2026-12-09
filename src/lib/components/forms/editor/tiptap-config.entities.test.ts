@@ -120,9 +120,19 @@ describe('typed text saves byte for byte', () => {
 		expect(renderer.parse(saved)).not.toContain('%3E');
 	});
 
-	it('a typed <https://...> holding the text &lt; keeps its page link', () => {
-		const saved = saveTyped('<https://x.com/a&lt;b>');
-		expect(saved).toBe('&lt;https://x.com/a&lt;b&gt;');
+	it.each([
+		['<https://x.com/a&lt;b>', '&lt;https://x.com/a&amp;lt;b&gt;'],
+		['<https://x.com/?q=&lt;b>c', '&lt;https://x.com/?q=&amp;lt;b&gt;c'],
+		['<a &lt; b>', '&lt;a &amp;lt; b&gt;'],
+		['<a &gt; b>', '&lt;a &amp;gt; b&gt;'],
+		['<b &lt;i>', '&lt;b &amp;lt;i&gt;'],
+		['x <a href="?a=1&lt;2">y', 'x &lt;a href="?a=1&amp;lt;2"&gt;y'],
+		['<a href="?a=1&b=2">', '&lt;a href="?a=1&amp;b=2"&gt;'],
+		['<a &amp; b>', '&lt;a &amp;amp; b&gt;']
+	])('a typed tag run %s is saved entity-encoded and round-trips', (typed, expected) => {
+		const saved = saveTyped(typed);
+		expect(saved).toBe(expected);
+		expect(loadAndSave(saved)).toEqual({ text: typed, saved });
 		expect(renderer.parse(saved)).not.toContain('%3E');
 	});
 
