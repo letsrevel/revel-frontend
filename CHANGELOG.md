@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.49.0] - 2026-12-09
+
+### Added
+- Profile: when an event that needs a complete profile sends a person to their profile, the page asks for a clear, recent photo of themselves as the profile picture, not a pet, a flower or a logo. The hint is tied to the upload control for screen readers. Other visits to the profile page do not change. (#1427)
+
 ## [2.48.0] - 2026-12-09
 
 ### Added
