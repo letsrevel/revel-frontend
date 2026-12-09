@@ -8,6 +8,7 @@ import {
 	disableLiteralLoad,
 	escapeLiteralText,
 	installLiteralTextEncoder,
+	isNbspOnlyParagraph,
 	protectFromEntityDecode,
 	savedTagRunText
 } from './markdown-literal';
@@ -70,6 +71,19 @@ describe('protectFromEntityDecode', () => {
 	});
 });
 
+describe('isNbspOnlyParagraph', () => {
+	it('is true only for &nbsp;, whitespace and hard breaks with at least one &nbsp;', () => {
+		const t = (text: string) => ({ type: 'text', text });
+		const br = { type: 'hardBreak' };
+		expect(isNbspOnlyParagraph({ content: [t('&nbsp;')] })).toBe(true);
+		expect(isNbspOnlyParagraph({ content: [t('&nbsp;'), br, t(' &nbsp; ')] })).toBe(true);
+		expect(isNbspOnlyParagraph({ content: [t(' '), br] })).toBe(false);
+		expect(isNbspOnlyParagraph({ content: [t('&nbsp;'), t('x')] })).toBe(false);
+		expect(isNbspOnlyParagraph({ content: [t('&nbsp;'), { type: 'image' }] })).toBe(false);
+		expect(isNbspOnlyParagraph(undefined)).toBe(false);
+	});
+});
+
 describe('savedTagRunText', () => {
 	it('reads a saved tag run and undoes Tiptap escapes inside it', () => {
 		expect(savedTagRunText('&lt;a\\_b x=1&2&gt; rest')).toEqual({
@@ -78,6 +92,10 @@ describe('savedTagRunText', () => {
 		});
 		expect(savedTagRunText('&lt;3 &gt;')).toBeUndefined();
 		expect(savedTagRunText('x &lt;b&gt;')).toBeUndefined();
+		// Unescaped Markdown between a legacy &lt; and &gt; is not a run.
+		expect(savedTagRunText('&lt;b then **x** c&gt;')).toBeUndefined();
+		expect(savedTagRunText('&lt;y [a](b) z&gt;')).toBeUndefined();
+		expect(savedTagRunText('&lt;a\\*b&gt;')?.text).toBe('&lt;a*b&gt;');
 	});
 });
 

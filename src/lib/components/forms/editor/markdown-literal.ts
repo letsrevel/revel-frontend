@@ -17,8 +17,8 @@
  *   line-start `>` is saved as `\>` (it would open a blockquote). Entities and
  *   not `\<`: the backend sanitizer (nh3) does not know Markdown escapes and
  *   strips `\<word>` as a tag, and the backend's Python-Markdown renderers do
- *   not treat `\<` as an escape. A paragraph whose only text is `&nbsp;` and
- *   whitespace gets `\&nbsp;`, because Tiptap drops a paragraph whose Markdown
+ *   not treat `\<` as an escape. A paragraph whose only text is `&nbsp;`,
+ *   whitespace and hard breaks gets `\&nbsp;`, because Tiptap drops a paragraph whose Markdown
  *   is only `&nbsp;` as empty (Python-Markdown shows that backslash; accepted).
  * - LOAD: gives the editor its own `Marked` instance whose text tokenizers
  *   pre-escape every `&` except the two forms SAVE writes: a `&lt;...&gt;`
@@ -50,19 +50,41 @@ interface TextNodeLike {
 
 interface ParentNodeLike {
 	type?: string;
-	content?: unknown[];
+	content?: Array<{ type?: string; text?: string }>;
 }
 
 /** `<` followed by a character that can start a tag, comment, PI or autolink. */
 const HTML_OPENER = /<(?=[A-Za-z/!?])/g;
 /** A tag-shaped run on one line: `<` + tag-start ... first `>`. */
 const TAG_RUN = /<([A-Za-z/!?][^<>\n]*)>/g;
-/** The saved form of a tag run, at the start of the source. */
-const SAVED_TAG_RUN = /^&lt;([A-Za-z/!?][^<>\n]*?)&gt;/;
+/**
+ * The saved form of a tag run, at the start of the source. Inside it, Markdown
+ * syntax characters only appear backslash-escaped (SAVE runs Tiptap's
+ * `escapeMarkdownSyntax` first), so an unescaped `*`, `_`, `[`, `]`, `` ` ``,
+ * `~` or `\` means real Markdown between a legacy `&lt;` and `&gt;`: no run.
+ */
+const SAVED_TAG_RUN = /^&lt;([A-Za-z/!?](?:\\[\\`*_[\]~]|[^<>\n\\`*_[\]~])*?)&gt;/;
 /** Tiptap's own backslash escapes (`escapeMarkdownSyntax`), undone inside a tag run. */
 const TIPTAP_ESCAPE = /\\([\\`*_[\]~])/g;
 /** Only `&nbsp;` and whitespace: Tiptap would serialize the paragraph as empty. */
 const ONLY_NBSP = /^(?:\s*&nbsp;)+\s*$/;
+const NBSP_OR_SPACE = /^(?:\s|&nbsp;)*$/;
+
+/**
+ * True when a paragraph holds only `&nbsp;`, whitespace and hard breaks: Tiptap
+ * would drop its Markdown as empty unless the `&nbsp;` are escaped.
+ */
+export function isNbspOnlyParagraph(parentNode: ParentNodeLike | undefined): boolean {
+	const children = parentNode?.content ?? [];
+	return (
+		children.some((child) => child.type === 'text' && ONLY_NBSP.test(child.text ?? '')) &&
+		children.every(
+			(child) =>
+				child.type === 'hardBreak' ||
+				(child.type === 'text' && NBSP_OR_SPACE.test(child.text ?? ''))
+		)
+	);
+}
 /** Every `&` except the start of the `&lt;` + tag-start form that SAVE writes. */
 const AMP_EXCEPT_LT_OPENER = /&(?!lt;[A-Za-z/!?])/g;
 const TAG_START = /^[A-Za-z/!?]/;
@@ -77,9 +99,9 @@ const LINE_START_GT = /(^|\n)([ \t]*)>/g;
 export function escapeLiteralText(
 	text: string,
 	escapeMarkdownSyntax: (t: string) => string,
-	onlyChild = false
+	nbspOnlyParagraph = false
 ): string {
-	if (onlyChild && ONLY_NBSP.test(text)) return text.replace(/&nbsp;/g, '\\&nbsp;');
+	if (nbspOnlyParagraph && ONLY_NBSP.test(text)) return text.replace(/&nbsp;/g, '\\&nbsp;');
 	return escapeMarkdownSyntax(text)
 		.replace(TAG_RUN, '&lt;$1&gt;')
 		.replace(HTML_OPENER, '&lt;')
@@ -153,7 +175,7 @@ export function installLiteralTextEncoder(manager: unknown): boolean {
 	manager.encodeTextForMarkdown = (text, node, parentNode) =>
 		isInsideCode(codeTypes, node, parentNode)
 			? text
-			: escapeLiteralText(text, escapeMarkdownSyntax, parentNode?.content?.length === 1);
+			: escapeLiteralText(text, escapeMarkdownSyntax, isNbspOnlyParagraph(parentNode));
 	return true;
 }
 

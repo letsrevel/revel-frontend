@@ -73,6 +73,27 @@ describe('typed text saves byte for byte', () => {
 		}
 	);
 
+	it('keeps a paragraph of &nbsp; lines joined by soft breaks', () => {
+		const editor = newEditor();
+		editor.commands.setContent({
+			type: 'doc',
+			content: [
+				{
+					type: 'paragraph',
+					content: [
+						{ type: 'text', text: '&nbsp;' },
+						{ type: 'hardBreak' },
+						{ type: 'text', text: '&nbsp;' }
+					]
+				}
+			]
+		});
+		const saved = editor.getMarkdown().trimEnd();
+		editor.destroy();
+		expect(saved).not.toBe('');
+		expect(loadAndSave(saved)).toEqual({ text: '&nbsp;\n&nbsp;', saved });
+	});
+
 	it('does not escape &nbsp; next to other text', () => {
 		const editor = newEditor();
 		editor.commands.setContent({
@@ -133,6 +154,17 @@ describe('stored Markdown loads and saves unchanged', () => {
 		]) {
 			const { text } = loadAndSave(stored);
 			expect(text).toBe(stored.replace(/^<|>$/g, ''));
+		}
+	});
+
+	it('keeps formatting between a legacy &lt; + letter and a later &gt;', () => {
+		// Pre-#1421 saves wrote every < and > as &lt; / &gt;.
+		for (const stored of [
+			'if a&lt;b then **important** and c&gt;d',
+			'x&lt;y [site](https://a.com) z&gt;w',
+			'p&lt;q `code` r&gt;s'
+		]) {
+			expect(loadAndSave(stored).saved).toBe(stored);
 		}
 	});
 
