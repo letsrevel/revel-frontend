@@ -86,7 +86,7 @@ describe('isNbspOnlyParagraph', () => {
 
 describe('savedTagRunText', () => {
 	it('reads a saved tag run and undoes Tiptap escapes inside it', () => {
-		// Tiptap decodes the returned text: the body's &amp; becomes & again.
+		// Tiptap decodes the returned text: an &amp; that SAVE wrote becomes & again.
 		expect(savedTagRunText('&lt;a\\_b x=1&amp;2&gt; rest')).toEqual({
 			raw: '&lt;a\\_b x=1&amp;2&gt;',
 			text: '&lt;a_b x=1&amp;2&gt;'

@@ -15,7 +15,9 @@
  *   one line is saved as `&lt;...&gt;`, as before #1421 (a raw `>` there would
  *   end up inside a bare-URL link: `<https://x>`). In its body, an `&` that
  *   would start an entity Tiptap decodes (`&amp;`, `&lt;`, `&gt;`, `&quot;`,
- *   numeric) is saved as `&amp;`; any other `&` stays raw. A line-start `>` is saved as `\>` (it
+ *   numeric) is saved as `&amp;`; any other `&` stays raw. So inside a run a
+ *   typed `&copy;` renders as ©, but a typed `&quot;` or `&#169;` renders as
+ *   written (accepted: typed entity text, #1421). A line-start `>` is saved as `\>` (it
  *   would open a blockquote). Entities and not `\<`: the backend sanitizer
  *   (nh3) does not know Markdown escapes and strips `\<word>` as a tag, and the
  *   backend's Python-Markdown renderers do not treat `\<` as an escape. A

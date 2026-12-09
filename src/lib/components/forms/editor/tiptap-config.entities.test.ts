@@ -131,7 +131,7 @@ describe('typed text saves byte for byte', () => {
 		['<a &copy; b>', '&lt;a &copy; b&gt;'],
 		['<a &quot;x&quot; &#38;>', '&lt;a &amp;quot;x&amp;quot; &amp;#38;&gt;'],
 		['<a &amp; b>', '&lt;a &amp;amp; b&gt;']
-	])('a typed tag run %s is saved entity-encoded and round-trips', (typed, expected) => {
+	])('a typed tag run %s is saved as &lt;...&gt; and round-trips', (typed, expected) => {
 		const saved = saveTyped(typed);
 		expect(saved).toBe(expected);
 		expect(loadAndSave(saved)).toEqual({ text: typed, saved });
