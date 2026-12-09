@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Staff note: the collapsed preview shows the note as typed. A typed `&amp;` no longer shows as `&`. (#1418)
+- Header: on a 320 px screen the signed-in header no longer makes the page scroll sideways. The header has smaller side padding, a smaller logo and smaller gaps on narrow screens. (#1331, #576)
 - Event editor: "Max Tickets Per User" accepts an empty value as "no limit". It no longer changes back to 1. A ticket tier left empty has no tier limit. Below the event field, the tiers with their own limit are named, because the lower limit applies. (#1410)
 - Event editor: when the server refuses a save, the editor shows the server's reason, for example why the event type or series cannot change. Before, it showed only "Failed to save event details". (#1342)
 - Event editor: the hint below "Maximum Attendees" shows the limit when one is set. It no longer says "Unlimited capacity". (#1404)

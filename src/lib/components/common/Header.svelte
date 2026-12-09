@@ -66,7 +66,7 @@
 <header
 	class="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60"
 >
-	<div class="container mx-auto flex h-16 items-center justify-between px-6 md:px-8">
+	<div class="container mx-auto flex h-16 items-center justify-between px-4 sm:px-6 md:px-8">
 		<!-- Logo -->
 		<div class="flex items-center gap-6">
 			<a
@@ -75,8 +75,10 @@
 			>
 				<!-- "let's revel." lockup — its visible text is the link's
 				     accessible name (WCAG 2.5.3 Label in Name). Stepped down a
-				     size below `sm` so it fits beside the logged-in icon row. -->
-				<RevelWordmark class="text-xl sm:text-2xl" />
+				     size below `sm` (and again below 380px) so it fits beside the logged-in icon row. -->
+				<RevelWordmark
+					class="text-lg sm:text-2xl [@media(min-width:380px)_and_(max-width:639px)]:text-xl"
+				/>
 			</a>
 
 			<!-- Desktop Navigation -->
@@ -100,7 +102,9 @@
 		</div>
 
 		<!-- Right side actions -->
-		<div class="flex items-center gap-2 sm:gap-4">
+		<div
+			class="flex items-center gap-1 sm:gap-4 [@media(min-width:380px)_and_(max-width:639px)]:gap-2"
+		>
 			<!-- Admin Button (Desktop, Authenticated) -->
 			{#if isAuthenticated}
 				<div class="hidden md:block">
