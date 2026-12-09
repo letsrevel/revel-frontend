@@ -142,7 +142,9 @@ if (typeof window !== 'undefined') {
 	// test advances the clock ~16ms, so a closing dialog would never unmount
 	// under `vi.useFakeTimers()` + `advanceTimersByTimeAsync(0)`. This list is
 	// Vitest's default (every timer except nextTick and queueMicrotask) minus the
-	// animation-frame pair, which stays with the shim.
+	// animation-frame pair, which stays with the shim. A test that needs fake
+	// timers to drive animation frames must list 'requestAnimationFrame' and
+	// 'cancelAnimationFrame' in its own vi.useFakeTimers({ toFake }) call.
 	vi.setConfig({
 		fakeTimers: {
 			toFake: [
