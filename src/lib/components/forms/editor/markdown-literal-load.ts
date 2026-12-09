@@ -38,10 +38,11 @@ const AMP_EXCEPT_LT_OPENER = /&(?!lt;[A-Za-z/!?])/g;
 const TAG_START = /^[A-Za-z/!?]/;
 /**
  * A lone `&lt;`, then one word that starts with a letter. The word ends at a
- * space, a `<`, a second `&lt;`, or an unescaped `* _ ~` or backtick (SAVE
+ * space, a `<`, a second `&lt;`, or an unescaped `* _ ~ [` or backtick (SAVE
  * escapes those in plain text, so a raw one is real Markdown, for example bold).
  */
-const LONE_OPENER_WORD = /^&lt;([A-Za-z](?:\\[\\`*_[\]~]|\\(?![\\`*_[\]~])|(?!&lt;)[^\s<\\*_~`])*)/;
+const LONE_OPENER_WORD =
+	/^&lt;([A-Za-z](?:\\[\\`*_[\]~]|\\(?![\\`*_[\]~])|(?!&lt;)[^\s<\\*_~`[])*)/;
 /** `<` followed by a character that can start a tag, comment, PI or autolink. */
 const HTML_OPENER = /<(?=[A-Za-z/!?])/g;
 
@@ -103,10 +104,11 @@ function sourceLengthFor(source: string, length: number): number {
 export function loneOpenerLinkText(src: string): { raw: string; text: string } | undefined {
 	const match = LONE_OPENER_WORD.exec(src);
 	if (!match) return undefined;
+	// Marked sees the escaped source, and an escape can change what it links
+	// (`me@x.com\_` links `me@x.com`): check both forms, and take the longer.
 	const word = match[1].replace(TIPTAP_ESCAPE, '$1');
-	const length = autolinkLength(word);
-	if (length === 0) return undefined;
-	const used = sourceLengthFor(match[1], length);
+	const used = Math.max(sourceLengthFor(match[1], autolinkLength(word)), autolinkLength(match[1]));
+	if (used === 0) return undefined;
 	const link = match[1].slice(0, used).replace(TIPTAP_ESCAPE, '$1');
 	return { raw: `&lt;${match[1].slice(0, used)}`, text: protectFromEntityDecode(`&lt;${link}`) };
 }

@@ -194,6 +194,35 @@ function linkDoc(): JSONContent {
 	};
 }
 
+describe('round 2 review findings', () => {
+	it('a flagged span with escaped text keeps ** and does not grow backslashes', () => {
+		const pieces: Piece[] = ['see', B('.a_b*c'), 'x'];
+		const saved = save(paragraph(pieces));
+		expect(saved).not.toContain('<strong>');
+		const once = load(saved);
+		const twice = load(once.saved);
+		// The bold is lost (known limit) but the text settles: no growth after the first cycle.
+		expect(twice.saved).toBe(once.saved);
+		expect(load(twice.saved).saved).toBe(once.saved);
+		expect(saved.match(/\\/g)?.length).toBe(2);
+	});
+
+	it('a cloned span keeps its place in the parent: no needless \\> on a later node', () => {
+		const saved = save(paragraph(['see', B('.x'), 'y ', I('> z')]));
+		expect(saved).toContain('<strong>.x</strong>');
+		expect(saved).not.toContain('\\>');
+	});
+
+	it('bold and italic that close together keep Tiptap close order', () => {
+		const pieces: Piece[] = [I('a'), BI('.x'), 'y'];
+		const saved = save(paragraph(pieces));
+		expect(saved).toBe('<em>a<strong>.x</strong></em>y');
+		const again = load(saved);
+		expect(again.saved).toBe(saved);
+		expect(again.flat).toEqual(expectedFlat(pieces));
+	});
+});
+
 describe('spans that pass keep their Markdown delimiters', () => {
 	it.each([
 		[[B('x'), ' y'], '**x** y'],

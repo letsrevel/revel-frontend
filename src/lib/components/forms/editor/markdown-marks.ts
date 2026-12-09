@@ -18,6 +18,9 @@
  * - A bold or italic span that holds another mark (link, code, strike) keeps its
  *   delimiters, because the content of an HTML tag is not read as Markdown.
  *   Bold and italic together (`<strong><em>`) are supported.
+ * - A span whose encoded text holds a backslash escape (`\_`, `\*`, `\>` ...) keeps
+ *   its delimiters. The DOM parser reads the text of an HTML tag as written, so
+ *   the backslashes would show and grow on every save.
  * LOAD needs no change: Tiptap already reads these tags as marks.
  *
  * How it works: the manager's `renderNodesWithMarkBoundaries` is wrapped. Before
@@ -65,6 +68,9 @@ interface MarkNode {
 /** The private attribute that marks a span to write as HTML. Never saved or loaded. */
 const FLAG = 'htmlFallback';
 
+/** A backslash escape in encoded text: `\\` + an ASCII punctuation character. */
+const ESCAPE = /\\[!-/:-@[-`{-~]/;
+
 /** HTML tags for the marks this module handles. */
 const HTML_TAGS: Record<string, { open: string; close: string }> = {
 	bold: { open: '<strong>', close: '</strong>' },
@@ -89,6 +95,7 @@ const rightFlanking = (before: CharClass, after: CharClass): boolean =>
 
 /** One mark over a run of consecutive text nodes. */
 interface Run {
+	key: string;
 	type: string;
 	start: number;
 	end: number;
@@ -126,7 +133,7 @@ class SpanModel {
 					keys.add(key);
 					const run = open.get(key);
 					if (run) run.end = i;
-					else open.set(key, { type: mark.type, start: i, end: i, html: false });
+					else open.set(key, { key, type: mark.type, start: i, end: i, html: false });
 				}
 			}
 			for (const [key, run] of Array.from(open)) if (!keys.has(key)) close(key, run);
@@ -168,16 +175,31 @@ class SpanModel {
 		return this.innerFirst(i).reverse();
 	}
 
-	/** Runs that close at node i, written innermost first (left to right). */
+	/**
+	 * Runs that close at node i, written innermost first (left to right). Tiptap
+	 * has two cases. When the node opens marks AND an earlier mark closes here,
+	 * the marks it opens close first, then the earlier ones, last opened first.
+	 * Otherwise it closes the marks of the node in REVERSE order of `node.marks`
+	 * (not in the rank order it opens them in). The model does the same.
+	 */
 	private closers(i: number): Run[] {
-		const list = (this.endsAt.get(i) ?? []).slice();
-		// Tiptap closes in reverse order of opening: the last opened closes first.
-		list.sort(
-			(a, b) =>
-				b.start - a.start ||
-				this.innerFirst(a.start).indexOf(a) - this.innerFirst(b.start).indexOf(b)
-		);
-		return list;
+		const ends = this.endsAt.get(i) ?? [];
+		const earlier = ends.filter((r) => r.start < i);
+		if (earlier.length > 0 && (this.startsAt.get(i) ?? []).length > 0) {
+			earlier.sort(
+				(a, b) =>
+					b.start - a.start ||
+					this.innerFirst(a.start).indexOf(a) - this.innerFirst(b.start).indexOf(b)
+			);
+			return [...this.innerFirst(i).filter((r) => r.end === i), ...earlier];
+		}
+		const out: Run[] = [];
+		for (const mark of (this.nodes[i].marks ?? []).slice().reverse()) {
+			const key = `${mark.type}${JSON.stringify(mark.attrs ?? {})}`;
+			const run = ends.find((r) => r.key === key);
+			if (run && !out.includes(run)) out.push(run);
+		}
+		return out;
 	}
 
 	/** A `*` delimiter that a parser reads as part of the same run as its neighbour. */
@@ -273,12 +295,17 @@ export function flagFailingSpans(
 	const model = new SpanModel(nodes, texts, ranks);
 	// A span that holds any other mark (link, code, strike) keeps `**`/`*`: the
 	// content of an HTML tag is not parsed as Markdown, so the inner mark would be lost.
+	// A span whose encoded text holds a backslash escape also keeps its delimiters:
+	// the DOM parser reads the text of an HTML tag as written, so each save would add backslashes.
 	const candidates = model.runs.filter(
 		(run) =>
 			isHandled(run) &&
 			nodes
 				.slice(run.start, run.end + 1)
-				.every((n) => (n.marks ?? []).every((m) => m.type in HTML_TAGS))
+				.every(
+					(n, k) =>
+						(n.marks ?? []).every((m) => m.type in HTML_TAGS) && !ESCAPE.test(texts[run.start + k])
+				)
 	);
 	// Turning one span into HTML ends a shared `*` run, so check again until stable.
 	for (let pass = 0; pass < 6; pass += 1) {
@@ -334,17 +361,19 @@ export function installMarkFlankingFallback(manager: unknown): boolean {
 	const render = manager.renderNodesWithMarkBoundaries.bind(manager);
 	const opening = manager.getMarkOpening.bind(manager);
 	const closing = manager.getMarkClosing.bind(manager);
-	manager.renderNodesWithMarkBoundaries = (nodes, parentNode, separator, level) =>
-		render(
-			flagFailingSpans(
-				nodes,
-				(node) => manager.encodeTextForMarkdown(node.text ?? '', node, parentNode),
-				manager.extensionRanks
-			),
-			parentNode,
-			separator,
-			level
+	manager.renderNodesWithMarkBoundaries = (nodes, parentNode, separator, level) => {
+		const flagged = flagFailingSpans(
+			nodes,
+			(node) => manager.encodeTextForMarkdown(node.text ?? '', node, parentNode),
+			manager.extensionRanks
 		);
+		// The text encoder finds a node's place by identity in `parentNode.content`.
+		const parent =
+			flagged !== nodes && typeof parentNode === 'object' && parentNode !== null
+				? { ...parentNode, content: flagged }
+				: parentNode;
+		return render(flagged, parent, separator, level);
+	};
 	manager.getMarkOpening = (markType, mark, mode, markText) =>
 		mode !== 'html' && isFlagged(mark) && HTML_TAGS[markType]
 			? HTML_TAGS[markType].open

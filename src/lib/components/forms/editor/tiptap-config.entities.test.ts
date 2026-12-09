@@ -429,4 +429,27 @@ describe('review fixes (#1423 follow-up)', () => {
 		expect(once.saved).not.toContain('\\>');
 		expect(loadAndSave(once.saved).saved).toBe(once.saved);
 	});
+
+	it('a link right after a typed <https://x.com keeps its link mark', () => {
+		const saved = saveInline([
+			{ type: 'text', text: 'a <https://x.com' },
+			{
+				type: 'text',
+				text: 'docs',
+				marks: [{ type: 'link', attrs: { href: 'https://y.com' } }]
+			},
+			{ type: 'text', text: ' end' }
+		]);
+		const editor = newEditor();
+		editor.commands.setContent(saved, { contentType: 'markdown' });
+		expect(JSON.stringify(editor.getJSON())).toContain('https://y.com');
+		editor.destroy();
+		expect(loadAndSave(saved).saved).toBe(saved);
+	});
+
+	it('a typed <me@x.com_ stays text', () => {
+		const saved = saveTyped('a <me@x.com_ b');
+		expect(hasLinkMark(saved)).toBe(false);
+		expect(loadAndSave(saved)).toEqual({ text: 'a <me@x.com_ b', saved });
+	});
 });
