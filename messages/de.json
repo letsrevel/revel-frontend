@@ -467,6 +467,7 @@
 		"showAll": "Alle anzeigen",
 		"unreadOnly": "Nur ungelesene",
 		"allTypes": "Alle Typen",
+		"typeFilterLabel": "Benachrichtigungstyp",
 		"markAllAsRead": "Alle als gelesen markieren",
 		"markAllReadSuccess": "Alle Benachrichtigungen als gelesen markiert",
 		"markAllReadError": "Fehler beim Markieren aller als gelesen",
