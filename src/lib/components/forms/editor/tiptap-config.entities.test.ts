@@ -452,4 +452,12 @@ describe('review fixes (#1423 follow-up)', () => {
 		expect(hasLinkMark(saved)).toBe(false);
 		expect(loadAndSave(saved)).toEqual({ text: 'a <me@x.com_ b', saved });
 	});
+
+	it.each(['a <https://x.com* b', 'a <https://x.com_ b', 'a <https://x.com~ b'])(
+		'a typed %s keeps its escape whole and does not grow backslashes',
+		(typed) => {
+			const saved = saveTyped(typed);
+			expect(loadAndSave(saved)).toEqual({ text: typed, saved });
+		}
+	);
 });

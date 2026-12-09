@@ -95,6 +95,15 @@ function sourceLengthFor(source: string, length: number): number {
 	return used;
 }
 
+/** The first escape boundary of `source` at or after `index`: never cut a `\\*` pair in two. */
+function escapeBoundary(source: string, index: number): number {
+	let at = 0;
+	while (at < index && at < source.length) {
+		at += /^\\[\\`*_[\]~]/.test(source.slice(at, at + 2)) ? 2 : 1;
+	}
+	return at;
+}
+
 /**
  * Text for a lone `&lt;` + URL or email at the start of `src` (typed
  * `<https://x.com` with no `>`). Marked would link the URL; this keeps exactly
@@ -107,7 +116,11 @@ export function loneOpenerLinkText(src: string): { raw: string; text: string } |
 	// Marked sees the escaped source, and an escape can change what it links
 	// (`me@x.com\_` links `me@x.com`): check both forms, and take the longer.
 	const word = match[1].replace(TIPTAP_ESCAPE, '$1');
-	const used = Math.max(sourceLengthFor(match[1], autolinkLength(word)), autolinkLength(match[1]));
+	// Marked links `https://x.com\` in `https://x.com\*`: keep the whole escape in the token.
+	const used = escapeBoundary(
+		match[1],
+		Math.max(sourceLengthFor(match[1], autolinkLength(word)), autolinkLength(match[1]))
+	);
 	if (used === 0) return undefined;
 	const link = match[1].slice(0, used).replace(TIPTAP_ESCAPE, '$1');
 	return { raw: `&lt;${match[1].slice(0, used)}`, text: protectFromEntityDecode(`&lt;${link}`) };
