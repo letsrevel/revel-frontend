@@ -43,8 +43,31 @@ function saveTyped(text: string): string {
 const renderer = new Marked({ gfm: true, breaks: true });
 
 describe('typed text saves byte for byte', () => {
-	it.each(['R&D', '<3', 'AT&T', '?a=1&b=2', 'Tom & Jerry <3 you', 'a >= b'])('%s', (typed) => {
-		expect(saveTyped(typed)).toBe(typed);
+	it.each(['R&D', '<3', 'a < b', 'AT&T', '?a=1&b=2', 'Tom & Jerry <3 you', 'a >= b'])(
+		'%s',
+		(typed) => {
+			expect(saveTyped(typed)).toBe(typed);
+		}
+	);
+
+	it('saves a < that could open HTML as &lt;, never as a backslash escape', () => {
+		// The backend sanitizer (nh3) strips `\<laptop>` as a tag but keeps `&lt;laptop>`.
+		const saved = saveTyped('Bring your <laptop>');
+		expect(saved).toBe('Bring your &lt;laptop>');
+		expect(saved).not.toContain('\\<');
+		expect(loadAndSave(saved)).toEqual({ text: 'Bring your <laptop>', saved });
+	});
+
+	it('saves a line-start > as \\> and loads it back as typed', () => {
+		const saved = saveTyped('> not a quote');
+		expect(saved).toBe('\\> not a quote');
+		expect(loadAndSave(saved)).toEqual({ text: '> not a quote', saved });
+	});
+
+	it('keeps a paragraph that is only a typed &nbsp;', () => {
+		const saved = saveTyped('&nbsp;');
+		expect(saved).toBe('\\&nbsp;');
+		expect(loadAndSave(saved)).toEqual({ text: '&nbsp;', saved });
 	});
 
 	it('saves a typed literal "&amp;" unchanged', () => {
@@ -52,14 +75,14 @@ describe('typed text saves byte for byte', () => {
 	});
 
 	it('a typed save loads back to the same text', () => {
-		for (const typed of ['R&D', '<3', 'AT&T', '&amp;', '<b>x</b>', '> not a quote']) {
+		for (const typed of ['R&D', '<3', 'a < b', 'AT&T', '&amp;', '<b>x</b>', '> not a quote']) {
 			expect(loadAndSave(saveTyped(typed)).text).toBe(typed);
 		}
 	});
 });
 
 describe('stored Markdown loads and saves unchanged', () => {
-	it.each(['R&D', 'R&D &amp; ops', 'AT&T', '?a=1&b=2', 'a &copy; b', '&lt;b&gt;'])(
+	it.each(['R&D', 'R&D &amp; ops', 'AT&T', '?a=1&b=2', 'a &copy; b', '&lt;3', 'R&D &#169; &#38;'])(
 		'%s',
 		(stored) => {
 			const { text, saved } = loadAndSave(stored);
@@ -72,6 +95,17 @@ describe('stored Markdown loads and saves unchanged', () => {
 		expect(loadAndSave('[x](https://a.com/?a=1&b=2)').saved).toBe('[x](https://a.com/?a=1&b=2)');
 		expect(loadAndSave('`a&b <c>`').saved).toBe('`a&b <c>`');
 		expect(loadAndSave('```\na&amp;b <i>\n```').saved).toBe('```\na&amp;b <i>\n```');
+	});
+
+	it('keeps & in bare URLs and autolinks', () => {
+		for (const stored of ['https://a.com/?a=1&amp;b=2', '<https://a.com/?a=1&b=2>']) {
+			const { text } = loadAndSave(stored);
+			expect(text).toBe(stored.replace(/^<|>$/g, ''));
+		}
+	});
+
+	it('decodes only the &lt; + tag-start form that a save writes (accepted trade-off)', () => {
+		expect(loadAndSave('&lt;b&gt;')).toEqual({ text: '<b&gt;', saved: '&lt;b&gt;' });
 	});
 
 	it('keeps formatting and & together', () => {
@@ -116,11 +150,14 @@ describe('marked instances', () => {
 		// The app's own Marked class: Tiptap's fallback is the module-level
 		// `marked` of its bundled copy, which is not an instance of it.
 		expect(instance).toBeInstanceOf(Marked);
-		expect(instance).not.toBe(marked);
 		expect((instance as Marked).defaults.breaks).toBe(true);
 	});
 
-	it('the global marked defaults stay untouched', () => {
+	// Guards the app's own marked copy (used by MarkdownContent and others):
+	// building the editor's instance must not `use`/`setOptions` the global.
+	// It cannot see Tiptap's bundled marked 17 copy; the instance test above
+	// covers Tiptap falling back to that one.
+	it("the app's global marked defaults stay untouched", () => {
 		loadAndSave('R&D');
 		expect(marked.defaults.breaks).toBe(globalBreaksBefore);
 		expect(marked.defaults.tokenizer).toBe(globalTokenizerBefore);
