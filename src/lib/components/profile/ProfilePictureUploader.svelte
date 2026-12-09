@@ -278,7 +278,7 @@
 			{/if}
 
 			<!-- File size hint -->
-			<p class="text-xs text-muted-foreground">
+			<p id={FORMAT_HINT_ID} class="text-xs text-muted-foreground">
 				{m['profilePage.profilePicture_hint']()}
 			</p>
 		</div>

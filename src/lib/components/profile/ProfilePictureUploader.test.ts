@@ -1,0 +1,41 @@
+import { render, screen } from '@testing-library/svelte';
+import { describe, it, expect, vi } from 'vitest';
+import * as m from '$lib/paraglide/messages.js';
+import ProfilePictureUploader from './ProfilePictureUploader.svelte';
+
+vi.mock('$lib/api/generated', () => ({
+	accountUploadProfilePicture: vi.fn(),
+	accountDeleteProfilePicture: vi.fn()
+}));
+vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const base = {
+	currentPictureUrl: null,
+	displayName: 'Ada',
+	accessToken: 'token'
+};
+
+function describedIds(el: HTMLElement): string[] {
+	return (el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+}
+
+describe('ProfilePictureUploader aria-describedby', () => {
+	it('points the upload button at the format hint', () => {
+		render(ProfilePictureUploader, { props: base });
+		const button = screen.getByRole('button', { name: m['profilePage.profilePicture_upload']() });
+		const ids = describedIds(button);
+		expect(ids).toHaveLength(1);
+		expect(document.getElementById(ids[0])).toHaveTextContent(
+			m['profilePage.profilePicture_hint']()
+		);
+	});
+
+	it('appends the caller hint id after the format hint', () => {
+		render(ProfilePictureUploader, { props: { ...base, describedBy: 'extra-hint' } });
+		const button = screen.getByRole('button', { name: m['profilePage.profilePicture_upload']() });
+		const ids = describedIds(button);
+		expect(ids).toHaveLength(2);
+		expect(ids[1]).toBe('extra-hint');
+		expect(document.getElementById(ids[0])).not.toBeNull();
+	});
+});
