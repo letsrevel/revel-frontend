@@ -100,12 +100,12 @@ describe('savedTagRunText', () => {
 	});
 
 	it('SAVE entity-encodes a run body, so LOAD can stop a scan at the next &lt;', () => {
-		// SAVE: every & in a run body becomes &amp;, so no saved body holds &lt; or &gt;.
-		expect(escapeLiteralText('<a &lt; b &gt; c & d>', tiptapEscape)).toBe(
-			'&lt;a &amp;lt; b &amp;gt; c &amp; d&gt;'
+		// SAVE: an & that Tiptap would decode becomes &amp;, so no saved body holds &lt; or &gt;.
+		expect(escapeLiteralText('<a &lt; b &gt; c & d &copy; &#38;>', tiptapEscape)).toBe(
+			'&lt;a &amp;lt; b &amp;gt; c & d &copy; &amp;#38;&gt;'
 		);
-		expect(savedTagRunText('&lt;a &amp;lt; b &amp;gt; c &amp; d&gt;')?.raw).toBe(
-			'&lt;a &amp;lt; b &amp;gt; c &amp; d&gt;'
+		expect(savedTagRunText('&lt;a &amp;lt; b &amp;gt; c & d&gt;')?.raw).toBe(
+			'&lt;a &amp;lt; b &amp;gt; c & d&gt;'
 		);
 		// LOAD: an opener without a closer stops at the next opener.
 		expect(savedTagRunText('&lt;a &lt;b&gt;')).toBeUndefined();

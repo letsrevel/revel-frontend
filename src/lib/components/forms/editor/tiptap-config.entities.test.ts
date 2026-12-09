@@ -127,7 +127,9 @@ describe('typed text saves byte for byte', () => {
 		['<a &gt; b>', '&lt;a &amp;gt; b&gt;'],
 		['<b &lt;i>', '&lt;b &amp;lt;i&gt;'],
 		['x <a href="?a=1&lt;2">y', 'x &lt;a href="?a=1&amp;lt;2"&gt;y'],
-		['<a href="?a=1&b=2">', '&lt;a href="?a=1&amp;b=2"&gt;'],
+		['<a href="?a=1&b=2">', '&lt;a href="?a=1&b=2"&gt;'],
+		['<a &copy; b>', '&lt;a &copy; b&gt;'],
+		['<a &quot;x&quot; &#38;>', '&lt;a &amp;quot;x&amp;quot; &amp;#38;&gt;'],
 		['<a &amp; b>', '&lt;a &amp;amp; b&gt;']
 	])('a typed tag run %s is saved entity-encoded and round-trips', (typed, expected) => {
 		const saved = saveTyped(typed);
@@ -188,6 +190,12 @@ describe('stored Markdown loads and saves unchanged', () => {
 			'x&lt;y [site](https://a.com) z&gt;w',
 			'p&lt;q `code` r&gt;s'
 		]) {
+			expect(loadAndSave(stored).saved).toBe(stored);
+		}
+	});
+
+	it('a stored tag run with a named entity loads and saves unchanged', () => {
+		for (const stored of ['&lt;a &copy; b&gt;', '&lt;a &apos;x&apos; &nbsp;&gt;']) {
 			expect(loadAndSave(stored).saved).toBe(stored);
 		}
 	});

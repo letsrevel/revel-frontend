@@ -12,9 +12,10 @@
  *   `<` that cannot open HTML (`<3`, `a < b`). A `<` that could open HTML (next
  *   character is a letter, `/`, `!` or `?`: a tag, comment, processing
  *   instruction or autolink) is saved as `&lt;`. A tag-shaped run `<...>` on
- *   one line is saved fully entity-encoded, as before #1421: `&lt;`, the body
- *   with every `&` as `&amp;`, and `&gt;` (a raw `>` there would end up inside
- *   a bare-URL link: `<https://x>`). A line-start `>` is saved as `\>` (it
+ *   one line is saved as `&lt;...&gt;`, as before #1421 (a raw `>` there would
+ *   end up inside a bare-URL link: `<https://x>`). In its body, an `&` that
+ *   would start an entity Tiptap decodes (`&amp;`, `&lt;`, `&gt;`, `&quot;`,
+ *   numeric) is saved as `&amp;`; any other `&` stays raw. A line-start `>` is saved as `\>` (it
  *   would open a blockquote). Entities and not `\<`: the backend sanitizer
  *   (nh3) does not know Markdown escapes and strips `\<word>` as a tag, and the
  *   backend's Python-Markdown renderers do not treat `\<` as an escape. A
@@ -23,8 +24,9 @@
  *   `&nbsp;` as empty (Python-Markdown shows that backslash; accepted).
  * - LOAD: gives the editor its own `Marked` instance whose text tokenizers
  *   pre-escape every `&` except the two forms SAVE writes: a `&lt;...&gt;`
- *   tag run (one inline token, so a URL inside it is not linked; its body is
- *   entity-decoded like before #1421) and a lone `&lt;` + tag-start. Tiptap's
+ *   tag run (one inline token, so a URL inside it is not linked; Tiptap
+ *   decodes its body, which undoes the `&amp;` SAVE wrote) and a lone `&lt;` +
+ *   tag-start. Tiptap's
  *   single-pass entity decode then gives back the source text with only those
  *   forms decoded. So `&amp;` written in the source stays `&amp;` in the
  *   editor, and a stored `&lt;b` (typed as an entity) loads as `<b`. Link text
@@ -57,14 +59,17 @@ interface ParentNodeLike {
 
 /** `<` followed by a character that can start a tag, comment, PI or autolink. */
 const HTML_OPENER = /<(?=[A-Za-z/!?])/g;
+/** An `&` that starts an entity Tiptap's decode turns into a character. */
+const DECODED_ENTITY_AMP = /&(?=(?:amp|lt|gt|quot|#\d{1,7}|#[xX][0-9a-fA-F]{1,6});)/g;
 /** A tag-shaped run on one line: `<` + tag-start ... first `>`. */
 const TAG_RUN = /<([A-Za-z/!?][^<>\n]*)>/g;
 /**
- * The saved form of a tag run, at the start of the source. SAVE writes every
- * `&` of a run body as `&amp;`, so a saved body never holds `&lt;`. Excluding
- * it makes a scan for an opener with no closer stop at the next opener instead
- * of rescanning the rest of a long line for every opener on it (linear, not
- * quadratic), and still matches every run SAVE writes. Markdown syntax characters only appear backslash-escaped inside a run (SAVE
+ * The saved form of a tag run, at the start of the source. SAVE never leaves a
+ * raw `&lt;` or `&gt;` in a run body (it writes `&amp;lt;`), so excluding
+ * `&lt;` still matches every run SAVE writes, and it makes a scan for an
+ * opener with no closer stop at the next opener instead of rescanning the
+ * rest of a long line for every opener on it (linear, not quadratic).
+ * Markdown syntax characters only appear backslash-escaped inside a run (SAVE
  * runs Tiptap's `escapeMarkdownSyntax` first), so an unescaped `*`, `_`, `[`,
  * `]`, `` ` ``, `~` or `\` means real Markdown between a legacy `&lt;` and
  * `&gt;`: no run.
@@ -109,7 +114,10 @@ export function escapeLiteralText(
 ): string {
 	if (nbspOnlyParagraph && ONLY_NBSP.test(text)) return text.replace(/&nbsp;/g, '\\&nbsp;');
 	return escapeMarkdownSyntax(text)
-		.replace(TAG_RUN, (_run, body: string) => `&lt;${body.replace(/&/g, '&amp;')}&gt;`)
+		.replace(
+			TAG_RUN,
+			(_run, body: string) => `&lt;${body.replace(DECODED_ENTITY_AMP, '&amp;')}&gt;`
+		)
 		.replace(HTML_OPENER, '&lt;')
 		.replace(LINE_START_GT, '$1$2\\>');
 }
@@ -121,8 +129,8 @@ function protectAll(source: string): string {
 
 /**
  * Text for a saved tag run at the start of `src` (`&lt;b&gt;`), ready for
- * Tiptap's decode to give `<b>` (the body's entities, such as the `&amp;` SAVE
- * writes, decode too); undefined when `src` does not start with one.
+ * Tiptap's decode to give `<b>` (that decode also undoes the `&amp;` SAVE wrote
+ * in the body); undefined when `src` does not start with one.
  */
 export function savedTagRunText(src: string): { raw: string; text: string } | undefined {
 	const match = SAVED_TAG_RUN.exec(src);
