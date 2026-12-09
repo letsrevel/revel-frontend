@@ -98,12 +98,15 @@ describe('savedTagRunText', () => {
 		expect(savedTagRunText('&lt;a\\*b&gt;')?.text).toBe('&lt;a*b&gt;');
 	});
 
-	it('bounds a run at 256 characters, the same on save and load', () => {
-		const body = 'a'.repeat(256);
-		expect(savedTagRunText(`&lt;${body}&gt;`)?.raw).toBe(`&lt;${body}&gt;`);
-		expect(savedTagRunText(`&lt;${body}b&gt;`)).toBeUndefined();
-		expect(escapeLiteralText(`<${body}>`, tiptapEscape)).toBe(`&lt;${body}&gt;`);
-		expect(escapeLiteralText(`<${body}b>`, tiptapEscape)).toBe(`&lt;${body}b>`);
+	it('a run never holds &lt;, so an opener without a closer stops at the next one', () => {
+		expect(savedTagRunText('&lt;a &lt;b&gt;')).toBeUndefined();
+		expect(savedTagRunText('&lt;b&gt;')?.raw).toBe('&lt;b&gt;');
+		expect(escapeLiteralText('<a &lt; b>', tiptapEscape)).toBe('&lt;a &lt; b>');
+		// Long runs stay runs (no length cap).
+		const url = `https://example.com/${'a_b'.repeat(200)}`;
+		const saved = escapeLiteralText(`<${url}>`, tiptapEscape);
+		expect(saved.endsWith('&gt;')).toBe(true);
+		expect(savedTagRunText(saved)?.text).toBe(`&lt;${url}&gt;`);
 	});
 });
 

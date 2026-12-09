@@ -112,6 +112,14 @@ describe('typed text saves byte for byte', () => {
 		editor.destroy();
 	});
 
+	it('a long typed <https://...> with underscores keeps its page link and round-trips', () => {
+		const url = `https://example.com/${'a_b'.repeat(150)}`;
+		const saved = saveTyped(`see <${url}> end`);
+		expect(saved.endsWith('&gt; end')).toBe(true);
+		expect(loadAndSave(saved)).toEqual({ text: `see <${url}> end`, saved });
+		expect(renderer.parse(saved)).not.toContain('%3E');
+	});
+
 	it('a typed <https://x> stays text and keeps the page link without the >', () => {
 		const saved = saveTyped('see <https://x.com>');
 		expect(saved).toBe('see &lt;https://x.com&gt;');
