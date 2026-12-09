@@ -101,8 +101,8 @@
 		}
 	});
 
-	// The API returns the body as typed, so the preview shows it as typed.
-	// Only the counter unescapes: the server measures the cap that way.
+	// The preview is markdownToPlainText of the body: entities decoded, Markdown and escapes removed.
+	// The counter uses the same unescaping, because the server measures the cap that way.
 	const preview = $derived(notePreviewText(draft.trim()));
 	const counter = $derived(noteCounterOfText(unescapeHtml(draft.trim())));
 	const isEmpty = $derived(draft.trim().length === 0);

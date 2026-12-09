@@ -31,7 +31,7 @@ describe('generateEventJsonLd', () => {
 			} as EventDetailSchema,
 			'https://letsrevel.io/events/acme/summer-festival'
 		);
-		expect(ld.description).toBe('Party Ages 3 < x, entry > 10€ * Bring x. y & z');
+		expect(ld.description).toBe('Party Ages 3 < x, entry > 10€ * Bring x.y & z');
 	});
 
 	it('omits endDate for an open-ended event', () => {

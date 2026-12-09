@@ -9,10 +9,15 @@
  * `**<**b>` (bold "<" then "b>"), `**x.**y` and `a*.x*`.
  *
  * SAVE: this module finds each span whose delimiters fail the rules, and writes
- * that span as HTML (`<strong>`, `<em>`) instead. Strike is NOT handled: the backend
- * sanitizer strips `<del>` and `<s>`, so strike keeps `~~` even when it cannot
- * close (known limit). A span that passes keeps its
+ * that span as HTML (`<strong>`, `<em>`) instead. A span that passes keeps its
  * Markdown delimiters, so existing content saves byte for byte as before.
+ * Known limits (the delimiters stay, so the format can still be lost on reload):
+ * - Strike is not handled. The backend sanitizer (nh3) allows `s` but not `del`,
+ *   and the frontend sanitizer (DOMPurify) allows `del` but not `s`. No one tag
+ *   survives both, so strike keeps `~~` even when it cannot close.
+ * - A bold or italic span that holds another mark (link, code, strike) keeps its
+ *   delimiters, because the content of an HTML tag is not read as Markdown.
+ *   Bold and italic together (`<strong><em>`) are supported.
  * LOAD needs no change: Tiptap already reads these tags as marks.
  *
  * How it works: the manager's `renderNodesWithMarkBoundaries` is wrapped. Before
@@ -143,17 +148,35 @@ class SpanModel {
 		return this.ranks.get(run.type) ?? Number.MAX_SAFE_INTEGER;
 	}
 
+	/**
+	 * Runs that start at node i, innermost first. This copies Tiptap's
+	 * `getMarksToOpenForSerialization`: marks that END at this node sit inside
+	 * marks that CONTINUE, and each group is sorted by extension rank.
+	 */
+	private innerFirst(i: number): Run[] {
+		const list = this.startsAt.get(i) ?? [];
+		if (list.length <= 1) return list.slice();
+		const byRankInnerFirst = (a: Run, b: Run): number =>
+			this.rank(b) - this.rank(a) || a.type.localeCompare(b.type);
+		const ending = list.filter((r) => r.end === i).sort(byRankInnerFirst);
+		const continuing = list.filter((r) => r.end > i).sort(byRankInnerFirst);
+		return [...ending, ...continuing];
+	}
+
 	/** Runs that open at node i, written outermost first (left to right). */
 	private openers(i: number): Run[] {
-		const list = (this.startsAt.get(i) ?? []).slice();
-		list.sort((a, b) => this.rank(b) - this.rank(a) || a.type.localeCompare(b.type));
-		return list.reverse();
+		return this.innerFirst(i).reverse();
 	}
 
 	/** Runs that close at node i, written innermost first (left to right). */
 	private closers(i: number): Run[] {
 		const list = (this.endsAt.get(i) ?? []).slice();
-		list.sort((a, b) => b.start - a.start || this.rank(b) - this.rank(a));
+		// Tiptap closes in reverse order of opening: the last opened closes first.
+		list.sort(
+			(a, b) =>
+				b.start - a.start ||
+				this.innerFirst(a.start).indexOf(a) - this.innerFirst(b.start).indexOf(b)
+		);
 		return list;
 	}
 
@@ -248,7 +271,15 @@ export function flagFailingSpans(
 	}
 	const texts = nodes.map((n) => (n.type === 'text' ? encode(n) : ''));
 	const model = new SpanModel(nodes, texts, ranks);
-	const candidates = model.runs.filter(isHandled);
+	// A span that holds any other mark (link, code, strike) keeps `**`/`*`: the
+	// content of an HTML tag is not parsed as Markdown, so the inner mark would be lost.
+	const candidates = model.runs.filter(
+		(run) =>
+			isHandled(run) &&
+			nodes
+				.slice(run.start, run.end + 1)
+				.every((n) => (n.marks ?? []).every((m) => m.type in HTML_TAGS))
+	);
 	// Turning one span into HTML ends a shared `*` run, so check again until stable.
 	for (let pass = 0; pass < 6; pass += 1) {
 		// Judge every span against the same state, then apply, so the order of the list does not matter.

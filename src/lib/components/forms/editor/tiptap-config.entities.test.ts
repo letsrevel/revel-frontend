@@ -370,3 +370,63 @@ describe('marked instances', () => {
 		expect(marked.defaults.tokenizer).toBe(globalTokenizerBefore);
 	});
 });
+
+describe('review fixes (#1423 follow-up)', () => {
+	it('a typed <https://x.com followed by bold text keeps the bold', () => {
+		const saved = saveInline([
+			{ type: 'text', text: 'a <https://x.com' },
+			{ type: 'text', text: 'bold', marks: [{ type: 'bold' }] }
+		]);
+		const editor = newEditor();
+		editor.commands.setContent(saved, { contentType: 'markdown' });
+		expect(JSON.stringify(editor.getJSON())).toContain('"type":"bold"');
+		editor.destroy();
+		expect(loadAndSave(saved).saved).toBe(saved);
+	});
+
+	it('a > at the start of a later text node is not escaped', () => {
+		const saved = saveInline([
+			{ type: 'text', text: 'x', marks: [{ type: 'bold' }] },
+			{ type: 'text', text: ' > end' }
+		]);
+		expect(saved).toBe('**x** > end');
+		expect(saveInline([{ type: 'text', text: '> a' }])).toBe('\\> a');
+		expect(
+			saveInline([
+				{ type: 'text', text: 'a' },
+				{ type: 'hardBreak' },
+				{ type: 'text', text: '> b' }
+			])
+		).toBe('a\n\\> b');
+	});
+
+	it('keeps every trailing hard break of an &nbsp; paragraph', () => {
+		const saved = saveInline([
+			{ type: 'text', text: '&nbsp;' },
+			{ type: 'hardBreak' },
+			{ type: 'hardBreak' }
+		]);
+		expect(saved).toBe('\\&nbsp;<br><br>');
+		const editor = newEditor();
+		editor.commands.setContent(saved, { contentType: 'markdown' });
+		expect(editor.getJSON().content?.[0]?.content?.map((n) => n.type)).toEqual([
+			'text',
+			'hardBreak',
+			'hardBreak'
+		]);
+		editor.destroy();
+		expect(loadAndSave(saved).saved).toBe(saved);
+	});
+
+	it('a typed <b, bold text and a typed &gt; is byte-stable with no backslash', () => {
+		const saved = saveInline([
+			{ type: 'text', text: 'a <b then ' },
+			{ type: 'text', text: 'x', marks: [{ type: 'bold' }] },
+			{ type: 'text', text: ' &gt; end' }
+		]);
+		expect(saved).not.toContain('\\>');
+		const once = loadAndSave(saved);
+		expect(once.saved).not.toContain('\\>');
+		expect(loadAndSave(once.saved).saved).toBe(once.saved);
+	});
+});

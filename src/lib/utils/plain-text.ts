@@ -92,6 +92,10 @@ function stripFences(text: string, stash: string[]): string {
 	return out.join('\n');
 }
 
+/** Inline HTML elements: removing one must not separate the words around it. */
+const INLINE_TAG =
+	/<\/?(?:a|abbr|b|i|em|strong|code|del|s|strike|u|span|small|sub|sup|mark|kbd)(?=[\s/>])[^>]*>/gi;
+
 const TABLE_DELIMITER = /^[ \t]*\|?[ \t]*:?-{2,}:?[ \t]*(?:\|[ \t]*:?-{2,}:?[ \t]*)*\|?[ \t]*$/;
 
 /**
@@ -151,6 +155,8 @@ export function markdownToPlainText(
 	text = text.replace(/^ {0,3}\[[^\]]+\]:\s*\S.*$/gm, '');
 	// HTML comments and tags (before entity decoding so decoded `<` survives).
 	text = text.replace(/<!--[\s\S]*?-->/g, '');
+	// Inline tags vanish without a space, so `a<strong>x.</strong>y` reads `ax.y`; other tags break words.
+	text = text.replace(INLINE_TAG, '');
 	text = text.replace(/<\/?[a-z][^>]*>/gi, ' ');
 	// Block-level markers.
 	text = text.replace(/^ {0,3}#{1,6}\s+/gm, '');

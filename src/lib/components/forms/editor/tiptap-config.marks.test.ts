@@ -154,6 +154,46 @@ describe('spans that fail the flanking rules are saved as HTML (#1423)', () => {
 	});
 });
 
+describe('known limits and ordering (review findings)', () => {
+	it('a span that holds a link keeps ** (HTML would not parse the link)', () => {
+		const saved = save(linkDoc());
+		expect(saved).not.toContain('<strong>');
+		expect(saved).toContain('[docs](https://x.com)');
+	});
+
+	it('a span that holds code or strike keeps its delimiters', () => {
+		expect(save(paragraph(['a', { t: '.x', m: ['bold', 'strike'] }, 'b']))).toBe('a**~~.x~~**b');
+		expect(save(paragraph(['a', { t: '.x', m: ['italic', 'code'] }, 'b']))).not.toContain('<em>');
+	});
+
+	it('bold that continues after an italic that ends uses Tiptap order (one * run)', () => {
+		roundTrip(
+			['see', { t: '.x', m: ['bold', 'italic'] }, B(' now')],
+			'see<strong><em>.x</em> now</strong>'
+		);
+	});
+});
+
+function linkDoc(): JSONContent {
+	return {
+		type: 'doc',
+		content: [
+			{
+				type: 'paragraph',
+				content: [
+					{ type: 'text', text: 'see' },
+					{
+						type: 'text',
+						text: 'docs',
+						marks: [{ type: 'bold' }, { type: 'link', attrs: { href: 'https://x.com' } }]
+					},
+					{ type: 'text', text: ' now', marks: [{ type: 'bold' }] }
+				]
+			}
+		]
+	};
+}
+
 describe('spans that pass keep their Markdown delimiters', () => {
 	it.each([
 		[[B('x'), ' y'], '**x** y'],

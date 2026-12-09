@@ -36,8 +36,12 @@ const TIPTAP_ESCAPE = /\\([\\`*_[\]~])/g;
 /** Every `&` except the start of the `&lt;` + tag-start form that SAVE writes. */
 const AMP_EXCEPT_LT_OPENER = /&(?!lt;[A-Za-z/!?])/g;
 const TAG_START = /^[A-Za-z/!?]/;
-/** A lone `&lt;`, then one word (no space, `<` or second `&lt;`) that starts with a letter. */
-const LONE_OPENER_WORD = /^&lt;([A-Za-z](?:(?!&lt;)[^\s<])*)/;
+/**
+ * A lone `&lt;`, then one word that starts with a letter. The word ends at a
+ * space, a `<`, a second `&lt;`, or an unescaped `* _ ~` or backtick (SAVE
+ * escapes those in plain text, so a raw one is real Markdown, for example bold).
+ */
+const LONE_OPENER_WORD = /^&lt;([A-Za-z](?:\\[\\`*_[\]~]|\\(?![\\`*_[\]~])|(?!&lt;)[^\s<\\*_~`])*)/;
 /** `<` followed by a character that can start a tag, comment, PI or autolink. */
 const HTML_OPENER = /<(?=[A-Za-z/!?])/g;
 
@@ -70,25 +74,41 @@ export function savedTagRunText(src: string): { raw: string; text: string } | un
 	return { raw: match[0], text: `&lt;${inner}&gt;` };
 }
 
-/** True when GFM would link the start of `word` (a bare URL or an email). */
-function startsWithAutolink(word: string): boolean {
-	if (!/^(?:https?:\/\/|www\.|[^\s@]+@)/i.test(word)) return false;
+/** Length of the bare URL or email that GFM links at the start of `word` (0 if none). */
+function autolinkLength(word: string): number {
+	if (!/^(?:https?:\/\/|www\.|[^\s@]+@)/i.test(word)) return 0;
 	const first = plainMarked.lexer(word)[0];
 	const inline = first && 'tokens' in first ? first.tokens?.[0] : undefined;
-	return inline?.type === 'link' && !inline.raw.startsWith('[') && inline.raw.length > 0;
+	if (inline?.type !== 'link' || inline.raw.startsWith('[')) return 0;
+	return inline.raw.length;
+}
+
+/** Source length that holds the first `length` characters of `source` once escapes are undone. */
+function sourceLengthFor(source: string, length: number): number {
+	let used = 0;
+	let kept = 0;
+	while (kept < length && used < source.length) {
+		used += /^\\[\\`*_[\]~]/.test(source.slice(used, used + 2)) ? 2 : 1;
+		kept++;
+	}
+	return used;
 }
 
 /**
  * Text for a lone `&lt;` + URL or email at the start of `src` (typed
- * `<https://x.com` with no `>`), up to the next whitespace. Marked would link
- * the URL; this keeps all of it plain text. Undefined for anything else.
+ * `<https://x.com` with no `>`). Marked would link the URL; this keeps exactly
+ * the part that marked would link as plain text, and the rest of the source is
+ * tokenized as usual. Undefined for anything else.
  */
 export function loneOpenerLinkText(src: string): { raw: string; text: string } | undefined {
 	const match = LONE_OPENER_WORD.exec(src);
 	if (!match) return undefined;
 	const word = match[1].replace(TIPTAP_ESCAPE, '$1');
-	if (!startsWithAutolink(word)) return undefined;
-	return { raw: match[0], text: protectFromEntityDecode(`&lt;${word}`) };
+	const length = autolinkLength(word);
+	if (length === 0) return undefined;
+	const used = sourceLengthFor(match[1], length);
+	const link = match[1].slice(0, used).replace(TIPTAP_ESCAPE, '$1');
+	return { raw: `&lt;${match[1].slice(0, used)}`, text: protectFromEntityDecode(`&lt;${link}`) };
 }
 
 /**

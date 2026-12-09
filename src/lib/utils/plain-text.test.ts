@@ -151,4 +151,12 @@ describe('markdownToPlainText autolinks, escapes and list markers', () => {
 		expect(out).not.toMatch(/\bc\d+\b/);
 		expect(out).toContain('code');
 	});
+	it('removes inline tags without a space, so words stay joined', () => {
+		expect(markdownToPlainText('a<strong>x.</strong>y')).toBe('ax.y');
+		expect(markdownToPlainText('<em>b</em>, <code>c</code>')).toBe('b, c');
+	});
+	it('turns block tags into word breaks', () => {
+		expect(markdownToPlainText('<p>a</p><p>b</p>')).toBe('a b');
+		expect(markdownToPlainText('a<br>b')).toBe('a b');
+	});
 });

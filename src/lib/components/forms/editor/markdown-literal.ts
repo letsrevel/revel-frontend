@@ -41,6 +41,11 @@
  * - A legacy save wrote `a&lt;b then *x* c&gt;d`. After `parse`, the `&gt;`
  *   becomes `>` if the `&lt;` + letter is on the same line. The formatting stays.
  *
+ * Load content with `editor.commands.setContent(md, { contentType: 'markdown' })`
+ * (MarkdownEditor.svelte does). Tiptap parses initial constructor content inside
+ * its own `onBeforeCreate`, before the `parse` wrapper exists, so that content
+ * would skip the legacy `&gt;` step.
+ *
  * Both SAVE and LOAD replace a private MarkdownManager member. If a Tiptap
  * upgrade renames one, `installLiteralTextEncoder` throws in dev and test. In
  * production it logs, and `LiteralMarkdown` turns the load half off too. Then
@@ -89,6 +94,16 @@ const NBSP_OR_SPACE = /^(?:\s|&nbsp;)*$/;
 const LINE_START_GT = /(^|\n)([ \t]*)>/g;
 
 /**
+ * True when `node` starts a line: first child of its block, or right after a
+ * hard break. When the node is not found in the parent, true (escaping is safe).
+ */
+function startsLine(node: TextNodeLike, parentNode: ParentNodeLike | undefined): boolean {
+	const children = parentNode?.content ?? [];
+	const index = children.indexOf(node as (typeof children)[number]);
+	return index <= 0 || children[index - 1]?.type === 'hardBreak';
+}
+
+/**
  * True when a paragraph holds only unmarked `&nbsp;`, whitespace and hard
  * breaks: Tiptap would drop its Markdown as empty unless the `&nbsp;` are
  * escaped. A marked child (bold `&nbsp;`) keeps the paragraph non-empty.
@@ -105,14 +120,17 @@ export function isNbspOnlyParagraph(parentNode: ParentNodeLike | undefined): boo
 }
 
 /**
- * `<br>` for the last text node of an `&nbsp;`-only paragraph that ends with a
- * hard break (Tiptap trims that break), else an empty string.
+ * One `<br>` for each trailing hard break, on the last text node of an
+ * `&nbsp;`-only paragraph (Tiptap trims those breaks), else an empty string.
  */
 function trailingBreakFor(node: TextNodeLike, parentNode: ParentNodeLike | undefined): string {
 	const children = parentNode?.content ?? [];
 	if (children[children.length - 1]?.type !== 'hardBreak') return '';
 	const lastText = children.findLast((child) => child.type === 'text');
-	return lastText === (node as unknown) ? '<br>' : '';
+	if (lastText !== (node as unknown)) return '';
+	let breaks = 0;
+	while (children[children.length - 1 - breaks]?.type === 'hardBreak') breaks++;
+	return '<br>'.repeat(breaks);
 }
 
 /**
@@ -123,7 +141,8 @@ function trailingBreakFor(node: TextNodeLike, parentNode: ParentNodeLike | undef
 export function escapeLiteralText(
 	text: string,
 	escapeMarkdownSyntax: (t: string) => string,
-	nbspOnlyParagraph = false
+	nbspOnlyParagraph = false,
+	atLineStart = true
 ): string {
 	if (nbspOnlyParagraph && ONLY_NBSP.test(text)) return text.replace(/&nbsp;/g, '\\&nbsp;');
 	return escapeMarkdownSyntax(text)
@@ -132,7 +151,9 @@ export function escapeLiteralText(
 			(_run, body: string) => `&lt;${body.replace(DECODED_ENTITY_AMP, '&amp;')}&gt;`
 		)
 		.replace(HTML_OPENER, '&lt;')
-		.replace(LINE_START_GT, '$1$2\\>');
+		.replace(LINE_START_GT, (all, start: string, indent: string, offset: number) =>
+			offset === 0 && !atLineStart ? all : `${start}${indent}\\>`
+		);
 }
 
 function isInsideCode(
@@ -175,7 +196,12 @@ export function installLiteralTextEncoder(manager: unknown): boolean {
 	manager.encodeTextForMarkdown = (text, node, parentNode) => {
 		if (isInsideCode(codeTypes, node, parentNode)) return text;
 		const nbspOnly = isNbspOnlyParagraph(parentNode);
-		const escaped = escapeLiteralText(text, escapeMarkdownSyntax, nbspOnly);
+		const escaped = escapeLiteralText(
+			text,
+			escapeMarkdownSyntax,
+			nbspOnly,
+			startsLine(node, parentNode)
+		);
 		return nbspOnly ? escaped + trailingBreakFor(node, parentNode) : escaped;
 	};
 	return true;
