@@ -6,7 +6,8 @@ import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 // header row (wordmark, theme toggle, bell, menu button, language switcher) was
 // 340px wide, so every page scrolled sideways by 20px. Fixed with smaller side
 // padding, wordmark and gaps below 380px. The assertion is the page itself not
-// scrolling horizontally, signed in and signed out.
+// scrolling horizontally. Only the signed-in test fails without the fix; the
+// signed-out row has no bell and already fits, so that test is a regression guard.
 
 const NARROW = { width: 320, height: 900 };
 
