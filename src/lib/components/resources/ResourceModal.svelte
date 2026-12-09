@@ -276,10 +276,19 @@
 
 	// Move focus into the dialog when it opens (the opener keeps it otherwise).
 	onMount(() => {
+		// Remember the opener, so focus returns to it when the dialog closes.
+		const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		const dialog = modalElement;
 		const firstField = modalElement?.querySelector<HTMLElement>(
 			'input:not([disabled]), select:not([disabled]), textarea:not([disabled])'
 		);
 		(firstField ?? modalElement?.querySelector<HTMLElement>(FOCUSABLE))?.focus();
+		return () => {
+			// Only when focus would otherwise be lost (it was inside the dialog being removed).
+			const active = document.activeElement;
+			const lost = !active || active === document.body || !!dialog?.contains(active);
+			if (lost && opener?.isConnected) opener.focus();
+		};
 	});
 
 	const isSubmitting = $derived(

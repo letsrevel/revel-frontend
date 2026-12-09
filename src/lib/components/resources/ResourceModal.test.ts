@@ -8,9 +8,9 @@ import ResourceModal from './ResourceModal.svelte';
 const FOCUSABLE =
 	'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 
-function renderModal(): { onClose: ReturnType<typeof vi.fn> } {
+function renderModal(): { onClose: ReturnType<typeof vi.fn>; unmount: () => void } {
 	const onClose = vi.fn();
-	render(QueryClientTestWrapper, {
+	const { unmount } = render(QueryClientTestWrapper, {
 		props: {
 			client: new QueryClient(),
 			component: ResourceModal,
@@ -23,7 +23,7 @@ function renderModal(): { onClose: ReturnType<typeof vi.fn> } {
 			}
 		}
 	});
-	return { onClose };
+	return { onClose, unmount };
 }
 
 function controls(): HTMLElement[] {
@@ -72,5 +72,19 @@ describe('ResourceModal keyboard focus', () => {
 		const { onClose } = renderModal();
 		await fireEvent.keyDown(controls()[0], { key: 'Escape' });
 		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it('returns focus to the opener when it closes', () => {
+		const opener = document.createElement('button');
+		opener.textContent = 'Add Resource';
+		document.body.appendChild(opener);
+		opener.focus();
+
+		const { unmount } = renderModal();
+		expect(document.activeElement).not.toBe(opener);
+		unmount();
+
+		expect(document.activeElement).toBe(opener);
+		opener.remove();
 	});
 });
