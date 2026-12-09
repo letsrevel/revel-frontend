@@ -35,7 +35,7 @@
 		"@axe-core/playwright": "^4.14.1",
 		"@eslint/js": "^10.0.1",
 		"@hey-api/openapi-ts": "^0.99.0",
-		"@inlang/paraglide-js": "^2.29.0",
+		"@inlang/paraglide-js": "^3.3.0",
 		"@lucide/svelte": "^1.84.0",
 		"@playwright/test": "^1.65.1",
 		"@sveltejs/adapter-node": "^5.5.8",
