@@ -552,7 +552,7 @@ describe('MembershipRequestsTab force approve', () => {
 		// text rather than by role/name — jsdom never lays out, so floating-ui
 		// leaves the popover `visibility: hidden`, which erases the options from
 		// the accessibility tree that role queries read.
-		const tierTrigger = screen.getByRole('button', { name: /membership tier/i });
+		const tierTrigger = screen.getByRole('combobox', { name: /membership tier/i });
 		await fireEvent.keyDown(tierTrigger, { key: 'ArrowDown' });
 		await user.click(await screen.findByText('Silver'));
 		await user.click(screen.getByRole('button', { name: /^approve request$/i }));
@@ -564,7 +564,7 @@ describe('MembershipRequestsTab force approve', () => {
 			expect(dialog).toHaveTextContent('Already subscribed.');
 		});
 		expect(screen.getAllByRole('dialog')).toHaveLength(1);
-		expect(screen.queryByRole('button', { name: /membership tier/i })).not.toBeInTheDocument();
+		expect(screen.queryByRole('combobox', { name: /membership tier/i })).not.toBeInTheDocument();
 
 		await user.click(screen.getByRole('button', { name: /^approve anyway$/i }));
 
@@ -887,7 +887,7 @@ describe('MembershipRequestsTab approve and link', () => {
 		renderTab();
 		await user.click(await screen.findByRole('button', { name: /view request details from/i }));
 		await user.click(await screen.findByTestId('approve-and-link'));
-		const tierTrigger = await screen.findByRole('button', { name: /membership tier/i });
+		const tierTrigger = await screen.findByRole('combobox', { name: /membership tier/i });
 		expect(approveCalls()).toEqual([]);
 		await fireEvent.keyDown(tierTrigger, { key: 'ArrowDown' });
 		await user.click(await screen.findByText('Silver'));
