@@ -55,15 +55,24 @@ interface ParentNodeLike {
 
 /** `<` followed by a character that can start a tag, comment, PI or autolink. */
 const HTML_OPENER = /<(?=[A-Za-z/!?])/g;
+/**
+ * Longest tag-run body. Real tags are short, and the bound keeps a failed load
+ * scan (an opener with no closer) from rescanning the rest of a long line for
+ * every opener on it. SAVE and LOAD use the same bound: a body that SAVE
+ * escapes grows, but LOAD counts each `\x` pair as one character.
+ */
+const MAX_TAG_RUN = 256;
 /** A tag-shaped run on one line: `<` + tag-start ... first `>`. */
-const TAG_RUN = /<([A-Za-z/!?][^<>\n]*)>/g;
+const TAG_RUN = new RegExp(`<([A-Za-z/!?][^<>\\n]{0,${MAX_TAG_RUN - 1}})>`, 'g');
 /**
  * The saved form of a tag run, at the start of the source. Inside it, Markdown
  * syntax characters only appear backslash-escaped (SAVE runs Tiptap's
  * `escapeMarkdownSyntax` first), so an unescaped `*`, `_`, `[`, `]`, `` ` ``,
  * `~` or `\` means real Markdown between a legacy `&lt;` and `&gt;`: no run.
  */
-const SAVED_TAG_RUN = /^&lt;([A-Za-z/!?](?:\\[\\`*_[\]~]|[^<>\n\\`*_[\]~])*?)&gt;/;
+const SAVED_TAG_RUN = new RegExp(
+	`^&lt;([A-Za-z/!?](?:\\\\[\\\\\`*_[\\]~]|[^<>\\n\\\\\`*_[\\]~]){0,${MAX_TAG_RUN - 1}}?)&gt;`
+);
 /** Tiptap's own backslash escapes (`escapeMarkdownSyntax`), undone inside a tag run. */
 const TIPTAP_ESCAPE = /\\([\\`*_[\]~])/g;
 /** Only `&nbsp;` and whitespace: Tiptap would serialize the paragraph as empty. */

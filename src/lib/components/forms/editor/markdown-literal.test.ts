@@ -97,6 +97,14 @@ describe('savedTagRunText', () => {
 		expect(savedTagRunText('&lt;y [a](b) z&gt;')).toBeUndefined();
 		expect(savedTagRunText('&lt;a\\*b&gt;')?.text).toBe('&lt;a*b&gt;');
 	});
+
+	it('bounds a run at 256 characters, the same on save and load', () => {
+		const body = 'a'.repeat(256);
+		expect(savedTagRunText(`&lt;${body}&gt;`)?.raw).toBe(`&lt;${body}&gt;`);
+		expect(savedTagRunText(`&lt;${body}b&gt;`)).toBeUndefined();
+		expect(escapeLiteralText(`<${body}>`, tiptapEscape)).toBe(`&lt;${body}&gt;`);
+		expect(escapeLiteralText(`<${body}b>`, tiptapEscape)).toBe(`&lt;${body}b>`);
+	});
 });
 
 describe('createEditorMarked', () => {
