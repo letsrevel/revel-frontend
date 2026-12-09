@@ -1,10 +1,10 @@
 {
 	"name": "revel-frontend",
-	"version": "2.47.0",
+	"version": "2.48.0",
 	"private": true,
 	"type": "module",
 	"revel": {
-		"backend": ">=3.7.0 <4.0.0"
+		"backend": ">=3.11.0 <4.0.0"
 	},
 	"scripts": {
 		"dev": "vite dev",
