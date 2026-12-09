@@ -1,6 +1,6 @@
 // src/lib/seo/text.test.ts
 import { describe, it, expect } from 'vitest';
-import { stripHtml, stripMarkdown, stripMarkup, truncate } from './text';
+import { stripHtml, stripMarkup, truncate } from './text';
 
 describe('truncate', () => {
 	it('returns short strings unchanged and ellipsizes overflow', () => {
@@ -48,8 +48,28 @@ describe('stripMarkup', () => {
 	});
 });
 
-describe('stripMarkdown', () => {
-	it('needs line structure — headings are only stripped at line starts', () => {
-		expect(stripMarkdown('# Title\nBody')).toBe('Title Body');
+describe('stripMarkup: regression (#1412)', () => {
+	it('keeps angle brackets that are not tags', () => {
+		expect(stripMarkup('a < b > c')).toBe('a < b > c');
+		expect(stripMarkup('Ages 3 < x, entry > 10€')).toBe('Ages 3 < x, entry > 10€');
+	});
+
+	it('removes backslash escapes', () => {
+		expect(stripMarkup('\\*x\\* \\_y\\_')).toBe('*x* _y_');
+		expect(stripMarkup('\\> quoted')).toBe('> quoted');
+	});
+
+	it('needs line structure: headings are only stripped at line starts', () => {
+		expect(stripMarkup('# Title\nBody')).toBe('Title Body');
+	});
+});
+
+describe('stripHtml: regression (#1412)', () => {
+	it('leaves text that only looks like a tag unchanged', () => {
+		expect(stripHtml('a < b > c')).toBe('a < b > c');
+	});
+
+	it('removes HTML comments and real tags', () => {
+		expect(stripHtml('a<!-- c -->b<b>x</b>')).toBe('abx');
 	});
 });

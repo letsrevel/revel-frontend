@@ -7,6 +7,7 @@ import {
 	organizationadminusernotesDeleteRecordNote
 } from '$lib/api/generated/sdk.gen';
 import type { UserNoteSchema } from '$lib/api/generated/types.gen';
+import { markdownToPlainText } from '$lib/utils/plain-text';
 
 /**
  * Private organizer notes (BE #1314 / FE #1165).
@@ -92,17 +93,12 @@ export function noteCounterOfText(plain: string, max: number = NOTE_MAX_LENGTH):
 }
 
 /**
- * Readable one-paragraph plain text for a note's Markdown, as typed (entities are not decoded):
- * emphasis markers, heading hashes, quote and list markers are dropped, links
- * keep their text, and whitespace collapses to single spaces.
+ * Readable one-paragraph plain text for a note's Markdown. Same rules as every
+ * other preview (`markdownToPlainText`): Markdown markers and backslash escapes
+ * are removed, HTML entities are decoded, and whitespace collapses to single spaces.
  */
 export function notePreviewText(markdown: string): string {
-	return markdown
-		.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-		.replace(/^[ \t]{0,3}(?:#{1,6}[ \t]+|>[ \t]?|[-*+][ \t]+|\d+[.)][ \t]+)/gm, '')
-		.replace(/(\*+|~~|`+|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9]))/g, '')
-		.replace(/\s+/g, ' ')
-		.trim();
+	return markdownToPlainText(markdown);
 }
 
 /** Query key for one person's note inside one organization. */

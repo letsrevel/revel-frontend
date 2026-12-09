@@ -153,6 +153,9 @@ describe('notePreviewText', async () => {
 	it('keeps underscores inside words and collapses whitespace', () => {
 		expect(notePreviewText('  _hi_  john_doe \n\n\n x ')).toBe('hi john_doe x');
 	});
+	it('unescapes backslash-escaped Markdown and keeps a bare angle bracket (#1412)', () => {
+		expect(notePreviewText('\\*not bold\\* a < b')).toBe('*not bold* a < b');
+	});
 	it('returns an empty string for blank input', () => {
 		expect(notePreviewText('  \n ')).toBe('');
 	});

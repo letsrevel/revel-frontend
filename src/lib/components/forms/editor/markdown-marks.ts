@@ -1,0 +1,334 @@
+// src/lib/components/forms/editor/markdown-marks.ts
+/**
+ * Keep bold and italic round-trip safe when the delimiters cannot work (#1423).
+ *
+ * @tiptap/markdown writes bold as `**x**`, italic as `*x*` (and strike as `~~x~~`)
+ * and never checks the CommonMark flanking rules. An opening delimiter must be
+ * left-flanking and a closing delimiter must be right-flanking, or a parser
+ * shows the delimiters as plain text. Examples that were saved wrong:
+ * `**<**b>` (bold "<" then "b>"), `**x.**y` and `a*.x*`.
+ *
+ * SAVE: this module finds each span whose delimiters fail the rules, and writes
+ * that span as HTML (`<strong>`, `<em>`) instead. Strike is NOT handled: the backend
+ * sanitizer strips `<del>` and `<s>`, so strike keeps `~~` even when it cannot
+ * close (known limit). A span that passes keeps its
+ * Markdown delimiters, so existing content saves byte for byte as before.
+ * LOAD needs no change: Tiptap already reads these tags as marks.
+ *
+ * How it works: the manager's `renderNodesWithMarkBoundaries` is wrapped. Before
+ * it runs, the failing spans get a private flag in the attributes of their mark
+ * (on copies of the nodes, never on the editor document). The manager's
+ * `getMarkOpening` and `getMarkClosing` are wrapped to write HTML for a flagged
+ * mark. The wrappers use private members of the manager. If a Tiptap upgrade
+ * renames them, `installMarkFlankingFallback` throws in dev and test, and logs
+ * in production (the editor then keeps Tiptap's own output).
+ *
+ * The flanking check is a model of what the manager writes: it judges the text
+ * AFTER the app's text encoder (`&lt;` ends in `;`, which is punctuation), it
+ * counts the delimiters of other marks and link brackets as punctuation, and it
+ * treats the start of the paragraph and a hard break as white space. Bold and
+ * italic that open or close at the same place form one `*` run, as in CommonMark.
+ */
+import { Extension } from '@tiptap/core';
+
+/** The MarkdownManager members this module depends on (private in Tiptap's types). */
+interface MarkdownManagerInternals {
+	encodeTextForMarkdown: (text: string, node: unknown, parentNode?: unknown) => string;
+	renderNodesWithMarkBoundaries: (
+		nodes: MarkNode[],
+		parentNode?: unknown,
+		separator?: string,
+		level?: number
+	) => string;
+	getMarkOpening: (markType: string, mark: MarkLike, mode?: string, markText?: string) => string;
+	getMarkClosing: (markType: string, mark: MarkLike, mode?: string, markText?: string) => string;
+	extensionRanks: Map<string, number>;
+}
+
+interface MarkLike {
+	type: string;
+	attrs?: Record<string, unknown>;
+}
+
+interface MarkNode {
+	type?: string;
+	text?: string;
+	marks?: MarkLike[];
+	attrs?: Record<string, unknown>;
+}
+
+/** The private attribute that marks a span to write as HTML. Never saved or loaded. */
+const FLAG = 'htmlFallback';
+
+/** HTML tags for the marks this module handles. */
+const HTML_TAGS: Record<string, { open: string; close: string }> = {
+	bold: { open: '<strong>', close: '</strong>' },
+	italic: { open: '<em>', close: '</em>' }
+};
+
+type CharClass = 'ws' | 'punct' | 'other';
+
+const classify = (ch: string | undefined): CharClass => {
+	if (ch === undefined || ch === '') return 'ws';
+	if (/\s/u.test(ch)) return 'ws';
+	return /[\p{P}\p{S}]/u.test(ch) ? 'punct' : 'other';
+};
+
+/** CommonMark: not followed by white space, and (not followed by punctuation or preceded by either). */
+const leftFlanking = (before: CharClass, after: CharClass): boolean =>
+	after !== 'ws' && (after !== 'punct' || before !== 'other');
+
+/** CommonMark: not preceded by white space, and (not preceded by punctuation or followed by either). */
+const rightFlanking = (before: CharClass, after: CharClass): boolean =>
+	before !== 'ws' && (before !== 'punct' || after !== 'other');
+
+/** One mark over a run of consecutive text nodes. */
+interface Run {
+	type: string;
+	start: number;
+	end: number;
+	html: boolean;
+}
+
+const lastChar = (s: string): string | undefined => Array.from(s).pop();
+const firstChar = (s: string): string | undefined => Array.from(s)[0];
+
+class SpanModel {
+	/** Runs that start at a node index, and runs that end there. */
+	private readonly startsAt = new Map<number, Run[]>();
+	private readonly endsAt = new Map<number, Run[]>();
+	readonly runs: Run[] = [];
+
+	constructor(
+		private readonly nodes: MarkNode[],
+		private readonly texts: string[],
+		private readonly ranks: Map<string, number>
+	) {
+		this.buildRuns();
+	}
+
+	private buildRuns(): void {
+		const open = new Map<string, Run>();
+		const close = (key: string, run: Run): void => {
+			open.delete(key);
+			this.runs.push(run);
+		};
+		this.nodes.forEach((node, i) => {
+			const keys = new Set<string>();
+			if (node.type === 'text') {
+				for (const mark of node.marks ?? []) {
+					const key = `${mark.type}${JSON.stringify(mark.attrs ?? {})}`;
+					keys.add(key);
+					const run = open.get(key);
+					if (run) run.end = i;
+					else open.set(key, { type: mark.type, start: i, end: i, html: false });
+				}
+			}
+			for (const [key, run] of Array.from(open)) if (!keys.has(key)) close(key, run);
+		});
+		for (const [key, run] of Array.from(open)) close(key, run);
+		for (const run of this.runs) {
+			this.push(this.startsAt, run.start, run);
+			this.push(this.endsAt, run.end, run);
+		}
+	}
+
+	private push(map: Map<number, Run[]>, i: number, run: Run): void {
+		const list = map.get(i) ?? [];
+		list.push(run);
+		map.set(i, list);
+	}
+
+	private rank(run: Run): number {
+		return this.ranks.get(run.type) ?? Number.MAX_SAFE_INTEGER;
+	}
+
+	/** Runs that open at node i, written outermost first (left to right). */
+	private openers(i: number): Run[] {
+		const list = (this.startsAt.get(i) ?? []).slice();
+		list.sort((a, b) => this.rank(b) - this.rank(a) || a.type.localeCompare(b.type));
+		return list.reverse();
+	}
+
+	/** Runs that close at node i, written innermost first (left to right). */
+	private closers(i: number): Run[] {
+		const list = (this.endsAt.get(i) ?? []).slice();
+		list.sort((a, b) => b.start - a.start || this.rank(b) - this.rank(a));
+		return list;
+	}
+
+	/** A `*` delimiter that a parser reads as part of the same run as its neighbour. */
+	private isStar(run: Run): boolean {
+		return !run.html && (run.type === 'bold' || run.type === 'italic');
+	}
+
+	/** The text of a run with its edge white space removed (it is written outside the delimiters). */
+	private spanText(run: Run): string {
+		return this.texts.slice(run.start, run.end + 1).join('');
+	}
+
+	/** Class of the character before the delimiters that open at node i (outside them). */
+	private before(i: number): CharClass {
+		if (i === 0) return 'ws';
+		const prev = this.nodes[i - 1];
+		if (prev.type !== 'text') return prev.type === 'hardBreak' ? 'ws' : 'punct';
+		const text = this.texts[i - 1];
+		if (text === '') return 'punct';
+		if (/\s$/u.test(text)) return 'ws';
+		const closers = this.closers(i - 1);
+		if (closers.length === 0) return classify(lastChar(text));
+		// Delimiters of the previous node end here. A tail of `*` runs merges into ours.
+		return closers.every((r) => this.isStar(r)) ? classify(lastChar(text)) : 'punct';
+	}
+
+	/** Class of the character after the delimiters that close at node i (outside them). */
+	private after(i: number): CharClass {
+		if (i === this.nodes.length - 1) return 'ws';
+		const next = this.nodes[i + 1];
+		if (next.type !== 'text') return next.type === 'hardBreak' ? 'ws' : 'punct';
+		const text = this.texts[i + 1];
+		if (text === '') return 'punct';
+		if (/^\s/u.test(text)) return 'ws';
+		const openers = this.openers(i + 1);
+		if (openers.length === 0) return classify(firstChar(text));
+		return openers.every((r) => this.isStar(r)) ? classify(firstChar(text)) : 'punct';
+	}
+
+	/** Group of adjacent runs that share one delimiter run with `run` at position p. */
+	private group(list: Run[], p: number): [number, number] {
+		let lo = p;
+		let hi = p;
+		while (lo > 0 && this.isStar(list[lo - 1])) lo -= 1;
+		while (hi < list.length - 1 && this.isStar(list[hi + 1])) hi += 1;
+		return [lo, hi];
+	}
+
+	/** True when the opening delimiter of `run` would not be left-flanking. */
+	failsOpening(run: Run): boolean {
+		const inner = this.spanText(run).trimStart();
+		if (inner === '') return false;
+		const list = this.openers(run.start);
+		const p = list.indexOf(run);
+		const [lo, hi] = this.group(list, p);
+		const hasLead = this.spanText(run) !== inner;
+		const before = lo > 0 ? 'punct' : hasLead ? 'ws' : this.before(run.start);
+		const after = hi < list.length - 1 ? 'punct' : classify(firstChar(inner));
+		return !leftFlanking(before, after);
+	}
+
+	/** True when the closing delimiter of `run` would not be right-flanking. */
+	failsClosing(run: Run): boolean {
+		const text = this.spanText(run);
+		const inner = text.trimEnd();
+		if (inner === '') return false;
+		const list = this.closers(run.end);
+		const p = list.indexOf(run);
+		const [lo, hi] = this.group(list, p);
+		const hasTrail = text !== inner;
+		const before = lo > 0 ? 'punct' : classify(lastChar(inner));
+		const after = hi < list.length - 1 ? 'punct' : hasTrail ? 'ws' : this.after(run.end);
+		return !rightFlanking(before, after);
+	}
+}
+
+/** True for the marks this module can write as HTML. */
+const isHandled = (run: Run): boolean => run.type in HTML_TAGS;
+
+/**
+ * Copy `nodes` and flag the marks of every span that needs HTML delimiters.
+ * Returns the original array when no span needs it.
+ */
+export function flagFailingSpans(
+	nodes: MarkNode[],
+	encode: (node: MarkNode) => string,
+	ranks: Map<string, number>
+): MarkNode[] {
+	if (!nodes.some((n) => n.type === 'text' && n.marks?.some((m) => m.type in HTML_TAGS))) {
+		return nodes;
+	}
+	const texts = nodes.map((n) => (n.type === 'text' ? encode(n) : ''));
+	const model = new SpanModel(nodes, texts, ranks);
+	const candidates = model.runs.filter(isHandled);
+	// Turning one span into HTML ends a shared `*` run, so check again until stable.
+	for (let pass = 0; pass < 6; pass += 1) {
+		// Judge every span against the same state, then apply, so the order of the list does not matter.
+		const failing = candidates.filter(
+			(run) => !run.html && (model.failsOpening(run) || model.failsClosing(run))
+		);
+		if (failing.length === 0) break;
+		for (const run of failing) run.html = true;
+	}
+	const flagged = candidates.filter((r) => r.html);
+	if (flagged.length === 0) return nodes;
+	return nodes.map((node, i) => {
+		if (node.type !== 'text' || !node.marks) return node;
+		const marks = node.marks.map((mark) =>
+			flagged.some((r) => r.type === mark.type && r.start <= i && i <= r.end)
+				? { ...mark, attrs: { ...mark.attrs, [FLAG]: true } }
+				: mark
+		);
+		return { ...node, marks };
+	});
+}
+
+function hasInternals(manager: unknown): manager is MarkdownManagerInternals {
+	if (typeof manager !== 'object' || manager === null) return false;
+	const m = manager as Partial<MarkdownManagerInternals>;
+	return (
+		typeof m.encodeTextForMarkdown === 'function' &&
+		typeof m.renderNodesWithMarkBoundaries === 'function' &&
+		typeof m.getMarkOpening === 'function' &&
+		typeof m.getMarkClosing === 'function' &&
+		m.extensionRanks instanceof Map
+	);
+}
+
+const SHAPE_ERROR =
+	'[markdown-marks] @tiptap/markdown MarkdownManager no longer has renderNodesWithMarkBoundaries/' +
+	'getMarkOpening/getMarkClosing/extensionRanks; the bold/italic flanking fallback (#1423) cannot be installed.';
+
+/** True when the mark carries the private HTML flag. */
+const isFlagged = (mark: MarkLike | undefined): boolean => mark?.attrs?.[FLAG] === true;
+
+/**
+ * Wrap the manager so that a bold or italic span whose delimiters
+ * would not parse is written as HTML. Returns true when installed.
+ */
+export function installMarkFlankingFallback(manager: unknown): boolean {
+	if (!hasInternals(manager)) {
+		if (import.meta.env.DEV || import.meta.env.MODE === 'test') throw new Error(SHAPE_ERROR);
+		console.error(SHAPE_ERROR);
+		return false;
+	}
+	const render = manager.renderNodesWithMarkBoundaries.bind(manager);
+	const opening = manager.getMarkOpening.bind(manager);
+	const closing = manager.getMarkClosing.bind(manager);
+	manager.renderNodesWithMarkBoundaries = (nodes, parentNode, separator, level) =>
+		render(
+			flagFailingSpans(
+				nodes,
+				(node) => manager.encodeTextForMarkdown(node.text ?? '', node, parentNode),
+				manager.extensionRanks
+			),
+			parentNode,
+			separator,
+			level
+		);
+	manager.getMarkOpening = (markType, mark, mode, markText) =>
+		mode !== 'html' && isFlagged(mark) && HTML_TAGS[markType]
+			? HTML_TAGS[markType].open
+			: opening(markType, mark, mode, markText);
+	manager.getMarkClosing = (markType, mark, mode, markText) =>
+		mode !== 'html' && isFlagged(mark) && HTML_TAGS[markType]
+			? HTML_TAGS[markType].close
+			: closing(markType, mark, mode, markText);
+	return true;
+}
+
+/** Tiptap extension that installs the fallback. Add it after the Markdown extension. */
+export const MarkdownMarkFallback = Extension.create({
+	name: 'markdownMarkFallback',
+	onBeforeCreate() {
+		installMarkFlankingFallback(this.editor.markdown);
+	}
+});

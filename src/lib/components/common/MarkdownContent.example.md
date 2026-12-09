@@ -126,12 +126,12 @@ The component supports GitHub Flavored Markdown (GFM):
 
 ## Stripping Markdown for Plain Text
 
-When you need plain text (e.g., for SEO meta tags or card previews), use the `stripMarkdown` utility:
+When you need plain text (e.g., for SEO meta tags or card previews), use the `markdownToPlainText` utility:
 
 ```typescript
-import { stripMarkdown } from '$lib/utils/seo';
+import { markdownToPlainText } from '$lib/utils/plain-text';
 
-const plainText = stripMarkdown(event.description);
+const plainText = markdownToPlainText(event.description);
 // "Join us for an amazing event! We will have: Great food Live music Fun activities"
 ```
 

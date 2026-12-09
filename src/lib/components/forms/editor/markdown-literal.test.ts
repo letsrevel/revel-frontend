@@ -9,6 +9,7 @@ import {
 	escapeLiteralText,
 	installLiteralTextEncoder,
 	isNbspOnlyParagraph,
+	loneOpenerLinkText,
 	protectFromEntityDecode,
 	savedTagRunText
 } from './markdown-literal';
@@ -81,6 +82,10 @@ describe('isNbspOnlyParagraph', () => {
 		expect(isNbspOnlyParagraph({ content: [t('&nbsp;'), t('x')] })).toBe(false);
 		expect(isNbspOnlyParagraph({ content: [t('&nbsp;'), { type: 'image' }] })).toBe(false);
 		expect(isNbspOnlyParagraph(undefined)).toBe(false);
+		// A marked child (bold &nbsp;) keeps the paragraph non-empty: no escape (#1425).
+		expect(isNbspOnlyParagraph({ content: [{ ...t('&nbsp;'), marks: [{ type: 'bold' }] }] })).toBe(
+			false
+		);
 	});
 });
 
@@ -115,6 +120,45 @@ describe('savedTagRunText', () => {
 		const saved = escapeLiteralText(`<${url}>`, tiptapEscape);
 		expect(saved.endsWith('&gt;')).toBe(true);
 		expect(savedTagRunText(saved)?.text).toBe(`&lt;${url}&gt;`);
+	});
+});
+
+describe('savedTagRunText with raw Markdown characters (#1425)', () => {
+	it('accepts raw _ * ~ and backslash unless the body is real Markdown', () => {
+		expect(savedTagRunText('&lt;my_tag&gt;')?.text).toBe('&lt;my_tag&gt;');
+		expect(savedTagRunText('&lt;a*b&gt;')?.text).toBe('&lt;a*b&gt;');
+		expect(savedTagRunText('&lt;e~f&gt;')?.text).toBe('&lt;e~f&gt;');
+		expect(savedTagRunText('&lt;first_last@x.com&gt;')?.text).toBe('&lt;first_last@x.com&gt;');
+		expect(savedTagRunText('&lt;a *x* b&gt;')).toBeUndefined();
+		expect(savedTagRunText('&lt;a _x_ b&gt;')).toBeUndefined();
+		expect(savedTagRunText('&lt;a `x` b&gt;')).toBeUndefined();
+		expect(savedTagRunText('&lt;a ~~x~~ b&gt;')).toBeUndefined();
+	});
+
+	it('stays fast on a long line of openers with and without closers', () => {
+		const started = performance.now();
+		savedTagRunText(`&lt;a${'\\_'.repeat(20000)}`);
+		savedTagRunText(`&lt;a${'*a_'.repeat(20000)}&lt;b&gt;`);
+		for (const chunk of '&lt;a_b '.repeat(5000).split(' ')) savedTagRunText(chunk);
+		expect(performance.now() - started).toBeLessThan(1500);
+	});
+});
+
+describe('loneOpenerLinkText (#1424)', () => {
+	it('takes a lone &lt; and the URL or email after it, up to the next space', () => {
+		expect(loneOpenerLinkText('&lt;https://x.com rest')).toEqual({
+			raw: '&lt;https://x.com',
+			text: '&lt;https://x.com'
+		});
+		expect(loneOpenerLinkText('&lt;www.x.com/a\\_b&c')?.text).toBe('&lt;www.x.com/a_b&amp;c');
+		expect(loneOpenerLinkText('&lt;first\\_last@x.com')?.text).toBe('&lt;first_last@x.com');
+	});
+
+	it('ignores anything marked would not link, and a second &lt; ends the word', () => {
+		expect(loneOpenerLinkText('&lt;b and more')).toBeUndefined();
+		expect(loneOpenerLinkText('&lt;3 https://x.com')).toBeUndefined();
+		expect(loneOpenerLinkText('&lt;nothing@here')).toBeUndefined();
+		expect(loneOpenerLinkText('&lt;https://x.com&lt;b')?.raw).toBe('&lt;https://x.com');
 	});
 });
 

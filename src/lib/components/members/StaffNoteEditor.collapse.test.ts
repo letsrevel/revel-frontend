@@ -76,13 +76,13 @@ describe('StaffNoteEditor collapsible', () => {
 		);
 	});
 
-	it('shows the body as typed in the preview, without decoding entities', async () => {
+	it('shows the body in the preview as plain text, with entities decoded (#1412)', async () => {
 		get.mockResolvedValue({
 			data: { ...existing, body: 'R&D &amp; ops' },
 			response: { status: 200 }
 		});
 		renderIt();
-		expect(await screen.findByTestId('staff-note-preview')).toHaveTextContent('R&D &amp; ops');
+		expect(await screen.findByTestId('staff-note-preview')).toHaveTextContent('R&D & ops');
 	});
 
 	it('hands the body to the editor field as returned and does not count it as an edit', async () => {
