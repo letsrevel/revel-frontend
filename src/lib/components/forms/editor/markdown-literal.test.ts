@@ -8,7 +8,8 @@ import {
 	disableLiteralLoad,
 	escapeLiteralText,
 	installLiteralTextEncoder,
-	protectFromEntityDecode
+	protectFromEntityDecode,
+	savedTagRunText
 } from './markdown-literal';
 import { createEditorExtensions } from './tiptap-config';
 
@@ -21,19 +22,33 @@ describe('escapeLiteralText', () => {
 		);
 	});
 
-	it('writes &lt; for a < that could open a tag, comment, PI or autolink', () => {
+	it('writes &lt;...&gt; for a tag-shaped run (tag, comment, PI, autolink)', () => {
 		expect(escapeLiteralText('<b> </b> <!-- --> <?x> <https://x>', tiptapEscape)).toBe(
-			'&lt;b> &lt;/b> &lt;!-- --> &lt;?x> &lt;https://x>'
+			'&lt;b&gt; &lt;/b&gt; &lt;!-- --&gt; &lt;?x&gt; &lt;https://x&gt;'
 		);
+	});
+
+	it('writes &lt; for a lone < that could open HTML, and keeps a > outside a run', () => {
+		expect(escapeLiteralText('<b and more', tiptapEscape)).toBe('&lt;b and more');
+		expect(escapeLiteralText('a > b <3', tiptapEscape)).toBe('a > b <3');
 	});
 
 	it('escapes > only at the start of a line', () => {
 		expect(escapeLiteralText('> a > b\n  > c', tiptapEscape)).toBe('\\> a > b\n  \\> c');
 	});
 
-	it('protects a text that is exactly &nbsp; (Tiptap reads it as an empty paragraph)', () => {
-		expect(escapeLiteralText('&nbsp;', tiptapEscape)).toBe('\\&nbsp;');
-		expect(escapeLiteralText('a&nbsp;b', tiptapEscape)).toBe('a&nbsp;b');
+	it('protects a paragraph that is only &nbsp; and whitespace (Tiptap reads it as empty)', () => {
+		for (const [text, saved] of [
+			['&nbsp;', '\\&nbsp;'],
+			[' &nbsp;', ' \\&nbsp;'],
+			['&nbsp; ', '\\&nbsp; '],
+			['&nbsp;&nbsp;', '\\&nbsp;\\&nbsp;']
+		]) {
+			expect(escapeLiteralText(text, tiptapEscape, true)).toBe(saved);
+		}
+		expect(escapeLiteralText('a&nbsp;b', tiptapEscape, true)).toBe('a&nbsp;b');
+		// Next to other nodes (e.g. bold text) the paragraph is not empty: no escape.
+		expect(escapeLiteralText('&nbsp;', tiptapEscape, false)).toBe('&nbsp;');
 	});
 
 	it('still applies the Markdown syntax escaper', () => {
@@ -52,6 +67,17 @@ describe('protectFromEntityDecode', () => {
 		expect(protectFromEntityDecode('a &lt;', '!-- x')).toBe('a &lt;');
 		expect(protectFromEntityDecode('a &lt;', ' 3')).toBe('a &amp;lt;');
 		expect(protectFromEntityDecode('a &lt;', '')).toBe('a &amp;lt;');
+	});
+});
+
+describe('savedTagRunText', () => {
+	it('reads a saved tag run and undoes Tiptap escapes inside it', () => {
+		expect(savedTagRunText('&lt;a\\_b x=1&2&gt; rest')).toEqual({
+			raw: '&lt;a\\_b x=1&2&gt;',
+			text: '&lt;a_b x=1&amp;2&gt;'
+		});
+		expect(savedTagRunText('&lt;3 &gt;')).toBeUndefined();
+		expect(savedTagRunText('x &lt;b&gt;')).toBeUndefined();
 	});
 });
 

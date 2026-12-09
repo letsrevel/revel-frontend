@@ -51,9 +51,9 @@ describe('typed text saves byte for byte', () => {
 	);
 
 	it('saves a < that could open HTML as &lt;, never as a backslash escape', () => {
-		// The backend sanitizer (nh3) strips `\<laptop>` as a tag but keeps `&lt;laptop>`.
+		// The backend sanitizer (nh3) strips `\<laptop>` as a tag but keeps `&lt;laptop&gt;`.
 		const saved = saveTyped('Bring your <laptop>');
-		expect(saved).toBe('Bring your &lt;laptop>');
+		expect(saved).toBe('Bring your &lt;laptop&gt;');
 		expect(saved).not.toContain('\\<');
 		expect(loadAndSave(saved)).toEqual({ text: 'Bring your <laptop>', saved });
 	});
@@ -64,10 +64,38 @@ describe('typed text saves byte for byte', () => {
 		expect(loadAndSave(saved)).toEqual({ text: '> not a quote', saved });
 	});
 
-	it('keeps a paragraph that is only a typed &nbsp;', () => {
-		const saved = saveTyped('&nbsp;');
-		expect(saved).toBe('\\&nbsp;');
-		expect(loadAndSave(saved)).toEqual({ text: '&nbsp;', saved });
+	it.each(['&nbsp;', ' &nbsp;', '&nbsp; ', '&nbsp;&nbsp;'])(
+		'keeps a paragraph that is only a typed %j',
+		(typed) => {
+			const saved = saveTyped(typed);
+			expect(saved).not.toBe('');
+			expect(loadAndSave(saved).text.trim()).toBe(typed.trim());
+		}
+	);
+
+	it('does not escape &nbsp; next to other text', () => {
+		const editor = newEditor();
+		editor.commands.setContent({
+			type: 'doc',
+			content: [
+				{
+					type: 'paragraph',
+					content: [
+						{ type: 'text', text: 'x', marks: [{ type: 'bold' }] },
+						{ type: 'text', text: '&nbsp;' }
+					]
+				}
+			]
+		});
+		expect(editor.getMarkdown().trimEnd()).toBe('**x**&nbsp;');
+		editor.destroy();
+	});
+
+	it('a typed <https://x> stays text and keeps the page link without the >', () => {
+		const saved = saveTyped('see <https://x.com>');
+		expect(saved).toBe('see &lt;https://x.com&gt;');
+		expect(loadAndSave(saved)).toEqual({ text: 'see <https://x.com>', saved });
+		expect(renderer.parse(saved)).toContain('href="https://x.com"');
 	});
 
 	it('saves a typed literal "&amp;" unchanged', () => {
@@ -97,15 +125,25 @@ describe('stored Markdown loads and saves unchanged', () => {
 		expect(loadAndSave('```\na&amp;b <i>\n```').saved).toBe('```\na&amp;b <i>\n```');
 	});
 
-	it('keeps & in bare URLs and autolinks', () => {
-		for (const stored of ['https://a.com/?a=1&amp;b=2', '<https://a.com/?a=1&b=2>']) {
+	it('keeps & as written in bare URLs and autolinks', () => {
+		for (const stored of [
+			'https://a.com/?a=1&amp;b=2',
+			'<https://a.com/?a=1&b=2>',
+			'www.a.com/?a&lt;b'
+		]) {
 			const { text } = loadAndSave(stored);
 			expect(text).toBe(stored.replace(/^<|>$/g, ''));
 		}
 	});
 
-	it('decodes only the &lt; + tag-start form that a save writes (accepted trade-off)', () => {
-		expect(loadAndSave('&lt;b&gt;')).toEqual({ text: '<b&gt;', saved: '&lt;b&gt;' });
+	it('decodes the forms a save writes: a tag run and a lone &lt; + tag-start', () => {
+		// Also how pre-#1421 saves (`<b>` stored as `&lt;b&gt;`) load.
+		expect(loadAndSave('&lt;b&gt;x&lt;/b&gt;')).toEqual({
+			text: '<b>x</b>',
+			saved: '&lt;b&gt;x&lt;/b&gt;'
+		});
+		// Accepted trade-off: an entity typed as text before a letter loads decoded.
+		expect(loadAndSave('&lt;b')).toEqual({ text: '<b', saved: '&lt;b' });
 	});
 
 	it('keeps formatting and & together', () => {

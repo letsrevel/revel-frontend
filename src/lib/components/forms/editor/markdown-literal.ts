@@ -11,17 +11,22 @@
  * - SAVE: wraps the manager's text encoder. `&` and `>` stay raw, and so does a
  *   `<` that cannot open HTML (`<3`, `a < b`). A `<` that could open HTML (next
  *   character is a letter, `/`, `!` or `?`: a tag, comment, processing
- *   instruction or autolink) is saved as `&lt;`, and a line-start `>` as `\>`
- *   (it would open a blockquote). `&lt;` and not `\<`: the backend sanitizer
- *   (nh3) does not know Markdown escapes and strips `\<word>` as a tag, and the
- *   backend's Python-Markdown renderers do not treat `\<` as an escape. A text
- *   that is exactly `&nbsp;` is saved as `\&nbsp;`, because Tiptap drops a
- *   paragraph whose Markdown is `&nbsp;` as empty.
+ *   instruction or autolink) is saved as `&lt;`; when it starts a tag-shaped
+ *   run `<...>` on one line, the closing `>` is saved as `&gt;` too, as before
+ *   (a raw `>` there would end up inside a bare-URL link: `<https://x>`). A
+ *   line-start `>` is saved as `\>` (it would open a blockquote). Entities and
+ *   not `\<`: the backend sanitizer (nh3) does not know Markdown escapes and
+ *   strips `\<word>` as a tag, and the backend's Python-Markdown renderers do
+ *   not treat `\<` as an escape. A paragraph whose only text is `&nbsp;` and
+ *   whitespace gets `\&nbsp;`, because Tiptap drops a paragraph whose Markdown
+ *   is only `&nbsp;` as empty (Python-Markdown shows that backslash; accepted).
  * - LOAD: gives the editor its own `Marked` instance whose text tokenizers
- *   pre-escape every `&` except the `&lt;` + tag-start form above. Tiptap's
- *   single-pass entity decode then gives back the source text, with only that
- *   form decoded to `<`. So `&amp;` written in the source stays `&amp;` in the
- *   editor, and a stored `&lt;b` (typed as an entity) loads as `<b`.
+ *   pre-escape every `&` except the two forms SAVE writes: a `&lt;...&gt;`
+ *   tag run (one inline token, so a URL inside it is not linked) and a lone
+ *   `&lt;` + tag-start. Tiptap's single-pass entity decode then gives back the
+ *   source text with only those forms decoded. So `&amp;` written in the
+ *   source stays `&amp;` in the editor, and a stored `&lt;b` (typed as an
+ *   entity) loads as `<b`. Link text keeps every `&` as written.
  *
  * The two halves only work together. The save hook replaces a private
  * MarkdownManager method: if a Tiptap upgrade renames it,
@@ -45,10 +50,19 @@ interface TextNodeLike {
 
 interface ParentNodeLike {
 	type?: string;
+	content?: unknown[];
 }
 
 /** `<` followed by a character that can start a tag, comment, PI or autolink. */
 const HTML_OPENER = /<(?=[A-Za-z/!?])/g;
+/** A tag-shaped run on one line: `<` + tag-start ... first `>`. */
+const TAG_RUN = /<([A-Za-z/!?][^<>\n]*)>/g;
+/** The saved form of a tag run, at the start of the source. */
+const SAVED_TAG_RUN = /^&lt;([A-Za-z/!?][^<>\n]*?)&gt;/;
+/** Tiptap's own backslash escapes (`escapeMarkdownSyntax`), undone inside a tag run. */
+const TIPTAP_ESCAPE = /\\([\\`*_[\]~])/g;
+/** Only `&nbsp;` and whitespace: Tiptap would serialize the paragraph as empty. */
+const ONLY_NBSP = /^(?:\s*&nbsp;)+\s*$/;
 /** Every `&` except the start of the `&lt;` + tag-start form that SAVE writes. */
 const AMP_EXCEPT_LT_OPENER = /&(?!lt;[A-Za-z/!?])/g;
 const TAG_START = /^[A-Za-z/!?]/;
@@ -62,10 +76,30 @@ const LINE_START_GT = /(^|\n)([ \t]*)>/g;
  */
 export function escapeLiteralText(
 	text: string,
-	escapeMarkdownSyntax: (t: string) => string
+	escapeMarkdownSyntax: (t: string) => string,
+	onlyChild = false
 ): string {
-	if (text === '&nbsp;') return '\\&nbsp;';
-	return escapeMarkdownSyntax(text).replace(HTML_OPENER, '&lt;').replace(LINE_START_GT, '$1$2\\>');
+	if (onlyChild && ONLY_NBSP.test(text)) return text.replace(/&nbsp;/g, '\\&nbsp;');
+	return escapeMarkdownSyntax(text)
+		.replace(TAG_RUN, '&lt;$1&gt;')
+		.replace(HTML_OPENER, '&lt;')
+		.replace(LINE_START_GT, '$1$2\\>');
+}
+
+/** Escape every `&`, so Tiptap's decode returns the text unchanged. */
+function protectAll(source: string): string {
+	return source.replace(/&/g, '&amp;');
+}
+
+/**
+ * Text for a saved tag run at the start of `src` (`&lt;b&gt;`), ready for
+ * Tiptap's decode to give `<b>`; undefined when `src` does not start with one.
+ */
+export function savedTagRunText(src: string): { raw: string; text: string } | undefined {
+	const match = SAVED_TAG_RUN.exec(src);
+	if (!match) return undefined;
+	const inner = match[1].replace(TIPTAP_ESCAPE, '$1');
+	return { raw: match[0], text: `&lt;${protectAll(inner)}&gt;` };
 }
 
 /**
@@ -119,7 +153,7 @@ export function installLiteralTextEncoder(manager: unknown): boolean {
 	manager.encodeTextForMarkdown = (text, node, parentNode) =>
 		isInsideCode(codeTypes, node, parentNode)
 			? text
-			: escapeLiteralText(text, escapeMarkdownSyntax);
+			: escapeLiteralText(text, escapeMarkdownSyntax, parentNode?.content?.length === 1);
 	return true;
 }
 
@@ -134,7 +168,7 @@ export function disableLiteralLoad(instance: object): void {
 /** Rewrite the text children of a link token (bare URL or `<...>` autolink). */
 function protectLinkText(token: Tokens.Link | undefined): Tokens.Link | undefined {
 	for (const child of token?.tokens ?? []) {
-		if (child.type === 'text') child.text = protectFromEntityDecode(child.raw);
+		if (child.type === 'text') child.text = protectAll(child.raw);
 	}
 	return token;
 }
@@ -152,6 +186,22 @@ export function createEditorMarked(): NonNullable<MarkdownExtensionOptions['mark
 	const instance = new Marked({ gfm: true, breaks: true });
 	const active = (): boolean => !literalLoadDisabled.has(instance);
 	instance.use({
+		extensions: [
+			{
+				// A saved `&lt;...&gt;` tag run is one text token, so marked does not
+				// split it (for example at a URL inside it) before Tiptap decodes it.
+				name: 'literalTagRun',
+				level: 'inline',
+				start: (src: string): number | undefined => {
+					const index = src.indexOf('&lt;');
+					return index < 0 ? undefined : index;
+				},
+				tokenizer: (src: string): Tokens.Text | undefined => {
+					const run = active() ? savedTagRunText(src) : undefined;
+					return run ? { type: 'text', raw: run.raw, text: run.text } : undefined;
+				}
+			}
+		],
 		tokenizer: {
 			// Rebuild from `raw`: marked already entity-escapes `text` when the
 			// source holds a numeric reference, so escaping `text` again would
