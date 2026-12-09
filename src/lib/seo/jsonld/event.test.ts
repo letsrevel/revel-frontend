@@ -23,6 +23,17 @@ const baseEvent = {
 } as unknown as EventDetailSchema;
 
 describe('generateEventJsonLd', () => {
+	it('gives a plain-text description, like the organization and series builders (#1412)', () => {
+		const ld = generateEventJsonLd(
+			{
+				...baseEvent,
+				description: '# Party\n**Ages 3 < x**, entry > 10€ \\*\nBring <strong>x.</strong>y &amp; z'
+			} as EventDetailSchema,
+			'https://letsrevel.io/events/acme/summer-festival'
+		);
+		expect(ld.description).toBe('Party Ages 3 < x, entry > 10€ * Bring x. y & z');
+	});
+
 	it('omits endDate for an open-ended event', () => {
 		const ld = generateEventJsonLd(
 			{ ...baseEvent, is_open_ended: true } as EventDetailSchema,

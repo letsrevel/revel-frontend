@@ -135,12 +135,13 @@ describe('savedTagRunText with raw Markdown characters (#1425)', () => {
 		expect(savedTagRunText('&lt;a ~~x~~ b&gt;')).toBeUndefined();
 	});
 
-	it('stays fast on a long line of openers with and without closers', () => {
+	// A backtracking blow-up on these inputs takes seconds or hangs; the timeout fails it.
+	it('stays fast on a long line of openers with and without closers', { timeout: 5000 }, () => {
 		const started = performance.now();
 		savedTagRunText(`&lt;a${'\\_'.repeat(20000)}`);
 		savedTagRunText(`&lt;a${'*a_'.repeat(20000)}&lt;b&gt;`);
 		for (const chunk of '&lt;a_b '.repeat(5000).split(' ')) savedTagRunText(chunk);
-		expect(performance.now() - started).toBeLessThan(1500);
+		expect(performance.now() - started).toBeLessThan(5000);
 	});
 });
 

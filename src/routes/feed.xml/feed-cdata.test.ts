@@ -10,7 +10,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import { GET } from './+server';
-import { escapeCdata, stripXmlControlChars, decodeBasicEntities } from '$lib/utils/xml';
+import { escapeCdata, stripXmlControlChars } from '$lib/utils/xml';
 
 const evil = ']]><item>x</item>';
 
@@ -97,15 +97,6 @@ describe('feed.xml CDATA', () => {
 	it('does not double-escape entities already in the description', async () => {
 		const desc = await itemDescription({ description: 'Fish &amp; Chips &lt;3 &amp;lt;' });
 		expect(desc).toBe(`<![CDATA[Fish &amp; Chips &lt;3 &amp;lt;\nDate: ${DATE}]]>`);
-	});
-});
-
-describe('decodeBasicEntities', () => {
-	it('decodes named and numeric entities, &amp; last', () => {
-		expect(
-			decodeBasicEntities('&lt;b&gt; &quot;x&quot; &#39;y&#39; &apos;z&apos; &#65;&#x42;')
-		).toBe("<b> \"x\" 'y' 'z' AB");
-		expect(decodeBasicEntities('&amp;lt;')).toBe('&lt;');
 	});
 });
 

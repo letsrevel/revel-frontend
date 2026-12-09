@@ -1,5 +1,6 @@
 import type { EventDetailSchema } from '$lib/api/generated/types.gen';
 import { getBackendUrl } from '$lib/config/api';
+import { stripMarkup } from '../text';
 
 interface PlaceLD {
 	'@type': 'Place';
@@ -57,7 +58,7 @@ export function generateEventJsonLd(event: EventDetailSchema, eventUrl: string):
 		'@context': 'https://schema.org',
 		'@type': 'Event',
 		name: event.name,
-		description: event.description || undefined,
+		description: stripMarkup(event.description) || undefined,
 		startDate,
 		endDate,
 		eventStatus: 'https://schema.org/EventScheduled',
