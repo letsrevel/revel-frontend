@@ -120,6 +120,12 @@ describe('typed text saves byte for byte', () => {
 		expect(renderer.parse(saved)).not.toContain('%3E');
 	});
 
+	it('a typed <https://...> holding the text &lt; keeps its page link', () => {
+		const saved = saveTyped('<https://x.com/a&lt;b>');
+		expect(saved).toBe('&lt;https://x.com/a&lt;b&gt;');
+		expect(renderer.parse(saved)).not.toContain('%3E');
+	});
+
 	it('a typed <https://x> stays text and keeps the page link without the >', () => {
 		const saved = saveTyped('see <https://x.com>');
 		expect(saved).toBe('see &lt;https://x.com&gt;');

@@ -101,7 +101,8 @@ describe('savedTagRunText', () => {
 	it('a run never holds &lt;, so an opener without a closer stops at the next one', () => {
 		expect(savedTagRunText('&lt;a &lt;b&gt;')).toBeUndefined();
 		expect(savedTagRunText('&lt;b&gt;')?.raw).toBe('&lt;b&gt;');
-		expect(escapeLiteralText('<a &lt; b>', tiptapEscape)).toBe('&lt;a &lt; b>');
+		// SAVE still closes such a run with &gt; (a raw > would join a bare-URL link).
+		expect(escapeLiteralText('<a &lt; b>', tiptapEscape)).toBe('&lt;a &lt; b&gt;');
 		// Long runs stay runs (no length cap).
 		const url = `https://example.com/${'a_b'.repeat(200)}`;
 		const saved = escapeLiteralText(`<${url}>`, tiptapEscape);

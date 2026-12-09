@@ -55,18 +55,18 @@ interface ParentNodeLike {
 
 /** `<` followed by a character that can start a tag, comment, PI or autolink. */
 const HTML_OPENER = /<(?=[A-Za-z/!?])/g;
+/** A tag-shaped run on one line: `<` + tag-start ... first `>`. */
+const TAG_RUN = /<([A-Za-z/!?][^<>\n]*)>/g;
 /**
- * A tag-shaped run on one line: `<` + tag-start ... first `>`. The body never
- * holds `&lt;`, on SAVE and on LOAD alike, so a LOAD scan for an opener with
- * no closer stops at the next opener instead of rescanning the rest of a long
- * line for every opener on it (linear, not quadratic).
- */
-const TAG_RUN = /<([A-Za-z/!?](?:[^<>\n&]|&(?!lt;))*)>/g;
-/**
- * The saved form of a tag run, at the start of the source. Inside it, Markdown
- * syntax characters only appear backslash-escaped (SAVE runs Tiptap's
- * `escapeMarkdownSyntax` first), so an unescaped `*`, `_`, `[`, `]`, `` ` ``,
- * `~` or `\` means real Markdown between a legacy `&lt;` and `&gt;`: no run.
+ * The saved form of a tag run, at the start of the source. Its body may not
+ * hold `&lt;`: a scan for an opener with no closer then stops at the next
+ * opener instead of rescanning the rest of a long line for every opener on it
+ * (linear, not quadratic). A run whose body really holds `&lt;` (only typed
+ * entity text can) loads as separate pieces; the saved bytes stay the same.
+ * Markdown syntax characters only appear backslash-escaped inside a run (SAVE
+ * runs Tiptap's `escapeMarkdownSyntax` first), so an unescaped `*`, `_`, `[`,
+ * `]`, `` ` ``, `~` or `\` means real Markdown between a legacy `&lt;` and
+ * `&gt;`: no run.
  */
 const SAVED_TAG_RUN = /^&lt;([A-Za-z/!?](?:\\[\\`*_[\]~]|&(?!lt;)|[^<>\n&\\`*_[\]~])*?)&gt;/;
 /** Tiptap's own backslash escapes (`escapeMarkdownSyntax`), undone inside a tag run. */
