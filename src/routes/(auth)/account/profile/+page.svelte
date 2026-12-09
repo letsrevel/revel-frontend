@@ -168,6 +168,7 @@
 				<Info class="mr-2 inline-block h-4 w-4 text-info" aria-hidden="true" />
 				{m['profile.completeToReturn']()}
 			</p>
+			<p class="mt-2 text-sm text-foreground">{m['profile.photoWhyComplete']()}</p>
 		</div>
 	{/if}
 
@@ -202,6 +203,7 @@
 				firstName={data.user.first_name}
 				lastName={data.user.last_name}
 				accessToken={authStore.accessToken}
+				describedBy={redirectUrl ? 'profile-photo-gate-hint' : undefined}
 				onUpdate={(newUrl, userData) => {
 					profilePictureUrl = newUrl;
 					if (userData) {
@@ -220,6 +222,12 @@
 					}
 				}}
 			/>
+
+			{#if redirectUrl}
+				<p id="profile-photo-gate-hint" class="text-sm text-muted-foreground">
+					{m['profile.photoHint']()}
+				</p>
+			{/if}
 
 			<!-- Attendee-list visibility lives in Settings only (one place, #1288). -->
 			<div class="rounded-lg border bg-card p-4">

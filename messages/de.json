@@ -5662,6 +5662,8 @@
 		"settingsLink_text": "Benachrichtigungen und Standort konfigurieren",
 		"settingsLink_ariaHidden": "→",
 		"completeToReturn": "Vervollständige dein Profil, um fortzufahren. Du wirst nach dem Speichern zurückgeleitet.",
+		"photoWhyComplete": "Dieses Event verlangt ein vollständiges Profil, damit die Organisator:innen wissen, wer kommt. Bitte nimm ein klares, aktuelles Foto von dir als Profilbild.",
+		"photoHint": "Nimm ein Foto, auf dem dein Gesicht zu sehen ist. Ein Haustier, eine Blume oder ein Logo reicht für dieses Event nicht.",
 		"savedRedirecting": "Profil aktualisiert! Weiterleitung...",
 		"telegramUnavailable": "Telegram ist auf dieser Instanz nicht verfügbar."
 	},

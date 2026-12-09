@@ -5662,6 +5662,8 @@
 		"settingsLink_text": "Configurar notificações e localização",
 		"settingsLink_ariaHidden": "→",
 		"completeToReturn": "Completa o teu perfil para continuar. Depois de guardares, vamos reencaminhar-te de volta.",
+		"photoWhyComplete": "Este evento pede um perfil completo para que a organização saiba quem vem. Usa uma foto tua, nítida e recente, como foto de perfil.",
+		"photoHint": "Usa uma foto em que o teu rosto se veja. Um animal, uma flor ou um logótipo não chega para este evento.",
 		"savedRedirecting": "Perfil atualizado! A redirecionar...",
 		"telegramUnavailable": "O Telegram não está disponível nesta instância."
 	},

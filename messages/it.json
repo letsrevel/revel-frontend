@@ -5662,6 +5662,8 @@
 		"settingsLink_text": "Configura notifiche e posizione",
 		"settingsLink_ariaHidden": "→",
 		"completeToReturn": "Completa il tuo profilo per continuare. Verrai reindirizzato dopo il salvataggio.",
+		"photoWhyComplete": "Questo evento richiede un profilo completo, così chi organizza sa chi partecipa. Usa una tua foto chiara e recente come immagine del profilo.",
+		"photoHint": "Usa una foto in cui si vede il tuo viso. Un animale, un fiore o un logo non bastano per questo evento.",
 		"savedRedirecting": "Profilo aggiornato! Reindirizzamento...",
 		"telegramUnavailable": "Telegram non è disponibile su questa istanza."
 	},

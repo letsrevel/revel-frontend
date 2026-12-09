@@ -5632,6 +5632,8 @@
 		"settingsLink_text": "Configurer les notifications et la localisation",
 		"settingsLink_ariaHidden": "→",
 		"completeToReturn": "Complète ton profil pour continuer. Tu seras redirigé·e après l'enregistrement.",
+		"photoWhyComplete": "Cet événement demande un profil complet pour que l'équipe organisatrice sache qui vient. Utilise une photo de toi, nette et récente, comme photo de profil.",
+		"photoHint": "Utilise une photo où ton visage est visible. Un animal, une fleur ou un logo ne suffit pas pour cet événement.",
 		"savedRedirecting": "Profil mis à jour ! Redirection...",
 		"telegramUnavailable": "Telegram n'est pas disponible sur cette instance."
 	},
