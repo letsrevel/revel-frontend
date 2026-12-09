@@ -235,3 +235,30 @@ describe('TierForm "Grants membership" (#1167)', () => {
 		expect(screen.queryByTestId('tier-grants-conflict')).not.toBeInTheDocument();
 	});
 });
+
+describe('TierForm "Max Tickets Per User" no tier limit (#1410)', () => {
+	beforeEach(() => {
+		vi.mocked(eventadminticketsUpdateTicketTier).mockReset();
+		vi.mocked(eventadminticketsUpdateTicketTier).mockResolvedValue({
+			data: freeTier(),
+			error: undefined,
+			response: { ok: true, status: 200 } as Response
+		} as unknown as UpdateResult);
+	});
+
+	// "0" never reaches submit here: the input's min="1" blocks the native form
+	// submit. tier-max-tickets.test.ts covers the 0 and negative mapping.
+	it.each([
+		['', null],
+		['4', 4]
+	])('submits %j as %j', async (typed, expected) => {
+		renderForm(freeTier({ max_tickets_per_user: 2 }));
+		await userEvent.clear(maxInput());
+		if (typed) await userEvent.type(maxInput(), typed);
+
+		await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+		await waitFor(() => expect(eventadminticketsUpdateTicketTier).toHaveBeenCalled());
+		expect(lastUpdateBody().max_tickets_per_user).toBe(expected);
+	});
+});

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import { createMutation } from '@tanstack/svelte-query';
+	import { onMount } from 'svelte';
 	import { organizationadminresourcesUpdateResource } from '$lib/api/generated/sdk.gen';
 	import type {
 		AdditionalResourceSchema,
@@ -18,10 +19,20 @@
 		organizationSlug: string;
 		organizationId: string;
 		onClose: () => void;
-		onSuccess: () => void;
+		/** Receives the created or updated resource. */
+		onSuccess: (resource?: AdditionalResourceSchema) => void | Promise<void>;
+		/** Events preselected when creating a new resource. */
+		initialEventIds?: string[];
 	}
 
-	const { resource = null, organizationSlug, organizationId, onClose, onSuccess }: Props = $props();
+	const {
+		resource = null,
+		organizationSlug,
+		organizationId,
+		onClose,
+		onSuccess,
+		initialEventIds = []
+	}: Props = $props();
 
 	const accessToken = $derived(authStore.accessToken);
 	let errorMessage = $state<string | null>(null);
@@ -109,10 +120,17 @@
 				throw new Error(error.detail || m['resourceModal.error_failedToCreate']());
 			}
 
-			return await response.json();
+			return (await response.json()) as AdditionalResourceSchema;
 		},
-		onSuccess: () => {
-			onSuccess();
+		// Returned, so the mutation stays pending (Create disabled) until the parent's
+		// success handler settles: a second click cannot POST a duplicate meanwhile.
+		onSuccess: async (created: AdditionalResourceSchema) => {
+			try {
+				await onSuccess(created);
+			} catch (error) {
+				// The resource exists: a failing refresh must not invite a duplicate retry.
+				console.error('Resource created, refresh failed:', error);
+			}
 		},
 		onError: (error: Error) => {
 			errorMessage = error.message;
@@ -192,8 +210,8 @@
 
 			return response.data;
 		},
-		onSuccess: () => {
-			onSuccess();
+		onSuccess: (updated: AdditionalResourceSchema) => {
+			return onSuccess(updated);
 		},
 		onError: (error: Error) => {
 			errorMessage = error.message;
@@ -218,10 +236,60 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
+		// A nested dialog (the markdown editor's link or full-screen dialog renders in
+		// a portal) handles its own keys: Escape there must not close this form, and
+		// Tab there must stay there.
+		const target = event.target instanceof Element ? event.target : null;
+		const ownerDialog = target?.closest('[role="dialog"]');
+		if (event.defaultPrevented || (ownerDialog && ownerDialog !== backdropElement)) return;
 		if (event.key === 'Escape') {
 			onClose();
+			return;
+		}
+		if (event.key === 'Tab') trapFocus(event);
+	}
+
+	const FOCUSABLE =
+		'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+
+	// Keep Tab inside the dialog (aria-modal): wrap from the last control to the first
+	// and back. Inside the dialog the browser's own Tab order applies.
+	function trapFocus(event: KeyboardEvent): void {
+		if (!modalElement) return;
+		const items = Array.from(modalElement.querySelectorAll<HTMLElement>(FOCUSABLE));
+		if (items.length === 0) return;
+		const first = items[0];
+		const last = items[items.length - 1];
+		const active = document.activeElement;
+		const inside = active instanceof Node && modalElement.contains(active);
+		if (!inside) {
+			event.preventDefault();
+			(event.shiftKey ? last : first).focus();
+		} else if (event.shiftKey && active === first) {
+			event.preventDefault();
+			last.focus();
+		} else if (!event.shiftKey && active === last) {
+			event.preventDefault();
+			first.focus();
 		}
 	}
+
+	// Move focus into the dialog when it opens (the opener keeps it otherwise).
+	onMount(() => {
+		// Remember the opener, so focus returns to it when the dialog closes.
+		const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		const dialog = modalElement;
+		const firstField = modalElement?.querySelector<HTMLElement>(
+			'input:not([disabled]), select:not([disabled]), textarea:not([disabled])'
+		);
+		(firstField ?? modalElement?.querySelector<HTMLElement>(FOCUSABLE))?.focus();
+		return () => {
+			// Only when focus would otherwise be lost (it was inside the dialog being removed).
+			const active = document.activeElement;
+			const lost = !active || active === document.body || !!dialog?.contains(active);
+			if (lost && opener?.isConnected) opener.focus();
+		};
+	});
 
 	const isSubmitting = $derived(
 		createResourceMutation.isPending || updateResourceMutation.isPending
@@ -301,6 +369,7 @@
 			<ResourceForm
 				{resource}
 				{organizationId}
+				{initialEventIds}
 				onSubmit={handleSubmit}
 				{isSubmitting}
 				errors={fieldErrors}

@@ -13,6 +13,8 @@
 		onSubmit: (data: FormData) => void;
 		isSubmitting?: boolean;
 		errors?: Record<string, string>;
+		/** Events preselected when creating (ignored when editing). */
+		initialEventIds?: string[];
 	}
 
 	const {
@@ -20,7 +22,8 @@
 		organizationId,
 		onSubmit,
 		isSubmitting = false,
-		errors = {}
+		errors = {},
+		initialEventIds = []
 	}: Props = $props();
 
 	// Form state
@@ -39,7 +42,7 @@
 	let fileInput = $state<HTMLInputElement | undefined>(undefined);
 
 	// Event assignment
-	let selectedEventIds = $state<string[]>(resource?.event_ids || []);
+	let selectedEventIds = $state<string[]>(resource?.event_ids || initialEventIds);
 
 	// Sync form state when resource prop changes
 	$effect(() => {
@@ -51,7 +54,7 @@
 		displayOnOrgPage = resource?.display_on_organization_page !== false;
 		link = resource?.link || '';
 		text = resource?.text || '';
-		selectedEventIds = resource?.event_ids || [];
+		selectedEventIds = resource?.event_ids || initialEventIds;
 		file = null;
 		validationErrors = {};
 	});
@@ -98,6 +101,40 @@
 	function handleFileChange(event: Event) {
 		const target = event.target as HTMLInputElement;
 		file = target.files?.[0] || null;
+	}
+
+	let isDraggingFile = $state(false);
+
+	function handleDragOver(event: DragEvent) {
+		event.preventDefault();
+		if (isSubmitting) return;
+		isDraggingFile = true;
+	}
+
+	function handleDragLeave(event: DragEvent) {
+		// Ignore leave events fired when moving over a child element.
+		const next = event.relatedTarget as Node | null;
+		if (next && (event.currentTarget as HTMLElement).contains(next)) return;
+		isDraggingFile = false;
+	}
+
+	function handleDrop(event: DragEvent) {
+		event.preventDefault();
+		isDraggingFile = false;
+		if (isSubmitting) return;
+		const dropped = event.dataTransfer?.files?.[0];
+		if (!dropped) return;
+		file = dropped;
+		// Mirror the file into the input so the picker and the form agree.
+		if (fileInput && typeof DataTransfer !== 'undefined') {
+			try {
+				const transfer = new DataTransfer();
+				transfer.items.add(dropped);
+				fileInput.files = transfer.files;
+			} catch {
+				// Unsupported: the `file` state still carries the file to submit.
+			}
+		}
 	}
 
 	function handleSubmit(event: Event) {
@@ -264,7 +301,19 @@
 				</div>
 			{/if}
 
-			<div class="flex items-center gap-3">
+			<!-- Drop target: the input stays the keyboard path; drop is an extra. -->
+			<div
+				role="presentation"
+				ondragover={handleDragOver}
+				ondragleave={handleDragLeave}
+				ondrop={handleDrop}
+				data-testid="file-drop-zone"
+				data-dragging={isDraggingFile}
+				class={cn(
+					'space-y-2 rounded-md border-2 border-dashed p-3 transition-colors',
+					isDraggingFile ? 'border-primary bg-primary/5' : 'border-input'
+				)}
+			>
 				<input
 					bind:this={fileInput}
 					id="file"
@@ -273,8 +322,11 @@
 					disabled={isSubmitting}
 					class="block w-full text-sm text-foreground file:mr-4 file:rounded-md file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 					aria-invalid={!!allErrors.file}
-					aria-describedby={allErrors.file ? 'file-error' : undefined}
+					aria-describedby={allErrors.file ? 'file-error file-drop-hint' : 'file-drop-hint'}
 				/>
+				<p id="file-drop-hint" class="text-xs text-muted-foreground">
+					{isDraggingFile ? m['resourceForm.dropFileActive']() : m['resourceForm.dropFileHint']()}
+				</p>
 			</div>
 
 			{#if file}

@@ -9,6 +9,7 @@
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
 	import { emptyRow, rowCompleteness, startsBeforeAnchor, type ScheduleRow } from './schedule-rows';
 	import { formatDateTimeReadback } from '$lib/utils/date';
+	import { tick } from 'svelte';
 
 	interface Props {
 		/** Editor rows, owned by the parent (bindable). */
@@ -20,8 +21,12 @@
 
 	let { rows = $bindable([]), eventStart, disabled = false }: Props = $props();
 
-	function addRow(): void {
-		rows = [...rows, emptyRow(eventStart)];
+	async function addRow(): Promise<void> {
+		const row = emptyRow(eventStart);
+		rows = [...rows, row];
+		// Keyboard users land in the new session, not back on the button below it (#1401).
+		await tick();
+		document.getElementById(`schedule-title-${row.id}`)?.focus();
 	}
 
 	function removeRow(id: number): void {

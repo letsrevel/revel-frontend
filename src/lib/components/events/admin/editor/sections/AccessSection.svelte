@@ -221,6 +221,7 @@
 				{formData}
 				{eventId}
 				{organizationId}
+				{organizationSlug}
 				{accessToken}
 				{questionnaires}
 				{onUpdate}

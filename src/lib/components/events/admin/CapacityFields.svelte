@@ -85,9 +85,15 @@
 			value={formData.max_attendees || ''}
 			oninput={(e) => onUpdate({ max_attendees: parseInt(e.currentTarget.value) || undefined })}
 			placeholder={m['detailsStep.unlimited']()}
+			aria-describedby="max-attendees-hint"
 			class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
 		/>
-		<p class="text-xs text-muted-foreground">{m['detailsStep.unlimitedCapacity']()}</p>
+		<!-- The hint follows the value (#1404): "unlimited" only while the field is empty. -->
+		<p id="max-attendees-hint" class="text-xs text-muted-foreground">
+			{formData.max_attendees
+				? m['detailsStep.capacityLimitHint']({ count: String(formData.max_attendees) })
+				: m['detailsStep.unlimitedCapacity']()}
+		</p>
 
 		<!-- Effective Capacity Display -->
 		{#if selectedVenue?.capacity}

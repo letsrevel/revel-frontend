@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages.js';
-	import { createQuery } from '@tanstack/svelte-query';
+	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { organizationadminresourcesListResources } from '$lib/api/generated/sdk.gen';
 	import type { AdditionalResourceSchema } from '$lib/api/generated/types.gen';
 	import { authStore } from '$lib/stores/auth.svelte';
@@ -9,6 +9,8 @@
 	import { cn } from '$lib/utils/cn';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { tick } from 'svelte';
+	import ResourceModal from '$lib/components/resources/ResourceModal.svelte';
 
 	interface Props {
 		organizationSlug: string;
@@ -16,6 +18,10 @@
 		selectedResourceIds?: string[];
 		onSelectionChange?: (resourceIds: string[]) => void;
 		disabled?: boolean;
+		/** Needed by the "Add resource" form (event picker). Without it the button is hidden. */
+		organizationId?: string;
+		/** Called with the id of a resource created from here (already linked to this event). */
+		onResourceCreated?: (resourceId: string) => void;
 	}
 
 	const {
@@ -23,10 +29,36 @@
 		eventId = null,
 		selectedResourceIds = [],
 		onSelectionChange,
-		disabled = false
+		disabled = false,
+		organizationId,
+		onResourceCreated
 	}: Props = $props();
 
 	const accessToken = $derived(authStore.accessToken);
+	const queryClient = useQueryClient();
+
+	let showModal = $state(false);
+	let addButton = $state<HTMLButtonElement | undefined>(undefined);
+	const canAdd = $derived(!!eventId && !!organizationId && !disabled);
+
+	async function closeModal() {
+		showModal = false;
+		await tick();
+		addButton?.focus();
+	}
+
+	async function handleResourceCreated(created?: AdditionalResourceSchema) {
+		await queryClient.invalidateQueries({ queryKey: ['organization-resources'] });
+		await queryClient.invalidateQueries({
+			queryKey: ['organization-resources-for-event', organizationSlug, eventId]
+		});
+		// Adopt it as attached-and-saved only when the create call linked it to this
+		// event: the organizer can untick the event in the form before saving.
+		if (created?.id && eventId && created.event_ids?.includes(eventId)) {
+			onResourceCreated?.(created.id);
+		}
+		await closeModal();
+	}
 
 	// Fetch organization resources. `enabled` waits for the access token so the
 	// query doesn't 401 during cold hydration; it fires once the token lands.
@@ -117,16 +149,28 @@
 			</p>
 		</div>
 
-		<a
-			href={resolve('/(auth)/org/[slug]/admin/resources', { slug: organizationSlug })}
-			class="inline-flex items-center gap-1 rounded text-xs text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-			target="_blank"
-			rel="noopener noreferrer"
-		>
-			<Plus class="h-3 w-3" aria-hidden="true" />
-			{m['eventResources.addNewResource']()}
-			<ExternalLink class="h-3 w-3" aria-hidden="true" />
-		</a>
+		<div class="flex flex-wrap items-center gap-3">
+			{#if canAdd}
+				<button
+					type="button"
+					bind:this={addButton}
+					onclick={() => (showModal = true)}
+					class="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-input px-3 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+				>
+					<Plus class="h-4 w-4" aria-hidden="true" />
+					{m['eventResources.addResource']()}
+				</button>
+			{/if}
+			<a
+				href={resolve('/(auth)/org/[slug]/admin/resources', { slug: organizationSlug })}
+				class="inline-flex min-h-[44px] items-center gap-1 rounded text-xs text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				{m['eventResources.manageResources']()}
+				<ExternalLink class="h-3 w-3" aria-hidden="true" />
+			</a>
+		</div>
 	</div>
 
 	<!-- Resource List -->
@@ -144,15 +188,26 @@
 	{:else if resources.length === 0}
 		<EmptyState icon={FileText} title={m['eventResourcesAdmin.noResourcesAvailable']()}>
 			{#snippet action()}
-				<a
-					href={resolve('/(auth)/org/[slug]/admin/resources', { slug: organizationSlug })}
-					class="inline-flex items-center gap-1 text-sm text-primary hover:underline"
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					{m['eventResources.createFirstResource']()}
-					<ExternalLink class="h-3 w-3" aria-hidden="true" />
-				</a>
+				{#if canAdd}
+					<button
+						type="button"
+						onclick={() => (showModal = true)}
+						class="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-input px-3 text-sm font-medium text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+					>
+						<Plus class="h-4 w-4" aria-hidden="true" />
+						{m['eventResources.addResource']()}
+					</button>
+				{:else}
+					<a
+						href={resolve('/(auth)/org/[slug]/admin/resources', { slug: organizationSlug })}
+						class="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						{m['eventResources.createFirstResource']()}
+						<ExternalLink class="h-3 w-3" aria-hidden="true" />
+					</a>
+				{/if}
 			{/snippet}
 		</EmptyState>
 	{:else}
@@ -224,3 +279,13 @@
 		{/if}
 	{/if}
 </div>
+
+{#if showModal && eventId && organizationId}
+	<ResourceModal
+		{organizationSlug}
+		{organizationId}
+		initialEventIds={[eventId]}
+		onClose={closeModal}
+		onSuccess={handleResourceCreated}
+	/>
+{/if}

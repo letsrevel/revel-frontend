@@ -39,7 +39,7 @@ test.describe('J10 create event via wizard @p0', () => {
 		if (!eventId) throw new Error(`No event id in URL: ${asOwner.url()}`);
 
 		// Publish (in-app confirm dialog) — DRAFT → OPEN.
-		await asOwner.getByRole('button', { name: 'Publish Event', exact: true }).click();
+		await asOwner.getByRole('button', { name: 'Publish event', exact: true }).click();
 		await confirmInApp(asOwner);
 		await expect(asOwner.getByRole('button', { name: 'Close Event' })).toBeVisible();
 

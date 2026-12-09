@@ -21,6 +21,10 @@
 		/** `create`: the rail shows Cancel / Create Event, submitting the form named by `formId`. */
 		saveMode?: 'edit' | 'create';
 		formId?: string;
+		/** Edit mode: Preview link and Publish button, shown under the save buttons in the rail. */
+		previewHref?: string;
+		onPublish?: () => void;
+		publishing?: boolean;
 	}
 
 	const {
@@ -36,7 +40,10 @@
 		onSave,
 		onSaveAndExit,
 		saveMode = 'edit',
-		formId
+		formId,
+		previewHref,
+		onPublish,
+		publishing = false
 	}: Props = $props();
 </script>
 
@@ -80,6 +87,9 @@
 					{isDirty}
 					{onSave}
 					{onSaveAndExit}
+					{previewHref}
+					{onPublish}
+					{publishing}
 				/>
 			</div>
 		{/if}

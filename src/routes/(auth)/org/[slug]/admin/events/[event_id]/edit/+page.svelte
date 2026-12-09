@@ -206,7 +206,7 @@
 	const confirmation = createConfirm();
 
 	/**
-	 * Publish event (draft → open)
+	 * Publish event (draft → open). Triggered from the editor's save rail / bar.
 	 */
 	async function publishEvent(): Promise<void> {
 		if (await confirmation.ask({ message: m['eventEditPage.publishConfirm']() })) {
@@ -356,16 +356,7 @@
 		{/snippet}
 		{#snippet actions()}
 			<Tooltip.Provider delayDuration={300}>
-				{#if currentStatus === 'draft'}
-					{@render lifecycleButton(
-						publishEvent,
-						m['eventEditPage.publishButton'](),
-						m['eventEditPage.tooltips.publish'](),
-						CheckCircle,
-						'default',
-						updateStatusMutation.isPending
-					)}
-				{:else if currentStatus === 'open'}
+				{#if currentStatus === 'open'}
 					{@render lifecycleButton(
 						closeEvent,
 						m['eventEditPage.closeButton'](),
@@ -474,15 +465,8 @@
 		defaultEmail={organization.contact_email ?? ''}
 	/>
 
-	{#if currentStatus === 'draft' || (currentStatus === 'open' && justPublished)}
-		<PublishShareCard
-			status={currentStatus}
-			eventName={event.name}
-			eventUrl={links.shareUrl}
-			previewHref={links.previewHref}
-			onPublish={publishEvent}
-			publishing={updateStatusMutation.isPending}
-		/>
+	{#if currentStatus === 'open' && justPublished}
+		<PublishShareCard status={currentStatus} eventName={event.name} eventUrl={links.shareUrl} />
 	{/if}
 
 	<!-- Event Editor Component. Keyed by event id: EventEditor snapshots
@@ -501,6 +485,9 @@
 			isOwner={data.isOwner}
 			canUseVereinPreset={canRunVereinPreset(data.permissions, organization.id)}
 			onlinePaymentSetup={stripeSetupState(organization)}
+			previewHref={links.previewHref}
+			onPublish={currentStatus === 'draft' ? publishEvent : undefined}
+			publishing={updateStatusMutation.isPending}
 		/>
 	{/key}
 </div>

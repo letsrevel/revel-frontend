@@ -29,8 +29,12 @@ vi.mock('$lib/api/generated/sdk.gen', () => ({
 	eventadmincoreDeleteEvent: vi.fn(),
 	eventadmincoreCancellationRefundPreview: vi.fn()
 }));
-vi.mock('$lib/components/events/admin/EventEditor.svelte', async () => ({
-	default: (await import('$lib/test-utils/StubComponent.svelte')).default
+// A plain function is a valid Svelte 5 component: it records the props the page passes down.
+const editorProps = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }));
+vi.mock('$lib/components/events/admin/EventEditor.svelte', () => ({
+	default: (_anchor: unknown, props: Record<string, unknown>) => {
+		editorProps.current = props;
+	}
 }));
 vi.mock('$lib/components/events/admin/DuplicateEventModal.svelte', async () => ({
 	default: (await import('$lib/test-utils/StubComponent.svelte')).default
@@ -54,13 +58,28 @@ function setup(status: string) {
 describe('event edit page: preview and share links', () => {
 	const url = '/org/acme/admin/events/e1/edit';
 	afterEach(() => window.history.replaceState({}, '', '/'));
-	beforeEach(() => vi.clearAllMocks());
+	beforeEach(() => {
+		vi.clearAllMocks();
+		editorProps.current = null;
+	});
 
-	it('draft preview stays on the platform, even for a custom-domain org', () => {
+	it('draft: hands the platform preview link and a publish handler to the editor', () => {
 		setup('draft');
-		const href = screen.getByRole('link', { name: 'Preview' }).getAttribute('href') ?? '';
+		const href = String(editorProps.current?.previewHref ?? '');
 		expect(href).not.toMatch(/^https?:/);
 		expect(href).toMatch(/events\/acme\/party$/);
+		expect(typeof editorProps.current?.onPublish).toBe('function');
+	});
+
+	it('draft: no header Publish button and no draft card', () => {
+		setup('draft');
+		expect(screen.queryByRole('button', { name: /^publish/i })).toBeNull();
+		expect(screen.queryByTestId('publish-share-card')).toBeNull();
+	});
+
+	it('open: the editor gets no publish handler', () => {
+		setup('open');
+		expect(editorProps.current?.onPublish).toBeUndefined();
 	});
 
 	it('?published=1 shows the share card once, with the custom-domain URL, and strips the param', () => {

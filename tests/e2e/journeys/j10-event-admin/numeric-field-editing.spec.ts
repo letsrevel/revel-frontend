@@ -31,7 +31,7 @@ async function openTicketingTab(page: Page, orgSlug: string, eventId: string): P
 }
 
 test.describe('J10 numeric field editing @p2', () => {
-	test('max tickets per user can be cleared and retyped; blur clamps, save persists', async ({
+	test('max tickets per user can be cleared and retyped; blur settles, save persists', async ({
 		asOwner
 	}) => {
 		const event = await createTicketedEvent({ event: { max_tickets_per_user: 3 } });
@@ -57,13 +57,13 @@ test.describe('J10 numeric field editing @p2', () => {
 		await field.blur();
 		await expect(field).toHaveValue('5');
 
-		// Emptied and abandoned: blur falls back to the minimum of 1.
+		// Emptied and abandoned: blur keeps it empty (no limit, #1410).
 		await field.click();
 		await field.press(SELECT_ALL);
 		await page.keyboard.press('Backspace');
 		await expect(field).toHaveValue('');
 		await field.blur();
-		await expect(field).toHaveValue('1');
+		await expect(field).toHaveValue('');
 
 		// Final edit through the same path, then save and reload.
 		await field.click();

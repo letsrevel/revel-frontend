@@ -1350,7 +1350,8 @@
 		"vatCountryHint": "Codice Paese di due lettere (ISO). Lascia vuoto per usare il Paese ricavato dalla sede o dalla città dell'evento, altrimenti il Paese IVA dell'organizzazione.",
 		"effectiveVatCountry": "Paese IVA effettivo: {country}",
 		"vatCountryMismatchTitle": "Il Paese IVA è diverso da quello della tua organizzazione",
-		"vatCountryMismatchBody": "Questo evento è tassato in {country}, un Paese diverso dal Paese IVA della tua organizzazione. Potrebbe servire una registrazione IVA locale o l'OSS — rivolgiti al tuo consulente fiscale."
+		"vatCountryMismatchBody": "Questo evento è tassato in {country}, un Paese diverso dal Paese IVA della tua organizzazione. Potrebbe servire una registrazione IVA locale o l'OSS — rivolgiti al tuo consulente fiscale.",
+		"capacityLimitHint": "Limite di capienza: {count}"
 	},
 	"dialogContent": {
 		"close": "Chiudi"
@@ -2002,7 +2003,8 @@
 		"status_published": "Pubblicato",
 		"unpublishedWarning": "Uno o più questionari non sono pubblicati. Le persone non dovranno completarli fino a quando non saranno pubblicati.",
 		"notEnforcedTooltip": "Non obbligatorio - il questionario deve essere pubblicato",
-		"removeAriaLabel": "Rimuovi {name}"
+		"removeAriaLabel": "Rimuovi {name}",
+		"opensInNewTab": "(si apre in una nuova scheda)"
 	},
 	"eventQuickInfo": {
 		"limitedSpots": "Posti limitati disponibili",
@@ -2037,7 +2039,9 @@
 		"description": "File, link e documenti per questo evento",
 		"untitledResource": "Risorsa senza titolo",
 		"download": "Scarica",
-		"open": "Apri"
+		"open": "Apri",
+		"addResource": "Aggiungi risorsa",
+		"manageResources": "Gestisci risorse"
 	},
 	"eventResourcesAdmin": {
 		"attachResources": "Allega Risorse",
@@ -2352,7 +2356,9 @@
 		"glanceTickets": "Biglietti",
 		"glanceRsvp": "RSVP",
 		"unsavedChanges": "Modifiche non salvate",
-		"allSaved": "Tutte le modifiche sono salvate"
+		"allSaved": "Tutte le modifiche sono salvate",
+		"opensInNewTab": "(si apre in una nuova scheda)",
+		"publishNeedsSave": "Salva le modifiche prima di pubblicare."
 	},
 	"eventsAdminPage": {
 		"title": "Eventi - Revel",
@@ -6301,7 +6307,9 @@
 		"privateInvitedAttendees": "Solo persone invitate o partecipanti",
 		"attendeesOnlyHelp": "Visibile solo alle persone che hanno confermato la partecipazione o acquistato un biglietto per gli eventi assegnati",
 		"privateVisibilityHelp": "Visibile solo alle persone invitate o che partecipano all'evento assegnato",
-		"controlsVisibility": "Controlla chi può visualizzare questa risorsa"
+		"controlsVisibility": "Controlla chi può visualizzare questa risorsa",
+		"dropFileHint": "Oppure trascina qui un file.",
+		"dropFileActive": "Rilascia il file per selezionarlo."
 	},
 	"resourceList": {
 		"showingCount": [
@@ -6764,8 +6772,9 @@
 	},
 	"ticketingStep.eventTicketSettings": "Impostazioni Biglietti Evento",
 	"ticketingStep.maxTicketsPerUser": "Max Biglietti per Utente",
-	"ticketingStep.maxTicketsPerUserHint": "Imposta il numero massimo di biglietti che una singola persona può acquistare per questo evento. Minimo 1. Questo può essere sovrascritto per singole categorie di biglietti.",
-	"ticketingStep.maxTicketsPlaceholder": "1",
+	"ticketingStep.maxTicketsPerUserHint": "Lascia vuoto per nessun limite. Una categoria di biglietti può avere un limite proprio: vale il più basso.",
+	"ticketingStep.maxTicketsPlaceholder": "Nessun limite",
+	"ticketingStep.maxTicketsTierOverrides": "Categorie con un limite proprio (vale il più basso): {tiers}",
 	"tickets": {
 		"getTickets": "Ottieni biglietti",
 		"showTicket": "Mostra biglietto",
@@ -6955,8 +6964,8 @@
 		"seatingConfig.bestAvailableHelp": "I migliori posti adiacenti disponibili vengono assegnati automaticamente al momento dell'acquisto. Imposta il prezzo di una o più zone qui sotto per far scegliere dove sedersi.",
 		"seatingConfig.userChoiceHelp": "Le persone partecipanti possono scegliere i loro posti preferiti",
 		"seatingConfig.maxTickets": "Max Biglietti per Utente",
-		"seatingConfig.inheritFromEvent": "Usa impostazione evento",
-		"seatingConfig.maxTicketsHelp": "Lascia vuoto per ereditare dall'evento (default evento è 1)",
+		"seatingConfig.inheritFromEvent": "Nessun limite per questa categoria",
+		"seatingConfig.maxTicketsHelp": "Lascia vuoto per nessun limite di categoria. Il limite dell'evento si applica comunque; vale il più basso.",
 		"seatingConfig.venue": "Sede",
 		"seatingConfig.sector": "Settore",
 		"seatingConfig.selectSector": "Seleziona un settore",
@@ -8649,7 +8658,6 @@
 	"essentialsStep.whoCanAttend_invited": "solo le persone invitate",
 	"essentialsStep.viewDescription_unlisted": "Questo evento è nascosto dai risultati di ricerca e dagli elenchi — accessibile solo tramite link diretto",
 	"essentialsStep.viewDescription_default": "{who} può vedere questo evento nei risultati di ricerca e negli elenchi",
-	"eventResources.addNewResource": "Aggiungi nuova risorsa",
 	"eventResources.failedToLoad": "Impossibile caricare le risorse",
 	"eventResources.loadingResources": "Caricamento delle risorse",
 	"eventResources.createFirstResource": "Crea la tua prima risorsa",
@@ -10973,8 +10981,6 @@
 	"orgSetup.steps.stripe": "Pagamenti online attivi",
 	"orgSetup.steps.done": "Fatto",
 	"orgSetup.steps.toDo": "Da fare",
-	"eventEditor.publishCard.draftTitle": "Salvato. Vuoi pubblicarlo?",
-	"eventEditor.publishCard.draftBody": "Solo tu e il tuo staff potete vedere le bozze. Pubblicando, l'evento compare sulla tua pagina con un link da condividere. Potrai comunque modificarlo dopo.",
 	"eventEditor.publishCard.publish": "Pubblica evento",
 	"eventEditor.publishCard.preview": "Anteprima",
 	"eventEditor.publishCard.liveTitle": "È online. Ora fallo sapere.",

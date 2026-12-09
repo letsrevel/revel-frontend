@@ -259,7 +259,8 @@ export function buildEditorUpdateData(
 		address: formData.address || null,
 		rsvp_before: toISOString(formData.rsvp_before),
 		max_attendees: formData.max_attendees || undefined,
-		max_tickets_per_user: formData.max_tickets_per_user ?? 1,
+		max_tickets_per_user:
+			formData.max_tickets_per_user === undefined ? 1 : formData.max_tickets_per_user,
 		waitlist_open: formData.waitlist_open || false,
 		invitation_message: formData.invitation_message || null,
 		check_in_starts_at: toISOString(formData.check_in_starts_at),

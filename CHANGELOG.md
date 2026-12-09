@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Event editor: Preview and "Publish event" now sit in the sticky sidebar next to Save and Save & Exit. On smaller screens they are in a second row of the bottom action bar. A draft now has one Publish button: the bar above the editor and the Publish button in the page header are gone. (#1407, #1408)
+- Event editor: an "Add resource" button in the resources section opens the resource form with the event already selected. The new resource is attached to the event. The file field of the resource form also accepts a dropped file. (#1402)
+- Event editor: the name of an assigned questionnaire is a link to its admin page, which opens in a new tab. (#1406)
+
+### Fixed
+- Event editor: "Max Tickets Per User" accepts an empty value as "no limit". It no longer changes back to 1. A ticket tier left empty has no tier limit. Below the event field, the tiers with their own limit are named, because the lower limit applies. (#1410)
+- Event editor: when the server refuses a save, the editor shows the server's reason, for example why the event type or series cannot change. Before, it showed only "Failed to save event details". (#1342)
+- Event editor: the hint below "Maximum Attendees" shows the limit when one is set. It no longer says "Unlimited capacity". (#1404)
+- Event editor schedule: after "Add session", keyboard focus moves to the title of the new session. (#1401)
+
 ## [2.47.0] - 2026-12-08
 
 ### Added

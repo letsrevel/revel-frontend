@@ -1,8 +1,8 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import { cn } from '$lib/utils/cn';
-	import { Save, Loader2 } from '@lucide/svelte';
-	import { Button } from '$lib/components/ui/button';
+	import { Save, Loader2, Eye, CheckCircle } from '@lucide/svelte';
+	import { Button, buttonVariants } from '$lib/components/ui/button';
 
 	interface Props {
 		isSaving: boolean;
@@ -20,6 +20,11 @@
 		/** True when the editor holds changes that have not been saved. */
 		isDirty?: boolean;
 		disabled?: boolean;
+		/** Edit mode: link to the public preview of the event (opens in a new tab). */
+		previewHref?: string;
+		/** Edit mode: publishes a draft. The button only renders when this is set. */
+		onPublish?: () => void;
+		publishing?: boolean;
 		class?: string;
 	}
 
@@ -32,10 +37,17 @@
 		formId,
 		isDirty = false,
 		disabled = false,
+		previewHref,
+		onPublish,
+		publishing = false,
 		class: className
 	}: Props = $props();
 
 	const isBar = $derived(variant === 'bar');
+	// Publishing reloads the page with the SAVED event: unsaved edits would be lost,
+	// so Publish waits until they are saved (and no save is running).
+	const publishBlocked = $derived(isDirty || isSaving);
+	const publishHintId = $derived(`save-bar-publish-hint-${variant}`);
 </script>
 
 <!--
@@ -92,6 +104,51 @@
 	</Button>
 {/snippet}
 
+{#snippet previewLink()}
+	{#if previewHref}
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- href comes from resolve()/orgHref() in the caller -->
+		<a
+			href={previewHref}
+			target="_blank"
+			rel="noopener noreferrer"
+			class={cn(
+				buttonVariants({ variant: 'outline', size: isBar ? 'sm' : 'default' }),
+				'min-h-[44px] font-semibold',
+				isBar && 'flex-1'
+			)}
+		>
+			<Eye aria-hidden="true" />
+			{m['eventEditor.publishCard.preview']()}
+			<span class="sr-only">{m['eventEditor.opensInNewTab']()}</span>
+		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+	{/if}
+{/snippet}
+
+{#snippet publishButton()}
+	{#if onPublish}
+		<Button
+			type="button"
+			size={isBar ? 'sm' : 'default'}
+			onclick={onPublish}
+			disabled={publishing || publishBlocked}
+			aria-describedby={publishBlocked ? publishHintId : undefined}
+			class={cn('min-h-[44px] font-semibold', isBar && 'flex-1')}
+		>
+			<CheckCircle aria-hidden="true" />
+			{m['eventEditor.publishCard.publish']()}
+		</Button>
+	{/if}
+{/snippet}
+
+{#snippet publishHint()}
+	{#if onPublish && publishBlocked}
+		<p id={publishHintId} class="text-xs text-muted-foreground">
+			{m['eventEditor.publishNeedsSave']()}
+		</p>
+	{/if}
+{/snippet}
+
 {#snippet createButtons()}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- relative parent navigation (..); resolves against the mounting route, not a static route id -->
 	<Button variant="outline" size={isBar ? 'sm' : 'default'} href=".." class="font-semibold">
@@ -125,6 +182,13 @@
 				{#if mode === 'edit'}{@render editButtons()}{:else}{@render createButtons()}{/if}
 			</div>
 		</div>
+		{#if mode === 'edit' && (previewHref || onPublish)}
+			<div class="mt-2 flex gap-2" data-testid="save-bar-publish-row">
+				{@render previewLink()}
+				{@render publishButton()}
+			</div>
+			{@render publishHint()}
+		{/if}
 	</div>
 {:else}
 	<div class="space-y-3">
@@ -134,5 +198,12 @@
 		<div class={cn('flex gap-2', mode === 'create' ? 'flex-col-reverse' : 'flex-col')}>
 			{#if mode === 'edit'}{@render editButtons()}{:else}{@render createButtons()}{/if}
 		</div>
+		{#if mode === 'edit' && (previewHref || onPublish)}
+			<div class="flex flex-col gap-2 border-t border-border pt-3">
+				{@render previewLink()}
+				{@render publishButton()}
+				{@render publishHint()}
+			</div>
+		{/if}
 	</div>
 {/if}

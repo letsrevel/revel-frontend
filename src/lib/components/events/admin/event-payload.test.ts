@@ -318,3 +318,22 @@ describe('place-of-supply write semantics (is_virtual / vat_country_code)', () =
 		});
 	}
 });
+
+// #1410. An explicit `null` is "no limit"; the editor must not turn it back into 1.
+describe('buildEditorUpdateData max_tickets_per_user', () => {
+	const base: EventFormPayloadData = { name: NAME, start: '2026-08-01T18:00', city_id: CITY_ID };
+
+	it('keeps an explicit null (no limit)', () => {
+		const payload = buildEditorUpdateData({ ...base, max_tickets_per_user: null }, START_ISO);
+		expect(payload.max_tickets_per_user).toBeNull();
+	});
+
+	it('falls back to 1 when the field is undefined', () => {
+		expect(buildEditorUpdateData(base, START_ISO).max_tickets_per_user).toBe(1);
+	});
+
+	it('keeps a positive limit', () => {
+		const payload = buildEditorUpdateData({ ...base, max_tickets_per_user: 3 }, START_ISO);
+		expect(payload.max_tickets_per_user).toBe(3);
+	});
+});

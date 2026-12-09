@@ -1350,7 +1350,8 @@
 		"vatCountryHint": "Two-letter country code (ISO). Leave empty to use the country derived from the venue or event city, falling back to your organization's VAT country.",
 		"effectiveVatCountry": "Effective VAT country: {country}",
 		"vatCountryMismatchTitle": "VAT country differs from your organization's",
-		"vatCountryMismatchBody": "This event is taxed in {country}, which differs from your organization's VAT country. A local VAT registration or OSS may be required — ask your tax adviser."
+		"vatCountryMismatchBody": "This event is taxed in {country}, which differs from your organization's VAT country. A local VAT registration or OSS may be required — ask your tax adviser.",
+		"capacityLimitHint": "Capacity limit: {count}"
 	},
 	"dialogContent": {
 		"close": "Close"
@@ -2002,7 +2003,8 @@
 		"status_published": "Published",
 		"unpublishedWarning": "One or more questionnaires are not published. Users will not be required to complete them until they are published.",
 		"notEnforcedTooltip": "Not enforced - questionnaire must be published",
-		"removeAriaLabel": "Remove {name}"
+		"removeAriaLabel": "Remove {name}",
+		"opensInNewTab": "(opens in a new tab)"
 	},
 	"eventQuickInfo": {
 		"limitedSpots": "Limited spots remaining",
@@ -2037,7 +2039,9 @@
 		"description": "Files, links, and documents for this event",
 		"untitledResource": "Untitled Resource",
 		"download": "Download",
-		"open": "Open"
+		"open": "Open",
+		"addResource": "Add resource",
+		"manageResources": "Manage resources"
 	},
 	"eventResourcesAdmin": {
 		"attachResources": "Attach Resources",
@@ -2352,7 +2356,9 @@
 		"glanceTickets": "Tickets",
 		"glanceRsvp": "RSVP",
 		"unsavedChanges": "Unsaved changes",
-		"allSaved": "All changes saved"
+		"allSaved": "All changes saved",
+		"opensInNewTab": "(opens in a new tab)",
+		"publishNeedsSave": "Save your changes before you publish."
 	},
 	"eventsAdminPage": {
 		"title": "Events - Revel",
@@ -6301,7 +6307,9 @@
 		"privateInvitedAttendees": "Invited users or attendees only",
 		"attendeesOnlyHelp": "Only visible to users who have RSVP'd yes or purchased a ticket for the assigned event(s)",
 		"privateVisibilityHelp": "Only visible to users who are invited to or attending the assigned event(s)",
-		"controlsVisibility": "Controls who can view this resource"
+		"controlsVisibility": "Controls who can view this resource",
+		"dropFileHint": "Or drop a file here.",
+		"dropFileActive": "Drop the file to select it."
 	},
 	"resourceList": {
 		"showingCount": [
@@ -6764,8 +6772,9 @@
 	},
 	"ticketingStep.eventTicketSettings": "Event Ticket Settings",
 	"ticketingStep.maxTicketsPerUser": "Max Tickets Per User",
-	"ticketingStep.maxTicketsPerUserHint": "Set the maximum number of tickets a single user can purchase for this event. Minimum 1. This can be overridden on individual ticket tiers.",
-	"ticketingStep.maxTicketsPlaceholder": "1",
+	"ticketingStep.maxTicketsPerUserHint": "Leave empty for no limit. A ticket tier can set its own limit too: the lower one applies.",
+	"ticketingStep.maxTicketsPlaceholder": "No limit",
+	"ticketingStep.maxTicketsTierOverrides": "Tiers with their own limit (the lower one applies): {tiers}",
 	"tickets": {
 		"getTickets": "Get Tickets",
 		"showTicket": "Show Ticket",
@@ -6955,8 +6964,8 @@
 		"seatingConfig.bestAvailableHelp": "The best available adjacent seats are assigned automatically at purchase. Price one or more zones below to let buyers choose where to sit.",
 		"seatingConfig.userChoiceHelp": "Attendees can choose their preferred seats",
 		"seatingConfig.maxTickets": "Max Tickets Per User",
-		"seatingConfig.inheritFromEvent": "Use event setting",
-		"seatingConfig.maxTicketsHelp": "Leave empty to inherit from event (event default is 1)",
+		"seatingConfig.inheritFromEvent": "No limit for this tier",
+		"seatingConfig.maxTicketsHelp": "Leave empty for no tier limit. The event limit still applies; the lower one wins.",
 		"seatingConfig.venue": "Venue",
 		"seatingConfig.sector": "Sector",
 		"seatingConfig.selectSector": "Select a sector",
@@ -8649,7 +8658,6 @@
 	"essentialsStep.whoCanAttend_invited": "only invited people",
 	"essentialsStep.viewDescription_unlisted": "This event is hidden from search results and listings — only accessible via direct link",
 	"essentialsStep.viewDescription_default": "{who} can see this event in search results and listings",
-	"eventResources.addNewResource": "Add new resource",
 	"eventResources.failedToLoad": "Failed to load resources",
 	"eventResources.loadingResources": "Loading resources",
 	"eventResources.createFirstResource": "Create your first resource",
@@ -10973,8 +10981,6 @@
 	"orgSetup.steps.stripe": "Ready for online payments",
 	"orgSetup.steps.done": "Done",
 	"orgSetup.steps.toDo": "To do",
-	"eventEditor.publishCard.draftTitle": "Saved. Ready to go live?",
-	"eventEditor.publishCard.draftBody": "Only you and your staff can see drafts. Publishing puts it on your page with a link to share. You can still edit it afterwards.",
 	"eventEditor.publishCard.publish": "Publish event",
 	"eventEditor.publishCard.preview": "Preview",
 	"eventEditor.publishCard.liveTitle": "It's live. Now tell people.",
