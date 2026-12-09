@@ -76,6 +76,27 @@ describe('StaffNoteEditor collapsible', () => {
 		);
 	});
 
+	it('shows the body as typed in the preview, without decoding entities', async () => {
+		get.mockResolvedValue({
+			data: { ...existing, body: 'R&D &amp; ops' },
+			response: { status: 200 }
+		});
+		renderIt();
+		expect(await screen.findByTestId('staff-note-preview')).toHaveTextContent('R&D &amp; ops');
+	});
+
+	it('fills the editor with the body as returned and does not count it as an edit', async () => {
+		get.mockResolvedValue({
+			data: { ...existing, body: 'R&D &amp; ops' },
+			response: { status: 200 }
+		});
+		renderIt();
+		await userEvent.click(await screen.findByRole('button', toggleName));
+		const textbox = await screen.findByRole('textbox');
+		await waitFor(() => expect(textbox).toHaveValue('R&D &amp; ops'));
+		expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled();
+	});
+
 	it('says "No note yet." for an empty note; the toggle opens the editor', async () => {
 		get.mockResolvedValue({ error: { detail: 'nf' }, response: { status: 404 } });
 		renderIt();

@@ -101,10 +101,10 @@
 		}
 	});
 
-	// Unescape once: the counter and the preview both read it.
-	const plain = $derived(unescapeHtml(draft.trim()));
-	const preview = $derived(notePreviewText(plain));
-	const counter = $derived(noteCounterOfText(plain));
+	// The API returns the body as typed, so the preview shows it as typed.
+	// Only the counter unescapes: the server measures the cap that way.
+	const preview = $derived(notePreviewText(draft.trim()));
+	const counter = $derived(noteCounterOfText(unescapeHtml(draft.trim())));
 	const isEmpty = $derived(draft.trim().length === 0);
 
 	/** The backend's `detail` when it sent one; otherwise the localized fallback. Never raw `Error.message`. */
