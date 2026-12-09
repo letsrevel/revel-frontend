@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.48.0] - 2026-12-09
+
 ### Added
 - Event editor: Preview and "Publish event" now sit in the sticky sidebar next to Save and Save & Exit. On smaller screens they are in a second row of the bottom action bar. A draft now has one Publish button: the bar above the editor and the Publish button in the page header are gone. (#1407, #1408)
 - Event editor: an "Add resource" button in the resources section opens the resource form with the event already selected. The new resource is attached to the event. The file field of the resource form also accepts a dropped file. (#1402)
@@ -20,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Event editor: the hint below "Maximum Attendees" shows the limit when one is set. It no longer says "Unlimited capacity". (#1404)
 - Event editor schedule: after "Add session", keyboard focus moves to the title of the new session. (#1401)
 - Markdown editor: `&`, `>` and a `<` that cannot start an HTML tag (for example `<3` or `a < b`) are saved as you type them. Before, they were saved as `&amp;`, `&gt;` and `&lt;`, so descriptions read through the API showed `&amp;`. In text that looks like an HTML tag (for example `<laptop>`), the `<` and `>` are still saved as `&lt;` and `&gt;`. A `>` at the start of a line is saved as `\>`. Text that contains `&amp;` now shows as `&amp;` in the editor and keeps it when you save. Pages show the same text as before. One exception is text typed as an HTML entity: a typed `&copy;` is now saved as typed, so the page shows ©. (#1421)
+
+### Deployment
+- Requires backend 3.11.0 or later (`revel.backend` is `>=3.11.0 <4.0.0`). The Markdown editor fix relies on the backend storing Markdown as typed. After the deploy, run the backend `resanitize_markdown --decode-entities` data fix (revel-backend#1772).
 
 ## [2.47.0] - 2026-12-08
 
