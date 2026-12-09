@@ -155,7 +155,9 @@ describe('IneligibilityActionButton complete_profile navigation', () => {
 			screen.getByRole('button', { name: m['eligibility.actionButton.complete_profile']() })
 		);
 
-		expect(assigned).toBe(`/account/profile?redirect=${encodeURIComponent('/events/acme/gala')}`);
+		expect(assigned).toBe(
+			`/account/profile?redirect=${encodeURIComponent('/events/acme/gala')}&gate=complete_profile`
+		);
 	});
 
 	it('sends become_member to the membership page with the event as returnUrl', async () => {

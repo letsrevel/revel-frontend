@@ -30,12 +30,23 @@ describe('ProfilePictureUploader aria-describedby', () => {
 		);
 	});
 
-	it('appends the caller hint id after the format hint', () => {
-		render(ProfilePictureUploader, { props: { ...base, describedBy: 'extra-hint' } });
+	it('appends the caller hint id after the format hint on the button and the file input', () => {
+		const extra = document.createElement('p');
+		extra.id = 'extra-hint';
+		document.body.appendChild(extra);
+		const { container } = render(ProfilePictureUploader, {
+			props: { ...base, describedBy: 'extra-hint' }
+		});
 		const button = screen.getByRole('button', { name: m['profilePage.profilePicture_upload']() });
-		const ids = describedIds(button);
-		expect(ids).toHaveLength(2);
-		expect(ids[1]).toBe('extra-hint');
-		expect(document.getElementById(ids[0])).not.toBeNull();
+		const input = container.querySelector<HTMLInputElement>('#profile-picture-input');
+		expect(input).not.toBeNull();
+		for (const el of [button, input as HTMLInputElement]) {
+			const ids = describedIds(el);
+			expect(ids).toHaveLength(2);
+			expect(ids[1]).toBe('extra-hint');
+			expect(document.getElementById(ids[0])).not.toBeNull();
+			expect(document.getElementById(ids[1])).not.toBeNull();
+		}
+		extra.remove();
 	});
 });

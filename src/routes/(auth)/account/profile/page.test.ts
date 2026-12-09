@@ -87,7 +87,7 @@ describe('profile page photo hint (event gate)', () => {
 	});
 
 	it('shows the banner sentence and the photo hint when redirect is set', () => {
-		setUrl('http://localhost/account/profile?redirect=%2Fevents%2Fx');
+		setUrl('http://localhost/account/profile?redirect=%2Fevents%2Fx&gate=complete_profile');
 		render(Page, { props: { data: dataWithPronouns(''), form: null } });
 		expect(screen.getByText(m['profile.photoWhyComplete']())).toBeInTheDocument();
 		expect(screen.getByText(m['profile.photoHint']())).toHaveAttribute(
@@ -96,7 +96,14 @@ describe('profile page photo hint (event gate)', () => {
 		);
 	});
 
-	it('shows neither without redirect', () => {
+	it('shows neither without the gate marker or redirect', () => {
+		render(Page, { props: { data: dataWithPronouns(''), form: null } });
+		expect(screen.queryByText(m['profile.photoWhyComplete']())).not.toBeInTheDocument();
+		expect(screen.queryByText(m['profile.photoHint']())).not.toBeInTheDocument();
+	});
+
+	it('shows neither for a plain redirect from another link', () => {
+		setUrl('http://localhost/account/profile?redirect=%2Fevents%2Fx');
 		render(Page, { props: { data: dataWithPronouns(''), form: null } });
 		expect(screen.queryByText(m['profile.photoWhyComplete']())).not.toBeInTheDocument();
 		expect(screen.queryByText(m['profile.photoHint']())).not.toBeInTheDocument();
