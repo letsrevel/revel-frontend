@@ -159,4 +159,11 @@ describe('markdownToPlainText autolinks, escapes and list markers', () => {
 		expect(markdownToPlainText('<p>a</p><p>b</p>')).toBe('a b');
 		expect(markdownToPlainText('a<br>b')).toBe('a b');
 	});
+	it('does not take a number or dash inside an HTML tag for a block marker', () => {
+		expect(markdownToPlainText('<strong>1. Priority access</strong>')).toBe('1. Priority access');
+		expect(markdownToPlainText('<em>- dash</em>')).toBe('- dash');
+	});
+	it('still removes list markers at a line start', () => {
+		expect(markdownToPlainText('1. item\n- item')).toBe('item item');
+	});
 });

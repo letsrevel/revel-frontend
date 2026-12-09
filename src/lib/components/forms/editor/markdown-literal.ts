@@ -100,13 +100,20 @@ const LINE_START_GT = /(^|\n)([ \t]*)>/g;
 function startsLine(node: TextNodeLike, parentNode: ParentNodeLike | undefined): boolean {
 	const children = parentNode?.content ?? [];
 	const index = children.indexOf(node as (typeof children)[number]);
-	return index <= 0 || children[index - 1]?.type === 'hardBreak';
+	// Tiptap drops the marks of a whitespace-only text node, so it does not count.
+	for (let i = index - 1; i >= 0; i--) {
+		const before = children[i];
+		if (before.type === 'hardBreak') return true;
+		if (before.type !== 'text' || (before.text ?? '').trim() !== '') return false;
+	}
+	return true;
 }
 
 /**
  * True when a paragraph holds only unmarked `&nbsp;`, whitespace and hard
  * breaks: Tiptap would drop its Markdown as empty unless the `&nbsp;` are
- * escaped. A marked child (bold `&nbsp;`) keeps the paragraph non-empty.
+ * escaped. A marked child that holds `&nbsp;` (bold `&nbsp;`) keeps the paragraph
+ * non-empty. A marked child that holds only whitespace does not: Tiptap drops its marks.
  */
 export function isNbspOnlyParagraph(parentNode: ParentNodeLike | undefined): boolean {
 	const children = parentNode?.content ?? [];
@@ -114,7 +121,9 @@ export function isNbspOnlyParagraph(parentNode: ParentNodeLike | undefined): boo
 		children.every(
 			(child) =>
 				child.type === 'hardBreak' ||
-				(child.type === 'text' && !child.marks?.length && NBSP_OR_SPACE.test(child.text ?? ''))
+				(child.type === 'text' &&
+					(!child.marks?.length || (child.text ?? '').trim() === '') &&
+					NBSP_OR_SPACE.test(child.text ?? ''))
 		) && children.some((child) => child.type === 'text' && ONLY_NBSP.test(child.text ?? ''))
 	);
 }

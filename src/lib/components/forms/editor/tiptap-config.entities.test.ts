@@ -460,4 +460,22 @@ describe('review fixes (#1423 follow-up)', () => {
 			expect(loadAndSave(saved)).toEqual({ text: typed, saved });
 		}
 	);
+
+	it('a > after a whitespace-only marked node still starts the line', () => {
+		const saved = saveInline([
+			{ type: 'text', text: ' ', marks: [{ type: 'bold' }] },
+			{ type: 'text', text: '> quote' }
+		]);
+		expect(renderer.parse(saved)).not.toContain('<blockquote>');
+		expect(loadAndSave(saved).text.trim()).toBe('> quote');
+	});
+
+	it('a whitespace-only marked node before &nbsp; keeps the &nbsp;', () => {
+		const saved = saveInline([
+			{ type: 'text', text: ' ', marks: [{ type: 'bold' }] },
+			{ type: 'text', text: '&nbsp;' }
+		]);
+		expect(saved).not.toBe('');
+		expect(loadAndSave(saved).text.trim()).toBe('&nbsp;');
+	});
 });

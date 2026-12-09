@@ -223,6 +223,21 @@ describe('round 2 review findings', () => {
 	});
 });
 
+describe('CodeRabbit findings', () => {
+	it('an inner italic survives when the enclosing bold becomes HTML', () => {
+		const pieces: Piece[] = [B('a '), BI('x'), B(' y.'), 'z'];
+		roundTrip(pieces, '<strong>a <em>x</em> y.</strong>z');
+	});
+
+	it.each([
+		['R&amp;D.', '<strong>R&amp;amp;D.</strong>y'],
+		['R&lt;D.', '<strong>R&amp;lt;D.</strong>y'],
+		['R&D.', '<strong>R&D.</strong>y']
+	])('literal text %s inside a flagged span round-trips', (typed, expected) => {
+		roundTrip([B(typed), 'y'], expected);
+	});
+});
+
 describe('spans that pass keep their Markdown delimiters', () => {
 	it.each([
 		[[B('x'), ' y'], '**x** y'],

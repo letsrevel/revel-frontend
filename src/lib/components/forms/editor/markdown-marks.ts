@@ -18,6 +18,9 @@
  * - A bold or italic span that holds another mark (link, code, strike) keeps its
  *   delimiters, because the content of an HTML tag is not read as Markdown.
  *   Bold and italic together (`<strong><em>`) are supported.
+ * - Inside a flagged span, an `&` that starts an entity is written as `&amp;`, because the DOM
+ *   parser decodes entities there. A typed tag-shaped run with an entity inside such a span
+ *   is not covered.
  * - A span whose encoded text holds a backslash escape (`\_`, `\*`, `\>` ...) keeps
  *   its delimiters. The DOM parser reads the text of an HTML tag as written, so
  *   the backslashes would show and grow on every save.
@@ -70,6 +73,9 @@ const FLAG = 'htmlFallback';
 
 /** A backslash escape in encoded text: `\\` + an ASCII punctuation character. */
 const ESCAPE = /\\[!-/:-@[-`{-~]/;
+
+/** An `&` that starts an entity (`&amp;`, `&lt;`, `&#169;`). */
+const ENTITY_START = /&(?=[#\w]+;)/g;
 
 /** HTML tags for the marks this module handles. */
 const HTML_TAGS: Record<string, { open: string; close: string }> = {
@@ -316,6 +322,17 @@ export function flagFailingSpans(
 		if (failing.length === 0) break;
 		for (const run of failing) run.html = true;
 	}
+	// Marks inside a flagged span must be HTML too: the content of an HTML tag is not read as Markdown.
+	for (let grew = true; grew;) {
+		grew = false;
+		for (const run of candidates) {
+			if (run.html || !candidates.some((o) => o.html && o.start <= run.start && run.end <= o.end)) {
+				continue;
+			}
+			run.html = true;
+			grew = true;
+		}
+	}
 	const flagged = candidates.filter((r) => r.html);
 	if (flagged.length === 0) return nodes;
 	return nodes.map((node, i) => {
@@ -359,6 +376,12 @@ export function installMarkFlankingFallback(manager: unknown): boolean {
 		return false;
 	}
 	const render = manager.renderNodesWithMarkBoundaries.bind(manager);
+	const encode = manager.encodeTextForMarkdown.bind(manager);
+	// Inside an HTML tag the DOM parser decodes entities, so an `&` that starts one is written as `&amp;`.
+	manager.encodeTextForMarkdown = (text, node, parentNode) =>
+		(node as MarkNode)?.marks?.some(isFlagged)
+			? encode(text.replace(ENTITY_START, '&amp;'), node, parentNode)
+			: encode(text, node, parentNode);
 	const opening = manager.getMarkOpening.bind(manager);
 	const closing = manager.getMarkClosing.bind(manager);
 	manager.renderNodesWithMarkBoundaries = (nodes, parentNode, separator, level) => {
