@@ -76,7 +76,9 @@
 				<!-- "let's revel." lockup — its visible text is the link's
 				     accessible name (WCAG 2.5.3 Label in Name). Stepped down a
 				     size below `sm` (and again below 380px) so it fits beside the logged-in icon row. -->
-				<RevelWordmark class="min-[380px]:text-xl text-lg sm:text-2xl" />
+				<RevelWordmark
+					class="text-lg sm:text-2xl [@media(min-width:380px)_and_(max-width:639px)]:text-xl"
+				/>
 			</a>
 
 			<!-- Desktop Navigation -->
@@ -100,7 +102,9 @@
 		</div>
 
 		<!-- Right side actions -->
-		<div class="min-[380px]:gap-2 flex items-center gap-1 sm:gap-4">
+		<div
+			class="flex items-center gap-1 sm:gap-4 [@media(min-width:380px)_and_(max-width:639px)]:gap-2"
+		>
 			<!-- Admin Button (Desktop, Authenticated) -->
 			{#if isAuthenticated}
 				<div class="hidden md:block">
