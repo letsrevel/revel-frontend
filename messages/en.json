@@ -5662,6 +5662,8 @@
 		"settingsLink_text": "Configure notifications and location",
 		"settingsLink_ariaHidden": "→",
 		"completeToReturn": "Complete your profile to continue. You'll be redirected back after saving.",
+		"photoWhyComplete": "This event asks for a complete profile so the organizers know who is coming. Please use a clear, recent photo of yourself as your profile picture.",
+		"photoHint": "Use a photo where your face is visible. A pet, a flower or a logo is not enough for this event.",
 		"savedRedirecting": "Profile updated! Redirecting...",
 		"telegramUnavailable": "Telegram is not available on this instance."
 	},

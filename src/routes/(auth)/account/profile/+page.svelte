@@ -74,6 +74,11 @@
 
 	// Check for redirect URL (used when coming from events that require profile completion)
 	const redirectUrl = $derived($page.url.searchParams.get('redirect'));
+	// Set only by the event gate (IneligibilityActionButton). Other callers (e.g. the dietary
+	// link) also send `redirect`, but the event does not require a full profile there.
+	const fromProfileGate = $derived(
+		!!redirectUrl && $page.url.searchParams.get('gate') === 'complete_profile'
+	);
 	const features = $derived($page.data.features);
 	/*
 	 * `authStore.user` (not `data.user`): the referral code only exists on the
@@ -168,6 +173,9 @@
 				<Info class="mr-2 inline-block h-4 w-4 text-info" aria-hidden="true" />
 				{m['profile.completeToReturn']()}
 			</p>
+			{#if fromProfileGate}
+				<p class="mt-2 text-sm text-foreground">{m['profile.photoWhyComplete']()}</p>
+			{/if}
 		</div>
 	{/if}
 
@@ -202,6 +210,7 @@
 				firstName={data.user.first_name}
 				lastName={data.user.last_name}
 				accessToken={authStore.accessToken}
+				describedBy={fromProfileGate ? 'profile-photo-gate-hint' : undefined}
 				onUpdate={(newUrl, userData) => {
 					profilePictureUrl = newUrl;
 					if (userData) {
@@ -220,6 +229,12 @@
 					}
 				}}
 			/>
+
+			{#if fromProfileGate}
+				<p id="profile-photo-gate-hint" class="text-sm text-muted-foreground">
+					{m['profile.photoHint']()}
+				</p>
+			{/if}
 
 			<!-- Attendee-list visibility lives in Settings only (one place, #1288). -->
 			<div class="rounded-lg border bg-card p-4">

@@ -39,6 +39,8 @@
 		accessToken: string;
 		/** Callback when profile picture is updated */
 		onUpdate?: (newUrl: string | null, userData?: RevelUserSchema) => void;
+		/** Id of an element that describes the upload control (extra hint text) */
+		describedBy?: string;
 		/** Additional CSS classes */
 		class?: string;
 	}
@@ -50,6 +52,7 @@
 		lastName = '',
 		accessToken,
 		onUpdate,
+		describedBy,
 		class: className
 	}: Props = $props();
 
@@ -60,6 +63,12 @@
 	let selectedFile = $state<File | null>(null);
 	let fileInput = $state<HTMLInputElement>();
 	let error = $state<string | null>(null);
+
+	// Keep the format/size hint in the description, then append the caller's extra hint.
+	const FORMAT_HINT_ID = 'profile-picture-format-hint';
+	const describedByIds = $derived(
+		describedBy ? `${FORMAT_HINT_ID} ${describedBy}` : FORMAT_HINT_ID
+	);
 
 	// Maximum file size (10MB)
 	const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -217,6 +226,7 @@
 				type="button"
 				onclick={triggerFileInput}
 				disabled={isUploading || isDeleting}
+				aria-describedby={describedByIds}
 				class="inline-flex items-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 			>
 				{#if isUploading}
@@ -268,7 +278,7 @@
 			{/if}
 
 			<!-- File size hint -->
-			<p class="text-xs text-muted-foreground">
+			<p id={FORMAT_HINT_ID} class="text-xs text-muted-foreground">
 				{m['profilePage.profilePicture_hint']()}
 			</p>
 		</div>
@@ -283,6 +293,7 @@
 		onchange={handleFileSelect}
 		class="sr-only"
 		aria-labelledby="profile-picture-label"
+		aria-describedby={describedByIds}
 	/>
 
 	<!-- Image Cropper Modal -->

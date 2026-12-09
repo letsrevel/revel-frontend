@@ -204,7 +204,10 @@
 
 		if (nextStep === 'complete_profile') {
 			// Navigate to profile settings page with redirect back to event
-			const redirectParam = eventUrl ? `?redirect=${encodeURIComponent(eventUrl)}` : '';
+			// `gate` tells the profile page the visit comes from the event's profile requirement.
+			const redirectParam = eventUrl
+				? `?redirect=${encodeURIComponent(eventUrl)}&gate=complete_profile`
+				: '';
 			window.location.href = `/account/profile${redirectParam}`;
 			return;
 		}
