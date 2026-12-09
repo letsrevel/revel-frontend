@@ -94,8 +94,10 @@ const NBSP_OR_SPACE = /^(?:\s|&nbsp;)*$/;
 const LINE_START_GT = /(^|\n)([ \t]*)>/g;
 
 /**
- * True when `node` starts a line: first child of its block, or right after a
- * hard break. When the node is not found in the parent, true (escaping is safe).
+ * True when `node` starts a line: only whitespace-only text nodes (Tiptap writes
+ * no delimiters for their transient marks) sit between it and the block start
+ * or the last hard break. When the node is not found in the parent, true
+ * (escaping is safe).
  */
 function startsLine(node: TextNodeLike, parentNode: ParentNodeLike | undefined): boolean {
 	const children = parentNode?.content ?? [];

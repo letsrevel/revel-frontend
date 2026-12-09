@@ -153,14 +153,16 @@ export function markdownToPlainText(
 	text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
 	text = text.replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1');
 	text = text.replace(/^ {0,3}\[[^\]]+\]:\s*\S.*$/gm, '');
-	// Block-level markers run before HTML tags are removed, so a tag at a line start hides no marker:
-	// `<strong>1. x</strong>` keeps its `1.`.
+	// Comments, and tags that span lines, go first: a line-start `>` that closes such a tag is not a quote.
+	text = text.replace(/<!--[\s\S]*?-->/g, '');
+	text = text.replace(/<\/?[a-z][^>]*\n[^>]*>/gi, ' ');
+	// Block-level markers run before one-line HTML tags are removed, so a tag at a line start hides
+	// no marker: `<strong>1. x</strong>` keeps its `1.`.
 	text = text.replace(/^ {0,3}#{1,6}\s+/gm, '');
 	text = text.replace(/^ {0,3}(?:[-*_]\s*){3,}$/gm, '');
 	text = text.replace(/^[ \t]*>+[ \t]?/gm, '');
 	text = text.replace(/^[ \t]*(?:[-*+]|\d{1,3}[.)])\s+(?:\[[ xX]\]\s+)?/gm, '');
-	// HTML comments and tags (before entity decoding so decoded `<` survives).
-	text = text.replace(/<!--[\s\S]*?-->/g, '');
+	// One-line HTML tags (before entity decoding so decoded `<` survives).
 	// Inline tags vanish without a space, so `a<strong>x.</strong>y` reads `ax.y`; other tags break words.
 	text = text.replace(INLINE_TAG, '');
 	text = text.replace(/<\/?[a-z][^>]*>/gi, ' ');

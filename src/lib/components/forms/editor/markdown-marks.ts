@@ -74,8 +74,11 @@ const FLAG = 'htmlFallback';
 /** A backslash escape in encoded text: `\\` + an ASCII punctuation character. */
 const ESCAPE = /\\[!-/:-@[-`{-~]/;
 
-/** An `&` that starts an entity (`&amp;`, `&lt;`, `&#169;`). */
-const ENTITY_START = /&(?=[#\w]+;)/g;
+/**
+ * Every `&` in a fallback span. The DOM parser also decodes references with no
+ * `;` (`&copy`, `&lt`), so all of them are written as `&amp;`.
+ */
+const ENTITY_START = /&/g;
 
 /** HTML tags for the marks this module handles. */
 const HTML_TAGS: Record<string, { open: string; close: string }> = {
@@ -377,7 +380,7 @@ export function installMarkFlankingFallback(manager: unknown): boolean {
 	}
 	const render = manager.renderNodesWithMarkBoundaries.bind(manager);
 	const encode = manager.encodeTextForMarkdown.bind(manager);
-	// Inside an HTML tag the DOM parser decodes entities, so an `&` that starts one is written as `&amp;`.
+	// Inside an HTML tag the DOM parser decodes entities, so every `&` is written as `&amp;`.
 	manager.encodeTextForMarkdown = (text, node, parentNode) =>
 		(node as MarkNode)?.marks?.some(isFlagged)
 			? encode(text.replace(ENTITY_START, '&amp;'), node, parentNode)

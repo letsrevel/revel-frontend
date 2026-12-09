@@ -167,3 +167,13 @@ describe('markdownToPlainText autolinks, escapes and list markers', () => {
 		expect(markdownToPlainText('1. item\n- item')).toBe('item item');
 	});
 });
+
+describe('markdownToPlainText: tags and comments around block markers', () => {
+	it('keeps the text of a tag that spans lines', () => {
+		expect(markdownToPlainText('<span\n  class="x"\n>Hello</span> world')).toBe('Hello world');
+	});
+
+	it('removes a block marker after a leading comment', () => {
+		expect(markdownToPlainText('<!-- note --> # Title')).toBe('Title');
+	});
+});

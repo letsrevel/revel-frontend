@@ -232,7 +232,9 @@ describe('CodeRabbit findings', () => {
 	it.each([
 		['R&amp;D.', '<strong>R&amp;amp;D.</strong>y'],
 		['R&lt;D.', '<strong>R&amp;lt;D.</strong>y'],
-		['R&D.', '<strong>R&D.</strong>y']
+		['R&D.', '<strong>R&amp;D.</strong>y'],
+		['&copy 2026.', '<strong>&amp;copy 2026.</strong>y'],
+		['R&lt3.', '<strong>R&amp;lt3.</strong>y']
 	])('literal text %s inside a flagged span round-trips', (typed, expected) => {
 		roundTrip([B(typed), 'y'], expected);
 	});
