@@ -8,7 +8,7 @@ import type { PageData } from './$types';
 vi.mock('$lib/stores/auth.svelte', () => ({
 	authStore: { accessToken: 'token', user: null }
 }));
-const pageStore = vi.hoisted(() => ({ set: (_: unknown) => {} }));
+const pageStore = vi.hoisted(() => ({ set: vi.fn() as (value: unknown) => void }));
 vi.mock('$app/stores', async () => {
 	const { writable } = await import('svelte/store');
 	const store = writable({
