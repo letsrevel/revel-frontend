@@ -85,12 +85,14 @@ describe('StaffNoteEditor collapsible', () => {
 		expect(await screen.findByTestId('staff-note-preview')).toHaveTextContent('R&D &amp; ops');
 	});
 
-	it('fills the editor with the body as returned and does not count it as an edit', async () => {
+	it('hands the body to the editor field as returned and does not count it as an edit', async () => {
 		get.mockResolvedValue({
 			data: { ...existing, body: 'R&D &amp; ops' },
 			response: { status: 200 }
 		});
 		renderIt();
+		// The stub field is a plain textarea: this checks that the component passes the
+		// body on untouched. How the real Tiptap editor parses entities is outside this test.
 		await userEvent.click(await screen.findByRole('button', toggleName));
 		const textbox = await screen.findByRole('textbox');
 		await waitFor(() => expect(textbox).toHaveValue('R&D &amp; ops'));
