@@ -85,6 +85,31 @@ test.describe('J11 questionnaire builder on mobile @p2', () => {
 				}
 			}
 
+			// The empty question editor still shows its placeholder (not hidden), on
+			// one line, inside the paragraph's box.
+			const placeholder = await section
+				.getByRole('textbox', { name: 'Question Text (Markdown)' })
+				.first()
+				.locator('p[data-placeholder]')
+				.first()
+				.evaluate((el) => {
+					const before = getComputedStyle(el, '::before');
+					const box = el.getBoundingClientRect();
+					return {
+						content: before.content,
+						width: parseFloat(before.width),
+						height: parseFloat(before.height),
+						lineHeight: parseFloat(before.lineHeight) || parseFloat(before.fontSize) * 1.5,
+						boxWidth: box.width
+					};
+				});
+			expect(placeholder.content).not.toBe('none');
+			expect(placeholder.content.length).toBeGreaterThan(2);
+			expect(placeholder.height).toBeGreaterThan(0);
+			expect(placeholder.height).toBeLessThanOrEqual(placeholder.lineHeight * 1.5);
+			expect(placeholder.width).toBeGreaterThan(0);
+			expect(placeholder.width).toBeLessThanOrEqual(placeholder.boxWidth + 1);
+
 			const optionInput = section.getByPlaceholder('Option 1').first();
 			const mcCard = optionInput.locator('xpath=ancestor::div[contains(@class,"rounded-lg")][1]');
 			const [inputBox, cardBox] = [await optionInput.boundingBox(), await mcCard.boundingBox()];

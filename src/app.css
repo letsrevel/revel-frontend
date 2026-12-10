@@ -361,11 +361,20 @@
 
 /* On phones a long placeholder must stay on one line inside its box (#1448):
    the floated, zero-height ::before otherwise wraps past the field and draws over
-   the label and toolbar below it. */
+   the label and toolbar below it. Take it out of flow over the (empty) paragraph's own
+   line and truncate it with an ellipsis, so it stays visible and the paragraph keeps its height. */
 @media (max-width: 767px) {
+	.ProseMirror p.is-editor-empty:first-child,
+	.ProseMirror p.is-empty {
+		position: relative;
+	}
 	.ProseMirror p.is-editor-empty:first-child::before,
 	.ProseMirror p.is-empty::before {
-		max-width: 100%;
+		position: absolute;
+		inset-inline: 0;
+		top: 0;
+		float: none;
+		height: auto;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
