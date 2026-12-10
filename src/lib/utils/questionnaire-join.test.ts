@@ -46,6 +46,13 @@ describe('nestedEventReturnUrl', () => {
 			)
 		).toBeNull();
 	});
+	it('ignores a "?" inside the fragment', () => {
+		expect(
+			nestedEventReturnUrl(
+				`/org/acme/membership#tier-t1?returnUrl=${encodeURIComponent('/events/x')}`
+			)
+		).toBeNull();
+	});
 	it('is null without a query', () => {
 		expect(nestedEventReturnUrl('/org/acme/membership#tier-t1')).toBeNull();
 		expect(nestedEventReturnUrl(null)).toBeNull();

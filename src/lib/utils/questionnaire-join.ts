@@ -38,10 +38,12 @@ export function tierIdFromReturnUrl(url: string | null | undefined): string | nu
  */
 export function nestedEventReturnUrl(url: string | null | undefined): string | null {
 	if (!url) return null;
-	const queryAt = url.indexOf('?');
+	// The fragment first: a `?` inside `#…` is not a query.
+	const hashAt = url.indexOf('#');
+	const beforeHash = hashAt === -1 ? url : url.slice(0, hashAt);
+	const queryAt = beforeHash.indexOf('?');
 	if (queryAt === -1) return null;
-	const hashAt = url.indexOf('#', queryAt);
-	const query = url.slice(queryAt + 1, hashAt === -1 ? undefined : hashAt);
+	const query = beforeHash.slice(queryAt + 1);
 	const nested = safeReturnUrl(new URLSearchParams(query).get('returnUrl'), '') || null;
 	return isEventReturnUrl(nested) ? nested : null;
 }
