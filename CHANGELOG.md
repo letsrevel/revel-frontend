@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The questionnaire editor works on a phone. The add-question buttons wrap, section and question cards use the full screen width, the reorder arrows sit in the card header, answer options keep a wide text field, and the formatting toolbar scrolls in one row. (#1448)
-- The seat map limits seats per buyer to the lower of the tier and event limits. A limit of 0 offers no seats. (#1413)
-- The series template dialog saves capacity edits. It refuses 0 tickets per user and keeps a stored 0 unless you change it. (#1414)
+- The seat map limits seats per buyer to the lower of the tier and event limits, and a limit of 0 offers no seats. (#1413)
+- The series template dialog refuses 0 tickets per user and keeps a stored 0 unless you change it. (#1414)
 
 ## [2.50.0] - 2026-12-10
 

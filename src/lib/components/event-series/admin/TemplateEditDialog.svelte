@@ -71,9 +71,8 @@
 	let address = $state<string>('');
 	let maxAttendees = $state<number | null>(null);
 	let maxTicketsPerUser = $state<number | null>(null);
-	// Grouped boolean flags. A single reactive object lets us drive the toggle
-	// rows off a small config array below rather than duplicating identical
-	// markup per field.
+	let ticketsBadInput = $state(false); // typed text (e.g. "-") that binds as null
+	// Grouped boolean flags, driven off the config array below.
 	const flags = $state<Record<TemplateFlagKey, boolean>>({
 		waitlist_open: false,
 		require_ticket_names: true,
@@ -155,10 +154,11 @@
 		propagateScope = 'future_unmodified';
 		original = null;
 		errorBanner = null;
+		ticketsBadInput = false;
 	});
 
 	const ticketsInvalid = $derived(
-		isInvalidLimitEdit(maxTicketsPerUser, original?.max_tickets_per_user ?? null)
+		ticketsBadInput || isInvalidLimitEdit(maxTicketsPerUser, original?.max_tickets_per_user ?? null)
 	);
 
 	// Derived dirty-tracking. Only changed fields are included in the payload —
@@ -215,10 +215,7 @@
 		return d;
 	});
 
-	// Config-driven toggle rows — replaces the near-identical markup blocks
-	// that otherwise ran up against the file-length gate. Each entry pairs a
-	// form field with the i18n key of its label and its Playwright testid.
-	// The configs live in ./template-edit-fields.ts for the same reason.
+	// Config-driven toggle rows (configs live in ./template-edit-fields.ts).
 	// `$derived` so the labels track the active locale rather than the locale at
 	// component init.
 	const capacityToggles: TemplateToggleConfig[] = $derived(buildCapacityToggles());
@@ -618,6 +615,7 @@
 								min="1"
 								aria-invalid={ticketsInvalid}
 								bind:value={maxTicketsPerUser}
+								oninput={(e) => (ticketsBadInput = e.currentTarget.validity.badInput)}
 								disabled={updateMutation.isPending}
 								data-testid="template-edit-max-tickets-per-user"
 							/>
