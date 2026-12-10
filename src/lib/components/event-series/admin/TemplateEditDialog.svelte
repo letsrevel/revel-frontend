@@ -67,8 +67,8 @@
 	let eventType = $state<EventType>('public');
 	let visibility = $state<Visibility>('public');
 	let address = $state<string>('');
-	let maxAttendees = $state<string>('');
-	let maxTicketsPerUser = $state<string>('');
+	let maxAttendees = $state<number | null>(null);
+	let maxTicketsPerUser = $state<number | null>(null);
 	// Grouped boolean flags. A single reactive object lets us drive the toggle
 	// rows off a small config array below rather than duplicating identical
 	// markup per field.
@@ -131,9 +131,8 @@
 		eventType = t.event_type;
 		visibility = t.visibility;
 		address = t.address ?? '';
-		maxAttendees = typeof t.max_attendees === 'number' ? String(t.max_attendees) : '';
-		maxTicketsPerUser =
-			typeof t.max_tickets_per_user === 'number' ? String(t.max_tickets_per_user) : '';
+		maxAttendees = t.max_attendees ?? null;
+		maxTicketsPerUser = t.max_tickets_per_user ?? null;
 		flags.waitlist_open = !!t.waitlist_open;
 		flags.require_ticket_names = !!t.require_ticket_names;
 		flags.requires_full_profile = !!t.requires_full_profile;
@@ -156,6 +155,10 @@
 		errorBanner = null;
 	});
 
+	// Empty, 0, negative and fractional all mean "no limit" (as in the event editor).
+	const toWholePositiveOrNull = (n: number | null): number | null =>
+		n !== null && Number.isSafeInteger(n) && n > 0 ? n : null;
+
 	// Derived dirty-tracking. Only changed fields are included in the payload —
 	// respects `additionalProperties=false` and keeps propagation traffic
 	// scoped to what actually changed.
@@ -165,8 +168,8 @@
 		const descriptionVal = description.trim() || null;
 		const invitationVal = invitationMessage.trim() || null;
 		const addressVal = address.trim() || null;
-		const maxAttendeesNum = maxAttendees.trim() === '' ? null : Number(maxAttendees);
-		const maxTicketsNum = maxTicketsPerUser.trim() === '' ? null : Number(maxTicketsPerUser);
+		const maxAttendeesNum = maxAttendees;
+		const maxTicketsNum = toWholePositiveOrNull(maxTicketsPerUser);
 
 		if (name.trim() !== original.name) d.name = name.trim();
 		if (descriptionVal !== (original.description ?? null)) d.description = descriptionVal;
@@ -610,7 +613,7 @@
 							<Input
 								id="template-max-tickets-per-user"
 								type="number"
-								min="0"
+								min="1"
 								bind:value={maxTicketsPerUser}
 								disabled={updateMutation.isPending}
 								data-testid="template-edit-max-tickets-per-user"

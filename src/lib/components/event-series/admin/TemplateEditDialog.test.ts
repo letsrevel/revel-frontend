@@ -242,6 +242,55 @@ describe('TemplateEditDialog', () => {
 		expect(body).not.toHaveProperty('show_pronoun_distribution');
 	});
 
+	// --- 2b. Capacity inputs (#1414) ------------------------------------------
+
+	async function applyEdits(edit: () => Promise<void>) {
+		const user = userEvent.setup();
+		await edit();
+		await user.click(screen.getByTestId('template-edit-continue'));
+		await user.click(screen.getByTestId('template-edit-apply'));
+		await waitFor(() =>
+			expect(organizationadminrecurringeventsUpdateTemplate).toHaveBeenCalledTimes(1)
+		);
+		return latestPatchBody();
+	}
+
+	it('saves numbers typed into the real number inputs', async () => {
+		const user = userEvent.setup();
+		renderDialog(makeTemplateEvent());
+		await waitForLoaded();
+
+		const body = await applyEdits(async () => {
+			await user.type(screen.getByTestId('template-edit-max-attendees'), '40');
+			await user.type(screen.getByTestId('template-edit-max-tickets-per-user'), '3');
+		});
+		expect(body).toMatchObject({ max_attendees: 40, max_tickets_per_user: 3 });
+	});
+
+	it('does not send 0 as a tickets-per-user limit', async () => {
+		const user = userEvent.setup();
+		renderDialog(makeTemplateEvent({ max_tickets_per_user: 2 }));
+		await waitForLoaded();
+
+		const body = await applyEdits(async () => {
+			const input = screen.getByTestId('template-edit-max-tickets-per-user');
+			await user.clear(input);
+			await user.type(input, '0');
+		});
+		expect(body.max_tickets_per_user).toBeNull();
+	});
+
+	it('sends null when the tickets-per-user field is emptied', async () => {
+		const user = userEvent.setup();
+		renderDialog(makeTemplateEvent({ max_tickets_per_user: 2 }));
+		await waitForLoaded();
+
+		const body = await applyEdits(async () => {
+			await user.clear(screen.getByTestId('template-edit-max-tickets-per-user'));
+		});
+		expect(body.max_tickets_per_user).toBeNull();
+	});
+
 	// --- 3. Preset changes preserve both relocated values ----------------------
 
 	it('preserves a non-default address_visibility and show_pronoun_distribution across a preset click', async () => {

@@ -192,8 +192,7 @@ export function seatSellingTier(entry: SectorOverviewEntry): TierSchemaWithId | 
 
 /**
  * Effective selection cap for a tier, mirroring the cart's `maxQuantity`:
- * tier inventory, tier-level max per user (falling back to the event-level
- * one), and — when the my-status endpoint supplied it — the buyer's personal
+ * tier inventory, the lower of the tier-level and event-level max per user, and — when the my-status endpoint supplied it — the buyer's personal
  * remaining quota. Never below 1 (the overview only offers purchasable tiers).
  *
  * A null `total_available` contributes no ceiling. Since #825 that covers both
@@ -209,9 +208,9 @@ export function tierMaxSelectable(
 	if (tier.total_available != null && tier.total_available > 0) {
 		max = Math.min(max, tier.total_available);
 	}
-	const perUser = tier.max_tickets_per_user ?? eventMaxTicketsPerUser ?? null;
-	if (perUser != null && perUser > 0) {
-		max = Math.min(max, perUser);
+	// Tier and event limits both apply: the lower positive one wins. null/undefined/0 = no limit.
+	for (const limit of [tier.max_tickets_per_user, eventMaxTicketsPerUser]) {
+		if (limit != null && limit > 0) max = Math.min(max, limit);
 	}
 	if (remaining?.remaining != null && remaining.remaining > 0) {
 		max = Math.min(max, remaining.remaining);
