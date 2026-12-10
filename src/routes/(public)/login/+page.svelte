@@ -324,12 +324,12 @@
 									<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
 									<span>{m['login.signingIn']()}</span>
 								{:else}
-									<span
-										>{m['login.signInAs']()}
+									<span>
+										{m['login.signInAs']()}
 										{selectedAccountEmail
 											? DEMO_ACCOUNTS.find((a) => a.email === selectedAccountEmail)?.name
-											: 'test user'}</span
-									>
+											: 'test user'}
+									</span>
 								{/if}
 							</button>
 						</form>

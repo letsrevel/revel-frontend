@@ -53,9 +53,9 @@
 					/>
 					<div class="min-w-0 text-sm leading-tight">
 						<Label for={rowId} class="text-sm font-normal leading-tight">{scope.label}</Label>
-						<span id="{rowId}-code" class="ml-1 break-all font-mono text-xs text-muted-foreground"
-							>{scope.name}</span
-						>
+						<span id="{rowId}-code" class="ml-1 break-all font-mono text-xs text-muted-foreground">
+							{scope.name}
+						</span>
 					</div>
 				</div>
 			{/each}

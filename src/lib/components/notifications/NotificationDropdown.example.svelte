@@ -55,8 +55,9 @@
 			<Card>
 				<CardHeader>
 					<CardTitle>Custom Polling Interval</CardTitle>
-					<CardDescription>Update notification count every 30 seconds instead of 60</CardDescription
-					>
+					<CardDescription>
+						Update notification count every 30 seconds instead of 60
+					</CardDescription>
 				</CardHeader>
 				<CardContent>
 					<div class="flex items-center justify-between rounded-lg border bg-muted/50 p-4">
@@ -77,9 +78,9 @@
 			<Card>
 				<CardHeader>
 					<CardTitle>Custom Max Items</CardTitle>
-					<CardDescription
-						>Show more notifications in the dropdown (10 instead of 5)</CardDescription
-					>
+					<CardDescription>
+						Show more notifications in the dropdown (10 instead of 5)
+					</CardDescription>
 				</CardHeader>
 				<CardContent>
 					<div class="flex items-center justify-between rounded-lg border bg-muted/50 p-4">
@@ -116,15 +117,18 @@
 
 						<!-- Navigation -->
 						<nav class="hidden items-center gap-6 md:flex">
-							<a href={resolve('/(public)', {})} class="text-sm font-medium hover:underline">Home</a
-							>
-							<a href={resolve('/(public)/events', {})} class="text-sm font-medium hover:underline"
-								>Events</a
-							>
+							<a href={resolve('/(public)', {})} class="text-sm font-medium hover:underline">
+								Home
+							</a>
+							<a href={resolve('/(public)/events', {})} class="text-sm font-medium hover:underline">
+								Events
+							</a>
 							<a
 								href={resolve('/(public)/organizations', {})}
-								class="text-sm font-medium hover:underline">Organizations</a
+								class="text-sm font-medium hover:underline"
 							>
+								Organizations
+							</a>
 						</nav>
 
 						<!-- Right side actions -->
@@ -147,15 +151,15 @@
 					<ul class="space-y-2 text-sm">
 						<li class="flex items-start gap-2">
 							<span class="font-bold text-success">✓</span>
-							<span
-								><strong>Unread Badge:</strong> Shows count of unread notifications on bell icon</span
-							>
+							<span>
+								<strong>Unread Badge:</strong> Shows count of unread notifications on bell icon
+							</span>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="font-bold text-success">✓</span>
-							<span
-								><strong>Compact List:</strong> Displays recent notifications in a scrollable dropdown</span
-							>
+							<span>
+								<strong>Compact List:</strong> Displays recent notifications in a scrollable dropdown
+							</span>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="font-bold text-success">✓</span>
@@ -163,9 +167,9 @@
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="font-bold text-success">✓</span>
-							<span
-								><strong>Keyboard Accessible:</strong> Tab to focus, Enter to open, Escape to close</span
-							>
+							<span>
+								<strong>Keyboard Accessible:</strong> Tab to focus, Enter to open, Escape to close
+							</span>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="font-bold text-success">✓</span>
@@ -173,15 +177,15 @@
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="font-bold text-success">✓</span>
-							<span
-								><strong>Real-time Polling:</strong> Automatically checks for new notifications</span
-							>
+							<span>
+								<strong>Real-time Polling:</strong> Automatically checks for new notifications
+							</span>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="font-bold text-success">✓</span>
-							<span
-								><strong>Auto-close on Click:</strong> Navigates to notification detail and closes dropdown</span
-							>
+							<span>
+								<strong>Auto-close on Click:</strong> Navigates to notification detail and closes dropdown
+							</span>
 						</li>
 					</ul>
 				</CardContent>
@@ -254,9 +258,9 @@
 							<span class="ml-4 flex-1">Close the dropdown menu</span>
 						</div>
 						<div class="flex items-center justify-between rounded bg-muted/50 p-2">
-							<span class="rounded border bg-background px-2 py-1 font-mono text-xs"
-								>Arrow Keys</span
-							>
+							<span class="rounded border bg-background px-2 py-1 font-mono text-xs">
+								Arrow Keys
+							</span>
 							<span class="ml-4 flex-1">Navigate through notifications</span>
 						</div>
 					</div>

@@ -217,9 +217,9 @@
 				{/each}
 			</ul>
 			{#if needsLogin}
-				<Button href={loginHref} class="mt-2 w-full"
-					>{m['tierCardAdmin.signInToGetTicket']()}</Button
-				>
+				<Button href={loginHref} class="mt-2 w-full">
+					{m['tierCardAdmin.signInToGetTicket']()}
+				</Button>
 			{/if}
 		</DialogContent>
 	</Dialog>

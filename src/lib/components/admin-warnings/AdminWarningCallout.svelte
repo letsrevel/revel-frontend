@@ -48,14 +48,16 @@
 							href="#{target}"
 							class={CONTROL_CLASS}
 							data-admin-warning-control
-							onclick={(e) => focusTarget(e, target)}>{warning.fixLabel()}</a
+							onclick={(e) => focusTarget(e, target)}
 						>
+							{warning.fixLabel()}
+						</a>
 					{/if}
 					{#if warning.fixHref && warning.fixLabel}
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- the caller builds fixHref with resolve() -->
-						<a href={warning.fixHref} class={CONTROL_CLASS} data-admin-warning-control
-							>{warning.fixLabel()}</a
-						>
+						<a href={warning.fixHref} class={CONTROL_CLASS} data-admin-warning-control>
+							{warning.fixLabel()}
+						</a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{/if}
 					{#if warning.action}
@@ -68,8 +70,10 @@
 							aria-label={action.srContext
 								? `${action.label()} (${action.srContext()})`
 								: undefined}
-							onclick={() => action.run()}>{action.label()}</button
+							onclick={() => action.run()}
 						>
+							{action.label()}
+						</button>
 					{/if}
 				</div>
 			{/if}

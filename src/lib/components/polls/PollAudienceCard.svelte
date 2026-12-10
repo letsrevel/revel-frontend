@@ -75,9 +75,9 @@
 					if (v) voteVisibility = v as ResourceVisibility;
 				}}
 			>
-				<SelectTrigger id="vote-visibility"
-					>{visibilityOptions.find((o) => o.value === voteVisibility)?.label}</SelectTrigger
-				>
+				<SelectTrigger id="vote-visibility">
+					{visibilityOptions.find((o) => o.value === voteVisibility)?.label}
+				</SelectTrigger>
 				<SelectContent>
 					{#each visibilityOptions as opt (opt.value)}
 						<SelectItem value={opt.value} label={opt.label}>{opt.label}</SelectItem>
@@ -95,9 +95,9 @@
 					if (v) resultVisibility = v as ResourceVisibility;
 				}}
 			>
-				<SelectTrigger id="result-visibility"
-					>{visibilityOptions.find((o) => o.value === resultVisibility)?.label}</SelectTrigger
-				>
+				<SelectTrigger id="result-visibility">
+					{visibilityOptions.find((o) => o.value === resultVisibility)?.label}
+				</SelectTrigger>
 				<SelectContent>
 					{#each visibilityOptions as opt (opt.value)}
 						<SelectItem value={opt.value} label={opt.label}>{opt.label}</SelectItem>

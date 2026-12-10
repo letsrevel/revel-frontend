@@ -66,8 +66,9 @@
 		/>
 	</div>
 	<div>
-		<Label for="edit-buyer-address-legacy">{m['orgAdmin.billing.attendeeInvoices.address']()}</Label
-		>
+		<Label for="edit-buyer-address-legacy">
+			{m['orgAdmin.billing.attendeeInvoices.address']()}
+		</Label>
 		<Input
 			id="edit-buyer-address-legacy"
 			bind:value={legacyAddress}

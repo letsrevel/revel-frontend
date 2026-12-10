@@ -94,14 +94,14 @@
 				<div class="flex items-center gap-3">
 					<AlertTriangle class="h-5 w-5 flex-shrink-0" aria-hidden="true" />
 					<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-						<span role="heading" aria-level="2" class="font-bold"
-							>{m['impersonationBanner.title']()}</span
-						>
+						<span role="heading" aria-level="2" class="font-bold">
+							{m['impersonationBanner.title']()}
+						</span>
 						<span class="flex items-center gap-1">
 							<User class="h-4 w-4" aria-hidden="true" />
-							<span class="font-medium"
-								>{authStore.user?.display_name ?? authStore.user?.email}</span
-							>
+							<span class="font-medium">
+								{authStore.user?.display_name ?? authStore.user?.email}
+							</span>
 							{#if authStore.user?.email}
 								<span class="opacity-90">({authStore.user.email})</span>
 							{/if}

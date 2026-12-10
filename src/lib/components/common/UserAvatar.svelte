@@ -164,9 +164,9 @@
 {#if clickable && expandedPictureUrl}
 	<Dialog.Root bind:open={isDialogOpen}>
 		<Dialog.Content class="max-w-md border-0 bg-transparent p-0 shadow-none sm:max-w-lg">
-			<Dialog.Title class="sr-only"
-				>{m['userAvatar.profilePictureTitle']({ displayName })}</Dialog.Title
-			>
+			<Dialog.Title class="sr-only">
+				{m['userAvatar.profilePictureTitle']({ displayName })}
+			</Dialog.Title>
 			<Dialog.Description class="sr-only">{m['userAvatar.enlargedView']()}</Dialog.Description>
 			<div class="relative">
 				<img

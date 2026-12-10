@@ -270,9 +270,9 @@
 		</div>
 
 		<DialogFooter>
-			<Button variant="outline" onclick={handleCancel} disabled={isSaving}
-				>{m['permissionsEditor.cancel']()}</Button
-			>
+			<Button variant="outline" onclick={handleCancel} disabled={isSaving}>
+				{m['permissionsEditor.cancel']()}
+			</Button>
 			<Button onclick={handleSave} disabled={isSaving}>
 				{isSaving ? m['permissionsEditor.saving']() : m['permissionsEditor.saveChanges']()}
 			</Button>

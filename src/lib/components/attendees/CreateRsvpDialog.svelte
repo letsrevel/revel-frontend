@@ -105,9 +105,9 @@
 
 			<!-- Status selection -->
 			<div class="space-y-2">
-				<span id="create-rsvp-status-label" class="text-sm font-medium"
-					>{m['attendeesAdmin.editModalNewStatus']()}</span
-				>
+				<span id="create-rsvp-status-label" class="text-sm font-medium">
+					{m['attendeesAdmin.editModalNewStatus']()}
+				</span>
 				<div class="space-y-2" role="radiogroup" aria-labelledby="create-rsvp-status-label">
 					<label
 						class="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 hover:bg-muted/50"

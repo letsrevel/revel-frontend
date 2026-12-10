@@ -22,9 +22,9 @@
 					<th scope="col" class="py-2 pr-4 text-right font-medium">{m['financials.net']()}</th>
 					<th scope="col" class="py-2 pr-4 text-right font-medium">{m['financials.vat']()}</th>
 					<th scope="col" class="py-2 pr-4 text-right font-medium">{m['financials.gross']()}</th>
-					<th scope="col" class="py-2 text-right font-medium"
-						>{m['financials.rateBuckets.tickets']()}</th
-					>
+					<th scope="col" class="py-2 text-right font-medium">
+						{m['financials.rateBuckets.tickets']()}
+					</th>
 				</tr>
 			</thead>
 			<tbody>

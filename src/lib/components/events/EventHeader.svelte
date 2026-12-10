@@ -104,9 +104,9 @@
 				<Calendar class="h-5 w-5 shrink-0" aria-hidden="true" />
 				<time datetime={event.start}>{dateRange}</time>
 				{#if event.is_open_ended}
-					<span class={cn('ml-1 text-sm', !onBand && 'opacity-90')}
-						>· {m['eventDetails.openEnded']()}</span
-					>
+					<span class={cn('ml-1 text-sm', !onBand && 'opacity-90')}>
+						· {m['eventDetails.openEnded']()}
+					</span>
 				{/if}
 			</div>
 

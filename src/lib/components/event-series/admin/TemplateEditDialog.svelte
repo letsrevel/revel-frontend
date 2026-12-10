@@ -516,9 +516,9 @@
 							>
 								<option value="public">{m['SFwESEssentialsStep.everyoneCanAttend']()}</option>
 								<option value="private">{m['SFwESEssentialsStep.onlyInvitedPeople']()}</option>
-								<option value="members-only"
-									>{m['SFwESEssentialsStep.onlyOrganizationMembers']()}</option
-								>
+								<option value="members-only">
+									{m['SFwESEssentialsStep.onlyOrganizationMembers']()}
+								</option>
 							</select>
 						</div>
 					</section>
@@ -558,12 +558,12 @@
 							>
 								<option value="public">{m['detailsStep.addressVisibilityPublic']()}</option>
 								<option value="unlisted">{m['SFwESEssentialsStep.unlisted']()}</option>
-								<option value="members-only"
-									>{m['detailsStep.addressVisibilityMembersOnly']()}</option
-								>
-								<option value="attendees-only"
-									>{m['detailsStep.addressVisibilityAttendeesOnly']()}</option
-								>
+								<option value="members-only">
+									{m['detailsStep.addressVisibilityMembersOnly']()}
+								</option>
+								<option value="attendees-only">
+									{m['detailsStep.addressVisibilityAttendeesOnly']()}
+								</option>
 								<option value="private">{m['detailsStep.addressVisibilityPrivate']()}</option>
 								<option value="staff-only">{m['SFwESEssentialsStep.staffOnly']()}</option>
 							</select>
@@ -573,11 +573,11 @@
 								data-testid="template-edit-address-visibility-hint"
 							>
 								{m['detailsStep.addressVisibilityHint']()}
-								{#if templateQuery.data?.venue}<span data-testid="template-edit-venue-public-note"
-										>{m['recurringEvents.templateDialog.fields.venuePublicNote']({
+								{#if templateQuery.data?.venue}<span data-testid="template-edit-venue-public-note">
+										{m['recurringEvents.templateDialog.fields.venuePublicNote']({
 											venue: templateQuery.data.venue.name
-										})}</span
-									>{/if}
+										})}
+									</span>{/if}
 							</p>
 						</div>
 					</section>

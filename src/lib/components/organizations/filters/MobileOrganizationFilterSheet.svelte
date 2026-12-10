@@ -159,9 +159,9 @@
 
 				<!-- Search Input -->
 				<div class="space-y-2">
-					<label for="mobile-organization-search" class="text-sm font-bold"
-						>{m['mobileOrganizationFilterSheet.search']()}</label
-					>
+					<label for="mobile-organization-search" class="text-sm font-bold">
+						{m['mobileOrganizationFilterSheet.search']()}
+					</label>
 					<SearchInput
 						flushOnDestroy
 						id="mobile-organization-search"

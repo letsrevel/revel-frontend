@@ -651,9 +651,9 @@
 			</DialogDescription>
 		</DialogHeader>
 		<DialogFooter>
-			<Button variant="outline" onclick={() => (showRemoveDialog = false)}
-				>{m['common.cancel']()}</Button
-			>
+			<Button variant="outline" onclick={() => (showRemoveDialog = false)}>
+				{m['common.cancel']()}
+			</Button>
 			<Button
 				variant="destructive"
 				onclick={() => deleteVatIdMutation?.mutate(slug)}

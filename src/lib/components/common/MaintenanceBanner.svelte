@@ -106,8 +106,9 @@
 									target="_blank"
 									rel="noopener noreferrer"
 									class="underline underline-offset-2 hover:no-underline focus:outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-current"
-									>{segment.value}<span class="sr-only"> ({m['common.opensInNewTab']()})</span></a
 								>
+									{segment.value}<span class="sr-only"> ({m['common.opensInNewTab']()})</span>
+								</a>
 								<!-- eslint-enable svelte/no-navigation-without-resolve -->
 							{:else}{segment.value}{/if}
 						{/each}
@@ -115,18 +116,19 @@
 					{#if banner.scheduled_at || banner.ends_at}
 						<p class="mt-1 text-xs opacity-90">
 							{#if banner.scheduled_at}
-								<span
-									>{m['maintenanceBanner.scheduled']({
+								<span>
+									{m['maintenanceBanner.scheduled']({
 										time: formatDateTime(banner.scheduled_at)
-									})}</span
-								>
+									})}
+								</span>
 							{/if}
 							{#if banner.scheduled_at && banner.ends_at}
 								<span class="mx-1">&middot;</span>
 							{/if}
 							{#if banner.ends_at}
-								<span>{m['maintenanceBanner.until']({ time: formatDateTime(banner.ends_at) })}</span
-								>
+								<span>
+									{m['maintenanceBanner.until']({ time: formatDateTime(banner.ends_at) })}
+								</span>
 							{/if}
 						</p>
 					{/if}

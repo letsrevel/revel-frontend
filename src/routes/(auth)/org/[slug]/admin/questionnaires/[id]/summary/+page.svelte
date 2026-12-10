@@ -336,9 +336,9 @@
 					<CardTitle class="text-base">
 						{m['questionnaireSummaryPage.mcDistributions']()}
 					</CardTitle>
-					<CardDescription
-						>{m['questionnaireSummaryPage.mcDistributionsDescription']()}</CardDescription
-					>
+					<CardDescription>
+						{m['questionnaireSummaryPage.mcDistributionsDescription']()}
+					</CardDescription>
 				</CardHeader>
 				<CardContent class="space-y-8">
 					{#each summary.mc_question_stats as mcStat (mcStat.question_id)}

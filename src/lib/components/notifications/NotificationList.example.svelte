@@ -118,29 +118,29 @@ ${'</'}script>
 					<ul class="space-y-2 text-sm">
 						<li class="flex items-start gap-2">
 							<span class="text-primary">✓</span>
-							<span
-								><strong>Filtering:</strong> Toggle between all notifications and unread only</span
-							>
+							<span>
+								<strong>Filtering:</strong> Toggle between all notifications and unread only
+							</span>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="text-primary">✓</span>
-							<span
-								><strong>Type Filtering:</strong> Filter by notification type (event, RSVP, invitation,
-								etc.)</span
-							>
+							<span>
+								<strong>Type Filtering:</strong> Filter by notification type (event, RSVP, invitation,
+								etc.)
+							</span>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="text-primary">✓</span>
-							<span
-								><strong>Bulk Actions:</strong> Mark all notifications as read with one click</span
-							>
+							<span>
+								<strong>Bulk Actions:</strong> Mark all notifications as read with one click
+							</span>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="text-primary">✓</span>
-							<span
-								><strong>Pagination:</strong> Navigate through multiple pages of notifications (full mode
-								only)</span
-							>
+							<span>
+								<strong>Pagination:</strong> Navigate through multiple pages of notifications (full mode
+								only)
+							</span>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="text-primary">✓</span>
@@ -148,9 +148,9 @@ ${'</'}script>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="text-primary">✓</span>
-							<span
-								><strong>Empty States:</strong> Friendly messages when no notifications exist</span
-							>
+							<span>
+								<strong>Empty States:</strong> Friendly messages when no notifications exist
+							</span>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="text-primary">✓</span>
@@ -158,9 +158,9 @@ ${'</'}script>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="text-primary">✓</span>
-							<span
-								><strong>Accessibility:</strong> WCAG 2.1 AA compliant with keyboard navigation</span
-							>
+							<span>
+								<strong>Accessibility:</strong> WCAG 2.1 AA compliant with keyboard navigation
+							</span>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="text-primary">✓</span>
@@ -168,8 +168,9 @@ ${'</'}script>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="text-primary">✓</span>
-							<span><strong>Real-time Updates:</strong> Automatic refresh after status changes</span
-							>
+							<span>
+								<strong>Real-time Updates:</strong> Automatic refresh after status changes
+							</span>
 						</li>
 						<li class="flex items-start gap-2">
 							<span class="text-primary">✓</span>
@@ -209,8 +210,9 @@ ${'</'}script>
 									<td class="py-2 pr-4"><code>compact</code></td>
 									<td class="py-2 pr-4"><code>boolean</code></td>
 									<td class="py-2 pr-4"><code>false</code></td>
-									<td class="py-2">Enable compact mode for dropdowns (no pagination, scrollable)</td
-									>
+									<td class="py-2">
+										Enable compact mode for dropdowns (no pagination, scrollable)
+									</td>
 								</tr>
 								<tr class="border-b">
 									<td class="py-2 pr-4"><code>maxItems</code></td>

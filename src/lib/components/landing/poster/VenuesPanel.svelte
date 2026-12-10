@@ -27,9 +27,9 @@
 			</p>
 			<h2 class="mt-2.5 text-3xl font-black leading-[1.12] sm:text-4xl">
 				{m['home.poster.venuesH1']()}<br />
-				<PosterSticker tint="crimson" rotate={-1.5} class="text-[0.9em]"
-					>{m['home.poster.venuesSticker']()}</PosterSticker
-				>
+				<PosterSticker tint="crimson" rotate={-1.5} class="text-[0.9em]">
+					{m['home.poster.venuesSticker']()}
+				</PosterSticker>
 			</h2>
 			<p class="mt-4 max-w-md text-lg font-semibold leading-relaxed">
 				{m['home.poster.venuesBody']()}

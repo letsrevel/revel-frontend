@@ -147,20 +147,26 @@
 					<li>
 						<a
 							href={resolve('/(auth)/org/[slug]/admin/settings', { slug: organization.slug })}
-							class={linkClass}>{m['orgSetup.welcome.laterLogo']()}</a
+							class={linkClass}
 						>
+							{m['orgSetup.welcome.laterLogo']()}
+						</a>
 					</li>
 					<li>
 						<a
 							href={resolve('/(auth)/org/[slug]/admin/members', { slug: organization.slug })}
-							class={linkClass}>{m['orgSetup.welcome.laterTeam']()}</a
+							class={linkClass}
 						>
+							{m['orgSetup.welcome.laterTeam']()}
+						</a>
 					</li>
 					<li>
 						<a
 							href={resolve('/(auth)/org/[slug]/admin/settings', { slug: organization.slug })}
-							class={linkClass}>{m['orgSetup.welcome.laterDescription']()}</a
+							class={linkClass}
 						>
+							{m['orgSetup.welcome.laterDescription']()}
+						</a>
 					</li>
 				</ul>
 			</div>

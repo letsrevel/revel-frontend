@@ -485,8 +485,10 @@
 					<p>
 						{orLoginParts.before}{#if orLoginParts.link}<!-- eslint-disable svelte/no-navigation-without-resolve -- loginHref() wraps resolve(); it only appends the query --><a
 								href={plainLoginHref}
-								class="text-primary hover:underline">{orLoginParts.link}</a
-							><!-- eslint-enable svelte/no-navigation-without-resolve -->{/if}{orLoginParts.after}
+								class="text-primary hover:underline"
+							>
+								{orLoginParts.link}
+							</a><!-- eslint-enable svelte/no-navigation-without-resolve -->{/if}{orLoginParts.after}
 					</p>
 				</div>
 			</form>

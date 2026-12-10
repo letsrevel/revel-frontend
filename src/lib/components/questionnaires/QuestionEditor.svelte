@@ -560,8 +560,9 @@
 					<!-- Free Text Settings -->
 					{#if question.type === 'free_text' && showLlmGuidelines}
 						<div class="space-y-2">
-							<Label for="llm-guidelines-{question.id}">{m['questionEditor.llmGuidelines']()}</Label
-							>
+							<Label for="llm-guidelines-{question.id}">
+								{m['questionEditor.llmGuidelines']()}
+							</Label>
 							<Textarea
 								id="llm-guidelines-{question.id}"
 								value={question.llmGuidelines || ''}
@@ -617,9 +618,9 @@
 									<!-- Scoring weights -->
 									<div class="grid gap-4 sm:grid-cols-2">
 										<div class="space-y-2">
-											<Label for="positive-weight-{question.id}"
-												>{m['questionEditor.positiveWeight']()}</Label
-											>
+											<Label for="positive-weight-{question.id}">
+												{m['questionEditor.positiveWeight']()}
+											</Label>
 											<Input
 												id="positive-weight-{question.id}"
 												type="number"
@@ -635,9 +636,9 @@
 											</p>
 										</div>
 										<div class="space-y-2">
-											<Label for="negative-weight-{question.id}"
-												>{m['questionEditor.negativeWeight']()}</Label
-											>
+											<Label for="negative-weight-{question.id}">
+												{m['questionEditor.negativeWeight']()}
+											</Label>
 											<Input
 												id="negative-weight-{question.id}"
 												type="number"

@@ -75,9 +75,9 @@
 	{#if password.length > 0}
 		<div class="flex items-center justify-between text-sm">
 			<span class="text-muted-foreground">{m['passwordStrength.strength']()}</span>
-			<span class="font-medium text-muted-foreground" data-testid="strength-label"
-				>{strengthLabel}</span
-			>
+			<span class="font-medium text-muted-foreground" data-testid="strength-label">
+				{strengthLabel}
+			</span>
 		</div>
 	{/if}
 

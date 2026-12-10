@@ -148,9 +148,9 @@
 					     admin page renders its own h1. -->
 					<p class="min-w-0 truncate text-base font-extrabold tracking-tight sm:text-xl">
 						{data.organization.name}
-						<span class="ml-2 text-sm font-normal text-muted-foreground"
-							>{m['orgAdmin.layout.adminBadge']()}</span
-						>
+						<span class="ml-2 text-sm font-normal text-muted-foreground">
+							{m['orgAdmin.layout.adminBadge']()}
+						</span>
 					</p>
 				</div>
 

@@ -100,8 +100,10 @@
 			{#if collapsed}
 				<span
 					class="flex h-10 w-10 items-center justify-center rounded-md bg-primary font-black text-primary-foreground"
-					aria-hidden="true">{initial}</span
+					aria-hidden="true"
 				>
+					{initial}
+				</span>
 				<span class="sr-only">{orgName}</span>
 			{:else}
 				<p class="truncate text-base font-extrabold tracking-tight" title={orgName}>{orgName}</p>

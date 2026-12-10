@@ -133,12 +133,12 @@
 				}}
 				class="rounded-md border border-input bg-background px-3 py-2 text-sm"
 			>
-				<option value="top"
-					>{m['seatGridEditor.rowOrderTop']({ label: useLetters ? 'A' : '1' })}</option
-				>
-				<option value="bottom"
-					>{m['seatGridEditor.rowOrderBottom']({ label: useLetters ? 'A' : '1' })}</option
-				>
+				<option value="top">
+					{m['seatGridEditor.rowOrderTop']({ label: useLetters ? 'A' : '1' })}
+				</option>
+				<option value="bottom">
+					{m['seatGridEditor.rowOrderBottom']({ label: useLetters ? 'A' : '1' })}
+				</option>
 			</select>
 		</div>
 

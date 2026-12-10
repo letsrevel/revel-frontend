@@ -297,9 +297,9 @@
 						<p>{loadError.message}</p>
 						{#if loadError.providerMessage}
 							<details class="mt-1 text-xs text-muted-foreground">
-								<summary class="cursor-pointer"
-									>{m['integrations.card.detailsFromPlatform']({ platform })}</summary
-								>
+								<summary class="cursor-pointer">
+									{m['integrations.card.detailsFromPlatform']({ platform })}
+								</summary>
 								<p class="mt-1 break-words">{loadError.providerMessage}</p>
 							</details>
 						{/if}
@@ -312,21 +312,24 @@
 					<table class="w-full text-sm">
 						<thead class="bg-muted/50">
 							<tr>
-								<th class="w-10 px-3 py-2"
-									><span class="sr-only">{m['integrations.import.submitNone']()}</span></th
-								>
+								<th class="w-10 px-3 py-2">
+									<span class="sr-only">{m['integrations.import.submitNone']()}</span>
+								</th>
 								<th
 									class="px-3 py-2 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-									>{m['integrations.import.column.event']()}</th
 								>
+									{m['integrations.import.column.event']()}
+								</th>
 								<th
 									class="px-3 py-2 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-									>{m['integrations.import.column.date']()}</th
 								>
+									{m['integrations.import.column.date']()}
+								</th>
 								<th
 									class="px-3 py-2 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-									>{m['integrations.import.column.status']()}</th
 								>
+									{m['integrations.import.column.status']()}
+								</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -464,9 +467,9 @@
 								<div class="min-w-0">
 									<p class="text-foreground">
 										<span class="font-medium">{jobName(row)}</span>
-										<span class="text-muted-foreground"
-											>· {m['integrations.import.job.done']()}</span
-										>
+										<span class="text-muted-foreground">
+											· {m['integrations.import.job.done']()}
+										</span>
 									</p>
 									{#if row.event_id}
 										<!-- eslint-disable svelte/no-navigation-without-resolve -- href is a ResolvedPathname produced by resolve() in draftHref -->
@@ -489,9 +492,9 @@
 									</p>
 									{#if row.provider_message}
 										<details class="mt-1 text-xs text-muted-foreground">
-											<summary class="cursor-pointer"
-												>{m['integrations.card.detailsFromPlatform']({ platform })}</summary
-											>
+											<summary class="cursor-pointer">
+												{m['integrations.card.detailsFromPlatform']({ platform })}
+											</summary>
 											<p class="mt-1 break-words">{row.provider_message}</p>
 										</details>
 									{/if}
@@ -500,9 +503,9 @@
 								<Loader2 class="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
 								<p class="text-foreground">
 									<span class="font-medium">{jobName(row)}</span>
-									<span class="text-muted-foreground"
-										>· {m['integrations.import.job.pending']()}</span
-									>
+									<span class="text-muted-foreground">
+										· {m['integrations.import.job.pending']()}
+									</span>
 								</p>
 							{/if}
 						</li>

@@ -497,9 +497,9 @@
 							<option value="dislike">{m['dietary.restrictions_severity_dislike']()}</option>
 							<option value="intolerant">{m['dietary.restrictions_severity_intolerant']()}</option>
 							<option value="allergy">{m['dietary.restrictions_severity_allergy']()}</option>
-							<option value="severe_allergy"
-								>{m['dietary.restrictions_severity_severe_allergy']()}</option
-							>
+							<option value="severe_allergy">
+								{m['dietary.restrictions_severity_severe_allergy']()}
+							</option>
 						</select>
 					</div>
 

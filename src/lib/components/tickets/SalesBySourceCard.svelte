@@ -118,9 +118,9 @@
 				<thead>
 					<tr class="border-b text-left text-xs text-muted-foreground">
 						<th scope="col" class="py-2 pr-4 font-medium">{m['tickets.salesBySource.source']()}</th>
-						<th scope="col" class="py-2 text-right font-medium"
-							>{m['tickets.salesBySource.tickets']()}</th
-						>
+						<th scope="col" class="py-2 text-right font-medium">
+							{m['tickets.salesBySource.tickets']()}
+						</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -139,13 +139,13 @@
 										})}
 										class="-mx-1 flex flex-col rounded-md border-l-2 border-l-transparent px-1 py-0.5 hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=true]:border-l-primary aria-[current=true]:bg-secondary aria-[current=true]:pl-2 aria-[current=true]:font-semibold"
 									>
-										<span class="font-medium"
-											>{bucket.utm_source ?? '—'}{#if bucket.utm_campaign}<span
+										<span class="font-medium">
+											{bucket.utm_source ?? '—'}{#if bucket.utm_campaign}<span
 													class="text-muted-foreground"
 												>
-													· {bucket.utm_campaign}</span
-												>{/if}</span
-										>
+													· {bucket.utm_campaign}
+												</span>{/if}
+										</span>
 										{#if bucket.utm_medium || bucket.utm_content}
 											<span class="text-xs text-muted-foreground">
 												{[bucket.utm_medium, bucket.utm_content].filter(Boolean).join(' · ')}
@@ -155,13 +155,13 @@
 									<!-- eslint-enable svelte/no-navigation-without-resolve -->
 								{:else}
 									<div class="flex flex-col">
-										<span class="font-medium"
-											>{bucket.utm_source ?? '—'}{#if bucket.utm_campaign}<span
+										<span class="font-medium">
+											{bucket.utm_source ?? '—'}{#if bucket.utm_campaign}<span
 													class="text-muted-foreground"
 												>
-													· {bucket.utm_campaign}</span
-												>{/if}</span
-										>
+													· {bucket.utm_campaign}
+												</span>{/if}
+										</span>
 										{#if bucket.utm_medium || bucket.utm_content}
 											<span class="text-xs text-muted-foreground">
 												{[bucket.utm_medium, bucket.utm_content].filter(Boolean).join(' · ')}

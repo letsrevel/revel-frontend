@@ -56,9 +56,9 @@
 		{@const errorId = `${uid}-error-${index}`}
 		<div class="flex items-start gap-2">
 			<div class="min-w-0 flex-1">
-				<Label for="{uid}-uri-{index}" class="sr-only"
-					>{m['oauth.developer.form.uriLabel']({ n: index + 1 })}</Label
-				>
+				<Label for="{uid}-uri-{index}" class="sr-only">
+					{m['oauth.developer.form.uriLabel']({ n: index + 1 })}
+				</Label>
 				<Input
 					id="{uid}-uri-{index}"
 					type="url"

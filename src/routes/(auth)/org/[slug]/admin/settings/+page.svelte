@@ -335,9 +335,9 @@
 			<div>
 				<label for="address" class="block text-sm font-medium">
 					{m['orgAdmin.settings.profile.addressLabel']()}
-					<span class="text-muted-foreground"
-						>{m['orgAdmin.settings.profile.addressOptional']()}</span
-					>
+					<span class="text-muted-foreground">
+						{m['orgAdmin.settings.profile.addressOptional']()}
+					</span>
 				</label>
 				<input
 					type="text"
@@ -351,9 +351,9 @@
 
 			<!-- Visibility -->
 			<div>
-				<label for="visibility" class="block text-sm font-medium"
-					>{m['orgAdmin.settings.profile.visibilityLabel']()}</label
-				>
+				<label for="visibility" class="block text-sm font-medium">
+					{m['orgAdmin.settings.profile.visibilityLabel']()}
+				</label>
 				<select
 					id="visibility"
 					name="visibility"
@@ -362,9 +362,9 @@
 				>
 					<option value="public">{m['orgAdmin.settings.profile.visibilityPublic']()}</option>
 					<option value="unlisted">{m['orgAdmin.settings.profile.visibilityUnlisted']()}</option>
-					<option value="members-only"
-						>{m['orgAdmin.settings.profile.visibilityMembersOnly']()}</option
-					>
+					<option value="members-only">
+						{m['orgAdmin.settings.profile.visibilityMembersOnly']()}
+					</option>
 					<option value="staff-only">{m['orgAdmin.settings.profile.visibilityStaffOnly']()}</option>
 				</select>
 				<p class="mt-1 text-xs text-muted-foreground">

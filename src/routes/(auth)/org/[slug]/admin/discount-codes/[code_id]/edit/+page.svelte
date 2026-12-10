@@ -148,12 +148,12 @@
 				<!-- The whole sentence is read once, parameterized; the visible part is the
 				     code alone, in mono, because the title above already says "edit". -->
 				<p class="mt-2">
-					<span class="sr-only"
-						>{m['discountCodeEditPage.editing']({ code: existingCode.code })}</span
-					>
-					<span aria-hidden="true" class="font-mono font-bold text-muted-foreground"
-						>{existingCode.code}</span
-					>
+					<span class="sr-only">
+						{m['discountCodeEditPage.editing']({ code: existingCode.code })}
+					</span>
+					<span aria-hidden="true" class="font-mono font-bold text-muted-foreground">
+						{existingCode.code}
+					</span>
 				</p>
 			{/if}
 		</div>

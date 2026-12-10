@@ -65,18 +65,21 @@
 					<th
 						scope="col"
 						class="py-2 text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-						>{m['orgAdmin.members.subscriptions.drawer.paymentsCol.date']()}</th
 					>
+						{m['orgAdmin.members.subscriptions.drawer.paymentsCol.date']()}
+					</th>
 					<th
 						scope="col"
 						class="py-2 text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-						>{m['orgAdmin.members.subscriptions.drawer.paymentsCol.amount']()}</th
 					>
+						{m['orgAdmin.members.subscriptions.drawer.paymentsCol.amount']()}
+					</th>
 					<th
 						scope="col"
 						class="py-2 text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-						>{m['orgAdmin.members.subscriptions.drawer.paymentsCol.status']()}</th
 					>
+						{m['orgAdmin.members.subscriptions.drawer.paymentsCol.status']()}
+					</th>
 					<th class="py-2"></th>
 				</tr>
 			</thead>

@@ -34,12 +34,12 @@
 				{#each buckets as bucket (bucket.vat_rate)}
 					<tr class="border-b border-border/50 last:border-0">
 						<th scope="row" class="py-2 pr-4 font-normal">{bucket.vat_rate}%</th>
-						<td class="py-2 pr-4 text-right font-mono"
-							>{formatMoney(bucket.net_amount, currency)}</td
-						>
-						<td class="py-2 pr-4 text-right font-mono"
-							>{formatMoney(bucket.vat_amount, currency)}</td
-						>
+						<td class="py-2 pr-4 text-right font-mono">
+							{formatMoney(bucket.net_amount, currency)}
+						</td>
+						<td class="py-2 pr-4 text-right font-mono">
+							{formatMoney(bucket.vat_amount, currency)}
+						</td>
 						<td class="py-2 text-right font-mono">{formatMoney(bucket.gross_amount, currency)}</td>
 					</tr>
 				{/each}

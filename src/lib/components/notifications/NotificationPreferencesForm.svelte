@@ -418,9 +418,9 @@
 			<!-- Silence All -->
 			<div class="flex items-start justify-between space-x-4">
 				<div class="flex-1 space-y-1">
-					<Label for="silence-all" class="text-base font-medium"
-						>{m['notificationPreferences.silenceAll']()}</Label
-					>
+					<Label for="silence-all" class="text-base font-medium">
+						{m['notificationPreferences.silenceAll']()}
+					</Label>
 					<p class="text-sm text-muted-foreground">
 						{m['notificationPreferences.silenceAllDescription']()}
 						{#if !isUnsubscribeMode}
@@ -444,9 +444,9 @@
 			<!-- Event Reminders -->
 			<div class="flex items-start justify-between space-x-4">
 				<div class="flex-1 space-y-1">
-					<Label for="event-reminders" class="text-base font-medium"
-						>{m['notificationPreferences.eventReminders']()}</Label
-					>
+					<Label for="event-reminders" class="text-base font-medium">
+						{m['notificationPreferences.eventReminders']()}
+					</Label>
 					<p class="text-sm text-muted-foreground">
 						{m['notificationPreferences.eventRemindersDescription']()}
 					</p>
@@ -485,9 +485,9 @@
 							aria-hidden="true"
 						/>
 						<div class="space-y-1">
-							<Label for="channel-in-app" class="text-base font-medium"
-								>{m['notificationPreferences.channelInApp']()}</Label
-							>
+							<Label for="channel-in-app" class="text-base font-medium">
+								{m['notificationPreferences.channelInApp']()}
+							</Label>
 							<p class="text-sm text-muted-foreground">
 								{m['notificationPreferences.channelInAppDescription']()}
 							</p>
@@ -514,9 +514,9 @@
 							aria-hidden="true"
 						/>
 						<div class="space-y-1">
-							<Label for="channel-email" class="text-base font-medium"
-								>{m['notificationPreferences.channelEmail']()}</Label
-							>
+							<Label for="channel-email" class="text-base font-medium">
+								{m['notificationPreferences.channelEmail']()}
+							</Label>
 							<p class="text-sm text-muted-foreground">
 								{m['notificationPreferences.channelEmailDescription']()}
 							</p>
@@ -543,9 +543,9 @@
 							aria-hidden="true"
 						/>
 						<div class="flex-1 space-y-1">
-							<Label for="channel-telegram" class="text-base font-medium"
-								>{m['notificationPreferences.channelTelegram']()}</Label
-							>
+							<Label for="channel-telegram" class="text-base font-medium">
+								{m['notificationPreferences.channelTelegram']()}
+							</Label>
 							<p class="text-sm text-muted-foreground">
 								{m['notificationPreferences.channelTelegramDescription']()}
 							</p>
@@ -593,9 +593,9 @@
 					<Clock class="h-5 w-5" aria-hidden="true" />
 					{m['notificationPreferences.digestSettings']()}
 				</Card.Title>
-				<Card.Description
-					>{m['notificationPreferences.digestFrequencyDescription']()}</Card.Description
-				>
+				<Card.Description>
+					{m['notificationPreferences.digestFrequencyDescription']()}
+				</Card.Description>
 			</Card.Header>
 			<Card.Content class="space-y-4">
 				<!-- Digest Frequency -->
@@ -612,27 +612,27 @@
 					>
 						<div class="flex items-center space-x-2">
 							<RadioGroup.Item value="immediate" id="freq-immediate" />
-							<Label for="freq-immediate" class="font-normal"
-								>{m['notificationPreferences.digestFrequencyImmediate']()}</Label
-							>
+							<Label for="freq-immediate" class="font-normal">
+								{m['notificationPreferences.digestFrequencyImmediate']()}
+							</Label>
 						</div>
 						<div class="flex items-center space-x-2">
 							<RadioGroup.Item value="hourly" id="freq-hourly" />
-							<Label for="freq-hourly" class="font-normal"
-								>{m['notificationPreferences.digestFrequencyHourly']()}</Label
-							>
+							<Label for="freq-hourly" class="font-normal">
+								{m['notificationPreferences.digestFrequencyHourly']()}
+							</Label>
 						</div>
 						<div class="flex items-center space-x-2">
 							<RadioGroup.Item value="daily" id="freq-daily" />
-							<Label for="freq-daily" class="font-normal"
-								>{m['notificationPreferences.digestFrequencyDaily']()}</Label
-							>
+							<Label for="freq-daily" class="font-normal">
+								{m['notificationPreferences.digestFrequencyDaily']()}
+							</Label>
 						</div>
 						<div class="flex items-center space-x-2">
 							<RadioGroup.Item value="weekly" id="freq-weekly" />
-							<Label for="freq-weekly" class="font-normal"
-								>{m['notificationPreferences.digestFrequencyWeekly']()}</Label
-							>
+							<Label for="freq-weekly" class="font-normal">
+								{m['notificationPreferences.digestFrequencyWeekly']()}
+							</Label>
 						</div>
 					</RadioGroup.Root>
 					<p class="text-xs text-muted-foreground">

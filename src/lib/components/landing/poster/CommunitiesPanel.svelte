@@ -29,9 +29,9 @@
 				{m['home.poster.communitiesLabel']()}
 			</p>
 			<h2 class="mt-2.5 text-3xl font-black leading-[1.12] sm:text-4xl">
-				<PosterSticker tint="ink" rotate={-1.5} class="text-[0.9em]"
-					>{m['home.poster.communitiesStickerWord']()}</PosterSticker
-				>
+				<PosterSticker tint="ink" rotate={-1.5} class="text-[0.9em]">
+					{m['home.poster.communitiesStickerWord']()}
+				</PosterSticker>
 				{m['home.poster.communitiesH1b']()}<br />
 				{m['home.poster.communitiesH1c']()}
 			</h2>

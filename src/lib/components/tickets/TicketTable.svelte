@@ -154,8 +154,9 @@
 			<tr>
 				<th
 					class="px-4 py-3 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-					>{m['eventTicketsAdmin.headerAttendee']()}</th
 				>
+					{m['eventTicketsAdmin.headerAttendee']()}
+				</th>
 				{@render sortableHeader(m['eventTicketsAdmin.headerTier'](), 'tier__name')}
 				{@render sortableHeader(m['eventTicketsAdmin.headerPrice'](), 'price')}
 				{@render sortableHeader(
@@ -166,8 +167,9 @@
 				{@render sortableHeader(m['eventTicketsAdmin.headerPurchased'](), 'created_at')}
 				<th
 					class="px-4 py-3 text-right text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-					>{m['eventTicketsAdmin.headerActions']()}</th
 				>
+					{m['eventTicketsAdmin.headerActions']()}
+				</th>
 			</tr>
 		</thead>
 		<tbody class="divide-y">
@@ -196,11 +198,11 @@
 									<div
 										class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"
 									>
-										<span
-											>{m['ticketTable.purchasedBy']({
+										<span>
+											{m['ticketTable.purchasedBy']({
 												name: staffViewDisplayName(ticket.user)
-											})}</span
-										>
+											})}
+										</span>
 										{#if ticket.membership}
 											<Badge variant="secondary" class="text-xs">
 												{ticket.membership.tier?.name || m['memberBadge.member']()}

@@ -484,16 +484,18 @@
 							target="_blank"
 							rel="noopener noreferrer"
 							class="text-primary underline-offset-4 hover:underline"
-							>{m['footer.termsOfService']()}</a
 						>
+							{m['footer.termsOfService']()}
+						</a>
 						{m['register.and']()}
 						<a
 							href={resolve('/(public)/legal/privacy', {})}
 							target="_blank"
 							rel="noopener noreferrer"
 							class="text-primary underline-offset-4 hover:underline"
-							>{m['footer.privacyPolicy']()}</a
 						>
+							{m['footer.privacyPolicy']()}
+						</a>
 					</label>
 				</div>
 				{#if errors.acceptTerms}

@@ -139,8 +139,8 @@
 						<dt class="text-muted-foreground">{m['membershipCard.memberLabel']()}</dt>
 						<dd class="text-right font-medium">
 							{memberName}{#if pronouns}<span class="font-normal text-muted-foreground">
-									&nbsp;({pronouns})</span
-								>{/if}
+									&nbsp;({pronouns})
+								</span>{/if}
 						</dd>
 					</div>
 				{/if}

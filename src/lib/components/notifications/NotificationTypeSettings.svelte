@@ -235,18 +235,18 @@
 										{#if settings.enabled}
 											{#if settings.channels.length === 0}
 												<strong>{m['notificationPreferences.enabled']()}</strong> •
-												<span class="text-destructive"
-													>{m['notificationPreferences.noChannels']()}</span
-												>
+												<span class="text-destructive">
+													{m['notificationPreferences.noChannels']()}
+												</span>
 											{:else}
 												<strong>{m['notificationPreferences.enabled']()}</strong> • {settings.channels
 													.map((c) => c.replace('_', '-'))
 													.join(', ')}
 											{/if}
 										{:else}
-											<strong class="text-destructive"
-												>{m['notificationPreferences.disabled']()}</strong
-											>
+											<strong class="text-destructive">
+												{m['notificationPreferences.disabled']()}
+											</strong>
 											• {m['notificationPreferences.disabled']()}
 										{/if}
 									</p>

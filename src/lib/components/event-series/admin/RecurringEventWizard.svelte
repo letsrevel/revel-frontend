@@ -690,9 +690,9 @@
 									onblur={windowField.onblur}
 									class="w-24"
 								/>
-								<span class="text-sm text-muted-foreground"
-									>{m['recurringEventWizard.weeks']()}</span
-								>
+								<span class="text-sm text-muted-foreground">
+									{m['recurringEventWizard.weeks']()}
+								</span>
 							</div>
 							<p class="text-xs text-muted-foreground">
 								{m['recurringEvents.wizard.generationWindowHelper']({

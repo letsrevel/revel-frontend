@@ -38,11 +38,11 @@
 			<h3 class="font-bold">{announcement.title}</h3>
 			<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
 				{#if announcement.sent_at}
-					<span
-						>{m['announcements.card.sentAt']({
+					<span>
+						{m['announcements.card.sentAt']({
 							date: formatRelativeTime(announcement.sent_at)
-						})}</span
-					>
+						})}
+					</span>
 				{/if}
 				{#if showSource && (announcement.organization_name || announcement.event_name)}
 					<span>·</span>

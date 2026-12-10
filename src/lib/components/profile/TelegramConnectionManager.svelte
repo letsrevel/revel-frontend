@@ -241,9 +241,9 @@
 					{#if botNameQuery.isLoading}
 						<div class="flex items-center gap-2">
 							<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
-							<span class="text-sm text-muted-foreground"
-								>{m['telegramConnectionManager.loadingBotInfo']()}</span
-							>
+							<span class="text-sm text-muted-foreground">
+								{m['telegramConnectionManager.loadingBotInfo']()}
+							</span>
 						</div>
 					{:else if botLink}
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- external URL (off-site); not an internal route -->

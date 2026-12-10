@@ -232,9 +232,9 @@
 						{#if selectedVenue}
 							<span class="font-medium">{selectedVenue.name}</span>
 							{#if selectedVenue.capacity}
-								<span class="ml-2 text-muted-foreground"
-									>{m['tierForm.venueCapacity']({ capacity: selectedVenue.capacity })}</span
-								>
+								<span class="ml-2 text-muted-foreground">
+									{m['tierForm.venueCapacity']({ capacity: selectedVenue.capacity })}
+								</span>
 							{/if}
 						{:else}
 							<span class="text-muted-foreground">

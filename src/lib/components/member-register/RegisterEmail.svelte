@@ -22,6 +22,7 @@
 	class="[overflow-wrap:break-word] {className ?? ''}"
 	title={email}
 	data-testid="register-email"
-	>{#each localParts as part, i (i)}{#if i > 0}<wbr />.{/if}{part}{/each}{#if at !== -1}@<wbr
-		/>{#each domainParts as part, i (i)}{#if i > 0}<wbr />.{/if}{part}{/each}{/if}</span
 >
+	{#each localParts as part, i (i)}{#if i > 0}<wbr />.{/if}{part}{/each}{#if at !== -1}@<wbr
+		/>{#each domainParts as part, i (i)}{#if i > 0}<wbr />.{/if}{part}{/each}{/if}
+</span>

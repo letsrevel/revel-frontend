@@ -122,9 +122,9 @@
 	>
 		<!-- Name comes from content (WCAG 2.5.3): the visible code is decorative to AT. -->
 		<span aria-hidden="true">{currentLanguage.code}</span>
-		<span class="sr-only"
-			>{m['languageSwitcher.selectLanguage']({ name: currentLanguage.name })}</span
-		>
+		<span class="sr-only">
+			{m['languageSwitcher.selectLanguage']({ name: currentLanguage.name })}
+		</span>
 	</button>
 
 	<!-- Dropdown Menu -->

@@ -25,9 +25,9 @@
 >
 	<div class="pointer-events-none relative" aria-hidden="true">
 		<div class="absolute -top-8 left-0">
-			<PosterSticker tint="crimson" rotate={-3} class="text-sm"
-				>{m['home.poster.seatMockSticker']()}</PosterSticker
-			>
+			<PosterSticker tint="crimson" rotate={-3} class="text-sm">
+				{m['home.poster.seatMockSticker']()}
+			</PosterSticker>
 		</div>
 	</div>
 	<div aria-hidden="true">
@@ -62,18 +62,18 @@
 			 swatch is paired with its own label: SC 1.4.1 is met by the text, and
 			 SC 1.4.11 does not bite on graphics that carry no unique information. -->
 		<div class="mt-4 flex justify-between text-[11px] text-[hsl(var(--poster-white)/0.8)]">
-			<span
-				><span class="mr-1 inline-block h-2 w-2 rounded-full bg-[hsl(var(--poster-amber))]"
-				></span>{m['home.poster.seatMockParterre']()}</span
-			>
-			<span
-				><span class="mr-1 inline-block h-2 w-2 rounded-full bg-[hsl(var(--poster-periwinkle))]"
-				></span>{m['home.poster.seatMockBalcony']()}</span
-			>
-			<span
-				><span class="mr-1 inline-block h-2 w-2 rounded-full bg-[hsl(var(--poster-white)/0.25)]"
-				></span>{m['home.poster.seatMockTaken']()}</span
-			>
+			<span>
+				<span class="mr-1 inline-block h-2 w-2 rounded-full bg-[hsl(var(--poster-amber))]"
+				></span>{m['home.poster.seatMockParterre']()}
+			</span>
+			<span>
+				<span class="mr-1 inline-block h-2 w-2 rounded-full bg-[hsl(var(--poster-periwinkle))]"
+				></span>{m['home.poster.seatMockBalcony']()}
+			</span>
+			<span>
+				<span class="mr-1 inline-block h-2 w-2 rounded-full bg-[hsl(var(--poster-white)/0.25)]"
+				></span>{m['home.poster.seatMockTaken']()}
+			</span>
 		</div>
 	</div>
 </div>

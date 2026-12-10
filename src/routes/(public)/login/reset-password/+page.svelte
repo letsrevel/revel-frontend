@@ -153,9 +153,9 @@
 
 					<!-- New Password Field -->
 					<div class="space-y-2">
-						<label for="password" class="block text-sm font-medium"
-							>{m['resetPasswordPage.newPasswordLabel']()}</label
-						>
+						<label for="password" class="block text-sm font-medium">
+							{m['resetPasswordPage.newPasswordLabel']()}
+						</label>
 						<div class="relative">
 							<input
 								id="password"
@@ -207,9 +207,9 @@
 
 					<!-- Confirm Password Field -->
 					<div class="space-y-2">
-						<label for="confirmPassword" class="block text-sm font-medium"
-							>{m['resetPasswordPage.confirmPasswordLabel']()}</label
-						>
+						<label for="confirmPassword" class="block text-sm font-medium">
+							{m['resetPasswordPage.confirmPasswordLabel']()}
+						</label>
 						<div class="relative">
 							<input
 								id="confirmPassword"
@@ -274,8 +274,9 @@
 					<a
 						href={resolve('/(public)/login', {})}
 						class="text-primary underline-offset-4 hover:underline"
-						>{m['resetPasswordPage.backToLogin']()}</a
 					>
+						{m['resetPasswordPage.backToLogin']()}
+					</a>
 				</div>
 			{/if}
 		</CardContent>

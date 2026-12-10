@@ -34,9 +34,9 @@
 				<span>{line(entry)}</span>
 				{#if entry.provider_message}
 					<details class="mt-0.5 text-xs text-muted-foreground">
-						<summary class="cursor-pointer"
-							>{m['listings.report.detailsFromPlatform']({ platform })}</summary
-						>
+						<summary class="cursor-pointer">
+							{m['listings.report.detailsFromPlatform']({ platform })}
+						</summary>
 						<p class="mt-1 break-words">{entry.provider_message}</p>
 					</details>
 				{/if}

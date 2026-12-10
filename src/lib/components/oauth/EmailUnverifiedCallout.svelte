@@ -14,8 +14,8 @@
 	body={m['oauth.developer.verifyEmailBody']()}
 >
 	{#snippet action()}
-		<Button href={resolve('/(auth)/account/profile', {})} variant="outline"
-			>{m['oauth.developer.verifyEmailCta']()}</Button
-		>
+		<Button href={resolve('/(auth)/account/profile', {})} variant="outline">
+			{m['oauth.developer.verifyEmailCta']()}
+		</Button>
 	{/snippet}
 </EmptyState>

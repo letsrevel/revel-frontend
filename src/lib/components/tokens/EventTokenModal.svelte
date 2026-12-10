@@ -164,11 +164,9 @@
 >
 	<DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-[500px]">
 		<DialogHeader>
-			<DialogTitle
-				>{isEdit
-					? m['eventTokenModal.titleEdit']()
-					: m['eventTokenModal.titleCreate']()}</DialogTitle
-			>
+			<DialogTitle>
+				{isEdit ? m['eventTokenModal.titleEdit']() : m['eventTokenModal.titleCreate']()}
+			</DialogTitle>
 			<DialogDescription>
 				{#if isEdit}
 					{m['eventTokenModal.descEdit']()}
@@ -344,9 +342,9 @@
 									class="mt-0.5 h-4 w-4 rounded border-input"
 								/>
 								<div class="flex-1">
-									<Label for="waives-deadline" class="font-normal"
-										>{m['eventTokenModal.waiveDeadline']()}</Label
-									>
+									<Label for="waives-deadline" class="font-normal">
+										{m['eventTokenModal.waiveDeadline']()}
+									</Label>
 									<p class="text-xs text-muted-foreground">
 										{m['eventTokenModal.waiveDeadlineHint']()}
 									</p>
@@ -362,9 +360,9 @@
 									class="mt-0.5 h-4 w-4 rounded border-input"
 								/>
 								<div class="flex-1">
-									<Label for="waives-apply-deadline" class="font-normal"
-										>{m['eventTokenModal.waiveApplyDeadline']()}</Label
-									>
+									<Label for="waives-apply-deadline" class="font-normal">
+										{m['eventTokenModal.waiveApplyDeadline']()}
+									</Label>
 									<p class="text-xs text-muted-foreground">
 										{m['eventTokenModal.waiveApplyDeadlineHint']()}
 									</p>

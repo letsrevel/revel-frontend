@@ -231,8 +231,9 @@
 					checked={recordInitial}
 					onCheckedChange={(c) => (recordInitial = c === true)}
 				/>
-				<Label for="sub-initial">{m['orgAdmin.members.subscriptions.create.recordInitial']()}</Label
-				>
+				<Label for="sub-initial">
+					{m['orgAdmin.members.subscriptions.create.recordInitial']()}
+				</Label>
 			</div>
 
 			{#if recordInitial}

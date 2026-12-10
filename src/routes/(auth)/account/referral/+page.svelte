@@ -339,9 +339,9 @@
 												class="h-3 w-3 text-highlight-foreground dark:text-highlight"
 												aria-hidden="true"
 											/>
-											<span class="text-highlight-foreground dark:text-highlight"
-												>{m['referral.no']()}</span
-											>
+											<span class="text-highlight-foreground dark:text-highlight">
+												{m['referral.no']()}
+											</span>
 										{/if}
 									</dd>
 								</div>

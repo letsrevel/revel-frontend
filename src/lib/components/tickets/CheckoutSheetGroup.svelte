@@ -228,9 +228,9 @@
 							</span>
 						{/if}
 						{#if zone.price != null}
-							<span class="shrink-0 font-medium"
-								>{formatMoney(zone.price, group.tier.currency)}</span
-							>
+							<span class="shrink-0 font-medium">
+								{formatMoney(zone.price, group.tier.currency)}
+							</span>
 						{/if}
 					</label>
 				{/each}

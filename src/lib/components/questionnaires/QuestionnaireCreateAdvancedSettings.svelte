@@ -59,9 +59,9 @@
 					bind:checked={shuffleQuestions}
 					class="h-4 w-4 rounded border-input"
 				/>
-				<Label for="shuffle-questions" class="font-normal"
-					>{m['questionnaireNewPage.shuffleQuestionsLabel']()}</Label
-				>
+				<Label for="shuffle-questions" class="font-normal">
+					{m['questionnaireNewPage.shuffleQuestionsLabel']()}
+				</Label>
 			</div>
 			<div class="flex items-center space-x-2">
 				<input
@@ -70,9 +70,9 @@
 					bind:checked={shuffleSections}
 					class="h-4 w-4 rounded border-input"
 				/>
-				<Label for="shuffle-sections" class="font-normal"
-					>{m['questionnaireNewPage.shuffleSectionsLabel']()}</Label
-				>
+				<Label for="shuffle-sections" class="font-normal">
+					{m['questionnaireNewPage.shuffleSectionsLabel']()}
+				</Label>
 			</div>
 		</div>
 
@@ -85,9 +85,9 @@
 					bind:checked={membersExempt}
 					class="h-4 w-4 rounded border-input"
 				/>
-				<Label for="members-exempt" class="font-normal"
-					>{m['questionnaireNewPage.membersExemptLabel']()}</Label
-				>
+				<Label for="members-exempt" class="font-normal">
+					{m['questionnaireNewPage.membersExemptLabel']()}
+				</Label>
 			</div>
 			<p class="text-xs text-muted-foreground">
 				{m['questionnaireNewPage.membersExemptDescription']()}
@@ -104,9 +104,9 @@
 						bind:checked={perEvent}
 						class="h-4 w-4 rounded border-input"
 					/>
-					<Label for="per-event" class="font-normal"
-						>{m['questionnaireNewPage.perEventLabel']()}</Label
-					>
+					<Label for="per-event" class="font-normal">
+						{m['questionnaireNewPage.perEventLabel']()}
+					</Label>
 				</div>
 				<p class="text-xs text-muted-foreground">
 					{m['questionnaireNewPage.perEventDescription']()}
