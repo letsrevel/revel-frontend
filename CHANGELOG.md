@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.50.0] - 2026-12-10
+
 ### Changed
 - Membership: the join flow says what will happen. When a tier needs no review and no payment, the button says "Join" and the dialog says you become a member right away ("Join now"). When the organization reviews applications, it says "Apply to join" and "Send application". A tier with a questionnaire lists the steps first. After a questionnaire that needs no review, "Join {organization} now" joins right on that page. Admins see renamed settings ("Let people join or apply", "Review applications before people become members"), a one-sentence summary of what happens when someone joins in the settings and the tier form, and a note on the Requests tab. (#1437)
 
