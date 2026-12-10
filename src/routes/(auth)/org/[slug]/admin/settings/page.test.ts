@@ -116,7 +116,7 @@ describe('org settings: warnings', () => {
 		setup({});
 		const list = screen.getByTestId('org-requests-warnings');
 		expect(within(list).queryByRole('listitem')).toBeNull();
-		await user.click(screen.getByLabelText(/accept membership requests|accept new members/i));
+		await user.click(screen.getByLabelText(/let people join or apply/i));
 		expect(within(list).getByText('Membership requests are not reachable')).toBeTruthy();
 	});
 

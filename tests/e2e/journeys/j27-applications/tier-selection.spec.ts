@@ -80,7 +80,7 @@ test.describe('j27 tier selection @p2', () => {
 		const dialog = page.getByRole('dialog', { name: `Join ${goldName}` });
 		await expect(dialog).toBeVisible();
 		await dialog.getByLabel('Message (optional)').fill('E2E: gold, please');
-		await dialog.getByRole('button', { name: 'Send application' }).click();
+		await dialog.getByRole('button', { name: 'Join now' }).click();
 
 		const outcome = page.getByRole('dialog', { name: JOINED });
 		await expect(outcome).toBeVisible({ timeout: 15_000 });
@@ -184,7 +184,7 @@ test.describe('j27 tier selection @p2', () => {
 		await openCard.getByRole('button', { name: `Join ${openName}` }).click();
 		const dialog = page.getByRole('dialog', { name: `Join ${openName}` });
 		await expect(dialog).toBeVisible();
-		await dialog.getByRole('button', { name: 'Send application' }).click();
+		await dialog.getByRole('button', { name: 'Join now' }).click();
 		await expect(page.getByRole('dialog', { name: JOINED })).toBeVisible({ timeout: 15_000 });
 
 		const application = await myApplicationFor(applicant, org.slug);
@@ -238,7 +238,7 @@ test.describe('j27 tier selection @p2', () => {
 		await freeCard.getByRole('button', { name: `Join ${freeName}` }).click();
 		const dialog = page.getByRole('dialog', { name: `Join ${freeName}` });
 		await expect(dialog).toBeVisible();
-		await dialog.getByRole('button', { name: 'Send application' }).click();
+		await dialog.getByRole('button', { name: 'Join now' }).click();
 		await expect(page.getByRole('dialog', { name: JOINED })).toBeVisible({ timeout: 15_000 });
 
 		const application = await myApplicationFor(applicant, org.slug);

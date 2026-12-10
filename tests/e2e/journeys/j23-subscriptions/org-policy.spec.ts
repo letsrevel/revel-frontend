@@ -166,7 +166,7 @@ test.describe('J23 org subscription policy fields @p2', () => {
 		const revivalInput = page.getByLabel('Revival window (days)');
 		const questionnairePicker = page.getByLabel('Default membership questionnaire');
 		const approvalToggle = page.getByRole('checkbox', {
-			name: 'Require manual approval for new members'
+			name: 'Review applications before people become members'
 		});
 
 		// Fresh-org defaults: 30-day revival, no questionnaire, no approval gate.
@@ -187,7 +187,7 @@ test.describe('J23 org subscription policy fields @p2', () => {
 		await expect(page.getByLabel('Revival window (days)')).toHaveValue('14');
 		await expect(page.getByLabel('Default membership questionnaire')).toHaveValue(questionnaire.id);
 		await expect(
-			page.getByRole('checkbox', { name: 'Require manual approval for new members' })
+			page.getByRole('checkbox', { name: 'Review applications before people become members' })
 		).toBeChecked();
 
 		// No-clobber: a save that only touched the address must leave the policy
@@ -205,7 +205,7 @@ test.describe('J23 org subscription policy fields @p2', () => {
 		await expect(page.getByLabel('Revival window (days)')).toHaveValue('14');
 		await expect(page.getByLabel('Default membership questionnaire')).toHaveValue(questionnaire.id);
 		await expect(
-			page.getByRole('checkbox', { name: 'Require manual approval for new members' })
+			page.getByRole('checkbox', { name: 'Review applications before people become members' })
 		).toBeChecked();
 
 		await context.close();

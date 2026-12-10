@@ -144,7 +144,7 @@ test.describe('j27 application flows @p2', () => {
 
 		const generalTier = tierCard(page, DEFAULT_TIER);
 		await expect(generalTier).toBeVisible({ timeout: 15_000 });
-		await generalTier.getByRole('button', { name: `Join ${DEFAULT_TIER}` }).click();
+		await generalTier.getByRole('button', { name: 'Apply to join' }).click();
 		// The tier, not the org, names the dialog once there is one.
 		const applyDialog = page.getByRole('dialog', { name: `Join ${DEFAULT_TIER}` });
 		await expect(applyDialog).toBeVisible();

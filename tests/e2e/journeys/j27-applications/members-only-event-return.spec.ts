@@ -122,7 +122,7 @@ test.describe('j27 members-only event round trip @p2', () => {
 		await waitForClientAuth(page);
 
 		await tierCard(page, DEFAULT_TIER)
-			.getByRole('button', { name: `Join ${DEFAULT_TIER}` })
+			.getByRole('button', { name: 'Apply to join' })
 			.click();
 		const applyDialog = page.getByRole('dialog', { name: `Join ${DEFAULT_TIER}` });
 		await applyDialog.getByRole('button', { name: 'Send application' }).click();

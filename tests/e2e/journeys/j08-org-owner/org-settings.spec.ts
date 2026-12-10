@@ -40,7 +40,7 @@ test.describe('J8 org settings @p1', () => {
 		await page
 			.locator('#visibility')
 			.selectOption({ label: 'Members Only - Only organization members can view' });
-		await page.getByRole('checkbox', { name: 'Accept membership requests' }).check();
+		await page.getByRole('checkbox', { name: 'Let people join or apply' }).check();
 
 		await page.getByRole('button', { name: 'Save Changes' }).click();
 		await expect(
@@ -51,7 +51,7 @@ test.describe('J8 org settings @p1', () => {
 		await gotoHydrated(page, `/org/${org.slug}/admin/settings`);
 		await expect(page.getByLabel('Address')).toHaveValue('42 E2E Test Street');
 		await expect(page.locator('#visibility option:checked')).toHaveText(/Members Only/);
-		await expect(page.getByRole('checkbox', { name: 'Accept membership requests' })).toBeChecked();
+		await expect(page.getByRole('checkbox', { name: 'Let people join or apply' })).toBeChecked();
 
 		await context.close();
 	});
