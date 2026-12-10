@@ -35,6 +35,8 @@
 		buildAttendanceTogglesBeforePronoun,
 		buildCapacityToggles,
 		buildPropagateOptions,
+		isInvalidLimitEdit,
+		toWholePositiveOrNull,
 		type PropagateOption,
 		type TemplateFlagKey,
 		type TemplateToggleConfig
@@ -67,11 +69,10 @@
 	let eventType = $state<EventType>('public');
 	let visibility = $state<Visibility>('public');
 	let address = $state<string>('');
-	let maxAttendees = $state<string>('');
-	let maxTicketsPerUser = $state<string>('');
-	// Grouped boolean flags. A single reactive object lets us drive the toggle
-	// rows off a small config array below rather than duplicating identical
-	// markup per field.
+	let maxAttendees = $state<number | null>(null);
+	let maxTicketsPerUser = $state<number | null>(null);
+	let ticketsBadInput = $state(false); // typed text (e.g. "-") that binds as null
+	// Grouped boolean flags, driven off the config array below.
 	const flags = $state<Record<TemplateFlagKey, boolean>>({
 		waitlist_open: false,
 		require_ticket_names: true,
@@ -131,9 +132,8 @@
 		eventType = t.event_type;
 		visibility = t.visibility;
 		address = t.address ?? '';
-		maxAttendees = typeof t.max_attendees === 'number' ? String(t.max_attendees) : '';
-		maxTicketsPerUser =
-			typeof t.max_tickets_per_user === 'number' ? String(t.max_tickets_per_user) : '';
+		maxAttendees = t.max_attendees ?? null;
+		maxTicketsPerUser = t.max_tickets_per_user ?? null;
 		flags.waitlist_open = !!t.waitlist_open;
 		flags.require_ticket_names = !!t.require_ticket_names;
 		flags.requires_full_profile = !!t.requires_full_profile;
@@ -154,7 +154,12 @@
 		propagateScope = 'future_unmodified';
 		original = null;
 		errorBanner = null;
+		ticketsBadInput = false;
 	});
+
+	const ticketsInvalid = $derived(
+		ticketsBadInput || isInvalidLimitEdit(maxTicketsPerUser, original?.max_tickets_per_user ?? null)
+	);
 
 	// Derived dirty-tracking. Only changed fields are included in the payload —
 	// respects `additionalProperties=false` and keeps propagation traffic
@@ -165,8 +170,8 @@
 		const descriptionVal = description.trim() || null;
 		const invitationVal = invitationMessage.trim() || null;
 		const addressVal = address.trim() || null;
-		const maxAttendeesNum = maxAttendees.trim() === '' ? null : Number(maxAttendees);
-		const maxTicketsNum = maxTicketsPerUser.trim() === '' ? null : Number(maxTicketsPerUser);
+		const maxAttendeesNum = maxAttendees;
+		const maxTicketsNum = toWholePositiveOrNull(maxTicketsPerUser);
 
 		if (name.trim() !== original.name) d.name = name.trim();
 		if (descriptionVal !== (original.description ?? null)) d.description = descriptionVal;
@@ -178,9 +183,9 @@
 
 		const origMax = typeof original.max_attendees === 'number' ? original.max_attendees : null;
 		if (maxAttendeesNum !== origMax) d.max_attendees = maxAttendeesNum;
-		const origMaxT =
-			typeof original.max_tickets_per_user === 'number' ? original.max_tickets_per_user : null;
-		if (maxTicketsNum !== origMaxT) d.max_tickets_per_user = maxTicketsNum;
+		// Compare the raw value: an untouched stored 0 stays out of the patch, a cleared 0 sends null.
+		if (maxTicketsPerUser !== (original.max_tickets_per_user ?? null))
+			d.max_tickets_per_user = maxTicketsNum;
 
 		if (flags.waitlist_open !== !!original.waitlist_open) d.waitlist_open = flags.waitlist_open;
 		if (flags.require_ticket_names !== !!original.require_ticket_names)
@@ -210,10 +215,7 @@
 		return d;
 	});
 
-	// Config-driven toggle rows — replaces the near-identical markup blocks
-	// that otherwise ran up against the file-length gate. Each entry pairs a
-	// form field with the i18n key of its label and its Playwright testid.
-	// The configs live in ./template-edit-fields.ts for the same reason.
+	// Config-driven toggle rows (configs live in ./template-edit-fields.ts).
 	// `$derived` so the labels track the active locale rather than the locale at
 	// component init.
 	const capacityToggles: TemplateToggleConfig[] = $derived(buildCapacityToggles());
@@ -610,8 +612,10 @@
 							<Input
 								id="template-max-tickets-per-user"
 								type="number"
-								min="0"
+								min="1"
+								aria-invalid={ticketsInvalid}
 								bind:value={maxTicketsPerUser}
+								oninput={(e) => (ticketsBadInput = e.currentTarget.validity.badInput)}
 								disabled={updateMutation.isPending}
 								data-testid="template-edit-max-tickets-per-user"
 							/>
@@ -687,7 +691,7 @@
 					<Button
 						type="button"
 						onclick={handleContinue}
-						disabled={!hasChanges || updateMutation.isPending}
+						disabled={!hasChanges || ticketsInvalid || updateMutation.isPending}
 						data-testid="template-edit-continue"
 					>
 						{m['recurringEvents.templateDialog.buttons.continueToPropagate']()}

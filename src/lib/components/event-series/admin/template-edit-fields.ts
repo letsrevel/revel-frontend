@@ -144,3 +144,11 @@ export function buildPropagateOptions(): PropagateOption[] {
 		}
 	];
 }
+
+/** Whole number >= 1, else null (empty). 0, negative and fractional values are not limits. */
+export const toWholePositiveOrNull = (n: number | null): number | null =>
+	n !== null && Number.isSafeInteger(n) && n > 0 ? n : null;
+
+/** True when the field was changed to something that is not a whole number >= 1 (and not empty). */
+export const isInvalidLimitEdit = (value: number | null, stored: number | null): boolean =>
+	value !== null && value !== stored && toWholePositiveOrNull(value) === null;

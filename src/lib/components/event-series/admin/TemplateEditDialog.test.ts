@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, fireEvent } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
@@ -240,6 +240,97 @@ describe('TemplateEditDialog', () => {
 		expect(body).not.toHaveProperty('address_visibility');
 		expect(body).not.toHaveProperty('public_pronoun_distribution');
 		expect(body).not.toHaveProperty('show_pronoun_distribution');
+	});
+
+	// --- 2b. Capacity inputs (#1414) ------------------------------------------
+
+	async function applyEdits(edit: () => Promise<void>) {
+		const user = userEvent.setup();
+		await edit();
+		await user.click(screen.getByTestId('template-edit-continue'));
+		await user.click(screen.getByTestId('template-edit-apply'));
+		await waitFor(() =>
+			expect(organizationadminrecurringeventsUpdateTemplate).toHaveBeenCalledTimes(1)
+		);
+		return latestPatchBody();
+	}
+
+	it('saves numbers typed into the real number inputs', async () => {
+		const user = userEvent.setup();
+		renderDialog(makeTemplateEvent());
+		await waitForLoaded();
+
+		const body = await applyEdits(async () => {
+			await user.type(screen.getByTestId('template-edit-max-attendees'), '40');
+			await user.type(screen.getByTestId('template-edit-max-tickets-per-user'), '3');
+		});
+		expect(body).toMatchObject({ max_attendees: 40, max_tickets_per_user: 3 });
+	});
+
+	it('refuses 0 and fractions as a tickets-per-user limit instead of saving unlimited', async () => {
+		const user = userEvent.setup();
+		renderDialog(makeTemplateEvent({ max_tickets_per_user: 2 }));
+		await waitForLoaded();
+
+		const input = screen.getByTestId('template-edit-max-tickets-per-user');
+		for (const bad of ['0', '2.5']) {
+			await user.clear(input);
+			await user.type(input, bad);
+			expect(input).toHaveAttribute('aria-invalid', 'true');
+			expect(screen.getByTestId('template-edit-continue')).toBeDisabled();
+		}
+		await user.clear(input);
+		await user.type(input, '4');
+		expect(input).toHaveAttribute('aria-invalid', 'false');
+		expect(screen.getByTestId('template-edit-continue')).toBeEnabled();
+	});
+
+	it('refuses unparseable typed text (badInput) instead of saving unlimited', async () => {
+		const user = userEvent.setup();
+		renderDialog(makeTemplateEvent({ max_tickets_per_user: 2 }));
+		await waitForLoaded();
+
+		const input = screen.getByTestId('template-edit-max-tickets-per-user') as HTMLInputElement;
+		await user.clear(input);
+		expect(input).toHaveAttribute('aria-invalid', 'false');
+		// A typed "-" reads back as '' (bound as null) with validity.badInput set.
+		Object.defineProperty(input, 'validity', { value: { badInput: true }, configurable: true });
+		await fireEvent.input(input);
+		expect(input).toHaveAttribute('aria-invalid', 'true');
+		expect(screen.getByTestId('template-edit-continue')).toBeDisabled();
+	});
+
+	it('does not rewrite a stored 0 limit when only another field changes', async () => {
+		const user = userEvent.setup();
+		renderDialog(makeTemplateEvent({ max_tickets_per_user: 0 }));
+		await waitForLoaded();
+
+		const body = await applyEdits(async () => {
+			await user.type(screen.getByTestId('template-edit-name'), ' x');
+		});
+		expect(body).not.toHaveProperty('max_tickets_per_user');
+	});
+
+	it('sends null when a stored 0 limit is cleared', async () => {
+		const user = userEvent.setup();
+		renderDialog(makeTemplateEvent({ max_tickets_per_user: 0 }));
+		await waitForLoaded();
+
+		const body = await applyEdits(async () => {
+			await user.clear(screen.getByTestId('template-edit-max-tickets-per-user'));
+		});
+		expect(body.max_tickets_per_user).toBeNull();
+	});
+
+	it('sends null when the tickets-per-user field is emptied', async () => {
+		const user = userEvent.setup();
+		renderDialog(makeTemplateEvent({ max_tickets_per_user: 2 }));
+		await waitForLoaded();
+
+		const body = await applyEdits(async () => {
+			await user.clear(screen.getByTestId('template-edit-max-tickets-per-user'));
+		});
+		expect(body.max_tickets_per_user).toBeNull();
 	});
 
 	// --- 3. Preset changes preserve both relocated values ----------------------
