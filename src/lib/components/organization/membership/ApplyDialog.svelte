@@ -97,15 +97,7 @@
 	const errorMessage = $derived(apply.errorMessage);
 
 	const heading = $derived.by(() => {
-		if (alreadyMember) {
-			return m['membershipApply.alreadyMemberTitle']();
-		}
-		if (awaitingPayment) return m['membershipApply.awaitingPaymentTitle']();
-		if (result) {
-			return completed
-				? m['membershipApply.completedTitle']()
-				: m['membershipApply.pendingTitle']();
-		}
+		if (apply.outcomeTitle) return apply.outcomeTitle;
 		if (tierName) {
 			// The tier is the thing being joined, so it — not the org — names the
 			// dialog. The org still appears in the description line below.

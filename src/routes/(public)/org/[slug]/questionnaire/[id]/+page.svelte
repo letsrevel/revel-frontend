@@ -278,13 +278,7 @@
 						level={2}
 						tone="success"
 						icon={Check}
-						title={apply.alreadyMember
-							? m['membershipApply.alreadyMemberTitle']()
-							: apply.awaitingPayment
-								? m['membershipApply.awaitingPaymentTitle']()
-								: apply.completed
-									? m['membershipApply.completedTitle']()
-									: m['membershipApply.pendingTitle']()}
+						title={apply.outcomeTitle ?? ''}
 						body={apply.alreadyMember
 							? m['membershipApply.alreadyMemberBody']({ orgName: data.organization.name })
 							: apply.awaitingPayment

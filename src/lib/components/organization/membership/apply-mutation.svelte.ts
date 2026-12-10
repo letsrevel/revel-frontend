@@ -173,6 +173,17 @@ export function createApplyMutation(target: () => ApplyTarget) {
 	/** Every terminal state replaces the form with a read-only panel. */
 	const showOutcome = $derived(!!result || alreadyMember || conflictAwaitingPayment);
 	const showMemberBadge = $derived(alreadyMember || completed);
+	/** The heading of the outcome panel, in one precedence for every surface; null before an outcome. */
+	const outcomeTitle = $derived.by((): string | null => {
+		if (alreadyMember) return m['membershipApply.alreadyMemberTitle']();
+		if (awaitingPayment) return m['membershipApply.awaitingPaymentTitle']();
+		if (result) {
+			return completed
+				? m['membershipApply.completedTitle']()
+				: m['membershipApply.pendingTitle']();
+		}
+		return null;
+	});
 
 	return {
 		get errorMessage() {
@@ -198,6 +209,9 @@ export function createApplyMutation(target: () => ApplyTarget) {
 		},
 		get showMemberBadge() {
 			return showMemberBadge;
+		},
+		get outcomeTitle() {
+			return outcomeTitle;
 		},
 		/** Sends the application. A second call while one is in flight is ignored. */
 		apply(notes = ''): void {

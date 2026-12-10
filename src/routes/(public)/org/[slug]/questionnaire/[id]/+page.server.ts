@@ -8,6 +8,7 @@ import {
 	memembershipquestionnaireGetMembershipQuestionnaire
 } from '$lib/api';
 import { loginHref } from '$lib/utils/safe-redirect';
+import type { QuestionnaireTier } from '$lib/utils/questionnaire-join';
 import { log } from '$lib/server/logger';
 import { throwIfTransientUpstream } from '$lib/server/upstream';
 
@@ -78,9 +79,7 @@ export const load: PageServerLoad = async ({ params, locals, fetch, url }) => {
 	// Only a HINT for the join step after an auto-accepted questionnaire (#1437):
 	// which tier the applicant came from, and whether it can be joined in one click.
 	// Non-fatal, so an outage only costs the one-click join, never the page.
-	const tiers = await (async (): Promise<
-		{ id: string; requires_approval: boolean; has_plans: boolean }[]
-	> => {
+	const tiers = await (async (): Promise<QuestionnaireTier[]> => {
 		try {
 			const response = await organizationListMembershipTiers({ fetch, path: { slug }, headers });
 			if (response.error) {

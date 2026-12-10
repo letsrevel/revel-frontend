@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import type { ComponentProps } from 'svelte';
 import TierFormModal from './TierFormModal.svelte';
+import * as m from '$lib/paraglide/messages.js';
 import { focusSettled } from '$lib/test-utils/focus';
 import type {
 	MembershipTierAdminSchema,
@@ -241,8 +242,20 @@ describe('TierFormModal join-flow summary', () => {
 			orgDefaultQuestionnaireId: 'oq-1',
 			orgDefaultRequiresApproval: true
 		});
-		expect(summary().textContent).toContain('Vibe check');
-		expect(summary().textContent).toBe(screen.getByTestId('membership-flow-summary').textContent);
+		expect(summary()).toHaveTextContent(
+			m['membershipFlow.summaryQuestionnaireReview']({ questionnaire: 'Vibe check' })
+		);
+	});
+
+	it('inherits an org default without approval as an instant join', async () => {
+		await renderModal({
+			membershipQuestionnaires: [vibeCheck],
+			orgDefaultQuestionnaireId: 'oq-1',
+			orgDefaultRequiresApproval: false
+		});
+		expect(summary()).toHaveTextContent(
+			m['membershipFlow.summaryQuestionnaireInstant']({ questionnaire: 'Vibe check' })
+		);
 	});
 
 	it('an override wins over the org default', async () => {
@@ -255,6 +268,8 @@ describe('TierFormModal join-flow summary', () => {
 		const inherited = summary().textContent;
 		await user.selectOptions(screen.getByLabelText(/manual approval/i), 'norequire');
 		expect(summary().textContent).not.toBe(inherited);
-		expect(summary().textContent).toContain('Vibe check');
+		expect(summary()).toHaveTextContent(
+			m['membershipFlow.summaryQuestionnaireInstant']({ questionnaire: 'Vibe check' })
+		);
 	});
 });
