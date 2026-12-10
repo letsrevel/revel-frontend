@@ -756,4 +756,36 @@ describe('ApplyDialog', () => {
 			});
 		});
 	});
+
+	describe('join copy (#1437)', () => {
+		it('says "Join now" and promises an instant membership when the join is instant', () => {
+			renderDialog({ instantJoin: true });
+
+			expect(
+				screen.getByRole('button', { name: m['membershipFlow.joinNow']() })
+			).toBeInTheDocument();
+			expect(screen.getByText(m['membershipFlow.instantHelper']())).toBeInTheDocument();
+			expect(screen.queryByText(m['membershipFlow.reviewHelper']())).toBeNull();
+			expect(screen.queryByRole('button', { name: m['membershipApply.submit']() })).toBeNull();
+		});
+
+		it('says "Send application" and warns about the review when the join is not instant', () => {
+			renderDialog({ instantJoin: false });
+
+			expect(
+				screen.getByRole('button', { name: m['membershipApply.submit']() })
+			).toBeInTheDocument();
+			expect(screen.getByText(m['membershipFlow.reviewHelper']())).toBeInTheDocument();
+			expect(screen.queryByText(m['membershipFlow.instantHelper']())).toBeNull();
+		});
+
+		it('keeps the review wording when re-applying, even if instantJoin is set', () => {
+			renderDialog({ mode: 'reapply', instantJoin: true });
+
+			expect(
+				screen.getByRole('button', { name: m['membershipApply.submit']() })
+			).toBeInTheDocument();
+			expect(screen.getByText(m['membershipFlow.reviewHelper']())).toBeInTheDocument();
+		});
+	});
 });

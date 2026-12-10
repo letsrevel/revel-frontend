@@ -53,6 +53,13 @@ function makePlan(overrides: Partial<PublicPlanSchema> = {}): PublicPlanSchema {
 	};
 }
 
+/** The requirement lines; the questionnaire steps list is a second list. */
+function requirementsList(): HTMLElement {
+	const list = screen.getAllByRole('list').find((el) => el.id.endsWith('-tier-requirements'));
+	if (!list) throw new Error('requirements list not found');
+	return list;
+}
+
 function makeTier(overrides: Partial<PublicMembershipTierSchema> = {}): PublicMembershipTierSchema {
 	return {
 		id: 't-gold',
@@ -436,9 +443,7 @@ describe('TierCard', () => {
 
 			// The wait sentence lives in the requirement list (#1159), once.
 			await waitFor(() => {
-				expect(screen.getByRole('list')).toHaveTextContent(
-					m['membershipEligibility.wait.approval']()
-				);
+				expect(requirementsList()).toHaveTextContent(m['membershipEligibility.wait.approval']());
 			});
 			expect(
 				screen.queryByRole('button', {
@@ -721,10 +726,10 @@ describe('TierCard', () => {
 			const sentence = m['membershipEligibility.reason.membership_questionnaire_failed']();
 			await waitFor(() => expect(planNotes()).toHaveLength(2));
 			expect(screen.getAllByText(sentence, { exact: false })).toHaveLength(1);
-			expect(within(screen.getByRole('list')).getByText(sentence)).toBeInTheDocument();
+			expect(within(requirementsList()).getByText(sentence)).toBeInTheDocument();
 			for (const note of planNotes()) {
 				expect(note).not.toHaveTextContent(sentence);
-				expect(note).toHaveAttribute('aria-describedby', screen.getByRole('list').id);
+				expect(note).toHaveAttribute('aria-describedby', requirementsList().id);
 			}
 		});
 
@@ -740,7 +745,7 @@ describe('TierCard', () => {
 			const sentence = m['membershipEligibility.wait.approval']();
 			await waitFor(() => expect(planNotes()).toHaveLength(2));
 			expect(screen.getAllByText(sentence, { exact: false })).toHaveLength(1);
-			expect(within(screen.getByRole('list')).getByText(sentence)).toBeInTheDocument();
+			expect(within(requirementsList()).getByText(sentence)).toBeInTheDocument();
 		});
 
 		// A refusal the requirement lines do not speak about: still exactly once,
@@ -767,7 +772,42 @@ describe('TierCard', () => {
 		it('announces the change politely', () => {
 			renderCard({ tier: questionnaireTier() });
 
-			expect(screen.getByRole('list')).toHaveAttribute('aria-live', 'polite');
+			expect(requirementsList()).toHaveAttribute('aria-live', 'polite');
+		});
+	});
+
+	describe('how joining works (#1437)', () => {
+		function stepItems(): string[] {
+			const list = screen.getByRole('list', { name: m['membershipFlow.stepsHeading']() });
+			return within(list)
+				.getAllByRole('listitem')
+				.map((li) => li.textContent?.trim() ?? '');
+		}
+
+		it.each([
+			['free, no approval', {}, 'membershipFlow.stepJoin'],
+			['approval', { requires_approval: true }, 'membershipFlow.stepReview'],
+			['paid', { plans: [makePlan()], is_free: false }, 'membershipFlow.stepPay'],
+			[
+				'paid with approval',
+				{ requires_approval: true, plans: [makePlan()], is_free: false },
+				'membershipFlow.stepReviewThenPay'
+			]
+		] as const)(
+			'lists three steps ending in the outcome for a questionnaire tier (%s)',
+			(_n, o, key) => {
+				renderCard({ tier: makeTier({ questionnaire_id: 'q-1', ...o }) });
+
+				const items = stepItems();
+				expect(items).toHaveLength(3);
+				expect(items[2]).toBe(m[key]());
+			}
+		);
+
+		it('renders no steps list for a tier without a questionnaire', () => {
+			renderCard({ tier: makeTier({ requires_approval: true }) });
+
+			expect(screen.queryByText(m['membershipFlow.stepsHeading']())).toBeNull();
 		});
 	});
 });

@@ -50,6 +50,12 @@
 		planId?: string | null;
 		/** Names the plan in the dialog, so the applicant sees which one they chose. */
 		planName?: string | null;
+		/**
+		 * Join mode only: the join is instant (no review), so the button says
+		 * "Join now" and the helper says the person becomes a member right away.
+		 * Reapply always keeps the review wording.
+		 */
+		instantJoin?: boolean;
 	}
 
 	const {
@@ -61,7 +67,8 @@
 		tierId = null,
 		tierName = null,
 		planId = null,
-		planName = null
+		planName = null,
+		instantJoin = false
 	}: Props = $props();
 
 	let message = $state('');
@@ -77,6 +84,8 @@
 		return isEventReturnUrl(url) ? url : null;
 	});
 	const membershipsHref = resolve('/(auth)/account/memberships', {});
+
+	const instant = $derived(instantJoin && mode === 'join');
 
 	const isBusy = $derived(apply.isBusy);
 	const result = $derived(apply.result);
@@ -235,6 +244,10 @@
 					</p>
 				</div>
 
+				<p class="text-sm text-muted-foreground">
+					{instant ? m['membershipFlow.instantHelper']() : m['membershipFlow.reviewHelper']()}
+				</p>
+
 				{#if errorMessage}
 					<p role="alert" class="text-sm font-medium text-destructive">{errorMessage}</p>
 				{/if}
@@ -251,9 +264,9 @@
 					<Button type="submit" disabled={isBusy}>
 						{#if isBusy}
 							<Loader2 class="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-							{m['membershipApply.submitting']()}
+							{instant ? m['membershipFlow.joining']() : m['membershipApply.submitting']()}
 						{:else}
-							{m['membershipApply.submit']()}
+							{instant ? m['membershipFlow.joinNow']() : m['membershipApply.submit']()}
 						{/if}
 					</Button>
 				</DialogFooter>
