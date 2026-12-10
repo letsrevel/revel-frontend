@@ -35,6 +35,8 @@
 		buildAttendanceTogglesBeforePronoun,
 		buildCapacityToggles,
 		buildPropagateOptions,
+		isInvalidLimitEdit,
+		toWholePositiveOrNull,
 		type PropagateOption,
 		type TemplateFlagKey,
 		type TemplateToggleConfig
@@ -155,9 +157,9 @@
 		errorBanner = null;
 	});
 
-	// Empty, 0, negative and fractional all mean "no limit" (as in the event editor).
-	const toWholePositiveOrNull = (n: number | null): number | null =>
-		n !== null && Number.isSafeInteger(n) && n > 0 ? n : null;
+	const ticketsInvalid = $derived(
+		isInvalidLimitEdit(maxTicketsPerUser, original?.max_tickets_per_user ?? null)
+	);
 
 	// Derived dirty-tracking. Only changed fields are included in the payload —
 	// respects `additionalProperties=false` and keeps propagation traffic
@@ -181,9 +183,9 @@
 
 		const origMax = typeof original.max_attendees === 'number' ? original.max_attendees : null;
 		if (maxAttendeesNum !== origMax) d.max_attendees = maxAttendeesNum;
-		// Normalise the original too, so a stored 0 is not rewritten to null by an unrelated edit.
-		const origMaxT = toWholePositiveOrNull(original.max_tickets_per_user ?? null);
-		if (maxTicketsNum !== origMaxT) d.max_tickets_per_user = maxTicketsNum;
+		// Compare the raw value: an untouched stored 0 stays out of the patch, a cleared 0 sends null.
+		if (maxTicketsPerUser !== (original.max_tickets_per_user ?? null))
+			d.max_tickets_per_user = maxTicketsNum;
 
 		if (flags.waitlist_open !== !!original.waitlist_open) d.waitlist_open = flags.waitlist_open;
 		if (flags.require_ticket_names !== !!original.require_ticket_names)
@@ -614,6 +616,7 @@
 								id="template-max-tickets-per-user"
 								type="number"
 								min="1"
+								aria-invalid={ticketsInvalid}
 								bind:value={maxTicketsPerUser}
 								disabled={updateMutation.isPending}
 								data-testid="template-edit-max-tickets-per-user"
@@ -690,7 +693,7 @@
 					<Button
 						type="button"
 						onclick={handleContinue}
-						disabled={!hasChanges || updateMutation.isPending}
+						disabled={!hasChanges || ticketsInvalid || updateMutation.isPending}
 						data-testid="template-edit-continue"
 					>
 						{m['recurringEvents.templateDialog.buttons.continueToPropagate']()}

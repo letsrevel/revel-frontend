@@ -190,13 +190,13 @@
 	const active = $derived(activeSectorId ? (selectableSectors.get(activeSectorId) ?? null) : null);
 
 	// Per-sector seat rendering config: each sector uses ITS selling tier's
-	// server-resolved pricing; only the active sector can be at its cap.
+	// server-resolved pricing; only the active sector can be at its cap (a 0 cap blocks its sector from the start).
 	const interactiveSectors = $derived(
 		[...selectableSectors.entries()].map(([sectorId, info]): SectorSeatConfig => ({
 			sectorId,
 			seatPricing: info.tier.seat_pricing ?? null,
 			currency: info.tier.currency ?? null,
-			maxReached: sectorId === activeSectorId && heldCount >= info.max
+			maxReached: info.max <= 0 || (sectorId === activeSectorId && heldCount >= info.max)
 		}))
 	);
 

@@ -315,9 +315,12 @@ export class SeatHoldController {
 	toggleSeat = async (seatId: string): Promise<void> => {
 		if (this.pendingSeatIds.includes(seatId)) return;
 		const isMine = this.myHolds.includes(seatId);
-		if (!isMine && this.myHolds.length >= this.#opts.getQuantity()) {
+		if (!isMine) {
+			// The max is a hard stop on every new hold, even while the counter still has room.
 			if (this.myHolds.length >= this.#opts.getMaxQuantity()) return;
-			this.#opts.onAutoGrowQuantity(this.myHolds.length + 1);
+			if (this.myHolds.length >= this.#opts.getQuantity()) {
+				this.#opts.onAutoGrowQuantity(this.myHolds.length + 1);
+			}
 		}
 
 		this.pendingSeatIds = [...this.pendingSeatIds, seatId];

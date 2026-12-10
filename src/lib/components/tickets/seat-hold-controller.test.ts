@@ -290,6 +290,21 @@ describe('SeatHoldController', () => {
 			expect(grow).not.toHaveBeenCalled();
 		});
 
+		it('sends no hold when the max is 0, even with room left on the counter', async () => {
+			const grow = vi.fn();
+			const controller = setup({
+				getQuantity: () => 1,
+				getMaxQuantity: () => 0,
+				onAutoGrowQuantity: grow
+			});
+
+			await controller.toggleSeat('s1');
+
+			expect(eventpublicseatingHoldSeats).not.toHaveBeenCalled();
+			expect(controller.myHolds).toEqual([]);
+			expect(grow).not.toHaveBeenCalled();
+		});
+
 		it('survives a network failure and leaves no pending seat behind', async () => {
 			vi.mocked(eventpublicseatingHoldSeats).mockRejectedValue(new TypeError('Failed to fetch'));
 			const controller = setup();

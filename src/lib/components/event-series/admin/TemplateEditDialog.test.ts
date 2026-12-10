@@ -267,17 +267,22 @@ describe('TemplateEditDialog', () => {
 		expect(body).toMatchObject({ max_attendees: 40, max_tickets_per_user: 3 });
 	});
 
-	it('does not send 0 as a tickets-per-user limit', async () => {
+	it('refuses 0 and fractions as a tickets-per-user limit instead of saving unlimited', async () => {
 		const user = userEvent.setup();
 		renderDialog(makeTemplateEvent({ max_tickets_per_user: 2 }));
 		await waitForLoaded();
 
-		const body = await applyEdits(async () => {
-			const input = screen.getByTestId('template-edit-max-tickets-per-user');
+		const input = screen.getByTestId('template-edit-max-tickets-per-user');
+		for (const bad of ['0', '2.5']) {
 			await user.clear(input);
-			await user.type(input, '0');
-		});
-		expect(body.max_tickets_per_user).toBeNull();
+			await user.type(input, bad);
+			expect(input).toHaveAttribute('aria-invalid', 'true');
+			expect(screen.getByTestId('template-edit-continue')).toBeDisabled();
+		}
+		await user.clear(input);
+		await user.type(input, '4');
+		expect(input).toHaveAttribute('aria-invalid', 'false');
+		expect(screen.getByTestId('template-edit-continue')).toBeEnabled();
 	});
 
 	it('does not rewrite a stored 0 limit when only another field changes', async () => {
@@ -289,6 +294,17 @@ describe('TemplateEditDialog', () => {
 			await user.type(screen.getByTestId('template-edit-name'), ' x');
 		});
 		expect(body).not.toHaveProperty('max_tickets_per_user');
+	});
+
+	it('sends null when a stored 0 limit is cleared', async () => {
+		const user = userEvent.setup();
+		renderDialog(makeTemplateEvent({ max_tickets_per_user: 0 }));
+		await waitForLoaded();
+
+		const body = await applyEdits(async () => {
+			await user.clear(screen.getByTestId('template-edit-max-tickets-per-user'));
+		});
+		expect(body.max_tickets_per_user).toBeNull();
 	});
 
 	it('sends null when the tickets-per-user field is emptied', async () => {
