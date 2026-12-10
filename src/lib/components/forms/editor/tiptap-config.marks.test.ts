@@ -234,7 +234,10 @@ describe('CodeRabbit findings', () => {
 		['R&lt;D.', '<strong>R&amp;lt;D.</strong>y'],
 		['R&D.', '<strong>R&amp;D.</strong>y'],
 		['&copy 2026.', '<strong>&amp;copy 2026.</strong>y'],
-		['R&lt3.', '<strong>R&amp;lt3.</strong>y']
+		['R&lt3.', '<strong>R&amp;lt3.</strong>y'],
+		// A tag-shaped run is left to the literal encoder: its `&` is not encoded twice.
+		['<x &>.', '<strong>&lt;x &&gt;.</strong>y'],
+		['<x &amp;>.', '<strong>&lt;x &amp;amp;&gt;.</strong>y']
 	])('literal text %s inside a flagged span round-trips', (typed, expected) => {
 		roundTrip([B(typed), 'y'], expected);
 	});

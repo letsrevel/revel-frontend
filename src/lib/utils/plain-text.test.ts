@@ -177,3 +177,10 @@ describe('markdownToPlainText: tags and comments around block markers', () => {
 		expect(markdownToPlainText('<!-- note --> # Title')).toBe('Title');
 	});
 });
+
+describe('markdownToPlainText: inline tags that span lines', () => {
+	it('removes a multi-line inline tag without a space, like the one-line form', () => {
+		expect(markdownToPlainText('a<strong\n>x.</strong>y')).toBe('ax.y');
+		expect(markdownToPlainText('a<div\n>x</div>y')).toBe('a x y');
+	});
+});

@@ -18,9 +18,9 @@
  * - A bold or italic span that holds another mark (link, code, strike) keeps its
  *   delimiters, because the content of an HTML tag is not read as Markdown.
  *   Bold and italic together (`<strong><em>`) are supported.
- * - Inside a flagged span, an `&` that starts an entity is written as `&amp;`, because the DOM
- *   parser decodes entities there. A typed tag-shaped run with an entity inside such a span
- *   is not covered.
+ * - Inside a flagged span, every `&` is written as `&amp;`, because the DOM parser decodes
+ *   entities there. A typed tag-shaped run (`<x &>`) is left to the literal encoder, which
+ *   already protects its body.
  * - A span whose encoded text holds a backslash escape (`\_`, `\*`, `\>` ...) keeps
  *   its delimiters. The DOM parser reads the text of an HTML tag as written, so
  *   the backslashes would show and grow on every save.
@@ -75,10 +75,16 @@ const FLAG = 'htmlFallback';
 const ESCAPE = /\\[!-/:-@[-`{-~]/;
 
 /**
- * Every `&` in a fallback span. The DOM parser also decodes references with no
- * `;` (`&copy`, `&lt`), so all of them are written as `&amp;`.
+ * A tag-shaped run (`<b &>`, which the literal encoder writes as `&lt;...&gt;` and
+ * protects itself), or any other `&`. The DOM parser also decodes references with
+ * no `;` (`&copy`, `&lt`), so every `&` outside a run is written as `&amp;`.
  */
-const ENTITY_START = /&/g;
+const AMP_OUTSIDE_TAG_RUN = /(<[A-Za-z/!?][^<>\n]*>)|&/g;
+
+/** Write every `&` outside a tag-shaped run as `&amp;`. */
+function escapeAmpForDom(text: string): string {
+	return text.replace(AMP_OUTSIDE_TAG_RUN, (match, run: string | undefined) => run ?? '&amp;');
+}
 
 /** HTML tags for the marks this module handles. */
 const HTML_TAGS: Record<string, { open: string; close: string }> = {
@@ -383,7 +389,7 @@ export function installMarkFlankingFallback(manager: unknown): boolean {
 	// Inside an HTML tag the DOM parser decodes entities, so every `&` is written as `&amp;`.
 	manager.encodeTextForMarkdown = (text, node, parentNode) =>
 		(node as MarkNode)?.marks?.some(isFlagged)
-			? encode(text.replace(ENTITY_START, '&amp;'), node, parentNode)
+			? encode(escapeAmpForDom(text), node, parentNode)
 			: encode(text, node, parentNode);
 	const opening = manager.getMarkOpening.bind(manager);
 	const closing = manager.getMarkClosing.bind(manager);
