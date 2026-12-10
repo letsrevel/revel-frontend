@@ -30,6 +30,7 @@
 	import { Label } from '$lib/components/ui/label';
 	import { Input } from '$lib/components/ui/input';
 	import MarkdownEditor from '$lib/components/forms/MarkdownEditor.svelte';
+	import MembershipFlowSummary from '$lib/components/org-admin/MembershipFlowSummary.svelte';
 	import { Loader2 } from '@lucide/svelte';
 
 	interface Props {
@@ -40,6 +41,8 @@
 		isSaving?: boolean;
 		membershipQuestionnaires: OrganizationQuestionnaireInListSchema[];
 		orgDefaultRequiresApproval: boolean;
+		orgAcceptsRequests: boolean;
+		orgDefaultQuestionnaireId: string | null;
 	}
 
 	const {
@@ -49,7 +52,9 @@
 		onSave,
 		isSaving = false,
 		membershipQuestionnaires,
-		orgDefaultRequiresApproval
+		orgDefaultRequiresApproval,
+		orgAcceptsRequests,
+		orgDefaultQuestionnaireId
 	}: Props = $props();
 
 	// Form state
@@ -60,6 +65,14 @@
 	// back to `null` on submit.
 	let questionnaireId = $state('');
 	let approvalMode = $state<'inherit' | 'require' | 'norequire'>('inherit');
+
+	const effectiveQuestionnaireName = $derived(
+		membershipQuestionnaires.find((oq) => oq.id === (questionnaireId || orgDefaultQuestionnaireId))
+			?.questionnaire.name ?? null
+	);
+	const effectiveRequiresApproval = $derived(
+		approvalMode === 'inherit' ? orgDefaultRequiresApproval : approvalMode === 'require'
+	);
 	// Create only; an existing tier's kind is immutable and read from the tier.
 	let kindChoice = $state<MembershipTierKind>('standard');
 	let errors = $state<{ name?: string }>({});
@@ -288,6 +301,12 @@
 					</select>
 					<p class="text-xs text-muted-foreground">{m['tierForm.approvalHint']()}</p>
 				</div>
+
+				<MembershipFlowSummary
+					acceptsRequests={orgAcceptsRequests}
+					questionnaireName={effectiveQuestionnaireName}
+					requiresApproval={effectiveRequiresApproval}
+				/>
 			{/if}
 
 			<!-- Actions -->

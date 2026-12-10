@@ -109,6 +109,13 @@ describe('MembershipRequestsTab filters', () => {
 		);
 	});
 
+	it('explains which applications appear in the tab', async () => {
+		renderTab();
+		expect(
+			await screen.findByText(/only applications that wait for your review/i)
+		).toBeInTheDocument();
+	});
+
 	it('renders all six status filters', async () => {
 		renderTab();
 		await screen.findByRole('button', { name: /^pending/i });

@@ -447,6 +447,8 @@
 	}
 </script>
 
+<p class="mb-3 text-sm text-muted-foreground">{m['membershipFlow.requestsTabNote']()}</p>
+
 <!-- Filter Buttons -->
 <div class="flex flex-wrap items-center gap-2">
 	{#each REQUEST_FILTERS as filter (filter.value)}

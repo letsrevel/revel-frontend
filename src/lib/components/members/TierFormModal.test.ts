@@ -38,6 +38,8 @@ async function renderModal(props: Partial<ComponentProps<typeof TierFormModal>> 
 			onSave: vi.fn(),
 			membershipQuestionnaires: [],
 			orgDefaultRequiresApproval: false,
+			orgAcceptsRequests: true,
+			orgDefaultQuestionnaireId: null,
 			...props
 		}
 	});
@@ -227,5 +229,32 @@ describe('TierFormModal kind selector', () => {
 		await renderModal({ tier: goldTier, onSave });
 		await user.click(screen.getByRole('button', { name: /update/i }));
 		expect(onSave).toHaveBeenCalledWith(expect.not.objectContaining({ kind: expect.anything() }));
+	});
+});
+
+describe('TierFormModal join-flow summary', () => {
+	const summary = () => screen.getByTestId('membership-flow-summary');
+
+	it('inherits the org default questionnaire and approval', async () => {
+		await renderModal({
+			membershipQuestionnaires: [vibeCheck],
+			orgDefaultQuestionnaireId: 'oq-1',
+			orgDefaultRequiresApproval: true
+		});
+		expect(summary().textContent).toContain('Vibe check');
+		expect(summary().textContent).toBe(screen.getByTestId('membership-flow-summary').textContent);
+	});
+
+	it('an override wins over the org default', async () => {
+		const user = userEvent.setup();
+		await renderModal({
+			membershipQuestionnaires: [vibeCheck],
+			orgDefaultQuestionnaireId: 'oq-1',
+			orgDefaultRequiresApproval: true
+		});
+		const inherited = summary().textContent;
+		await user.selectOptions(screen.getByLabelText(/manual approval/i), 'norequire');
+		expect(summary().textContent).not.toBe(inherited);
+		expect(summary().textContent).toContain('Vibe check');
 	});
 });
