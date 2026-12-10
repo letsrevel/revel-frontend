@@ -190,7 +190,7 @@ e2e-stripe-start:
 	if ! printf '%s\n' "$$be_secrets" | tr ',' '\n' | grep -qxF "$$cli_secret"; then \
 		echo "⚠️  The Stripe CLI signing secret is not in the backend's STRIPE_WEBHOOK_SECRETS / STRIPE_WEBHOOK_SECRET (environment or $(BACKEND_DIR)/.env)."; \
 		echo "    The backend will reject every forwarded webhook. Add the output of 'stripe listen --print-secret'."; fi; \
-	nohup stripe listen --forward-to localhost:8000/api/stripe/webhook > $(E2E_STRIPE_LOG) 2>&1 & \
+	nohup stripe listen --all-snapshot --forward-to localhost:8000/api/stripe/webhook > $(E2E_STRIPE_LOG) 2>&1 & \
 	echo $$! > $(E2E_STRIPE_PID); \
 	i=0; while [ $$i -lt 30 ]; do \
 		if grep -q "Ready!" $(E2E_STRIPE_LOG) 2>/dev/null; then \
