@@ -3955,14 +3955,14 @@
 			},
 			"membership": {
 				"heading": "Mitgliedschaftseinstellungen",
-				"acceptRequestsLabel": "Mitgliedschaftsanfragen annehmen",
-				"acceptRequestsHelp": "Wenn aktiviert, können Benutzer*innen Anfragen stellen, um Mitglieder Ihrer Organisation zu werden. Mitglieder haben möglicherweise Zugang zu nur für Mitglieder zugänglichen Veranstaltungen und Inhalten.",
+				"acceptRequestsLabel": "Beitritt oder Bewerbung erlauben",
+				"acceptRequestsHelp": "Wenn aktiviert, können Personen beitreten oder sich als Mitglied deiner Organisation bewerben. Mitglieder haben möglicherweise Zugang zu Veranstaltungen und Inhalten nur für Mitglieder.",
 				"defaultQuestionnaireLabel": "Standard-Mitgliedschaftsfragebogen",
 				"defaultQuestionnaireNone": "Kein Fragebogen",
 				"defaultQuestionnaireHelp": "Bewerber*innen müssen diesen Fragebogen vor dem Beitritt ausfüllen. Wird er bewertet, müssen ihre Antworten außerdem freigegeben werden (durch KI oder euer Team, je nach Bewertungsmodus). Einzelne Stufen können das überschreiben.",
 				"noMembershipQuestionnaires": "Noch keine Mitgliedschaftsfragebögen.",
 				"manageQuestionnairesLink": "Fragebögen verwalten",
-				"requireApprovalLabel": "Manuelle Freigabe für neue Mitglieder verlangen",
+				"requireApprovalLabel": "Bewerbungen prüfen, bevor Personen Mitglied werden",
 				"requireApprovalHelp": "Euer Team genehmigt jede Bewerbung, bevor die Person beitritt. Das gilt zusätzlich zu einem Mitgliedschafts-Fragebogen: Sind beide aktiv, müssen Bewerber*innen erst den Fragebogen bestehen und werden dann genehmigt. Einzelne Stufen können das überschreiben.",
 				"contactEmailLabel": "Kontakt-E-Mail",
 				"contactEmailOptional": "(Optional)",
@@ -5336,8 +5336,7 @@
 	"organization": {
 		"aboutOrganizer": "Über die Organisierenden",
 		"viewProfile": "Organisationsprofil anzeigen",
-		"description": "Organisationsbeschreibung",
-		"requestMembership": "Mitgliedschaft anfragen"
+		"description": "Organisationsbeschreibung"
 	},
 	"organizationCardSkeleton": {
 		"loading": "Organisationskarte wird geladen..."
@@ -8035,6 +8034,28 @@
 		"choosePlan": "Du erfüllst die Voraussetzungen – wähle unten einen Tarif, um beizutreten.",
 		"applyChoosePlan": "Wähle einen Tarif, um einen Antrag zu stellen — die Organisation prüft Anträge vor der Zahlung.",
 		"seePaymentDetails": "Zahlungsdetails ansehen"
+	},
+	"membershipFlow": {
+		"stepsHeading": "So funktioniert der Beitritt",
+		"stepQuestionnaire": "Beantworte den Fragebogen.",
+		"stepAnswersReview": "Deine Antworten werden eventuell geprüft.",
+		"stepJoin": "Du wirst sofort Mitglied.",
+		"stepReview": "Die Organisation prüft deine Bewerbung.",
+		"stepPay": "Du bezahlst deinen Plan.",
+		"stepReviewThenPay": "Die Organisation prüft deine Bewerbung, danach bezahlst du deinen Plan.",
+		"instantHelper": "Du wirst sofort Mitglied.",
+		"reviewHelper": "Die Organisation prüft Bewerbungen. Wir sagen dir Bescheid.",
+		"summaryLabel": "Was passiert, wenn jemand beitritt",
+		"summaryClosed": "Gerade kann niemand beitreten oder sich bewerben.",
+		"summaryInstant": "Personen werden sofort Mitglied.",
+		"summaryReview": "Personen bewerben sich, dann prüft dein Team die Bewerbung.",
+		"summaryQuestionnaireInstant": "Personen beantworten {questionnaire} und werden dann sofort Mitglied.",
+		"summaryQuestionnaireReview": "Personen beantworten {questionnaire}, dann prüft dein Team die Bewerbung.",
+		"requestsTabNote": "Hier erscheinen nur Bewerbungen, die auf deine Prüfung warten. Ist die Prüfung aus, werden Personen sofort Mitglied.",
+		"joinNow": "Jetzt beitreten",
+		"joining": "Beitritt läuft…",
+		"joinOrgNow": "Jetzt {orgName} beitreten",
+		"sendYourApplication": "Bewerbung absenden"
 	},
 	"membershipApply": {
 		"title": "{orgName} beitreten",

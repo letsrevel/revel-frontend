@@ -3955,14 +3955,14 @@
 			},
 			"membership": {
 				"heading": "Definições de adesão",
-				"acceptRequestsLabel": "Aceitar pedidos de adesão",
-				"acceptRequestsHelp": "Quando ativado, qualquer pessoa pode enviar um pedido para se tornar membro da tua organização. Os membros podem ter acesso a eventos e conteúdos exclusivos para membros.",
+				"acceptRequestsLabel": "Permitir aderir ou candidatar-se",
+				"acceptRequestsHelp": "Quando ativado, as pessoas podem aderir ou candidatar-se para se tornarem membros da tua organização. Os membros podem ter acesso a eventos e conteúdos exclusivos para membros.",
 				"defaultQuestionnaireLabel": "Questionário de adesão predefinido",
 				"defaultQuestionnaireNone": "Nenhum questionário",
 				"defaultQuestionnaireHelp": "Quem se candidata tem de preencher este questionário antes de aderir. Se for avaliado, as respostas também têm de ser aprovadas (pela IA ou pela tua equipa, conforme o modo de avaliação). Cada nível pode substituí-lo.",
 				"noMembershipQuestionnaires": "Ainda não há questionários de adesão.",
 				"manageQuestionnairesLink": "Gerir questionários",
-				"requireApprovalLabel": "Exigir aprovação manual para novos membros",
+				"requireApprovalLabel": "Analisar candidaturas antes de as pessoas se tornarem membros",
 				"requireApprovalHelp": "A vossa equipa aprova cada candidatura antes de a pessoa aderir. Isto soma-se a qualquer questionário de adesão: com ambos ativos, quem se candidata tem de passar no questionário e só depois é aprovado. Cada nível pode substituí-lo.",
 				"contactEmailLabel": "E-mail de contacto",
 				"contactEmailOptional": "(Opcional)",
@@ -5336,8 +5336,7 @@
 	"organization": {
 		"aboutOrganizer": "Sobre quem organiza",
 		"viewProfile": "Ver perfil da organização",
-		"description": "Descrição da organização",
-		"requestMembership": "Pedir adesão"
+		"description": "Descrição da organização"
 	},
 	"organizationCardSkeleton": {
 		"loading": "A carregar cartão da organização..."
@@ -8035,6 +8034,28 @@
 		"choosePlan": "Tens os requisitos — escolhe um plano abaixo para aderires.",
 		"applyChoosePlan": "Escolhe um plano para te candidatares — a organização analisa as candidaturas antes do pagamento.",
 		"seePaymentDetails": "Ver os detalhes do pagamento"
+	},
+	"membershipFlow": {
+		"stepsHeading": "Como aderir",
+		"stepQuestionnaire": "Responde ao questionário.",
+		"stepAnswersReview": "As tuas respostas podem ser analisadas.",
+		"stepJoin": "Tornas-te membro de imediato.",
+		"stepReview": "A organização analisa a tua candidatura.",
+		"stepPay": "Pagas o teu plano.",
+		"stepReviewThenPay": "A organização analisa a tua candidatura e depois pagas o teu plano.",
+		"instantHelper": "Vais tornar-te membro de imediato.",
+		"reviewHelper": "A organização analisa as candidaturas. Avisamos-te.",
+		"summaryLabel": "O que acontece quando alguém adere",
+		"summaryClosed": "Neste momento ninguém pode aderir nem candidatar-se.",
+		"summaryInstant": "As pessoas tornam-se membros de imediato.",
+		"summaryReview": "As pessoas candidatam-se e depois a tua equipa analisa a candidatura.",
+		"summaryQuestionnaireInstant": "As pessoas respondem a {questionnaire} e tornam-se membros de imediato.",
+		"summaryQuestionnaireReview": "As pessoas respondem a {questionnaire} e depois a tua equipa analisa a candidatura.",
+		"requestsTabNote": "Aqui só aparecem candidaturas à espera da tua análise. Sem análise, as pessoas tornam-se membros de imediato.",
+		"joinNow": "Aderir já",
+		"joining": "A aderir…",
+		"joinOrgNow": "Aderir a {orgName} já",
+		"sendYourApplication": "Enviar a tua candidatura"
 	},
 	"membershipApply": {
 		"title": "Aderir a {orgName}",

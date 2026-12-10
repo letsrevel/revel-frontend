@@ -3955,14 +3955,14 @@
 			},
 			"membership": {
 				"heading": "Ajustes de membresía",
-				"acceptRequestsLabel": "Aceptar solicitudes de membresía",
-				"acceptRequestsHelp": "Cuando está activado, las personas pueden enviar solicitudes para convertirse en miembros de tu organización. Los miembros pueden tener acceso a eventos y contenido exclusivos para miembros.",
+				"acceptRequestsLabel": "Permitir unirse o enviar una solicitud",
+				"acceptRequestsHelp": "Cuando está activado, las personas pueden unirse o enviar una solicitud para ser miembros de tu organización. Los miembros pueden tener acceso a eventos y contenido exclusivos para miembros.",
 				"defaultQuestionnaireLabel": "Cuestionario de membresía predeterminado",
 				"defaultQuestionnaireNone": "Sin cuestionario",
 				"defaultQuestionnaireHelp": "Quienes soliciten unirse deben completar este cuestionario antes de entrar. Si se evalúa, sus respuestas también deben aprobarse (por la IA o por tu equipo, según su modo de evaluación). Cada nivel puede sustituirlo.",
 				"noMembershipQuestionnaires": "Todavía no hay cuestionarios de membresía.",
 				"manageQuestionnairesLink": "Gestionar cuestionarios",
-				"requireApprovalLabel": "Requerir aprobación manual para nuevos miembros",
+				"requireApprovalLabel": "Revisar las solicitudes antes de que las personas se hagan miembros",
 				"requireApprovalHelp": "Vuestro equipo aprueba cada solicitud antes de que la persona se una. Esto se suma a cualquier cuestionario de membresía: con ambos activados, quienes solicitan deben superar el cuestionario y después ser aprobados. Cada nivel puede sobrescribirlo.",
 				"contactEmailLabel": "Correo de contacto",
 				"contactEmailOptional": "(Opcional)",
@@ -5336,8 +5336,7 @@
 	"organization": {
 		"aboutOrganizer": "Sobre quien organiza",
 		"viewProfile": "Ver perfil de la organización",
-		"description": "Descripción de la organización",
-		"requestMembership": "Solicitar membresía"
+		"description": "Descripción de la organización"
 	},
 	"organizationCardSkeleton": {
 		"loading": "Cargando tarjeta de la organización..."
@@ -8035,6 +8034,28 @@
 		"choosePlan": "Cumples los requisitos — elige un plan abajo para unirte.",
 		"applyChoosePlan": "Elige un plan para solicitarlo — la organización revisa las solicitudes antes del pago.",
 		"seePaymentDetails": "Ver los detalles del pago"
+	},
+	"membershipFlow": {
+		"stepsHeading": "Cómo unirte",
+		"stepQuestionnaire": "Responde el cuestionario.",
+		"stepAnswersReview": "Puede que revisen tus respuestas.",
+		"stepJoin": "Te haces miembro al momento.",
+		"stepReview": "La organización revisa tu solicitud.",
+		"stepPay": "Pagas tu plan.",
+		"stepReviewThenPay": "La organización revisa tu solicitud y después pagas tu plan.",
+		"instantHelper": "Te harás miembro al momento.",
+		"reviewHelper": "La organización revisa las solicitudes. Te avisaremos.",
+		"summaryLabel": "Qué pasa cuando alguien se une",
+		"summaryClosed": "Ahora mismo nadie puede unirse ni enviar una solicitud.",
+		"summaryInstant": "Las personas se hacen miembros al momento.",
+		"summaryReview": "Las personas envían una solicitud y después tu equipo la revisa.",
+		"summaryQuestionnaireInstant": "Las personas responden {questionnaire} y se hacen miembros al momento.",
+		"summaryQuestionnaireReview": "Las personas responden {questionnaire} y después tu equipo revisa su solicitud.",
+		"requestsTabNote": "Aquí solo aparecen las solicitudes que esperan tu revisión. Sin revisión, las personas se hacen miembros al momento.",
+		"joinNow": "Unirme ahora",
+		"joining": "Uniéndote…",
+		"joinOrgNow": "Unirme a {orgName} ahora",
+		"sendYourApplication": "Enviar tu solicitud"
 	},
 	"membershipApply": {
 		"title": "Unirse a {orgName}",
