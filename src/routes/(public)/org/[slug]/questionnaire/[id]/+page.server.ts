@@ -52,34 +52,12 @@ export const load: PageServerLoad = async ({ params, locals, fetch, url }) => {
 		);
 	}
 
-	// 404s unless this is the org's membership questionnaire (or a tier override) —
-	// unrelated org questionnaires are deliberately unreachable here.
-	const {
-		data: questionnaire,
-		error: questionnaireError,
-		response: questionnaireResponse
-	} = await memembershipquestionnaireGetMembershipQuestionnaire({
-		fetch,
-		path: { slug, questionnaire_id: questionnaireId },
-		headers: {
-			Authorization: `Bearer ${locals.user.accessToken}`
-		}
-	});
-
-	if (questionnaireError || !questionnaire) {
-		log.error('membership_questionnaire_fetch_failed', {
-			error: questionnaireError,
-			slug,
-			questionnaireId
-		});
-		throwIfTransientUpstream(questionnaireResponse);
-		throw error(404, m['serverErrors.common.questionnaireNotFound']());
-	}
-
 	// Only a HINT for the join step after an auto-accepted questionnaire (#1437):
 	// which tier the applicant came from, and whether it can be joined in one click.
 	// Non-fatal, so an outage only costs the one-click join, never the page.
-	const tiers = await (async (): Promise<QuestionnaireTier[]> => {
+	// Started now and awaited last, so it runs in parallel with the questionnaire fetch;
+	// it never rejects, so an early 404 below leaves no unhandled promise.
+	const tiersPromise = (async (): Promise<QuestionnaireTier[]> => {
 		try {
 			const response = await organizationListMembershipTiers({ fetch, path: { slug }, headers });
 			if (response.error) {
@@ -104,6 +82,32 @@ export const load: PageServerLoad = async ({ params, locals, fetch, url }) => {
 			return [];
 		}
 	})();
+
+	// 404s unless this is the org's membership questionnaire (or a tier override) —
+	// unrelated org questionnaires are deliberately unreachable here.
+	const {
+		data: questionnaire,
+		error: questionnaireError,
+		response: questionnaireResponse
+	} = await memembershipquestionnaireGetMembershipQuestionnaire({
+		fetch,
+		path: { slug, questionnaire_id: questionnaireId },
+		headers: {
+			Authorization: `Bearer ${locals.user.accessToken}`
+		}
+	});
+
+	if (questionnaireError || !questionnaire) {
+		log.error('membership_questionnaire_fetch_failed', {
+			error: questionnaireError,
+			slug,
+			questionnaireId
+		});
+		throwIfTransientUpstream(questionnaireResponse);
+		throw error(404, m['serverErrors.common.questionnaireNotFound']());
+	}
+
+	const tiers = await tiersPromise;
 
 	return {
 		tiers,

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tierIdFromReturnUrl } from './questionnaire-join';
+import { nestedEventReturnUrl, tierIdFromReturnUrl } from './questionnaire-join';
 
 describe('tierIdFromReturnUrl', () => {
 	it('reads the id from a tier anchor', () => {
@@ -23,5 +23,31 @@ describe('tierIdFromReturnUrl', () => {
 
 	it('returns null for a malformed escape', () => {
 		expect(tierIdFromReturnUrl('/org/acme/membership#tier-%E0%A4%A')).toBeNull();
+	});
+});
+
+describe('nestedEventReturnUrl', () => {
+	it('reads the event the membership page carries', () => {
+		expect(
+			nestedEventReturnUrl(
+				`/org/acme/membership?returnUrl=${encodeURIComponent('/events/acme/gala')}#tier-t1`
+			)
+		).toBe('/events/acme/gala');
+	});
+	it('ignores a nested target that is not an event page', () => {
+		expect(
+			nestedEventReturnUrl(`/org/acme/membership?returnUrl=${encodeURIComponent('/dashboard')}`)
+		).toBeNull();
+	});
+	it('ignores an unsafe nested target', () => {
+		expect(
+			nestedEventReturnUrl(
+				`/org/acme/membership?returnUrl=${encodeURIComponent('//evil.example/events/x')}`
+			)
+		).toBeNull();
+	});
+	it('is null without a query', () => {
+		expect(nestedEventReturnUrl('/org/acme/membership#tier-t1')).toBeNull();
+		expect(nestedEventReturnUrl(null)).toBeNull();
 	});
 });

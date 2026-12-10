@@ -8049,15 +8049,17 @@
 		"summaryClosed": "Al momento nessuno può iscriversi o fare richiesta.",
 		"summaryInstant": "Le persone diventano membri subito.",
 		"summaryReview": "Le persone fanno richiesta, poi il tuo team la esamina.",
-		"summaryQuestionnaireInstant": "Le persone rispondono a {questionnaire}, poi diventano membri subito.",
+		"summaryQuestionnaireInstant": "Le persone rispondono a {questionnaire}. Quando le risposte sono accettate, diventano membri subito.",
 		"summaryQuestionnaireReview": "Le persone rispondono a {questionnaire}, poi il tuo team esamina la richiesta.",
-		"summaryUnnamedQuestionnaireInstant": "Le persone rispondono a un questionario, poi diventano membri subito.",
+		"summaryUnnamedQuestionnaireInstant": "Le persone rispondono a un questionario. Quando le risposte sono accettate, diventano membri subito.",
 		"summaryUnnamedQuestionnaireReview": "Le persone rispondono a un questionario, poi il tuo team esamina la richiesta.",
-		"requestsTabNote": "Qui compaiono solo le richieste in attesa del tuo esame. Senza esame, le persone diventano membri subito.",
+		"summaryPaidNote": "Per un livello con un piano a pagamento, le persone pagano anche il piano prima che l'iscrizione inizi.",
+		"applyToJoinTier": "Richiedi di iscriverti a {tier}",
+		"continueToApplication": "Continua con la tua richiesta",
+		"requestsTabNote": "Qui compaiono solo le richieste in attesa del tuo esame. Senza esame, le persone si iscrivono direttamente.",
 		"joinNow": "Iscriviti ora",
 		"joining": "Iscrizione…",
-		"joinOrgNow": "Iscriviti a {orgName} ora",
-		"sendYourApplication": "Invia la tua richiesta"
+		"joinOrgNow": "Iscriviti a {orgName} ora"
 	},
 	"membershipApply": {
 		"title": "Unisciti a {orgName}",

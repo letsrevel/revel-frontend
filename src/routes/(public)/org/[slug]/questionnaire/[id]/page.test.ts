@@ -348,6 +348,23 @@ describe('Membership questionnaire fill page', () => {
 			expect(applyMock).toHaveBeenCalledTimes(1);
 		});
 
+		it('offers the way back to the event the applicant started from (#1154)', async () => {
+			eligibilityMock.mockResolvedValue(INSTANT_VERDICT);
+			applyMock.mockResolvedValue(APPLY_OK);
+			await acceptAndFindJoin(
+				`/org/acme/membership?returnUrl=${encodeURIComponent('/events/acme/gala')}#tier-t1`,
+				[INSTANT_TIER]
+			);
+
+			const user = userEvent.setup();
+			await user.click(await screen.findByRole('button', { name: 'Join Acme now' }));
+
+			expect(await screen.findByRole('link', { name: 'Back to the event' })).toHaveAttribute(
+				'href',
+				'/events/acme/gala'
+			);
+		});
+
 		it('shows the error and lets the user try again', async () => {
 			eligibilityMock.mockResolvedValue(INSTANT_VERDICT);
 			applyMock.mockResolvedValue({
@@ -384,10 +401,10 @@ describe('Membership questionnaire fill page', () => {
 			expect(screen.getByRole('alert')).not.toBeEmptyDOMElement();
 		});
 
-		it('offers "Send your application" for a tier that needs approval', async () => {
+		it('offers "Continue to your application" for a tier that needs approval', async () => {
 			await acceptAndFindJoin('/org/acme/membership#tier-t2', [APPROVAL_TIER]);
 
-			const link = await screen.findByRole('link', { name: 'Send your application' });
+			const link = await screen.findByRole('link', { name: 'Continue to your application' });
 			expect(link).toHaveAttribute('href', '/org/acme/membership#tier-t2');
 			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
 			expect(eligibilityMock).not.toHaveBeenCalled();

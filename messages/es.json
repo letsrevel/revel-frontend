@@ -8049,15 +8049,17 @@
 		"summaryClosed": "Ahora mismo nadie puede unirse ni enviar una solicitud.",
 		"summaryInstant": "Las personas se hacen miembros al momento.",
 		"summaryReview": "Las personas envían una solicitud y después tu equipo la revisa.",
-		"summaryQuestionnaireInstant": "Las personas responden {questionnaire} y se hacen miembros al momento.",
+		"summaryQuestionnaireInstant": "Las personas responden {questionnaire}. Cuando se aceptan sus respuestas, se hacen miembros al momento.",
 		"summaryQuestionnaireReview": "Las personas responden {questionnaire} y después tu equipo revisa su solicitud.",
-		"summaryUnnamedQuestionnaireInstant": "Las personas responden un cuestionario y se hacen miembros al momento.",
+		"summaryUnnamedQuestionnaireInstant": "Las personas responden un cuestionario. Cuando se aceptan sus respuestas, se hacen miembros al momento.",
 		"summaryUnnamedQuestionnaireReview": "Las personas responden un cuestionario y después tu equipo revisa su solicitud.",
-		"requestsTabNote": "Aquí solo aparecen las solicitudes que esperan tu revisión. Sin revisión, las personas se hacen miembros al momento.",
-		"joinNow": "Unirme ahora",
+		"summaryPaidNote": "En un nivel con un plan de pago, las personas también pagan el plan antes de que empiece su membresía.",
+		"applyToJoinTier": "Solicitar unirte a {tier}",
+		"continueToApplication": "Continuar con tu solicitud",
+		"requestsTabNote": "Aquí solo aparecen las solicitudes que esperan tu revisión. Sin revisión, las personas se unen directamente.",
+		"joinNow": "Unirte ahora",
 		"joining": "Uniéndote…",
-		"joinOrgNow": "Unirme a {orgName} ahora",
-		"sendYourApplication": "Enviar tu solicitud"
+		"joinOrgNow": "Unirte a {orgName} ahora"
 	},
 	"membershipApply": {
 		"title": "Unirse a {orgName}",

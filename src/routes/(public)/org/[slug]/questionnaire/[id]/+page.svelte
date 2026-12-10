@@ -12,7 +12,7 @@
 		isMembershipReturnTarget,
 		safeInternalReturnUrl
 	} from '$lib/utils/internal-return-url';
-	import { tierIdFromReturnUrl } from '$lib/utils/questionnaire-join';
+	import { nestedEventReturnUrl, tierIdFromReturnUrl } from '$lib/utils/questionnaire-join';
 	import { isInstantJoinVerdict } from '$lib/utils/membership-flow';
 	import { getApplicationPendingMessage } from '$lib/utils/membership-eligibility';
 	import { joinEligibilityQueryOptions } from '$lib/queries/join-eligibility';
@@ -200,7 +200,11 @@
 		tierId: hintedTier?.id ?? null
 	}));
 
-	const eventReturnUrl = $derived(isEventReturnUrl(returnUrl) ? returnUrl : null);
+	// The event the applicant started from: the returnUrl itself, or the one the
+	// membership page carries in its own `?returnUrl=` (the tier-hint path).
+	const eventReturnUrl = $derived(
+		isEventReturnUrl(returnUrl) ? returnUrl : nestedEventReturnUrl(returnUrl)
+	);
 	const membershipsHref = resolve('/(auth)/account/memberships', {});
 
 	let outcomeEl = $state<HTMLElement | null>(null);
@@ -352,7 +356,7 @@
 								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- built from resolve() -->
 								<Button href={membershipHref}>
 									{sendsApplication
-										? m['membershipFlow.sendYourApplication']()
+										? m['membershipFlow.continueToApplication']()
 										: m['membershipQuestionnairePage.continueJoining']()}
 								</Button>
 							{:else}

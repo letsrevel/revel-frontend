@@ -8049,15 +8049,17 @@
 		"summaryClosed": "Gerade kann niemand beitreten oder sich bewerben.",
 		"summaryInstant": "Personen werden sofort Mitglied.",
 		"summaryReview": "Personen bewerben sich, dann prüft dein Team die Bewerbung.",
-		"summaryQuestionnaireInstant": "Personen beantworten {questionnaire} und werden dann sofort Mitglied.",
+		"summaryQuestionnaireInstant": "Personen beantworten {questionnaire}. Sind die Antworten angenommen, werden sie sofort Mitglied.",
 		"summaryQuestionnaireReview": "Personen beantworten {questionnaire}, dann prüft dein Team die Bewerbung.",
-		"summaryUnnamedQuestionnaireInstant": "Personen beantworten einen Fragebogen und werden dann sofort Mitglied.",
+		"summaryUnnamedQuestionnaireInstant": "Personen beantworten einen Fragebogen. Sind die Antworten angenommen, werden sie sofort Mitglied.",
 		"summaryUnnamedQuestionnaireReview": "Personen beantworten einen Fragebogen, dann prüft dein Team die Bewerbung.",
-		"requestsTabNote": "Hier erscheinen nur Bewerbungen, die auf deine Prüfung warten. Ist die Prüfung aus, werden Personen sofort Mitglied.",
+		"summaryPaidNote": "Bei einer Stufe mit kostenpflichtigem Plan bezahlen Personen außerdem den Plan, bevor ihre Mitgliedschaft beginnt.",
+		"applyToJoinTier": "Beitritt zu {tier} beantragen",
+		"continueToApplication": "Weiter zu deiner Bewerbung",
+		"requestsTabNote": "Hier erscheinen nur Bewerbungen, die auf deine Prüfung warten. Ist die Prüfung aus, treten Personen ohne Prüfung bei.",
 		"joinNow": "Jetzt beitreten",
 		"joining": "Beitritt läuft…",
-		"joinOrgNow": "Jetzt {orgName} beitreten",
-		"sendYourApplication": "Bewerbung absenden"
+		"joinOrgNow": "Jetzt {orgName} beitreten"
 	},
 	"membershipApply": {
 		"title": "{orgName} beitreten",

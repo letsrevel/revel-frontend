@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/svelte';
 import { describe, it, expect } from 'vitest';
 import MembershipFlowSummary from './MembershipFlowSummary.svelte';
+import * as m from '$lib/paraglide/messages.js';
 import { membershipFlowSummary } from '$lib/utils/membership-flow';
 
 type Props = {
@@ -68,5 +69,11 @@ describe('MembershipFlowSummary', () => {
 		await rerender(cases.review);
 		expect(screen.getByText(membershipFlowSummary(cases.review))).toBeInTheDocument();
 		expect(screen.queryByText(membershipFlowSummary(cases.closed))).not.toBeInTheDocument();
+	});
+	it('adds the paid-plan note only while people can join', async () => {
+		const { rerender } = render(MembershipFlowSummary, { props: cases.instant });
+		expect(screen.getByText(m['membershipFlow.summaryPaidNote']())).toBeInTheDocument();
+		await rerender(cases.closed);
+		expect(screen.queryByText(m['membershipFlow.summaryPaidNote']())).toBeNull();
 	});
 });

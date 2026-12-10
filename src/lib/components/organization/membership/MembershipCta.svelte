@@ -246,6 +246,13 @@
 			: m['membershipEligibility.join']({ orgName: organizationName })
 	);
 
+	/** The application flavour of `joinLabel`: names the tier, so N cards stay apart. */
+	const applyLabel = $derived(
+		tierName
+			? m['membershipFlow.applyToJoinTier']({ tier: tierName })
+			: m['membershipPlans.applyCta']()
+	);
+
 	const membershipsHref = resolve('/(auth)/account/memberships', {});
 
 	const questionnaireHref = $derived.by(() => {
@@ -387,9 +394,9 @@
 			</Button>
 		{:else if ctaKind === 'join'}
 			{#if isTierMode}
-				<Button onclick={() => openApply('join')} aria-describedby={instant ? undefined : helperId}>
+				<Button onclick={() => openApply('join')} aria-describedby={helperId}>
 					<UserPlus class="h-4 w-4" aria-hidden="true" />
-					{instant ? joinLabel : m['membershipPlans.applyCta']()}
+					{instant ? joinLabel : applyLabel}
 				</Button>
 				<p id={helperId} class="text-sm text-muted-foreground">
 					{instant ? m['membershipFlow.instantHelper']() : m['membershipFlow.reviewHelper']()}

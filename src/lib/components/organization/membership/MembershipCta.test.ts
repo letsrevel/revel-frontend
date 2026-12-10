@@ -309,7 +309,9 @@ describe('MembershipCta', () => {
 		renderTierCta();
 
 		expect(
-			await screen.findByRole('button', { name: m['membershipPlans.applyCta']() })
+			await screen.findByRole('button', {
+				name: m['membershipFlow.applyToJoinTier']({ tier: 'Gold' })
+			})
 		).toBeInTheDocument();
 	});
 
@@ -773,8 +775,9 @@ describe('MembershipCta', () => {
 			mockEligibility(makeEligibility({ allowed: true }));
 			renderTierCta();
 
-			expect(await screen.findByRole('button', { name: 'Join Gold' })).toBeInTheDocument();
-			expect(screen.getByText(m['membershipFlow.instantHelper']())).toBeInTheDocument();
+			expect(await screen.findByRole('button', { name: 'Join Gold' })).toHaveAccessibleDescription(
+				m['membershipFlow.instantHelper']()
+			);
 			expect(screen.queryByText(m['membershipFlow.reviewHelper']())).toBeNull();
 		});
 
@@ -783,7 +786,7 @@ describe('MembershipCta', () => {
 			renderTierCta();
 
 			const button = await screen.findByRole('button', {
-				name: m['membershipPlans.applyCta']()
+				name: m['membershipFlow.applyToJoinTier']({ tier: 'Gold' })
 			});
 			expect(screen.queryByRole('button', { name: 'Join Gold' })).toBeNull();
 			expect(button).toHaveAccessibleDescription(m['membershipFlow.reviewHelper']());

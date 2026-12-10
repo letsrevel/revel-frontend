@@ -35,4 +35,7 @@
 >
 	<p class="font-bold">{m['membershipFlow.summaryLabel']()}</p>
 	<p aria-live="polite">{summary}</p>
+	{#if acceptsRequests}
+		<p class="text-muted-foreground">{m['membershipFlow.summaryPaidNote']()}</p>
+	{/if}
 </div>

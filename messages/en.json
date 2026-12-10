@@ -8049,15 +8049,17 @@
 		"summaryClosed": "Nobody can join or apply right now.",
 		"summaryInstant": "People become members right away.",
 		"summaryReview": "People apply, then your team reviews their application.",
-		"summaryQuestionnaireInstant": "People answer {questionnaire}, then become members right away.",
+		"summaryQuestionnaireInstant": "People answer {questionnaire}. Once their answers are accepted, they become members right away.",
 		"summaryQuestionnaireReview": "People answer {questionnaire}, then your team reviews their application.",
-		"summaryUnnamedQuestionnaireInstant": "People answer a questionnaire, then become members right away.",
+		"summaryUnnamedQuestionnaireInstant": "People answer a questionnaire. Once their answers are accepted, they become members right away.",
 		"summaryUnnamedQuestionnaireReview": "People answer a questionnaire, then your team reviews their application.",
-		"requestsTabNote": "Only applications that wait for your review appear here. When review is off, people become members right away.",
+		"summaryPaidNote": "On a tier with a paid plan, people also pay for the plan before their membership starts.",
+		"applyToJoinTier": "Apply to join {tier}",
+		"continueToApplication": "Continue to your application",
+		"requestsTabNote": "Only applications that wait for your review appear here. When review is off, people join without one.",
 		"joinNow": "Join now",
 		"joining": "Joining…",
-		"joinOrgNow": "Join {orgName} now",
-		"sendYourApplication": "Send your application"
+		"joinOrgNow": "Join {orgName} now"
 	},
 	"membershipApply": {
 		"title": "Join {orgName}",

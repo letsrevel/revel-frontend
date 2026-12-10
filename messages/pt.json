@@ -8049,15 +8049,17 @@
 		"summaryClosed": "Neste momento ninguém pode aderir nem candidatar-se.",
 		"summaryInstant": "As pessoas tornam-se membros de imediato.",
 		"summaryReview": "As pessoas candidatam-se e depois a tua equipa analisa a candidatura.",
-		"summaryQuestionnaireInstant": "As pessoas respondem a {questionnaire} e tornam-se membros de imediato.",
+		"summaryQuestionnaireInstant": "As pessoas respondem a {questionnaire}. Quando as respostas são aceites, tornam-se membros de imediato.",
 		"summaryQuestionnaireReview": "As pessoas respondem a {questionnaire} e depois a tua equipa analisa a candidatura.",
-		"summaryUnnamedQuestionnaireInstant": "As pessoas respondem a um questionário e tornam-se membros de imediato.",
+		"summaryUnnamedQuestionnaireInstant": "As pessoas respondem a um questionário. Quando as respostas são aceites, tornam-se membros de imediato.",
 		"summaryUnnamedQuestionnaireReview": "As pessoas respondem a um questionário e depois a tua equipa analisa a candidatura.",
-		"requestsTabNote": "Aqui só aparecem candidaturas à espera da tua análise. Sem análise, as pessoas tornam-se membros de imediato.",
-		"joinNow": "Aderir já",
+		"summaryPaidNote": "Num nível com um plano pago, as pessoas também pagam o plano antes de a adesão começar.",
+		"applyToJoinTier": "Pedir para aderir a {tier}",
+		"continueToApplication": "Continuar para a tua candidatura",
+		"requestsTabNote": "Aqui só aparecem candidaturas à espera da tua análise. Sem análise, as pessoas aderem diretamente.",
+		"joinNow": "Aderir agora",
 		"joining": "A aderir…",
-		"joinOrgNow": "Aderir a {orgName} já",
-		"sendYourApplication": "Enviar a tua candidatura"
+		"joinOrgNow": "Aderir a {orgName} agora"
 	},
 	"membershipApply": {
 		"title": "Aderir a {orgName}",
