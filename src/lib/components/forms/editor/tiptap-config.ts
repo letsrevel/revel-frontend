@@ -4,6 +4,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { HardBreak } from '@tiptap/extension-hard-break';
 import Placeholder from '@tiptap/extension-placeholder';
 import { LiteralMarkdown, createEditorMarked } from './markdown-literal';
+import { MarkdownMarkFallback } from './markdown-marks';
 
 export const MARKDOWN_LINK_SCHEMES = ['http', 'https', 'mailto'] as const;
 
@@ -50,6 +51,8 @@ export function createEditorExtensions(placeholder = ''): Extensions {
 		HardBreakWithBareNewline,
 		// Own Marked instance + literal `&`/`<` round-trip (#1421), see markdown-literal.ts.
 		LiteralMarkdown.configure({ marked: createEditorMarked() }),
+		// Bold/italic that CommonMark would not close are saved as <strong>/<em> (#1423).
+		MarkdownMarkFallback,
 		Placeholder.configure({ placeholder })
 	];
 }

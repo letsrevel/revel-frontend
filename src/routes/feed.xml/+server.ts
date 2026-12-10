@@ -5,7 +5,8 @@ import { orgOrigin } from '$lib/utils/org-links';
 import { serverLinkContext } from '$lib/server/tenant-canonical';
 import { siteName, tenantIconUrl } from '$lib/seo/tenant';
 import { log } from '$lib/server/logger';
-import { decodeBasicEntities, escapeCdata, stripXmlControlChars } from '$lib/utils/xml';
+import { escapeCdata, stripXmlControlChars } from '$lib/utils/xml';
+import { markdownToPlainText } from '$lib/utils/plain-text';
 
 /**
  * Escape XML special characters
@@ -22,18 +23,6 @@ function escapeXml(str: string | null | undefined): string {
 
 function htmlEscape(str: string): string {
 	return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-/**
- * Strip HTML tags for plain text description
- */
-function stripHtml(html: string | null | undefined): string {
-	if (!html) return '';
-	return html
-		.replace(/<[^>]*>/g, '')
-		.replace(/&nbsp;/g, ' ')
-		.replace(/\s+/g, ' ')
-		.trim();
 }
 
 /**
@@ -64,7 +53,7 @@ export const GET: RequestHandler = async ({ fetch, url, locals }) => {
 	const linkCtx = serverLinkContext(locals);
 	const channelLink = tenant ? `${baseUrl}/` : `${baseUrl}/events`;
 	const channelDescription = tenant
-		? stripHtml(tenant.description) || `Upcoming events from ${tenant.name}.`
+		? markdownToPlainText(tenant.description) || `Upcoming events from ${tenant.name}.`
 		: 'Discover community events on Revel - concerts, workshops, meetups, and more.';
 	const tenantIcon = tenantIconUrl(tenant);
 	// Each entry is one fully indented line of the channel header.
@@ -134,7 +123,7 @@ ${events
 		// An org with an active custom domain is canonical there; the platform URL 301s to it.
 		const eventUrl = `${orgOrigin(event.organization, linkCtx) ?? baseUrl}/events/${event.organization.slug}/${event.slug}`;
 		const description =
-			decodeBasicEntities(stripHtml(event.description)) ||
+			markdownToPlainText(event.description) ||
 			`Join ${event.name} organized by ${event.organization.name}`;
 		const truncatedDescription =
 			description.length > 500 ? description.slice(0, 497) + '...' : description;

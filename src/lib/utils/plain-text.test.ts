@@ -151,4 +151,36 @@ describe('markdownToPlainText autolinks, escapes and list markers', () => {
 		expect(out).not.toMatch(/\bc\d+\b/);
 		expect(out).toContain('code');
 	});
+	it('removes inline tags without a space, so words stay joined', () => {
+		expect(markdownToPlainText('a<strong>x.</strong>y')).toBe('ax.y');
+		expect(markdownToPlainText('<em>b</em>, <code>c</code>')).toBe('b, c');
+	});
+	it('turns block tags into word breaks', () => {
+		expect(markdownToPlainText('<p>a</p><p>b</p>')).toBe('a b');
+		expect(markdownToPlainText('a<br>b')).toBe('a b');
+	});
+	it('does not take a number or dash inside an HTML tag for a block marker', () => {
+		expect(markdownToPlainText('<strong>1. Priority access</strong>')).toBe('1. Priority access');
+		expect(markdownToPlainText('<em>- dash</em>')).toBe('- dash');
+	});
+	it('still removes list markers at a line start', () => {
+		expect(markdownToPlainText('1. item\n- item')).toBe('item item');
+	});
+});
+
+describe('markdownToPlainText: tags and comments around block markers', () => {
+	it('keeps the text of a tag that spans lines', () => {
+		expect(markdownToPlainText('<span\n  class="x"\n>Hello</span> world')).toBe('Hello world');
+	});
+
+	it('removes a block marker after a leading comment', () => {
+		expect(markdownToPlainText('<!-- note --> # Title')).toBe('Title');
+	});
+});
+
+describe('markdownToPlainText: inline tags that span lines', () => {
+	it('removes a multi-line inline tag without a space, like the one-line form', () => {
+		expect(markdownToPlainText('a<strong\n>x.</strong>y')).toBe('ax.y');
+		expect(markdownToPlainText('a<div\n>x</div>y')).toBe('a x y');
+	});
 });

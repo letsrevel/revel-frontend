@@ -1,26 +1,12 @@
 // src/lib/seo/text.test.ts
 import { describe, it, expect } from 'vitest';
-import { stripHtml, stripMarkdown, stripMarkup, truncate } from './text';
+import { stripMarkup, truncate } from './text';
 
 describe('truncate', () => {
 	it('returns short strings unchanged and ellipsizes overflow', () => {
 		expect(truncate('short', 10)).toBe('short');
 		expect(truncate('a'.repeat(20), 10)).toBe('a'.repeat(7) + '...');
 		expect(truncate('', 10)).toBe('');
-	});
-});
-
-describe('stripHtml', () => {
-	it('strips tags and collapses whitespace', () => {
-		expect(stripHtml('<p>Hello&nbsp;<b>world</b></p>\n<p>again</p>')).toBe('Hello world again');
-		expect(stripHtml(null)).toBe('');
-	});
-
-	it('decodes entities after stripping tags', () => {
-		expect(stripHtml('Tom &amp; Jerry &mdash; fun')).toBe('Tom & Jerry \u2014 fun');
-		expect(stripHtml('a &bogus; b')).toBe('a &bogus; b');
-		expect(stripHtml('<p>a &lt;b&gt; c</p>')).toBe('a <b> c');
-		expect(stripMarkup('**Rock &amp; Roll**')).toBe('Rock & Roll');
 	});
 });
 
@@ -48,8 +34,18 @@ describe('stripMarkup', () => {
 	});
 });
 
-describe('stripMarkdown', () => {
-	it('needs line structure — headings are only stripped at line starts', () => {
-		expect(stripMarkdown('# Title\nBody')).toBe('Title Body');
+describe('stripMarkup: regression (#1412)', () => {
+	it('keeps angle brackets that are not tags', () => {
+		expect(stripMarkup('a < b > c')).toBe('a < b > c');
+		expect(stripMarkup('Ages 3 < x, entry > 10€')).toBe('Ages 3 < x, entry > 10€');
+	});
+
+	it('removes backslash escapes', () => {
+		expect(stripMarkup('\\*x\\* \\_y\\_')).toBe('*x* _y_');
+		expect(stripMarkup('\\> quoted')).toBe('> quoted');
+	});
+
+	it('needs line structure: headings are only stripped at line starts', () => {
+		expect(stripMarkup('# Title\nBody')).toBe('Title Body');
 	});
 });

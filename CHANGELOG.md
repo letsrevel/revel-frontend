@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Markdown editor and text previews keep what was typed: bold or italic text that ends in punctuation before a letter keeps its formatting after a reload, a typed `<` before a web address stays plain text, stored `&lt;...&gt;` text loads as `<...>`, and search, social, RSS and staff-note previews keep text such as `a < b > c` and no longer show Markdown backslashes. (#1423, #1424, #1425, #1412, #1422)
+
 ## [2.49.0] - 2026-12-09
 
 ### Added

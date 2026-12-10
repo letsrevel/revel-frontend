@@ -25,6 +25,24 @@ function loadAndSave(markdown: string): { text: string; saved: string } {
 	return result;
 }
 
+/** True when loading the Markdown gives any text with a link mark. */
+function hasLinkMark(markdown: string): boolean {
+	const editor = newEditor();
+	editor.commands.setContent(markdown, { contentType: 'markdown' });
+	const found = JSON.stringify(editor.getJSON()).includes('"type":"link"');
+	editor.destroy();
+	return found;
+}
+
+/** Save a doc with one paragraph made of the given inline nodes. */
+function saveInline(content: JSONContent[]): string {
+	const editor = newEditor();
+	editor.commands.setContent({ type: 'doc', content: [{ type: 'paragraph', content }] });
+	const saved = editor.getMarkdown().trimEnd();
+	editor.destroy();
+	return saved;
+}
+
 /** Save a paragraph whose text the user typed. */
 function saveTyped(text: string): string {
 	const editor = newEditor();
@@ -94,6 +112,24 @@ describe('typed text saves byte for byte', () => {
 		expect(loadAndSave(saved)).toEqual({ text: '&nbsp;\n&nbsp;', saved });
 	});
 
+	it('saves a bold &nbsp; without a backslash (#1425)', () => {
+		const saved = saveInline([{ type: 'text', text: '&nbsp;', marks: [{ type: 'bold' }] }]);
+		expect(saved).toBe('**&nbsp;**');
+		expect(loadAndSave(saved)).toEqual({ text: '&nbsp;', saved });
+	});
+
+	it('keeps the trailing hard break of an &nbsp; paragraph (#1425)', () => {
+		const saved = saveInline([{ type: 'text', text: '&nbsp;' }, { type: 'hardBreak' }]);
+		expect(saved).toBe('\\&nbsp;<br>');
+		const editor = newEditor();
+		editor.commands.setContent(saved, { contentType: 'markdown' });
+		expect(JSON.stringify(editor.getJSON().content?.[0]?.content)).toBe(
+			JSON.stringify([{ type: 'text', text: '&nbsp;' }, { type: 'hardBreak' }])
+		);
+		editor.destroy();
+		expect(loadAndSave(saved).saved).toBe(saved);
+	});
+
 	it('does not escape &nbsp; next to other text', () => {
 		const editor = newEditor();
 		editor.commands.setContent({
@@ -154,6 +190,15 @@ describe('typed text saves byte for byte', () => {
 			expect(loadAndSave(saveTyped(typed)).text).toBe(typed);
 		}
 	});
+
+	it.each(['<b *x*>', '<a_b *c*>', '<b> then &gt; y'])(
+		'a typed tag run with escaped Markdown characters round-trips: %s',
+		(typed) => {
+			// SAVE writes `\*x\*`: that is an escape, not emphasis, so the run stays one run.
+			const saved = saveTyped(typed);
+			expect(loadAndSave(saved)).toEqual({ text: typed, saved });
+		}
+	);
 });
 
 describe('stored Markdown loads and saves unchanged', () => {
@@ -184,14 +229,74 @@ describe('stored Markdown loads and saves unchanged', () => {
 	});
 
 	it('keeps formatting between a legacy &lt; + letter and a later &gt;', () => {
-		// Pre-#1421 saves wrote every < and > as &lt; / &gt;.
-		for (const stored of [
-			'if a&lt;b then **important** and c&gt;d',
-			'x&lt;y [site](https://a.com) z&gt;w',
-			'p&lt;q `code` r&gt;s'
-		]) {
-			expect(loadAndSave(stored).saved).toBe(stored);
+		// Pre-#1421 saves wrote every < and > as &lt; / &gt;. The editor shows < and >,
+		// keeps the formatting, and the next save writes the > raw (one byte change).
+		for (const [stored, text, saved] of [
+			['if a&lt;b then **important** and c&gt;d', 'if a<b then important and c>d', null],
+			['x&lt;y [site](https://a.com) z&gt;w', 'x<y site z>w', null],
+			['p&lt;q `code` r&gt;s', 'p<q code r>s', null],
+			['a&lt;b then *x* c&gt;d', 'a<b then x c>d', 'a&lt;b then *x* c>d']
+		] as const) {
+			const first = loadAndSave(stored);
+			expect(first.text).toBe(text);
+			expect(first.saved).toBe(saved ?? stored.replace(/&gt;(?=\w)/, '>'));
+			expect(renderer.parse(first.saved)).toBe(renderer.parse(stored));
+			expect(loadAndSave(first.saved)).toEqual(first);
 		}
+	});
+
+	it('loads only the first &gt; after a legacy &lt; + letter, and only on the same line', () => {
+		expect(loadAndSave('a&lt;b c&gt;d e&gt;f').text).toBe('a<b c>d e&gt;f');
+		expect(loadAndSave('a&lt;b\nc&gt;d').text).toBe('a<b\nc&gt;d');
+		expect(loadAndSave('a&lt;3 *x* c&gt;d').text).toBe('a&lt;3 x c&gt;d');
+		expect(loadAndSave('`a<b` *x* c&gt;d').text).toBe('a<b x c&gt;d');
+	});
+
+	it('a typed < without a closer before a URL or email stays text (#1424)', () => {
+		for (const typed of [
+			'see <https://x.com',
+			'see <www.x.com',
+			'a <first_last@x.com',
+			'x <a@b.co'
+		]) {
+			const saved = saveTyped(typed);
+			// Tiptap escapes a Markdown `_` on save.
+			expect(saved).toBe(typed.replace('<', '&lt;').replace('_', '\\_'));
+			const loaded = loadAndSave(saved);
+			expect(loaded).toEqual({ text: typed, saved });
+			expect(hasLinkMark(saved)).toBe(false);
+		}
+	});
+
+	it('a stored &lt; + URL loads as one plain text, with underscores kept', () => {
+		const stored = 'go &lt;https://x.com/a_b_c?q=1&b=2 now';
+		const first = loadAndSave(stored);
+		expect(first.text).toBe('go <https://x.com/a_b_c?q=1&b=2 now');
+		expect(first.saved).toBe('go &lt;https://x.com/a\\_b\\_c?q=1&b=2 now');
+		expect(loadAndSave(first.saved)).toEqual(first);
+		expect(hasLinkMark(stored)).toBe(false);
+	});
+
+	it('a saved run with raw _ or * in its body loads as text (#1425)', () => {
+		for (const [stored, text] of [
+			['&lt;my_tag&gt;', '<my_tag>'],
+			['&lt;a*b&gt;', '<a*b>'],
+			['&lt;first_last@x.com&gt;', '<first_last@x.com>'],
+			['&lt;a_b c_d&gt; and &lt;e~f&gt;', '<a_b c_d> and <e~f>']
+		]) {
+			const loaded = loadAndSave(stored);
+			expect(loaded.text).toBe(text);
+			// The email is not in this check: its re-saved `\_` changes where marked links it.
+			if (!stored.includes('@')) expect(renderer.parse(loaded.saved)).toBe(renderer.parse(stored));
+			expect(loadAndSave(loaded.saved)).toEqual(loaded);
+			expect(hasLinkMark(stored)).toBe(false);
+		}
+	});
+
+	it('a legacy &lt; ... &gt; around real Markdown keeps the formatting', () => {
+		expect(loadAndSave('&lt;b *x*&gt;').text).toBe('<b x>');
+		expect(loadAndSave('&lt;b `c`&gt;').text).toBe('<b c>');
+		expect(loadAndSave('&lt;b **x**&gt;').text).toBe('<b x>');
 	});
 
 	it('a stored tag run with a named entity loads and saves unchanged', () => {
@@ -263,5 +368,114 @@ describe('marked instances', () => {
 		loadAndSave('R&D');
 		expect(marked.defaults.breaks).toBe(globalBreaksBefore);
 		expect(marked.defaults.tokenizer).toBe(globalTokenizerBefore);
+	});
+});
+
+describe('review fixes (#1423 follow-up)', () => {
+	it('a typed <https://x.com followed by bold text keeps the bold', () => {
+		const saved = saveInline([
+			{ type: 'text', text: 'a <https://x.com' },
+			{ type: 'text', text: 'bold', marks: [{ type: 'bold' }] }
+		]);
+		const editor = newEditor();
+		editor.commands.setContent(saved, { contentType: 'markdown' });
+		expect(JSON.stringify(editor.getJSON())).toContain('"type":"bold"');
+		editor.destroy();
+		expect(loadAndSave(saved).saved).toBe(saved);
+	});
+
+	it('a > at the start of a later text node is not escaped', () => {
+		const saved = saveInline([
+			{ type: 'text', text: 'x', marks: [{ type: 'bold' }] },
+			{ type: 'text', text: ' > end' }
+		]);
+		expect(saved).toBe('**x** > end');
+		expect(saveInline([{ type: 'text', text: '> a' }])).toBe('\\> a');
+		expect(
+			saveInline([
+				{ type: 'text', text: 'a' },
+				{ type: 'hardBreak' },
+				{ type: 'text', text: '> b' }
+			])
+		).toBe('a\n\\> b');
+	});
+
+	it('keeps every trailing hard break of an &nbsp; paragraph', () => {
+		const saved = saveInline([
+			{ type: 'text', text: '&nbsp;' },
+			{ type: 'hardBreak' },
+			{ type: 'hardBreak' }
+		]);
+		expect(saved).toBe('\\&nbsp;<br><br>');
+		const editor = newEditor();
+		editor.commands.setContent(saved, { contentType: 'markdown' });
+		expect(editor.getJSON().content?.[0]?.content?.map((n) => n.type)).toEqual([
+			'text',
+			'hardBreak',
+			'hardBreak'
+		]);
+		editor.destroy();
+		expect(loadAndSave(saved).saved).toBe(saved);
+	});
+
+	it('a typed <b, bold text and a typed &gt; is byte-stable with no backslash', () => {
+		const saved = saveInline([
+			{ type: 'text', text: 'a <b then ' },
+			{ type: 'text', text: 'x', marks: [{ type: 'bold' }] },
+			{ type: 'text', text: ' &gt; end' }
+		]);
+		expect(saved).not.toContain('\\>');
+		const once = loadAndSave(saved);
+		expect(once.saved).not.toContain('\\>');
+		expect(loadAndSave(once.saved).saved).toBe(once.saved);
+	});
+
+	it('a link right after a typed <https://x.com keeps its link mark', () => {
+		const saved = saveInline([
+			{ type: 'text', text: 'a <https://x.com' },
+			{
+				type: 'text',
+				text: 'docs',
+				marks: [{ type: 'link', attrs: { href: 'https://y.com' } }]
+			},
+			{ type: 'text', text: ' end' }
+		]);
+		const editor = newEditor();
+		editor.commands.setContent(saved, { contentType: 'markdown' });
+		expect(JSON.stringify(editor.getJSON())).toContain('https://y.com');
+		editor.destroy();
+		expect(loadAndSave(saved).saved).toBe(saved);
+	});
+
+	it('a typed <me@x.com_ stays text', () => {
+		const saved = saveTyped('a <me@x.com_ b');
+		expect(hasLinkMark(saved)).toBe(false);
+		expect(loadAndSave(saved)).toEqual({ text: 'a <me@x.com_ b', saved });
+	});
+
+	it.each(['a <https://x.com* b', 'a <https://x.com_ b', 'a <https://x.com~ b'])(
+		'a typed %s keeps its escape whole and does not grow backslashes',
+		(typed) => {
+			const saved = saveTyped(typed);
+			expect(loadAndSave(saved)).toEqual({ text: typed, saved });
+		}
+	);
+
+	it('a > after a whitespace-only marked node still starts the line', () => {
+		const saved = saveInline([
+			{ type: 'text', text: ' ', marks: [{ type: 'bold' }] },
+			{ type: 'text', text: '> quote' }
+		]);
+		expect(renderer.parse(saved)).not.toContain('<blockquote>');
+		expect(loadAndSave(saved).text.trim()).toBe('> quote');
+	});
+
+	it('a whitespace-only marked node before &nbsp; keeps the &nbsp;', () => {
+		const saved = saveInline([
+			{ type: 'text', text: ' ', marks: [{ type: 'bold' }] },
+			{ type: 'text', text: '&nbsp;' }
+		]);
+		expect(saved).not.toBe('');
+		expect(loadAndSave(saved).text.trim()).toBe('&nbsp;');
 	});
 });
