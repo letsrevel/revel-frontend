@@ -180,7 +180,7 @@
 	tabindex="-1"
 	bind:this={toolbarEl}
 	onkeydown={onKeydown}
-	class="flex flex-wrap items-center gap-1 rounded-md border border-border bg-muted p-1.5"
+	class="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-md border border-border bg-muted p-1.5 md:flex-wrap md:overflow-visible"
 >
 	{#each commands as cmd, i (cmd.key)}
 		<button
@@ -192,7 +192,7 @@
 			title={cmd.label}
 			onclick={cmd.run}
 			onfocus={() => (focusIndex = i)}
-			class="rounded p-1.5 transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-50 aria-pressed:bg-primary/15"
+			class="flex h-11 w-11 shrink-0 items-center justify-center rounded transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-50 aria-pressed:bg-primary/15 md:h-auto md:w-auto md:p-1.5"
 		>
 			<cmd.icon class="h-4 w-4" aria-hidden="true" />
 		</button>
@@ -206,7 +206,7 @@
 		title={m['markdownEditor.insertLink']()}
 		onclick={onInsertLink}
 		onfocus={() => (focusIndex = linkIndex)}
-		class="rounded p-1.5 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-50"
+		class="flex h-11 w-11 shrink-0 items-center justify-center rounded hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-50 md:h-auto md:w-auto md:p-1.5"
 	>
 		<LinkIcon class="h-4 w-4" aria-hidden="true" />
 	</button>
@@ -219,7 +219,7 @@
 		title={m['markdownEditor.viewSource']()}
 		onclick={onToggleSource}
 		onfocus={() => (focusIndex = sourceIndex)}
-		class="ml-auto rounded p-1.5 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-50"
+		class="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-50 md:h-auto md:w-auto md:p-1.5"
 	>
 		<SquareCode class="h-4 w-4" aria-hidden="true" />
 	</button>
@@ -233,7 +233,7 @@
 			title={m['markdownEditor.expand']()}
 			onclick={onExpand}
 			onfocus={() => (focusIndex = expandIndex)}
-			class="rounded p-1.5 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-50"
+			class="flex h-11 w-11 shrink-0 items-center justify-center rounded hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:opacity-50 md:h-auto md:w-auto md:p-1.5"
 		>
 			<Maximize2 class="h-4 w-4" aria-hidden="true" />
 		</button>

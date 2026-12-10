@@ -123,8 +123,8 @@
 	);
 </script>
 
-<div class="space-y-2 rounded-md border p-3">
-	<div class="flex items-center gap-2">
+<div class="space-y-2 rounded-md border p-2 sm:p-3">
+	<div class="flex flex-wrap items-center gap-2 sm:flex-nowrap">
 		<Checkbox
 			checked={option.isCorrect}
 			onCheckedChange={(checked) => onUpdateCorrect(checked === true)}
@@ -134,34 +134,36 @@
 			value={option.text}
 			oninput={(e) => onUpdateText(e.currentTarget.value)}
 			placeholder={m['optionEditor.optionPlaceholder']({ number: index + 1 })}
-			class="flex-1"
+			class="min-w-0 flex-1 basis-40"
 		/>
-		{#if !isNested}
-			<Button
-				variant="ghost"
-				size="sm"
-				onclick={onToggleExpanded}
-				class="gap-1 text-xs"
-				title={m['optionEditor.addConditionalQuestions']()}
-			>
-				{#if isExpanded}
-					<ChevronUp class="h-4 w-4" />
-				{:else}
-					<ChevronDown class="h-4 w-4" />
-				{/if}
-				{#if hasConditionals}
-					<Badge variant="secondary" class="text-xs">
-						{conditionalsCount}
-					</Badge>
-				{/if}
-			</Button>
-		{/if}
-		{#if canRemove}
-			<Button variant="ghost" size="icon" onclick={onRemove} class="flex-shrink-0">
-				<X class="h-4 w-4" />
-				<span class="sr-only">{m['questionEditor.removeOption']()} {index + 1}</span>
-			</Button>
-		{/if}
+		<div class="ml-auto flex items-center gap-1">
+			{#if !isNested}
+				<Button
+					variant="ghost"
+					size="sm"
+					onclick={onToggleExpanded}
+					class="gap-1 text-xs"
+					title={m['optionEditor.addConditionalQuestions']()}
+				>
+					{#if isExpanded}
+						<ChevronUp class="h-4 w-4" />
+					{:else}
+						<ChevronDown class="h-4 w-4" />
+					{/if}
+					{#if hasConditionals}
+						<Badge variant="secondary" class="text-xs">
+							{conditionalsCount}
+						</Badge>
+					{/if}
+				</Button>
+			{/if}
+			{#if canRemove}
+				<Button variant="ghost" size="icon" onclick={onRemove} class="flex-shrink-0">
+					<X class="h-4 w-4" />
+					<span class="sr-only">{m['questionEditor.removeOption']()} {index + 1}</span>
+				</Button>
+			{/if}
+		</div>
 	</div>
 
 	<!-- Conditional content for this option (only for non-nested questions) -->

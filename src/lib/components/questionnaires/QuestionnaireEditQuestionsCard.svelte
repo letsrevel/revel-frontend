@@ -71,7 +71,7 @@
 			{/if}
 		</div>
 	</CardHeader>
-	<CardContent class="space-y-6">
+	<CardContent class="space-y-6 p-3 pt-0 sm:p-6 sm:pt-0">
 		{#if builder.totalQuestionCount === 0 && builder.sections.length === 0}
 			<div class="rounded-lg border border-dashed p-8 text-center">
 				<p class="text-sm text-muted-foreground">
@@ -118,7 +118,7 @@
 				{/if}
 
 				{#if builder.topLevelQuestions.length > 0}
-					<div class="flex justify-center gap-2 border-t pt-4">
+					<div class="flex flex-wrap justify-center gap-2 border-t pt-4">
 						<Button
 							variant="outline"
 							size="sm"
@@ -191,7 +191,7 @@
 
 		<!-- Bottom action bar (only in edit mode) -->
 		{#if canEdit && (builder.totalQuestionCount > 0 || builder.sections.length > 0)}
-			<div class="flex justify-center gap-2 border-t pt-4">
+			<div class="flex flex-wrap justify-center gap-2 border-t pt-4">
 				<Button
 					variant="outline"
 					size="sm"
