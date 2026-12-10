@@ -94,8 +94,9 @@
 				<a
 					href={publicUrl}
 					class="rounded-sm underline underline-offset-2 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-					>{displayUrl}</a
 				>
+					{displayUrl}
+				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			</span>
 		</p>

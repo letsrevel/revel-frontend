@@ -535,8 +535,9 @@
 								stroke-width="2"
 								onpointerdown={(event) => c.onRotatePointerDown(event, block)}
 							>
-								<title>{m['seatDesigner.rotateHandle']?.({ name: block.name }) ?? block.name}</title
-								>
+								<title>
+									{m['seatDesigner.rotateHandle']?.({ name: block.name }) ?? block.name}
+								</title>
 							</circle>
 						{/if}
 						{#if selected && c.mode === 'shape'}

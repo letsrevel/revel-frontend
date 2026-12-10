@@ -219,26 +219,31 @@
 						<tr>
 							<th
 								class="px-6 py-4 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-								>{m['questionnaireSubmissionsPage.header_respondent']()}</th
 							>
+								{m['questionnaireSubmissionsPage.header_respondent']()}
+							</th>
 							<th
 								class="px-6 py-4 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-								>{m['questionnaireSubmissionsPage.header_submitted']()}</th
 							>
+								{m['questionnaireSubmissionsPage.header_submitted']()}
+							</th>
 							<th
 								class="px-6 py-4 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-								>{m['questionnaireSubmissionsPage.header_evaluationStatus']()}</th
 							>
+								{m['questionnaireSubmissionsPage.header_evaluationStatus']()}
+							</th>
 							{#if data.requiresEvaluation}
 								<th
 									class="px-6 py-4 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-									>{m['questionnaireSubmissionsPage.header_score']()}</th
 								>
+									{m['questionnaireSubmissionsPage.header_score']()}
+								</th>
 							{/if}
 							<th
 								class="px-6 py-4 text-right text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-								>{m['questionnaireSubmissionsPage.header_actions']()}</th
 							>
+								{m['questionnaireSubmissionsPage.header_actions']()}
+							</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -300,16 +305,16 @@
 
 					<div class="space-y-2 text-sm">
 						<div class="flex justify-between">
-							<span class="text-muted-foreground"
-								>{m['questionnaireSubmissionsPage.submittedLabel']()}</span
-							>
+							<span class="text-muted-foreground">
+								{m['questionnaireSubmissionsPage.submittedLabel']()}
+							</span>
 							<span>{formatDate(submission.submitted_at)}</span>
 						</div>
 						{#if data.requiresEvaluation}
 							<div class="flex justify-between">
-								<span class="text-muted-foreground"
-									>{m['questionnaireSubmissionsPage.scoreLabel']()}</span
-								>
+								<span class="text-muted-foreground">
+									{m['questionnaireSubmissionsPage.scoreLabel']()}
+								</span>
 								<span>{formatScore(submission.evaluation_score)}</span>
 							</div>
 						{/if}

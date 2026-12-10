@@ -6,7 +6,9 @@
 	<button
 		type="button"
 		data-testid="cropper-save"
-		onclick={() => onSave(new Blob(['x'], { type: 'image/jpeg' }))}>save</button
+		onclick={() => onSave(new Blob(['x'], { type: 'image/jpeg' }))}
 	>
+		save
+	</button>
 	<button type="button" data-testid="cropper-cancel" onclick={onCancel}>cancel</button>
 </div>

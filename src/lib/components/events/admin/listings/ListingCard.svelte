@@ -343,9 +343,9 @@
 
 				{#if view.canSetAutoSync && link}
 					<div class="max-w-sm space-y-1">
-						<label for={`${headingId}-auto-sync`} class="text-sm font-medium text-foreground"
-							>{m['listings.autoSync.label']()}</label
-						>
+						<label for={`${headingId}-auto-sync`} class="text-sm font-medium text-foreground">
+							{m['listings.autoSync.label']()}
+						</label>
 						<!-- Native select, as the tier form uses: three fixed choices, no search. -->
 						<select
 							id={`${headingId}-auto-sync`}
@@ -374,9 +374,9 @@
 				<p>{actionError.message}</p>
 				{#if actionError.providerMessage}
 					<details class="mt-1 text-xs text-muted-foreground">
-						<summary class="cursor-pointer"
-							>{m['listings.report.detailsFromPlatform']({ platform })}</summary
-						>
+						<summary class="cursor-pointer">
+							{m['listings.report.detailsFromPlatform']({ platform })}
+						</summary>
 						<p class="mt-1 break-words">{actionError.providerMessage}</p>
 					</details>
 				{/if}

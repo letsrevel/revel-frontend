@@ -298,9 +298,9 @@
 									</div>
 
 									<div class="hidden shrink-0 text-right sm:block">
-										<span class="block text-xs text-muted-foreground"
-											>{m['financials.gross']()}</span
-										>
+										<span class="block text-xs text-muted-foreground">
+											{m['financials.gross']()}
+										</span>
 										<span class="tabular-nums">
 											{formatMoney(entry?.gross ?? 0, entry?.currency ?? activeCurrency)}
 										</span>

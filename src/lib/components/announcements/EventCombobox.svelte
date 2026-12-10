@@ -319,9 +319,9 @@
 						<span class="mt-1 block text-xs">{m['announcements.form.noEventsDescription']()}</span>
 					{:else if orgHasNoUpcomingEvents}
 						<span class="block font-medium">{m['announcements.form.noUpcomingEvents']()}</span>
-						<span class="mt-1 block text-xs"
-							>{m['announcements.form.noUpcomingEventsDescription']()}</span
-						>
+						<span class="mt-1 block text-xs">
+							{m['announcements.form.noUpcomingEventsDescription']()}
+						</span>
 					{:else}
 						{m['announcements.form.noEventsMatch']()}
 					{/if}

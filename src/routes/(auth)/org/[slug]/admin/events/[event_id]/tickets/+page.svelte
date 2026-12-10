@@ -348,13 +348,17 @@
 		<div class="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
 			<a
 				href={resolve('/(auth)/org/[slug]/admin', { slug: data.event.organization.slug })}
-				class="hover:underline">{m['eventTicketsAdmin.breadcrumbDashboard']()}</a
+				class="hover:underline"
 			>
+				{m['eventTicketsAdmin.breadcrumbDashboard']()}
+			</a>
 			<span>/</span>
 			<a
 				href={resolve('/(auth)/org/[slug]/admin/events', { slug: data.event.organization.slug })}
-				class="hover:underline">{m['eventTicketsAdmin.breadcrumbEvents']()}</a
+				class="hover:underline"
 			>
+				{m['eventTicketsAdmin.breadcrumbEvents']()}
+			</a>
 			<span>/</span>
 			<span>{data.event.name}</span>
 		</div>

@@ -233,9 +233,9 @@
 
 			<div class="space-y-1.5">
 				<div class="flex items-center gap-2">
-					<label for="waitlist-cutoff-date" class="text-sm font-medium"
-						>{m['waitlistSettings.cutoffDate.label']()}</label
-					>
+					<label for="waitlist-cutoff-date" class="text-sm font-medium">
+						{m['waitlistSettings.cutoffDate.label']()}
+					</label>
 					<button
 						type="button"
 						aria-pressed={!cutoffLocal}

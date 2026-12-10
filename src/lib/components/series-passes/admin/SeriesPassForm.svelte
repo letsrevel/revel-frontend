@@ -451,9 +451,9 @@
 					>
 						<option value="public">{m['seriesPassAdmin.purchasablePublic']()}</option>
 						<option value="members">{m['seriesPassAdmin.purchasableMembers']()}</option>
-						<option value="non_members" disabled={visibility === 'members-only'}
-							>{m['seriesPassAdmin.purchasableNonMembers']()}</option
-						>
+						<option value="non_members" disabled={visibility === 'members-only'}>
+							{m['seriesPassAdmin.purchasableNonMembers']()}
+						</option>
 					</select>
 					{#if purchasableBy === 'non_members' || visibility === 'members-only'}
 						<p
@@ -494,9 +494,9 @@
 					>
 						<option value="public">{m['seriesPassAdmin.visibilityPublic']()}</option>
 						<option value="unlisted">{m['seriesPassAdmin.visibilityUnlisted']()}</option>
-						<option value="members-only" disabled={purchasableBy === 'non_members'}
-							>{m['seriesPassAdmin.visibilityMembersOnly']()}</option
-						>
+						<option value="members-only" disabled={purchasableBy === 'non_members'}>
+							{m['seriesPassAdmin.visibilityMembersOnly']()}
+						</option>
 						<option value="private">{m['seriesPassAdmin.visibilityPrivate']()}</option>
 					</select>
 				</div>

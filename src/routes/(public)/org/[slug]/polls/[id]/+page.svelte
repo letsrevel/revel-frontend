@@ -180,9 +180,9 @@
 					</Card>
 				{:else if poll.status === 'closed'}
 					<Card>
-						<CardContent class="py-4 text-sm"
-							>{m['pollVoterPage.closedNotVotedBanner']()}</CardContent
-						>
+						<CardContent class="py-4 text-sm">
+							{m['pollVoterPage.closedNotVotedBanner']()}
+						</CardContent>
 					</Card>
 				{:else if poll.status === 'open' && !poll.user_can_vote && !poll.user_has_voted}
 					<!--

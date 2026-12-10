@@ -253,9 +253,9 @@
 
 					<!-- Search Input (list only: the calendar endpoint takes no search, #1297) -->
 					<div class="space-y-2">
-						<label for="mobile-event-search" class="text-sm font-bold"
-							>{m['common.search_label']()}</label
-						>
+						<label for="mobile-event-search" class="text-sm font-bold">
+							{m['common.search_label']()}
+						</label>
 						<SearchInput
 							id="mobile-event-search"
 							flushOnDestroy

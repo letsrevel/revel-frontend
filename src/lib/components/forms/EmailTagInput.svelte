@@ -155,9 +155,9 @@
 </script>
 
 <div class="relative">
-	<label for="email-tag-input" class="block text-sm font-medium"
-		>{m['eventInvitationsAdmin.emailAddressesLabel']()}</label
-	>
+	<label for="email-tag-input" class="block text-sm font-medium">
+		{m['eventInvitationsAdmin.emailAddressesLabel']()}
+	</label>
 	<div
 		class="mt-1 flex min-h-[80px] flex-wrap gap-2 rounded-md border-2 border-gray-300 bg-white p-2 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 dark:border-gray-600 dark:bg-gray-800"
 	>

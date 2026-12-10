@@ -224,12 +224,12 @@
 							class="mt-0.5 h-4 w-4 rounded border-input text-primary focus:ring-2 focus:ring-primary"
 						/>
 						<span>
-							<span class="text-sm font-medium text-foreground"
-								>{m['integrations.card.autoSync.label']()}</span
-							>
-							<span class="block text-xs text-muted-foreground"
-								>{m['integrations.card.autoSync.help']({ platform })}</span
-							>
+							<span class="text-sm font-medium text-foreground">
+								{m['integrations.card.autoSync.label']()}
+							</span>
+							<span class="block text-xs text-muted-foreground">
+								{m['integrations.card.autoSync.help']({ platform })}
+							</span>
 						</span>
 					</label>
 				{/if}
@@ -263,9 +263,9 @@
 				<p>{actionError.message}</p>
 				{#if actionError.providerMessage}
 					<details class="mt-1 text-xs text-muted-foreground">
-						<summary class="cursor-pointer"
-							>{m['integrations.card.detailsFromPlatform']({ platform })}</summary
-						>
+						<summary class="cursor-pointer">
+							{m['integrations.card.detailsFromPlatform']({ platform })}
+						</summary>
 						<p class="mt-1 break-words">{actionError.providerMessage}</p>
 					</details>
 				{/if}

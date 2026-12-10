@@ -33,9 +33,9 @@
 			</p>
 			<h2 class="mt-2.5 text-3xl font-black leading-[1.12] sm:text-4xl">
 				{m['home.poster.clubsH1']()}<br />
-				<PosterSticker tint="purple" rotate={-1.5} class="text-[0.9em]"
-					>{m['home.poster.clubsSticker']()}</PosterSticker
-				>
+				<PosterSticker tint="purple" rotate={-1.5} class="text-[0.9em]">
+					{m['home.poster.clubsSticker']()}
+				</PosterSticker>
 			</h2>
 			<p class="mt-4 max-w-md text-lg font-semibold leading-relaxed">
 				{m['home.poster.clubsBody']()}

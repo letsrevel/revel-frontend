@@ -314,17 +314,17 @@
 			<ul class="mt-2 space-y-1.5 text-xs text-muted-foreground">
 				<li class="flex gap-2">
 					<span class="text-primary">•</span>
-					<span
-						><strong>{m['SFwESEssentialsStep.visibilityHeading']()}:</strong>
-						{m['SFwESEssentialsStep.visibilityExplanation']()}</span
-					>
+					<span>
+						<strong>{m['SFwESEssentialsStep.visibilityHeading']()}:</strong>
+						{m['SFwESEssentialsStep.visibilityExplanation']()}
+					</span>
 				</li>
 				<li class="flex gap-2">
 					<span class="text-primary">•</span>
-					<span
-						><strong>{m['SFwESEssentialsStep.eventTypeHeading']()}:</strong>
-						{m['SFwESEssentialsStep.eventTypeExplanation']()}</span
-					>
+					<span>
+						<strong>{m['SFwESEssentialsStep.eventTypeHeading']()}:</strong>
+						{m['SFwESEssentialsStep.eventTypeExplanation']()}
+					</span>
 				</li>
 			</ul>
 		</div>
@@ -464,17 +464,17 @@
 			<ul class="mt-2 space-y-1.5 text-xs text-muted-foreground">
 				<li class="flex gap-2">
 					<span class="text-primary">•</span>
-					<span
-						><strong>{m['essentialsStep.withTicketsLabel']()}</strong>
-						{m['essentialsStep.withTicketsDescription']()}</span
-					>
+					<span>
+						<strong>{m['essentialsStep.withTicketsLabel']()}</strong>
+						{m['essentialsStep.withTicketsDescription']()}
+					</span>
 				</li>
 				<li class="flex gap-2">
 					<span class="text-primary">•</span>
-					<span
-						><strong>{m['essentialsStep.withoutTicketsLabel']()}</strong>
-						{m['essentialsStep.withoutTicketsDescription']()}</span
-					>
+					<span>
+						<strong>{m['essentialsStep.withoutTicketsLabel']()}</strong>
+						{m['essentialsStep.withoutTicketsDescription']()}
+					</span>
 				</li>
 			</ul>
 		</div>

@@ -284,9 +284,9 @@
 		<div class="space-y-2">
 			<label for="file" class="block text-sm font-medium text-foreground">
 				{m['resourceForm.file']()}
-				{#if !resource}<span class="text-destructive" aria-label={m['resourceForm.required']()}
-						>*</span
-					>{/if}
+				{#if !resource}<span class="text-destructive" aria-label={m['resourceForm.required']()}>
+						*
+					</span>{/if}
 			</label>
 
 			{#if resource?.file_url}

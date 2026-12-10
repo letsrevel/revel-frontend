@@ -16,9 +16,9 @@
 
 <div class={cn('flex items-center gap-2 text-sm font-medium', className)}>
 	<Clock class="h-4 w-4" aria-hidden="true" />
-	<span
-		>{formatted
+	<span>
+		{formatted
 			? m['retryCountdown.availableOn']({ date: formatted })
-			: m['retryCountdown.availableSoon']()}</span
-	>
+			: m['retryCountdown.availableSoon']()}
+	</span>
 </div>

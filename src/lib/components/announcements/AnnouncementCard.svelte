@@ -91,35 +91,35 @@
 			<!-- Date -->
 			{#if isScheduled}
 				{#if announcement.scheduled_at}
-					<span
-						>{m['announcements.card.scheduledFor']({
+					<span>
+						{m['announcements.card.scheduledFor']({
 							date: formatRelativeTime(announcement.scheduled_at)
-						})}</span
-					>
+						})}
+					</span>
 				{:else}
 					<span>{m['announcements.card.scheduledRelative']()}</span>
 				{/if}
 			{:else if isDraft}
-				<span
-					>{m['announcements.card.createdAt']({
+				<span>
+					{m['announcements.card.createdAt']({
 						date: formatRelativeTime(announcement.created_at)
-					})}</span
-				>
+					})}
+				</span>
 			{:else if announcement.sent_at}
-				<span
-					>{m['announcements.card.sentAt']({
+				<span>
+					{m['announcements.card.sentAt']({
 						date: formatRelativeTime(announcement.sent_at)
-					})}</span
-				>
+					})}
+				</span>
 			{/if}
 
 			<!-- Recipient count (only for sent) -->
 			{#if announcement.status === 'sent' && announcement.recipient_count && announcement.recipient_count > 0}
-				<span
-					>{m['announcements.card.recipients']({
+				<span>
+					{m['announcements.card.recipients']({
 						count: String(announcement.recipient_count)
-					})}</span
-				>
+					})}
+				</span>
 			{/if}
 		</div>
 	</div>

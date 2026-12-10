@@ -410,9 +410,9 @@
 			<div class="space-y-2">
 				<label for="first_name" class="block text-sm font-medium">
 					{m['profile.firstName_label']()}
-					<span class="text-xs font-normal text-muted-foreground"
-						>{m['profile.preferredName_labelOptional']()}</span
-					>
+					<span class="text-xs font-normal text-muted-foreground">
+						{m['profile.preferredName_labelOptional']()}
+					</span>
 				</label>
 				<input
 					id="first_name"
@@ -436,9 +436,9 @@
 			<div class="space-y-2">
 				<label for="last_name" class="block text-sm font-medium">
 					{m['profile.lastName_label']()}
-					<span class="text-xs font-normal text-muted-foreground"
-						>{m['profile.preferredName_labelOptional']()}</span
-					>
+					<span class="text-xs font-normal text-muted-foreground">
+						{m['profile.preferredName_labelOptional']()}
+					</span>
 				</label>
 				<input
 					id="last_name"
@@ -463,9 +463,9 @@
 		<div class="space-y-2">
 			<label for="preferred_name" class="block text-sm font-medium">
 				{m['profile.preferredName_label']()}
-				<span class="text-xs font-normal text-muted-foreground"
-					>{m['profile.preferredName_labelOptional']()}</span
-				>
+				<span class="text-xs font-normal text-muted-foreground">
+					{m['profile.preferredName_labelOptional']()}
+				</span>
 			</label>
 			<input
 				id="preferred_name"
@@ -493,8 +493,10 @@
 		<div class="space-y-2">
 			<label
 				for={showCustomPronouns ? 'pronouns' : 'pronouns-select'}
-				class="block text-sm font-medium">{m['profilePage.pronounsLabel']()}</label
+				class="block text-sm font-medium"
 			>
+				{m['profilePage.pronounsLabel']()}
+			</label>
 			{#if showCustomPronouns}
 				<div class="space-y-2">
 					<input
@@ -551,8 +553,9 @@
 		</div>
 
 		<div class="space-y-2">
-			<label for="language" class="block text-sm font-medium">{m['profile.language_label']()}</label
-			>
+			<label for="language" class="block text-sm font-medium">
+				{m['profile.language_label']()}
+			</label>
 			<select
 				id="language"
 				name="language"

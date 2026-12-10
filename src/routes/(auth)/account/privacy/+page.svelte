@@ -287,9 +287,9 @@
 					{#if filesQuery.isPending}
 						<div class="flex items-center justify-center py-8">
 							<Loader2 class="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
-							<span class="ml-2 text-sm text-muted-foreground"
-								>{m['accountPrivacyPage.loadingFiles']()}</span
-							>
+							<span class="ml-2 text-sm text-muted-foreground">
+								{m['accountPrivacyPage.loadingFiles']()}
+							</span>
 						</div>
 					{:else if filesQuery.error}
 						<div class="rounded-md border border-destructive bg-destructive/10 p-4">

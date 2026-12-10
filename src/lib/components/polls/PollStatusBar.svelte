@@ -90,19 +90,19 @@
 		<div class="flex flex-wrap items-center gap-2">
 			<PollStatusBadge status={poll.status} />
 			{#if poll.opened_at}
-				<span class="text-xs text-muted-foreground"
-					>{m['pollStatusBar.openedAt']({ at: formatDateTime(poll.opened_at) })}</span
-				>
+				<span class="text-xs text-muted-foreground">
+					{m['pollStatusBar.openedAt']({ at: formatDateTime(poll.opened_at) })}
+				</span>
 			{/if}
 			{#if poll.closed_at}
-				<span class="text-xs text-muted-foreground"
-					>{m['pollStatusBar.closedAt']({ at: formatDateTime(poll.closed_at) })}</span
-				>
+				<span class="text-xs text-muted-foreground">
+					{m['pollStatusBar.closedAt']({ at: formatDateTime(poll.closed_at) })}
+				</span>
 			{/if}
 			{#if poll.status === 'open' && poll.closes_at}
-				<span class="text-xs text-muted-foreground"
-					>{m['pollStatusBar.closesAt']({ at: formatDateTime(poll.closes_at) })}</span
-				>
+				<span class="text-xs text-muted-foreground">
+					{m['pollStatusBar.closesAt']({ at: formatDateTime(poll.closes_at) })}
+				</span>
 			{/if}
 		</div>
 		<div class="flex flex-wrap gap-2">

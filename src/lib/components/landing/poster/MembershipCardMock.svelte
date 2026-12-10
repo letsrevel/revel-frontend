@@ -22,9 +22,9 @@
 >
 	<div class="pointer-events-none relative" aria-hidden="true">
 		<div class="absolute -top-4 right-4 z-10">
-			<PosterSticker tint="crimson" rotate={3} class="text-sm"
-				>{m['home.poster.memberMockSticker']()}</PosterSticker
-			>
+			<PosterSticker tint="crimson" rotate={3} class="text-sm">
+				{m['home.poster.memberMockSticker']()}
+			</PosterSticker>
 		</div>
 	</div>
 	<div aria-hidden="true">

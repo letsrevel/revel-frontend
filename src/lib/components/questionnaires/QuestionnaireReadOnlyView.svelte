@@ -42,9 +42,9 @@
 										label={condQ.type === 'multiple_choice' ? 'MC' : 'FT'}
 									/>
 									{#if condQ.required}
-										<span class="text-xs text-destructive"
-											>{m['questionnaireReadOnlyView.required']()}</span
-										>
+										<span class="text-xs text-destructive">
+											{m['questionnaireReadOnlyView.required']()}
+										</span>
 									{/if}
 								</div>
 								<p class="text-sm">{condQ.text}</p>

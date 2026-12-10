@@ -25,8 +25,9 @@
 		</div>
 		<div class="max-w-md pb-2">
 			<p class="mb-3 text-lg">
-				<PosterSticker tint="crimson" rotate={-2}>{m['home.poster.pricingSticker']()}</PosterSticker
-				>
+				<PosterSticker tint="crimson" rotate={-2}>
+					{m['home.poster.pricingSticker']()}
+				</PosterSticker>
 			</p>
 			<!-- The fee figure is literal markup (like the giant €0) so it can carry
 			     semibold without splitting every locale mid-sentence; the i18n rest

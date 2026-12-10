@@ -559,9 +559,9 @@
 <Dialog open onOpenChange={onClose}>
 	<DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
 		<DialogHeader>
-			<DialogTitle
-				>{tier ? m['tierForm.editTicketTier']() : m['tierForm.createTicketTier']()}</DialogTitle
-			>
+			<DialogTitle>
+				{tier ? m['tierForm.editTicketTier']() : m['tierForm.createTicketTier']()}
+			</DialogTitle>
 		</DialogHeader>
 
 		<form onsubmit={handleSubmit} class="space-y-4">

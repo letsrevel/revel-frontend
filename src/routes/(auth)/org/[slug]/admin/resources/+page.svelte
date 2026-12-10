@@ -181,13 +181,13 @@
 		>
 			<option value="all">{m['orgAdmin.resources.filters.visibility.allVisibility']()}</option>
 			<option value="public">{m['orgAdmin.resources.filters.visibility.public']()}</option>
-			<option value="members-only"
-				>{m['orgAdmin.resources.filters.visibility.membersOnly']()}</option
-			>
+			<option value="members-only">
+				{m['orgAdmin.resources.filters.visibility.membersOnly']()}
+			</option>
 			<option value="staff-only">{m['orgAdmin.resources.filters.visibility.staffOnly']()}</option>
-			<option value="attendees-only"
-				>{m['orgAdmin.resources.filters.visibility.attendeesOnly']()}</option
-			>
+			<option value="attendees-only">
+				{m['orgAdmin.resources.filters.visibility.attendeesOnly']()}
+			</option>
 			<option value="private">{m['orgAdmin.resources.filters.visibility.private']()}</option>
 		</select>
 	</div>

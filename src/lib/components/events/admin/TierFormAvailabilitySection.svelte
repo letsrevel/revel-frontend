@@ -192,9 +192,9 @@
 	>
 		<option value="public">{m['tierForm.public']()}</option>
 		<option value="private">{m['tierForm.private']()}</option>
-		<option value="members-only" disabled={purchasableBy === 'non_members'}
-			>{m['tierForm.membersOnly']()}</option
-		>
+		<option value="members-only" disabled={purchasableBy === 'non_members'}>
+			{m['tierForm.membersOnly']()}
+		</option>
 		<option value="staff-only">{m['tierForm.staffOnly']()}</option>
 	</select>
 
@@ -229,12 +229,12 @@
 		<option value="public">{m['tierForm.anyone']()}</option>
 		<option value="members" disabled={grantsMembership}>{m['tierForm.membersOnly']()}</option>
 		<option value="invited">{m['tierForm.invitedOnly']()}</option>
-		<option value="invited_and_members" disabled={grantsMembership}
-			>{m['tierForm.invitedAndMembers']()}</option
-		>
-		<option value="non_members" disabled={visibility === 'members-only'}
-			>{m['tierForm.nonMembersOnly']()}</option
-		>
+		<option value="invited_and_members" disabled={grantsMembership}>
+			{m['tierForm.invitedAndMembers']()}
+		</option>
+		<option value="non_members" disabled={visibility === 'members-only'}>
+			{m['tierForm.nonMembersOnly']()}
+		</option>
 	</select>
 	{#if nonMembersVisibilityConflict}
 		<p

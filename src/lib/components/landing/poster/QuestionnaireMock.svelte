@@ -11,9 +11,9 @@
 	class="relative w-80 max-w-full rotate-2 rounded-[20px] bg-[hsl(var(--poster-white))] p-5 shadow-[0_10px_30px_hsl(var(--poster-ink)/0.25)]"
 >
 	<div class="pointer-events-none absolute -top-3.5 right-4" aria-hidden="true">
-		<PosterSticker tint="purple" rotate={3} class="text-sm"
-			>{m['home.poster.qMockSticker']()}</PosterSticker
-		>
+		<PosterSticker tint="purple" rotate={3} class="text-sm">
+			{m['home.poster.qMockSticker']()}
+		</PosterSticker>
 	</div>
 	<div aria-hidden="true">
 		<p

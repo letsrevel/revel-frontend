@@ -59,7 +59,8 @@
 			class={mono
 				? 'font-semibold'
 				: 'bg-[linear-gradient(90deg,var(--logo-from),var(--logo-to))] bg-clip-text font-semibold text-transparent'}
-			>revel</span
-		><span class="font-semibold">.</span>
+		>
+			revel
+		</span><span class="font-semibold">.</span>
 	</span>
 </span>

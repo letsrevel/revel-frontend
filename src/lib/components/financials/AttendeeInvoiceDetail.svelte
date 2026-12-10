@@ -78,9 +78,9 @@
 					<thead>
 						<tr class="text-left text-muted-foreground">
 							<th class="pb-2 pr-4">{m['orgAdmin.billing.attendeeInvoices.lineDescription']()}</th>
-							<th class="pb-2 pr-4 text-right"
-								>{m['orgAdmin.billing.attendeeInvoices.unitPrice']()}</th
-							>
+							<th class="pb-2 pr-4 text-right">
+								{m['orgAdmin.billing.attendeeInvoices.unitPrice']()}
+							</th>
 							<th class="pb-2 pr-4 text-right">{m['orgAdmin.billing.attendeeInvoices.net']()}</th>
 							<th class="pb-2 text-right">{m['orgAdmin.billing.attendeeInvoices.vat']()}</th>
 						</tr>
@@ -89,15 +89,15 @@
 						{#each inv.line_items as item, i (i)}
 							<tr>
 								<td class="py-2 pr-4">{item.description}</td>
-								<td class="py-2 pr-4 text-right font-mono"
-									>{formatMoney(item.unit_price_gross, inv.currency)}</td
-								>
-								<td class="py-2 pr-4 text-right font-mono"
-									>{formatMoney(item.net_amount, inv.currency)}</td
-								>
-								<td class="py-2 text-right font-mono"
-									>{formatMoney(item.vat_amount, inv.currency)}</td
-								>
+								<td class="py-2 pr-4 text-right font-mono">
+									{formatMoney(item.unit_price_gross, inv.currency)}
+								</td>
+								<td class="py-2 pr-4 text-right font-mono">
+									{formatMoney(item.net_amount, inv.currency)}
+								</td>
+								<td class="py-2 text-right font-mono">
+									{formatMoney(item.vat_amount, inv.currency)}
+								</td>
 							</tr>
 						{/each}
 					</tbody>
@@ -194,9 +194,10 @@
 			<span class="font-medium">{m['einvoice.payment']()}:</span>
 			<span class="text-muted-foreground">
 				{inv.payment_method_label}
-				{#if inv.card_last4}<span class="font-mono"
-						><span aria-hidden="true">••••</span> {inv.card_last4}</span
-					>{/if}
+				{#if inv.card_last4}<span class="font-mono">
+						<span aria-hidden="true">••••</span>
+						{inv.card_last4}
+					</span>{/if}
 			</span>
 		</p>
 	{/if}

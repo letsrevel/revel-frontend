@@ -138,16 +138,19 @@
 				<tr>
 					<th
 						class="px-3 py-2 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-						>{m['listings.tiers.column.ticket']()}</th
 					>
+						{m['listings.tiers.column.ticket']()}
+					</th>
 					<th
 						class="px-3 py-2 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-						>{m['listings.tiers.column.sold']({ platform })}</th
 					>
+						{m['listings.tiers.column.sold']({ platform })}
+					</th>
 					<th
 						class="px-3 py-2 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-						>{m['listings.tiers.column.state']({ platform })}</th
 					>
+						{m['listings.tiers.column.state']({ platform })}
+					</th>
 					<th class="px-3 py-2"><span class="sr-only">{m['listings.tiers.heading']()}</span></th>
 				</tr>
 			</thead>
@@ -164,9 +167,11 @@
 						<td
 							class="block py-1 text-foreground md:table-cell md:whitespace-nowrap md:px-3 md:py-2"
 						>
-							<span class="mr-2 text-xs uppercase tracking-[0.12em] text-muted-foreground md:hidden"
-								>{m['listings.tiers.column.sold']({ platform })}</span
+							<span
+								class="mr-2 text-xs uppercase tracking-[0.12em] text-muted-foreground md:hidden"
 							>
+								{m['listings.tiers.column.sold']({ platform })}
+							</span>
 							{row.remote_quantity_sold}
 							<span class="block text-xs text-muted-foreground">
 								{row.counts_updated_at
@@ -175,9 +180,11 @@
 							</span>
 						</td>
 						<td class="block py-1 md:table-cell md:px-3 md:py-2">
-							<span class="mr-2 text-xs uppercase tracking-[0.12em] text-muted-foreground md:hidden"
-								>{m['listings.tiers.column.state']({ platform })}</span
+							<span
+								class="mr-2 text-xs uppercase tracking-[0.12em] text-muted-foreground md:hidden"
 							>
+								{m['listings.tiers.column.state']({ platform })}
+							</span>
 							<StatusBadge
 								tone={paused ? 'warning' : 'neutral'}
 								label={paused ? m['listings.tiers.paused']() : m['listings.tiers.onSale']()}

@@ -172,8 +172,9 @@
 								{m['questionnaireNewPage.typeGenericLabel']()}
 								<span
 									class="rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground"
-									>{m['questionnaireNewPage.comingSoon']()}</span
 								>
+									{m['questionnaireNewPage.comingSoon']()}
+								</span>
 							</div>
 							<div class="text-xs text-muted-foreground">
 								{m['questionnaireNewPage.typeGenericDescription']()}
@@ -197,9 +198,9 @@
 					class="h-4 w-4 rounded border-input"
 					disabled={questionnaireType === 'feedback'}
 				/>
-				<Label for="requires-evaluation" class="font-normal"
-					>{m['questionnaireEditPage.evaluation.requiresEvaluationLabel']()}</Label
-				>
+				<Label for="requires-evaluation" class="font-normal">
+					{m['questionnaireEditPage.evaluation.requiresEvaluationLabel']()}
+				</Label>
 			</div>
 			{#if questionnaireType === 'feedback'}
 				<p class="text-xs italic text-muted-foreground">
@@ -266,8 +267,9 @@
 									{m['questionnaireNewPage.evalHybridLabel']()}
 									<span
 										class="rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground"
-										>{m['questionnaireNewPage.comingSoon']()}</span
 									>
+										{m['questionnaireNewPage.comingSoon']()}
+									</span>
 								</div>
 								<div class="text-xs text-muted-foreground">
 									{m['questionnaireNewPage.evalHybridDescription']()}
@@ -284,8 +286,9 @@
 									{m['questionnaireNewPage.evalAutomaticLabel']()}
 									<span
 										class="rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground"
-										>{m['questionnaireNewPage.comingSoon']()}</span
 									>
+										{m['questionnaireNewPage.comingSoon']()}
+									</span>
 								</div>
 								<div class="text-xs text-muted-foreground">
 									{m['questionnaireNewPage.evalAutomaticDescription']()}

@@ -207,9 +207,9 @@
 								</div>
 								<div>
 									<span class="font-medium">{m['seriesPassAdmin.purchasableByLabel']()}:</span>
-									<span data-testid="pass-purchasable-by"
-										>{purchasableByLabel(pass.purchasable_by)}</span
-									>
+									<span data-testid="pass-purchasable-by">
+										{purchasableByLabel(pass.purchasable_by)}
+									</span>
 								</div>
 								<div>
 									<span class="font-medium">{m['seriesPassAdmin.coverageColumn']()}:</span>

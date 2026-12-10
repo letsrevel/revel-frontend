@@ -82,9 +82,9 @@
 		<div class="min-w-0 flex-1">
 			{#if srDate}<span class="sr-only">{srDate}</span>{/if}
 			<p class="break-words text-lg font-extrabold leading-tight">
-				{#if name}{name}{:else}<span class="text-muted-foreground"
-						>{m['eventEditor.glanceNamePlaceholder']()}</span
-					>{/if}
+				{#if name}{name}{:else}<span class="text-muted-foreground">
+						{m['eventEditor.glanceNamePlaceholder']()}
+					</span>{/if}
 			</p>
 			<ul class="mt-2 space-y-1 text-sm text-muted-foreground">
 				<li class="flex items-start gap-1.5">

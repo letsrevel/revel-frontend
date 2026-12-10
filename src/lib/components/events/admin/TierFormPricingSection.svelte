@@ -91,9 +91,9 @@
 	<div>
 		<Label for="price">{m['tierForm.price']()}</Label>
 		<div class="relative">
-			<span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-				>{currencySymbol}</span
-			>
+			<span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+				{currencySymbol}
+			</span>
 			<Input
 				id="price"
 				type="text"
@@ -113,9 +113,9 @@
 		<div>
 			<Label for="pwyc-min">{m['tierForm.minPrice']()}</Label>
 			<div class="relative">
-				<span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-					>{currencySymbol}</span
-				>
+				<span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+					{currencySymbol}
+				</span>
 				<Input
 					id="pwyc-min"
 					type="text"
@@ -133,9 +133,9 @@
 		<div>
 			<Label for="pwyc-max">{m['tierForm.maxPrice']()}</Label>
 			<div class="relative">
-				<span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-					>{currencySymbol}</span
-				>
+				<span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+					{currencySymbol}
+				</span>
 				<Input
 					id="pwyc-max"
 					type="text"

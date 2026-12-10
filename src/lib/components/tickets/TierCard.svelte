@@ -404,9 +404,9 @@
 			{m['compliance.checkout.fallback']()}
 		</p>
 	{:else if !isAuthenticated && !canAttendWithoutLogin}
-		<Button href={loginHref} variant="outline" class="w-full sm:w-auto"
-			>{m['tierCardAdmin.signInToGetTicket']()}</Button
-		>
+		<Button href={loginHref} variant="outline" class="w-full sm:w-auto">
+			{m['tierCardAdmin.signInToGetTicket']()}
+		</Button>
 	{:else if excludesMember}
 		<Button disabled class="w-full sm:w-auto" aria-describedby="{uid}-members-excluded">
 			{m['tierCardAdmin.notAvailableToMembers']()}
@@ -506,9 +506,9 @@
 			{m['tierCardAdmin.claimFreeTicket']()}
 		</Button>
 	{:else if canCheckout}
-		<Button onclick={() => onSelectTier(tier)} class="w-full sm:w-auto"
-			>{m['tierCardAdmin.buyTicket']()}</Button
-		>
+		<Button onclick={() => onSelectTier(tier)} class="w-full sm:w-auto">
+			{m['tierCardAdmin.buyTicket']()}
+		</Button>
 	{:else if canReserve}
 		<Button onclick={() => onSelectTier(tier)} variant="outline" class="w-full sm:w-auto">
 			{m['tierCardAdmin.reserveTicket']()}

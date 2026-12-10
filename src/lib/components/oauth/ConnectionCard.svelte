@@ -38,17 +38,17 @@
 				{/if}
 			</div>
 			<p class="mt-1 text-sm text-muted-foreground">
-				<span
-					>{m['oauth.connections.connectedOn']({
+				<span>
+					{m['oauth.connections.connectedOn']({
 						date: formatDate(connection.first_authorized_at)
-					})}</span
-				>
+					})}
+				</span>
 				<span aria-hidden="true"> · </span>
-				<span
-					>{m['oauth.connections.lastUsed']({
+				<span>
+					{m['oauth.connections.lastUsed']({
 						date: formatDateTime(connection.last_used_at)
-					})}</span
-				>
+					})}
+				</span>
 			</p>
 		</div>
 		<Button

@@ -154,9 +154,9 @@
 							<Circle class="h-4 w-4 shrink-0" aria-hidden="true" />
 						{/if}
 						<span>{step.label}</span>
-						<span class="sr-only"
-							>, {step.done ? m['orgSetup.steps.done']() : m['orgSetup.steps.toDo']()}</span
-						>
+						<span class="sr-only">
+							, {step.done ? m['orgSetup.steps.done']() : m['orgSetup.steps.toDo']()}
+						</span>
 					</li>
 				{/each}
 			</ul>

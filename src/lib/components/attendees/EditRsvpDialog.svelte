@@ -60,9 +60,9 @@
 
 				<!-- New status selection -->
 				<div class="space-y-2">
-					<span id="edit-rsvp-status-label" class="text-sm font-medium"
-						>{m['attendeesAdmin.editModalNewStatus']()}</span
-					>
+					<span id="edit-rsvp-status-label" class="text-sm font-medium">
+						{m['attendeesAdmin.editModalNewStatus']()}
+					</span>
 					<div class="space-y-2" role="radiogroup" aria-labelledby="edit-rsvp-status-label">
 						<label
 							class="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 hover:bg-muted/50"
@@ -125,8 +125,9 @@
 			</div>
 
 			<Dialog.Footer>
-				<Button variant="outline" onclick={onCancel}>{m['attendeesAdmin.editModalCancel']()}</Button
-				>
+				<Button variant="outline" onclick={onCancel}>
+					{m['attendeesAdmin.editModalCancel']()}
+				</Button>
 				<Button onclick={onSubmit} disabled={isPending || !hasChanges}>
 					{isPending
 						? m['attendeesAdmin.editModalUpdating']()

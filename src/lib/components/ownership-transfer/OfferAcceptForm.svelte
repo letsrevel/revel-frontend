@@ -90,9 +90,9 @@
 			</div>
 		{:else}
 			<fieldset class="space-y-2">
-				<legend class="text-sm font-bold"
-					>{m['ownershipTransfer.offer.integrationsLegend']()}</legend
-				>
+				<legend class="text-sm font-bold">
+					{m['ownershipTransfer.offer.integrationsLegend']()}
+				</legend>
 				<p class="text-sm text-muted-foreground">
 					{m['ownershipTransfer.offer.integrationsIntro']({ list: integrations.join(', ') })}
 				</p>

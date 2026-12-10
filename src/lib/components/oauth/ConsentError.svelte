@@ -24,8 +24,8 @@
 		{#if onRetry}
 			<Button type="button" onclick={onRetry}>{m['oauth.consent.retry']()}</Button>
 		{/if}
-		<Button variant="outline" href={resolve('/(auth)/dashboard', {})}
-			>{m['oauth.consent.backToRevel']()}</Button
-		>
+		<Button variant="outline" href={resolve('/(auth)/dashboard', {})}>
+			{m['oauth.consent.backToRevel']()}
+		</Button>
 	</div>
 </div>

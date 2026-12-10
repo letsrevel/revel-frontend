@@ -140,9 +140,9 @@
 							/>
 						</svg>
 					</div>
-					<Dialog.Title class="text-xl font-semibold"
-						>{m['requestInvitationButton.requestSubmitted']()}</Dialog.Title
-					>
+					<Dialog.Title class="text-xl font-semibold">
+						{m['requestInvitationButton.requestSubmitted']()}
+					</Dialog.Title>
 					<Dialog.Description class="mt-2">
 						{m['requestInvitationButton.requestSubmittedBody']()}
 					</Dialog.Description>

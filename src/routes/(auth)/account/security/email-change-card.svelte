@@ -134,9 +134,9 @@
 			{#if !showForm && !submissionSucceeded}
 				<div class="mt-4">
 					<p class="text-sm">
-						<span class="text-muted-foreground"
-							>{m['accountSecurityPage.emailChange_currentLabel']()}:</span
-						>
+						<span class="text-muted-foreground">
+							{m['accountSecurityPage.emailChange_currentLabel']()}:
+						</span>
 						<span class="ml-1 font-medium">{currentEmail}</span>
 						{#if emailVerified}
 							<StatusBadge

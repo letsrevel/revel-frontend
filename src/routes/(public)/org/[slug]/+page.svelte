@@ -418,9 +418,9 @@
 					<div class="flex flex-wrap items-center gap-4">
 						<!-- Filter Toggle -->
 						<div class="flex items-center gap-2">
-							<label for="include-past" class="text-sm font-bold"
-								>{m['organizationProfile.events_includePast']()}</label
-							>
+							<label for="include-past" class="text-sm font-bold">
+								{m['organizationProfile.events_includePast']()}
+							</label>
 							<input
 								id="include-past"
 								type="checkbox"

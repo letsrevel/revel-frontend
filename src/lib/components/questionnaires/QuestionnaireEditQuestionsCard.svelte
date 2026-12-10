@@ -29,9 +29,9 @@
 	<CardHeader>
 		<div class="flex items-center justify-between">
 			<div>
-				<CardTitle
-					>{m['questionnaireEditPage.questions.title']()} ({builder.totalQuestionCount})</CardTitle
-				>
+				<CardTitle>
+					{m['questionnaireEditPage.questions.title']()} ({builder.totalQuestionCount})
+				</CardTitle>
 				<CardDescription>{m['questionnaireEditPage.questions.description']()}</CardDescription>
 			</div>
 			{#if canEdit}

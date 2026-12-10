@@ -583,19 +583,19 @@
 								</div>
 								{#each vatPreview.line_items as item (item.tier_name)}
 									<div class="grid grid-cols-4 gap-1">
-										<span class="truncate"
-											>{item.tier_name}
-											{#if item.ticket_count > 1}×{item.ticket_count}{/if}</span
-										>
-										<span class="text-right tabular-nums"
-											>{formatMoney(item.line_net, currency)}</span
-										>
-										<span class="text-right tabular-nums"
-											>{formatMoney(item.line_vat, currency)}</span
-										>
-										<span class="text-right tabular-nums"
-											>{formatMoney(item.line_gross, currency)}</span
-										>
+										<span class="truncate">
+											{item.tier_name}
+											{#if item.ticket_count > 1}×{item.ticket_count}{/if}
+										</span>
+										<span class="text-right tabular-nums">
+											{formatMoney(item.line_net, currency)}
+										</span>
+										<span class="text-right tabular-nums">
+											{formatMoney(item.line_vat, currency)}
+										</span>
+										<span class="text-right tabular-nums">
+											{formatMoney(item.line_gross, currency)}
+										</span>
 									</div>
 								{/each}
 							</div>
@@ -605,21 +605,21 @@
 						<div class="space-y-1 border-t pt-2 text-sm">
 							<div class="flex justify-between">
 								<span class="text-muted-foreground">{m['checkout.billing.totalNet']()}</span>
-								<span class="tabular-nums"
-									>{formatMoney(vatPreview.total_net, vatPreview.currency)}</span
-								>
+								<span class="tabular-nums">
+									{formatMoney(vatPreview.total_net, vatPreview.currency)}
+								</span>
 							</div>
 							<div class="flex justify-between">
 								<span class="text-muted-foreground">{m['checkout.billing.totalVat']()}</span>
-								<span class="tabular-nums"
-									>{formatMoney(vatPreview.total_vat, vatPreview.currency)}</span
-								>
+								<span class="tabular-nums">
+									{formatMoney(vatPreview.total_vat, vatPreview.currency)}
+								</span>
 							</div>
 							<div class="flex justify-between font-semibold">
 								<span>{m['checkout.billing.totalGross']()}</span>
-								<span class="tabular-nums"
-									>{formatMoney(vatPreview.total_gross, vatPreview.currency)}</span
-								>
+								<span class="tabular-nums">
+									{formatMoney(vatPreview.total_gross, vatPreview.currency)}
+								</span>
 							</div>
 						</div>
 					{/if}

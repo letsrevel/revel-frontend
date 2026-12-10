@@ -25,9 +25,9 @@
 			<h2 class="mt-2 text-3xl font-black leading-[1.15] sm:text-4xl">
 				{m['home.poster.osH1a']()}<br />
 				{m['home.poster.osH1b']()}
-				<PosterSticker tint="purple" rotate={-2} class="text-[0.75em]"
-					>{m['home.poster.osSticker']()}</PosterSticker
-				>
+				<PosterSticker tint="purple" rotate={-2} class="text-[0.75em]">
+					{m['home.poster.osSticker']()}
+				</PosterSticker>
 			</h2>
 			<!-- White at 80% over ink measures 11.43:1 — comfortably above AA. -->
 			<p class="mt-3.5 max-w-md leading-relaxed text-[hsl(var(--poster-white)/0.8)]">

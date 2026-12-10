@@ -93,8 +93,9 @@
 					<div class="flex items-start gap-2">
 						<RadioGroupItem id="cancel-im" value="immediate" />
 						<div>
-							<Label for="cancel-im">{m['orgAdmin.members.subscriptions.cancel.immediate']()}</Label
-							>
+							<Label for="cancel-im">
+								{m['orgAdmin.members.subscriptions.cancel.immediate']()}
+							</Label>
 							<p class="text-xs text-muted-foreground">
 								{m['orgAdmin.members.subscriptions.cancel.immediateDesc']()}
 							</p>

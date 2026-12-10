@@ -105,9 +105,9 @@
 			<div class="flex-1 space-y-3">
 				<div class="flex items-center gap-2">
 					<Sparkles class="h-4 w-4 text-primary" aria-hidden="true" />
-					<Badge variant="outline" class="text-xs"
-						>{m['autoEvalRecommendation.aiRecommendation']()}</Badge
-					>
+					<Badge variant="outline" class="text-xs">
+						{m['autoEvalRecommendation.aiRecommendation']()}
+					</Badge>
 				</div>
 
 				<div>

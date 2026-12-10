@@ -291,9 +291,9 @@
 								class="flex items-center gap-1.5 transition-colors hover:text-background dark:hover:text-foreground"
 							>
 								<Github class="h-3.5 w-3.5" aria-hidden="true" />
-								<span
-									>BE v{backendVersion}{#if isDemoMode}{` ${m['footer.demoMode']()}`}{/if}</span
-								>
+								<span>
+									BE v{backendVersion}{#if isDemoMode}{` ${m['footer.demoMode']()}`}{/if}
+								</span>
 								<span class="sr-only">{m['footer.backendRepo']()}</span>
 								<Info
 									class="h-3 w-3 text-background/50 dark:text-muted-foreground/70"

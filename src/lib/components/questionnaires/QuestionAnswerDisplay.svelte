@@ -167,9 +167,9 @@
 						{getQuestionTypeBadge(answer.question_type)}
 					</Badge>
 					{#if isConditional}
-						<Badge variant="outline" class="shrink-0 text-xs"
-							>{m['questionAnswerDisplay.conditional']()}</Badge
-						>
+						<Badge variant="outline" class="shrink-0 text-xs">
+							{m['questionAnswerDisplay.conditional']()}
+						</Badge>
 					{/if}
 					<div class="flex-1">
 						<MarkdownContent

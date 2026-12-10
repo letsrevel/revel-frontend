@@ -337,8 +337,9 @@
 								<span class="font-medium text-primary">{guestName}</span>
 							</div>
 							<div class="flex items-center justify-between px-4 py-3">
-								<span class="text-sm text-muted-foreground">{m['checkInDialog.purchasedBy']()}</span
-								>
+								<span class="text-sm text-muted-foreground">
+									{m['checkInDialog.purchasedBy']()}
+								</span>
 								<span class="font-medium">{staffViewDisplayName(ticket.user)}</span>
 							</div>
 						{:else}
@@ -368,8 +369,9 @@
 							</span>
 						</div>
 						<div class="flex items-center justify-between px-4 py-3">
-							<span class="text-sm text-muted-foreground">{m['checkInDialog.paymentMethod']()}</span
-							>
+							<span class="text-sm text-muted-foreground">
+								{m['checkInDialog.paymentMethod']()}
+							</span>
 							<span class="font-medium">
 								{saleSourceLabel(ticket.sale_source) ??
 									getPaymentMethodLabel(ticket.tier?.payment_method || '')}
@@ -440,8 +442,10 @@
 						onCancel();
 						pwycPricePaid = '';
 					}}
-					disabled={isLoading}>{m['checkInDialog.cancel']()}</Button
+					disabled={isLoading}
 				>
+					{m['checkInDialog.cancel']()}
+				</Button>
 				<Button
 					variant="default"
 					onclick={() => onConfirm(needsPwycInput ? pwycPricePaid : undefined)}

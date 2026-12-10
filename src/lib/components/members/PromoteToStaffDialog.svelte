@@ -96,9 +96,9 @@
 		</div>
 
 		<DialogFooter>
-			<Button variant="outline" onclick={handleCancel} disabled={isPromoting}
-				>{m['promoteToStaffDialog.cancel']()}</Button
-			>
+			<Button variant="outline" onclick={handleCancel} disabled={isPromoting}>
+				{m['promoteToStaffDialog.cancel']()}
+			</Button>
 			<Button onclick={handleConfirm} disabled={isPromoting}>
 				{isPromoting
 					? m['promoteToStaffDialog.promoting']()

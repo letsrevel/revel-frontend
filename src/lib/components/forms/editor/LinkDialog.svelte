@@ -65,9 +65,9 @@
 		</Dialog.Header>
 		<div class="space-y-3">
 			<!-- Fix M2: unique id via uid prefix -->
-			<label class="block text-sm font-medium" for="{uid}-url"
-				>{m['markdownEditor.linkUrlLabel']()}</label
-			>
+			<label class="block text-sm font-medium" for="{uid}-url">
+				{m['markdownEditor.linkUrlLabel']()}
+			</label>
 			<!-- Fix M1: aria-describedby associates error with input -->
 			<!-- Fix I1: aria-invalid as explicit string 'true' or omitted -->
 			<input
@@ -79,9 +79,9 @@
 				aria-describedby={invalid ? `${uid}-error` : undefined}
 			/>
 			<!-- Fix M2: unique id via uid prefix -->
-			<label class="block text-sm font-medium" for="{uid}-text"
-				>{m['markdownEditor.linkTextLabel']()}</label
-			>
+			<label class="block text-sm font-medium" for="{uid}-text">
+				{m['markdownEditor.linkTextLabel']()}
+			</label>
 			<input
 				id="{uid}-text"
 				bind:value={text}

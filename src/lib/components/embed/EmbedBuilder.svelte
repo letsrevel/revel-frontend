@@ -386,8 +386,9 @@
 								</SelectTrigger>
 								<SelectContent>
 									{#each orderOptions as option (option.value)}
-										<SelectItem value={option.value} label={option.label}>{option.label}</SelectItem
-										>
+										<SelectItem value={option.value} label={option.label}>
+											{option.label}
+										</SelectItem>
 									{/each}
 								</SelectContent>
 							</Select>

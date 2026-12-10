@@ -197,9 +197,9 @@
 			class="block text-sm font-medium text-foreground"
 		>
 			{label}
-			{#if required}<span class="text-destructive" aria-label={m['markdownEditor.required']()}
-					>*</span
-				>{/if}
+			{#if required}<span class="text-destructive" aria-label={m['markdownEditor.required']()}>
+					*
+				</span>{/if}
 		</label>
 	{/if}
 

@@ -487,35 +487,35 @@
 				<!-- Metadata -->
 				<div class="flex flex-wrap gap-4 text-sm text-muted-foreground">
 					{#if viewingAnnouncement.sent_at}
-						<span
-							>{m['announcements.card.sentAt']({
+						<span>
+							{m['announcements.card.sentAt']({
 								date: formatRelativeTime(viewingAnnouncement.sent_at)
-							})}</span
-						>
+							})}
+						</span>
 					{:else}
-						<span
-							>{m['announcements.card.createdAt']({
+						<span>
+							{m['announcements.card.createdAt']({
 								date: formatRelativeTime(viewingAnnouncement.created_at)
-							})}</span
-						>
+							})}
+						</span>
 					{/if}
 					{#if viewingAnnouncement.event_name}
-						<span
-							>• {m['announcements.card.targetEvent']({
+						<span>
+							• {m['announcements.card.targetEvent']({
 								name: viewingAnnouncement.event_name
-							})}</span
-						>
+							})}
+						</span>
 					{:else if viewingAnnouncement.target_staff_only}
 						<span>• {m['announcements.card.targetStaff']()}</span>
 					{:else if viewingAnnouncement.target_all_members}
 						<span>• {m['announcements.card.targetAllMembers']()}</span>
 					{/if}
 					{#if viewingAnnouncement.recipient_count && viewingAnnouncement.recipient_count > 0}
-						<span
-							>• {m['announcements.card.recipients']({
+						<span>
+							• {m['announcements.card.recipients']({
 								count: String(viewingAnnouncement.recipient_count)
-							})}</span
-						>
+							})}
+						</span>
 					{/if}
 				</div>
 

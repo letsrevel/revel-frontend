@@ -267,11 +267,11 @@
 		<CardHeader>
 			<div class="flex items-center justify-between">
 				<div>
-					<CardTitle
-						>{m['questionnaireNewPage.questionsTitleCount']({
+					<CardTitle>
+						{m['questionnaireNewPage.questionsTitleCount']({
 							count: builder.totalQuestionCount
-						})}</CardTitle
-					>
+						})}
+					</CardTitle>
 					<CardDescription>
 						{m['questionnaireNewPage.questionsHelpDescription']()}
 					</CardDescription>

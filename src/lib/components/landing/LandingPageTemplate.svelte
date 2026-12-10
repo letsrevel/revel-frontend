@@ -376,9 +376,9 @@
 			{m['landingTemplate.ctaKicker']({}, { locale: content.locale })}
 		</p>
 		<p class="mb-3 mt-2">
-			<Sticker tint="crimson" rotate={-2}
-				>{m['landingTemplate.ctaSticker']({}, { locale: content.locale })}</Sticker
-			>
+			<Sticker tint="crimson" rotate={-2}>
+				{m['landingTemplate.ctaSticker']({}, { locale: content.locale })}
+			</Sticker>
 		</p>
 		<h2 class="text-3xl font-black leading-[1.12] text-poster-white sm:text-4xl">
 			{content.cta.title}

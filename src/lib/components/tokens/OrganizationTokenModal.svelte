@@ -124,11 +124,11 @@
 >
 	<DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-[500px]">
 		<DialogHeader>
-			<DialogTitle
-				>{isEdit
+			<DialogTitle>
+				{isEdit
 					? m['organizationTokenModal.editTitle']()
-					: m['organizationTokenModal.createTitle']()}</DialogTitle
-			>
+					: m['organizationTokenModal.createTitle']()}
+			</DialogTitle>
 			<DialogDescription>
 				{#if isEdit}
 					{m['organizationTokenModal.editDescription']()}
@@ -257,9 +257,9 @@
 						<div class="flex-1">
 							<div class="flex items-center gap-2 font-medium">
 								<span>{m['organizationTokenModal.grantStaff']()}</span>
-								<span class="text-xs text-muted-foreground"
-									>⚠️ {m['organizationTokenModal.sensitive']()}</span
-								>
+								<span class="text-xs text-muted-foreground">
+									⚠️ {m['organizationTokenModal.sensitive']()}
+								</span>
 							</div>
 							<div class="text-sm text-muted-foreground">
 								{m['organizationTokenModal.grantStaffDescription']()}

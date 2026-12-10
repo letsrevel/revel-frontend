@@ -265,9 +265,9 @@
 		</CardHeader>
 		<CardContent class="space-y-4">
 			<div class="space-y-2">
-				<Label for="name"
-					>{m['pollNewPage.nameLabel']()} <span class="text-destructive">*</span></Label
-				>
+				<Label for="name">
+					{m['pollNewPage.nameLabel']()} <span class="text-destructive">*</span>
+				</Label>
 				<Input
 					id="name"
 					bind:value={name}
@@ -426,9 +426,9 @@
 	{/if}
 
 	<div class="flex justify-end gap-3">
-		<Button href="/org/{data.organization.slug}/admin/polls" variant="outline"
-			>{m['pollNewPage.cancel']()}</Button
-		>
+		<Button href="/org/{data.organization.slug}/admin/polls" variant="outline">
+			{m['pollNewPage.cancel']()}
+		</Button>
 		<Button onclick={save} disabled={isSaving}>
 			{isSaving ? m['pollNewPage.creating']() : m['pollNewPage.createButton']()}
 		</Button>

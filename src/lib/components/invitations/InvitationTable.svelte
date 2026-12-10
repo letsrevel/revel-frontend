@@ -78,9 +78,9 @@
 			<span class="text-sm text-muted-foreground">
 				{m['eventInvitationsAdmin.selected']({ count: selectedIds.size })}
 			</span>
-			<Button size="sm" variant="outline" onclick={onClear}
-				>{m['eventInvitationsAdmin.clear']()}</Button
-			>
+			<Button size="sm" variant="outline" onclick={onClear}>
+				{m['eventInvitationsAdmin.clear']()}
+			</Button>
 		{/if}
 	{/snippet}
 	<SectionHeader {title} level={3} actions={tableActions} />

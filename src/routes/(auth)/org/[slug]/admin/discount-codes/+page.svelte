@@ -322,32 +322,39 @@
 						<tr>
 							<th
 								class="px-4 py-3 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-								>{m['discountCodesAdmin.table.code']()}</th
 							>
+								{m['discountCodesAdmin.table.code']()}
+							</th>
 							<th
 								class="px-4 py-3 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-								>{m['discountCodesAdmin.table.discount']()}</th
 							>
+								{m['discountCodesAdmin.table.discount']()}
+							</th>
 							<th
 								class="px-4 py-3 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-								>{m['discountCodesAdmin.table.status']()}</th
 							>
+								{m['discountCodesAdmin.table.status']()}
+							</th>
 							<th
 								class="px-4 py-3 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-								>{m['discountCodesAdmin.table.usage']()}</th
 							>
+								{m['discountCodesAdmin.table.usage']()}
+							</th>
 							<th
 								class="px-4 py-3 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-								>{m['discountCodesAdmin.table.validPeriod']()}</th
 							>
+								{m['discountCodesAdmin.table.validPeriod']()}
+							</th>
 							<th
 								class="px-4 py-3 text-left text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-								>{m['discountCodesAdmin.table.scope']()}</th
 							>
+								{m['discountCodesAdmin.table.scope']()}
+							</th>
 							<th
 								class="px-4 py-3 text-right text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground"
-								>{m['discountCodesAdmin.table.actions']()}</th
 							>
+								{m['discountCodesAdmin.table.actions']()}
+							</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y">
@@ -497,21 +504,21 @@
 
 					<div class="mt-3 grid grid-cols-2 gap-2 text-sm text-muted-foreground">
 						<div>
-							<span class="font-medium text-foreground"
-								>{m['discountCodesAdmin.card.usage']()}:</span
-							>
+							<span class="font-medium text-foreground">
+								{m['discountCodesAdmin.card.usage']()}:
+							</span>
 							{formatUsage(code)}
 						</div>
 						<div>
-							<span class="font-medium text-foreground"
-								>{m['discountCodesAdmin.card.scope']()}:</span
-							>
+							<span class="font-medium text-foreground">
+								{m['discountCodesAdmin.card.scope']()}:
+							</span>
 							{formatScope(code)}
 						</div>
 						<div class="col-span-2">
-							<span class="font-medium text-foreground"
-								>{m['discountCodesAdmin.card.valid']()}:</span
-							>
+							<span class="font-medium text-foreground">
+								{m['discountCodesAdmin.card.valid']()}:
+							</span>
 							{formatDateRange(code)}
 						</div>
 					</div>

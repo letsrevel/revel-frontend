@@ -250,9 +250,9 @@
 							class="h-10 w-14 cursor-pointer rounded-md border border-input bg-background p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
 						/>
 						<!-- Hex readback so the chosen value is never conveyed by color alone -->
-						<span id="price-category-color-hex" class="font-mono text-sm text-muted-foreground"
-							>{color}</span
-						>
+						<span id="price-category-color-hex" class="font-mono text-sm text-muted-foreground">
+							{color}
+						</span>
 					</div>
 					<p class="mt-1 text-xs text-muted-foreground">
 						{m['orgAdmin.priceCategories.form.colorHelp']()}

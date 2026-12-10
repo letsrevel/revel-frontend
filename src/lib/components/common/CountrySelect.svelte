@@ -64,9 +64,9 @@
 	onchange={(e) => (value = e.currentTarget.value)}
 	{...restProps}
 >
-	<option value="" selected={selected === ''}
-		>{placeholder ?? m['postalAddress.countryPlaceholder']()}</option
-	>
+	<option value="" selected={selected === ''}>
+		{placeholder ?? m['postalAddress.countryPlaceholder']()}
+	</option>
 	{#each options as option (option.code)}
 		<option value={option.code} selected={option.code === selected}>{option.name}</option>
 	{/each}

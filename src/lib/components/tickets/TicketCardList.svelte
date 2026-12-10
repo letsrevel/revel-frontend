@@ -138,11 +138,11 @@
 							<div
 								class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"
 							>
-								<span
-									>{m['ticketCardList.purchasedBy']({
+								<span>
+									{m['ticketCardList.purchasedBy']({
 										name: staffViewDisplayName(ticket.user)
-									})}</span
-								>
+									})}
+								</span>
 								{#if ticket.membership}
 									<Badge variant="secondary" class="text-xs">
 										{ticket.membership.tier?.name || m['memberBadge.member']()}
@@ -222,13 +222,13 @@
 				<div class="flex items-center justify-between">
 					<span class="text-muted-foreground">{m['eventTicketsAdmin.headerPrice']()}:</span>
 					<div class="flex flex-col items-end">
-						<span class="font-medium"
-							>{formatPrice(
+						<span class="font-medium">
+							{formatPrice(
 								getTicketPrice(ticket),
 								ticket.payment?.currency || ticket.tier?.currency,
 								m['eventTicketsAdmin.free']()
-							)}</span
-						>
+							)}
+						</span>
 						<TicketDiscountBadge {ticket} />
 					</div>
 				</div>
@@ -250,35 +250,35 @@
 						</p>
 						<div class="flex items-center justify-between text-xs">
 							<span class="text-muted-foreground">{m['tickets.vatNet']()}:</span>
-							<span class="font-mono"
-								>{formatPrice(
+							<span class="font-mono">
+								{formatPrice(
 									ticket.payment.net_amount,
 									ticket.payment.currency || ticket.tier?.currency
-								)}</span
-							>
+								)}
+							</span>
 						</div>
 						<div class="flex items-center justify-between text-xs">
-							<span class="text-muted-foreground"
-								>{m['tickets.vatLabel']({
+							<span class="text-muted-foreground">
+								{m['tickets.vatLabel']({
 									rate: String(ticket.payment.vat_rate ?? '')
-								})}:</span
-							>
-							<span class="font-mono"
-								>{formatPrice(
+								})}:
+							</span>
+							<span class="font-mono">
+								{formatPrice(
 									ticket.payment.vat_amount,
 									ticket.payment.currency || ticket.tier?.currency
-								)}</span
-							>
+								)}
+							</span>
 						</div>
 						{#if ticket.payment.platform_fee_net != null}
 							<div class="flex items-center justify-between text-xs">
 								<span class="text-muted-foreground">{m['tickets.platformFeeNet']()}:</span>
-								<span class="font-mono"
-									>{formatPrice(
+								<span class="font-mono">
+									{formatPrice(
 										ticket.payment.platform_fee_net,
 										ticket.payment.currency || ticket.tier?.currency
-									)}</span
-								>
+									)}
+								</span>
 							</div>
 							{#if ticket.payment.platform_fee_reverse_charge}
 								<div class="flex items-center justify-between text-xs">

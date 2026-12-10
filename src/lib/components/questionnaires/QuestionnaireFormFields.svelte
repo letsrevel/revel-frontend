@@ -233,8 +233,9 @@
 								{m['questionnaireEditPage.types.generic_label']()}
 								<span
 									class="rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground"
-									>{m['questionnaireFormFields.comingSoon']()}</span
 								>
+									{m['questionnaireFormFields.comingSoon']()}
+								</span>
 							</div>
 							<div class="text-xs text-muted-foreground">
 								{m['questionnaireEditPage.types.generic_description']()}
@@ -259,9 +260,9 @@
 					class="h-4 w-4 rounded border-input"
 					disabled={!canEdit || questionnaireType === 'feedback'}
 				/>
-				<Label for="requires-evaluation" class="font-normal"
-					>{m['questionnaireEditPage.evaluation.requiresEvaluationLabel']()}</Label
-				>
+				<Label for="requires-evaluation" class="font-normal">
+					{m['questionnaireEditPage.evaluation.requiresEvaluationLabel']()}
+				</Label>
 			</div>
 			{#if questionnaireType === 'feedback'}
 				<p class="text-xs italic text-muted-foreground">
@@ -338,8 +339,9 @@
 									{m['questionnaireEditPage.evaluation.hybrid_label']()}
 									<span
 										class="rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground"
-										>{m['questionnaireFormFields.comingSoon']()}</span
 									>
+										{m['questionnaireFormFields.comingSoon']()}
+									</span>
 								</div>
 								<div class="text-xs text-muted-foreground">
 									{m['questionnaireEditPage.evaluation.hybrid_description']()}
@@ -356,8 +358,9 @@
 									{m['questionnaireEditPage.evaluation.automatic_label']()}
 									<span
 										class="rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground"
-										>{m['questionnaireFormFields.comingSoon']()}</span
 									>
+										{m['questionnaireFormFields.comingSoon']()}
+									</span>
 								</div>
 								<div class="text-xs text-muted-foreground">
 									{m['questionnaireEditPage.evaluation.automatic_description']()}
@@ -392,9 +395,9 @@
 					class="h-4 w-4 rounded border-input"
 					disabled={!canEdit}
 				/>
-				<Label for="shuffle-questions" class="font-normal"
-					>{m['questionnaireFormFields.shuffleQuestionsLabel']()}</Label
-				>
+				<Label for="shuffle-questions" class="font-normal">
+					{m['questionnaireFormFields.shuffleQuestionsLabel']()}
+				</Label>
 			</div>
 			<div class="flex items-center space-x-2">
 				<input
@@ -405,9 +408,9 @@
 					class="h-4 w-4 rounded border-input"
 					disabled={!canEdit}
 				/>
-				<Label for="shuffle-sections" class="font-normal"
-					>{m['questionnaireFormFields.shuffleSectionsLabel']()}</Label
-				>
+				<Label for="shuffle-sections" class="font-normal">
+					{m['questionnaireFormFields.shuffleSectionsLabel']()}
+				</Label>
 			</div>
 		</div>
 
@@ -422,9 +425,9 @@
 					class="h-4 w-4 rounded border-input"
 					disabled={!canEdit}
 				/>
-				<Label for="members-exempt" class="font-normal"
-					>{m['questionnaireEditPage.membersExemptLabel']()}</Label
-				>
+				<Label for="members-exempt" class="font-normal">
+					{m['questionnaireEditPage.membersExemptLabel']()}
+				</Label>
 			</div>
 			<p class="text-xs text-muted-foreground">
 				{m['questionnaireEditPage.membersExemptDescription']()}
@@ -443,9 +446,9 @@
 						class="h-4 w-4 rounded border-input"
 						disabled={!canEdit}
 					/>
-					<Label for="per-event" class="font-normal"
-						>{m['questionnaireEditPage.perEventLabel']()}</Label
-					>
+					<Label for="per-event" class="font-normal">
+						{m['questionnaireEditPage.perEventLabel']()}
+					</Label>
 				</div>
 				<p class="text-xs text-muted-foreground">
 					{m['questionnaireEditPage.perEventDescription']()}
@@ -456,9 +459,9 @@
 		{#if effectiveRequiresEvaluation && evaluationMode !== 'manual'}
 			<!-- LLM Guidelines -->
 			<div class="space-y-2">
-				<Label for="llm-guidelines"
-					>{m['questionnaireEditPage.advanced.llmGuidelinesLabel']()}</Label
-				>
+				<Label for="llm-guidelines">
+					{m['questionnaireEditPage.advanced.llmGuidelinesLabel']()}
+				</Label>
 				<Textarea
 					id="llm-guidelines"
 					value={llmGuidelines}

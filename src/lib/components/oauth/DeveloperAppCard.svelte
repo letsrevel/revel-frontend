@@ -39,8 +39,9 @@
 				<a
 					href={resolve('/(auth)/account/developer-apps/[app_id]', { app_id: app.id })}
 					class="rounded-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-					>{app.name}</a
 				>
+					{app.name}
+				</a>
 			</h3>
 			<div class="flex flex-wrap items-center gap-2">
 				<StatusBadge tone="neutral" label={typeLabel} size="sm" />
@@ -56,11 +57,11 @@
 			<p class="text-sm text-muted-foreground">
 				<span>{usedBy}</span>
 				<span aria-hidden="true"> · </span>
-				<span
-					>{app.last_used_at
+				<span>
+					{app.last_used_at
 						? m['oauth.developer.lastUsed']({ date: formatDateTime(app.last_used_at) })
-						: m['oauth.developer.neverUsed']()}</span
-				>
+						: m['oauth.developer.neverUsed']()}
+				</span>
 			</p>
 		</div>
 	</div>

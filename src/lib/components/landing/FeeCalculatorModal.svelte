@@ -62,9 +62,9 @@
 		<div class="space-y-6">
 			<!-- Ticket Price Input -->
 			<div>
-				<label for="ticket-price" class="mb-2 block text-sm font-medium"
-					>{m['learnMore.feeCalculator.ticketPrice']()}</label
-				>
+				<label for="ticket-price" class="mb-2 block text-sm font-medium">
+					{m['learnMore.feeCalculator.ticketPrice']()}
+				</label>
 				<div class="relative">
 					<span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">€</span>
 					<input

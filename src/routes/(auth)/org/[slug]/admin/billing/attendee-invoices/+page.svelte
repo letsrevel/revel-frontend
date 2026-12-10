@@ -335,16 +335,16 @@
 			<table class="w-full text-sm">
 				<thead class="bg-muted/50">
 					<tr class="text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground">
-						<th class="px-4 py-3 text-left"
-							>{m['orgAdmin.billing.attendeeInvoices.invoiceNumber']()}</th
-						>
+						<th class="px-4 py-3 text-left">
+							{m['orgAdmin.billing.attendeeInvoices.invoiceNumber']()}
+						</th>
 						<th class="px-4 py-3 text-left">{m['orgAdmin.billing.attendeeInvoices.buyer']()}</th>
 						<th class="px-4 py-3 text-left">{m['orgAdmin.billing.attendeeInvoices.status']()}</th>
 						<th class="px-4 py-3 text-right">{m['orgAdmin.billing.attendeeInvoices.amount']()}</th>
 						<th class="px-4 py-3 text-left">{m['orgAdmin.billing.attendeeInvoices.date']()}</th>
-						<th class="px-4 py-3 text-center"
-							><span class="sr-only">{m['common.actions']()}</span></th
-						>
+						<th class="px-4 py-3 text-center">
+							<span class="sr-only">{m['common.actions']()}</span>
+						</th>
 					</tr>
 				</thead>
 				<tbody class="divide-y">
@@ -379,21 +379,21 @@
 									{/if}
 								</div>
 							</td>
-							<td class="px-4 py-3 text-right font-mono"
-								>{formatCurrency(invoice.total_gross, invoice.currency)}</td
-							>
-							<td class="px-4 py-3 text-muted-foreground"
-								>{formatDate(invoice.issued_at || invoice.created_at)}</td
-							>
+							<td class="px-4 py-3 text-right font-mono">
+								{formatCurrency(invoice.total_gross, invoice.currency)}
+							</td>
+							<td class="px-4 py-3 text-muted-foreground">
+								{formatDate(invoice.issued_at || invoice.created_at)}
+							</td>
 							<td class="px-4 py-3 text-center">
 								<div class="flex items-center justify-center gap-1">
 									{#if invoice.status === 'draft'}
 										<!-- Blocked by the country rules (#1008): Issue stays visible but
 										     disabled, described by the backend's reason. -->
 										{#if invoice.issue_blocked_reason}
-											<span id="issue-blocked-{invoice.id}" class="sr-only"
-												>{invoice.issue_blocked_reason}</span
-											>
+											<span id="issue-blocked-{invoice.id}" class="sr-only">
+												{invoice.issue_blocked_reason}
+											</span>
 										{/if}
 										<Button
 											variant="ghost"

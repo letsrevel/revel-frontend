@@ -59,9 +59,9 @@
 							<span class="min-w-0">
 								<span class="block font-bold sm:truncate">{event.name}</span>
 								{#if event.venue}
-									<span class="block truncate text-xs text-muted-foreground"
-										>{event.venue.name}</span
-									>
+									<span class="block truncate text-xs text-muted-foreground">
+										{event.venue.name}
+									</span>
 								{/if}
 							</span>
 							<span class="shrink-0">

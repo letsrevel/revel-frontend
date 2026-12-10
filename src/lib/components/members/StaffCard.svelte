@@ -96,9 +96,9 @@
 						<Badge variant="outline" class="text-xs">{m['staffCard.manageMembers']()}</Badge>
 					{/if}
 					{#if activePermissionsCount > 3}
-						<Badge variant="outline" class="text-xs"
-							>{m['staffCard.morePermissions']({ count: activePermissionsCount - 3 })}</Badge
-						>
+						<Badge variant="outline" class="text-xs">
+							{m['staffCard.morePermissions']({ count: activePermissionsCount - 3 })}
+						</Badge>
 					{/if}
 				</div>
 			{/if}

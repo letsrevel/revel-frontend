@@ -364,8 +364,9 @@
 				>
 					<option value="public">{m['detailsStep.addressVisibilityPublic']()}</option>
 					<option value="members-only">{m['detailsStep.addressVisibilityMembersOnly']()}</option>
-					<option value="attendees-only">{m['detailsStep.addressVisibilityAttendeesOnly']()}</option
-					>
+					<option value="attendees-only">
+						{m['detailsStep.addressVisibilityAttendeesOnly']()}
+					</option>
 					<option value="private">{m['detailsStep.addressVisibilityPrivate']()}</option>
 				</select>
 				<p class="text-xs text-muted-foreground">
