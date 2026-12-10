@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import type { ComponentProps } from 'svelte';
 import TierFormModal from './TierFormModal.svelte';
+import * as m from '$lib/paraglide/messages.js';
 import { focusSettled } from '$lib/test-utils/focus';
 import type {
 	MembershipTierAdminSchema,
@@ -38,6 +39,8 @@ async function renderModal(props: Partial<ComponentProps<typeof TierFormModal>> 
 			onSave: vi.fn(),
 			membershipQuestionnaires: [],
 			orgDefaultRequiresApproval: false,
+			orgAcceptsRequests: true,
+			orgDefaultQuestionnaireId: null,
 			...props
 		}
 	});
@@ -227,5 +230,55 @@ describe('TierFormModal kind selector', () => {
 		await renderModal({ tier: goldTier, onSave });
 		await user.click(screen.getByRole('button', { name: /update/i }));
 		expect(onSave).toHaveBeenCalledWith(expect.not.objectContaining({ kind: expect.anything() }));
+	});
+});
+
+describe('TierFormModal join-flow summary', () => {
+	const summary = () => screen.getByTestId('membership-flow-summary');
+
+	it('inherits the org default questionnaire and approval', async () => {
+		await renderModal({
+			membershipQuestionnaires: [vibeCheck],
+			orgDefaultQuestionnaireId: 'oq-1',
+			orgDefaultRequiresApproval: true
+		});
+		expect(summary()).toHaveTextContent(
+			m['membershipFlow.summaryQuestionnaireReview']({ questionnaire: 'Vibe check' })
+		);
+	});
+
+	it('inherits an org default without approval as an instant join', async () => {
+		await renderModal({
+			membershipQuestionnaires: [vibeCheck],
+			orgDefaultQuestionnaireId: 'oq-1',
+			orgDefaultRequiresApproval: false
+		});
+		expect(summary()).toHaveTextContent(
+			m['membershipFlow.summaryQuestionnaireInstant']({ questionnaire: 'Vibe check' })
+		);
+	});
+
+	it('still names a questionnaire step when the questionnaire list is empty', async () => {
+		await renderModal({
+			membershipQuestionnaires: [],
+			orgDefaultQuestionnaireId: 'oq-1',
+			orgDefaultRequiresApproval: false
+		});
+		expect(summary()).toHaveTextContent(m['membershipFlow.summaryUnnamedQuestionnaireInstant']());
+	});
+
+	it('an override wins over the org default', async () => {
+		const user = userEvent.setup();
+		await renderModal({
+			membershipQuestionnaires: [vibeCheck],
+			orgDefaultQuestionnaireId: 'oq-1',
+			orgDefaultRequiresApproval: true
+		});
+		const inherited = summary().textContent;
+		await user.selectOptions(screen.getByLabelText(/manual approval/i), 'norequire');
+		expect(summary().textContent).not.toBe(inherited);
+		expect(summary()).toHaveTextContent(
+			m['membershipFlow.summaryQuestionnaireInstant']({ questionnaire: 'Vibe check' })
+		);
 	});
 });

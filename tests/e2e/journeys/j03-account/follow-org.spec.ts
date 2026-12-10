@@ -62,7 +62,7 @@ test.describe('J3 follow org & request membership @p1', () => {
 		await waitForClientAuth(page);
 		const generalTier = tierCard(page, 'General membership');
 		await expect(generalTier).toBeVisible({ timeout: 15_000 });
-		await generalTier.getByRole('button', { name: 'Join General membership' }).click();
+		await generalTier.getByRole('button', { name: 'Apply to join' }).click();
 		const applyDialog = page.getByRole('dialog', { name: 'Join General membership' });
 		await expect(applyDialog).toBeVisible();
 		await applyDialog.getByLabel('Message (optional)').fill('E2E: please let me in');

@@ -324,6 +324,8 @@
 					canManageSubscriptions={data.canManageSubscriptions}
 					{membershipQuestionnaires}
 					orgDefaultRequiresApproval={!!organization.default_requires_membership_approval}
+					orgAcceptsRequests={!!organization.accept_membership_requests}
+					orgDefaultQuestionnaireId={organization.default_membership_questionnaire_id ?? null}
 				/>
 			</TabsContent>
 		{/if}

@@ -11,6 +11,7 @@
 		getMembershipStatusMessage
 	} from '$lib/utils/membership-eligibility';
 	import RetryCountdown from '$lib/components/events/RetryCountdown.svelte';
+	import { isInstantJoinVerdict } from '$lib/utils/membership-flow';
 	import ApplyDialog from './ApplyDialog.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import {
@@ -105,6 +106,7 @@
 		onDialogOpenChange
 	}: Props = $props();
 
+	const uid = $props.id();
 	const isTierMode = $derived(!!tierId);
 
 	/**
@@ -191,6 +193,7 @@
 
 	const eligibility = $derived(eligibilityQuery.data ?? null);
 	const ctaKind = $derived(eligibility ? getMembershipCtaKind(eligibility) : null);
+	const instant = $derived(isInstantJoinVerdict(eligibility));
 	const noteOnly = $derived(
 		eligibility ? isNoteOnlyMembershipCta(eligibility, deferToPlans) : false
 	);
@@ -243,6 +246,13 @@
 			: m['membershipEligibility.join']({ orgName: organizationName })
 	);
 
+	/** The application flavour of `joinLabel`: names the tier, so N cards stay apart. */
+	const applyLabel = $derived(
+		tierName
+			? m['membershipFlow.applyToJoinTier']({ tier: tierName })
+			: m['membershipPlans.applyCta']()
+	);
+
 	const membershipsHref = resolve('/(auth)/account/memberships', {});
 
 	const questionnaireHref = $derived.by(() => {
@@ -256,6 +266,9 @@
 
 	let applyOpen = $state(false);
 	let applyMode = $state<'join' | 'reapply'>('join');
+	// Captured on open: a verdict refetch while the dialog is open must not flip its labels.
+	let applyInstant = $state(false);
+	const helperId = $derived(`${uid}-flow-helper`);
 
 	function setApplyOpen(next: boolean): void {
 		applyOpen = next;
@@ -270,6 +283,7 @@
 
 	function openApply(mode: 'join' | 'reapply'): void {
 		applyMode = mode;
+		applyInstant = instant && mode === 'join';
 		setApplyOpen(true);
 	}
 </script>
@@ -380,10 +394,13 @@
 			</Button>
 		{:else if ctaKind === 'join'}
 			{#if isTierMode}
-				<Button onclick={() => openApply('join')}>
+				<Button onclick={() => openApply('join')} aria-describedby={helperId}>
 					<UserPlus class="h-4 w-4" aria-hidden="true" />
-					{joinLabel}
+					{instant ? joinLabel : applyLabel}
 				</Button>
+				<p id={helperId} class="text-sm text-muted-foreground">
+					{instant ? m['membershipFlow.instantHelper']() : m['membershipFlow.reviewHelper']()}
+				</p>
 			{:else}
 				<!-- Summary mode: applying from here would create the tier-less
 				     application #720 is about, so it offers the grid instead. -->
@@ -540,5 +557,6 @@
 		{tierName}
 		{planId}
 		mode={applyMode}
+		instantJoin={applyInstant}
 	/>
 {/if}

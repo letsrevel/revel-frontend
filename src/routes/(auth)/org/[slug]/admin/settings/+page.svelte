@@ -12,6 +12,7 @@
 	import BrandColorsCard from '$lib/components/organization/brand/BrandColorsCard.svelte';
 	import StripeConnect from '$lib/components/organization/StripeConnect.svelte';
 	import OrgSocialLinksSection from '$lib/components/organization/OrgSocialLinksSection.svelte';
+	import MembershipFlowSummary from '$lib/components/org-admin/MembershipFlowSummary.svelte';
 	import OrgSubscriptionPolicySection from '$lib/components/organization/OrgSubscriptionPolicySection.svelte';
 	import type { CitySchema, RevenueReportCadence } from '$lib/api/generated';
 	import { Building2, AlertCircle, Check, Eye, Mail } from '@lucide/svelte';
@@ -505,6 +506,15 @@
 					{m['orgAdmin.settings.membership.requireApprovalHelp']()}
 				</p>
 			</div>
+
+			<MembershipFlowSummary
+				acceptsRequests={acceptNewMembers}
+				hasQuestionnaire={!!defaultQuestionnaireId}
+				requiresApproval={defaultRequiresApproval}
+				questionnaireName={data.membershipQuestionnaires.find(
+					(oq) => oq.id === defaultQuestionnaireId
+				)?.questionnaire.name ?? null}
+			/>
 
 			<!-- Contact Email (Read-only with Change Button) -->
 			<div>

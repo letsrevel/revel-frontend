@@ -308,7 +308,11 @@ describe('MembershipCta', () => {
 		mockEligibility(makeEligibility({ allowed: true, reason_code: 'requires_approval' }));
 		renderTierCta();
 
-		expect(await screen.findByRole('button', { name: 'Join Gold' })).toBeInTheDocument();
+		expect(
+			await screen.findByRole('button', {
+				name: m['membershipFlow.applyToJoinTier']({ tier: 'Gold' })
+			})
+		).toBeInTheDocument();
 	});
 
 	it('counts down to the retake date when the questionnaire is on cooldown', async () => {
@@ -764,5 +768,29 @@ describe('MembershipCta', () => {
 			'href',
 			`/org/acme/questionnaire/q1?returnUrl=${encodeURIComponent('/org/acme/membership#tier-tier-silver')}`
 		);
+	});
+
+	describe('join copy (#1437)', () => {
+		it('promises an instant membership under the Join button', async () => {
+			mockEligibility(makeEligibility({ allowed: true }));
+			renderTierCta();
+
+			expect(await screen.findByRole('button', { name: 'Join Gold' })).toHaveAccessibleDescription(
+				m['membershipFlow.instantHelper']()
+			);
+			expect(screen.queryByText(m['membershipFlow.reviewHelper']())).toBeNull();
+		});
+
+		it('offers "Apply to join" described by the review helper when approval is required', async () => {
+			mockEligibility(makeEligibility({ allowed: true, reason_code: 'requires_approval' }));
+			renderTierCta();
+
+			const button = await screen.findByRole('button', {
+				name: m['membershipFlow.applyToJoinTier']({ tier: 'Gold' })
+			});
+			expect(screen.queryByRole('button', { name: 'Join Gold' })).toBeNull();
+			expect(button).toHaveAccessibleDescription(m['membershipFlow.reviewHelper']());
+			expect(screen.queryByText(m['membershipFlow.instantHelper']())).toBeNull();
+		});
 	});
 });

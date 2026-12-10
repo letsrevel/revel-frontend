@@ -4,9 +4,11 @@ import { error, redirect } from '@sveltejs/kit';
 import { canonicalTenantRedirect } from '$lib/server/tenant-canonical';
 import {
 	organizationGetOrganization,
+	organizationListMembershipTiers,
 	memembershipquestionnaireGetMembershipQuestionnaire
 } from '$lib/api';
 import { loginHref } from '$lib/utils/safe-redirect';
+import type { QuestionnaireTier } from '$lib/utils/questionnaire-join';
 import { log } from '$lib/server/logger';
 import { throwIfTransientUpstream } from '$lib/server/upstream';
 
@@ -50,6 +52,37 @@ export const load: PageServerLoad = async ({ params, locals, fetch, url }) => {
 		);
 	}
 
+	// Only a HINT for the join step after an auto-accepted questionnaire (#1437):
+	// which tier the applicant came from, and whether it can be joined in one click.
+	// Non-fatal, so an outage only costs the one-click join, never the page.
+	// Started now and awaited last, so it runs in parallel with the questionnaire fetch;
+	// it never rejects, so an early 404 below leaves no unhandled promise.
+	const tiersPromise = (async (): Promise<QuestionnaireTier[]> => {
+		try {
+			const response = await organizationListMembershipTiers({ fetch, path: { slug }, headers });
+			if (response.error) {
+				log.warning('membership_questionnaire_tiers_fetch_failed', {
+					error: response.error,
+					slug
+				});
+			}
+			return (response.data ?? []).flatMap((tier) =>
+				tier.id
+					? [
+							{
+								id: tier.id,
+								requires_approval: tier.requires_approval,
+								has_plans: tier.plans.length > 0
+							}
+						]
+					: []
+			);
+		} catch (err) {
+			log.warning('membership_questionnaire_tiers_fetch_failed', { error: err, slug });
+			return [];
+		}
+	})();
+
 	// 404s unless this is the org's membership questionnaire (or a tier override) —
 	// unrelated org questionnaires are deliberately unreachable here.
 	const {
@@ -74,7 +107,10 @@ export const load: PageServerLoad = async ({ params, locals, fetch, url }) => {
 		throw error(404, m['serverErrors.common.questionnaireNotFound']());
 	}
 
+	const tiers = await tiersPromise;
+
 	return {
+		tiers,
 		organization: {
 			id: organization.id,
 			name: organization.name,

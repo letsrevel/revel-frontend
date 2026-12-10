@@ -3925,14 +3925,14 @@
 			},
 			"membership": {
 				"heading": "Paramètres d'adhésion",
-				"acceptRequestsLabel": "Accepter les demandes d'adhésion",
-				"acceptRequestsHelp": "Lorsque activé, les personnes peuvent soumettre des demandes pour devenir membres de ton organisation. Les membres peuvent avoir accès aux événements et contenus réservés aux membres.",
+				"acceptRequestsLabel": "Permettre d'adhérer ou de faire une demande",
+				"acceptRequestsHelp": "Lorsque activé, les personnes peuvent adhérer ou faire une demande pour devenir membres de ton organisation. Les membres peuvent avoir accès aux événements et contenus réservés aux membres.",
 				"defaultQuestionnaireLabel": "Questionnaire d'adhésion par défaut",
 				"defaultQuestionnaireNone": "Aucun questionnaire",
 				"defaultQuestionnaireHelp": "Les candidatures doivent passer par ce questionnaire avant l'adhésion. S'il est évalué, les réponses doivent aussi être approuvées (par l'IA ou ton équipe, selon son mode d'évaluation). Chaque niveau peut le remplacer.",
 				"noMembershipQuestionnaires": "Aucun questionnaire d'adhésion pour l'instant.",
 				"manageQuestionnairesLink": "Gérer les questionnaires",
-				"requireApprovalLabel": "Exiger une validation manuelle pour les nouveaux membres",
+				"requireApprovalLabel": "Examiner les demandes avant que les personnes deviennent membres",
 				"requireApprovalHelp": "Votre équipe approuve chaque candidature avant que la personne adhère. Cela s'ajoute à un éventuel questionnaire d'adhésion : si les deux sont activés, les candidats doivent réussir le questionnaire puis être approuvés. Chaque niveau peut le remplacer.",
 				"contactEmailLabel": "E-mail de contact",
 				"contactEmailOptional": "(Optionnel)",
@@ -5306,8 +5306,7 @@
 	"organization": {
 		"aboutOrganizer": "À propos de l'organisateur·rice",
 		"viewProfile": "Voir le profil de l'organisation",
-		"description": "Description de l'organisation",
-		"requestMembership": "Demander l'adhésion"
+		"description": "Description de l'organisation"
 	},
 	"organizationCardSkeleton": {
 		"loading": "Chargement de la carte de l'organisation..."
@@ -8005,6 +8004,32 @@
 		"choosePlan": "Vous êtes éligible : choisissez une formule ci-dessous pour adhérer.",
 		"applyChoosePlan": "Choisissez une formule pour faire une demande — l'organisation examine les demandes avant le paiement.",
 		"seePaymentDetails": "Voir les détails du paiement"
+	},
+	"membershipFlow": {
+		"stepsHeading": "Comment adhérer",
+		"stepQuestionnaire": "Réponds au questionnaire.",
+		"stepAnswersReview": "Tes réponses peuvent être examinées.",
+		"stepJoin": "Tu deviens membre tout de suite.",
+		"stepReview": "L'organisation examine ta demande.",
+		"stepPay": "Tu paies ta formule.",
+		"stepReviewThenPay": "L'organisation examine ta demande, puis tu paies ta formule.",
+		"instantHelper": "Tu deviendras membre tout de suite.",
+		"reviewHelper": "L'organisation examine les demandes. On te tient au courant.",
+		"summaryLabel": "Ce qui se passe quand quelqu'un adhère",
+		"summaryClosed": "Personne ne peut adhérer ni faire de demande pour le moment.",
+		"summaryInstant": "Les personnes deviennent membres tout de suite.",
+		"summaryReview": "Les personnes font une demande, puis ton équipe l'examine.",
+		"summaryQuestionnaireInstant": "Les personnes répondent à {questionnaire}. Une fois leurs réponses acceptées, elles deviennent membres tout de suite.",
+		"summaryQuestionnaireReview": "Les personnes répondent à {questionnaire}, puis ton équipe examine leur demande.",
+		"summaryUnnamedQuestionnaireInstant": "Les personnes répondent à un questionnaire. Une fois leurs réponses acceptées, elles deviennent membres tout de suite.",
+		"summaryUnnamedQuestionnaireReview": "Les personnes répondent à un questionnaire, puis ton équipe examine leur demande.",
+		"summaryPaidNote": "Pour un niveau avec une formule payante, les personnes paient aussi la formule avant le début de leur adhésion.",
+		"applyToJoinTier": "Demander à rejoindre {tier}",
+		"continueToApplication": "Continuer vers ta demande",
+		"requestsTabNote": "Seules les demandes qui attendent ton examen apparaissent ici. Sans examen, les personnes adhèrent directement.",
+		"joinNow": "Adhérer maintenant",
+		"joining": "Adhésion…",
+		"joinOrgNow": "Rejoindre {orgName} maintenant"
 	},
 	"membershipApply": {
 		"title": "Rejoindre {orgName}",

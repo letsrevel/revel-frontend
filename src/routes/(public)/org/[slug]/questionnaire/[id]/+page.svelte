@@ -2,14 +2,24 @@
 	import type { PageData } from './$types';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
+	import { tick } from 'svelte';
+	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { memembershipquestionnaireSubmitMembershipQuestionnaire } from '$lib/api';
 	import type { QuestionnaireSubmissionSchema } from '$lib/api/generated/types.gen';
 	import { withReturnUrl } from '$lib/utils/safe-redirect';
-	import { isMembershipReturnTarget, safeInternalReturnUrl } from '$lib/utils/internal-return-url';
+	import {
+		isEventReturnUrl,
+		isMembershipReturnTarget,
+		safeInternalReturnUrl
+	} from '$lib/utils/internal-return-url';
+	import { nestedEventReturnUrl, tierIdFromReturnUrl } from '$lib/utils/questionnaire-join';
+	import { isInstantJoinVerdict } from '$lib/utils/membership-flow';
+	import { getApplicationPendingMessage } from '$lib/utils/membership-eligibility';
+	import { joinEligibilityQueryOptions } from '$lib/queries/join-eligibility';
+	import { createApplyMutation } from '$lib/components/organization/membership/apply-mutation.svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import { ArrowLeft, Check } from '@lucide/svelte';
+	import { ArrowLeft, Check, CheckCircle2, Loader2 } from '@lucide/svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { toast } from 'svelte-sonner';
 	import MarkdownContent from '$lib/components/common/MarkdownContent.svelte';
@@ -155,6 +165,61 @@
 			: null
 	);
 
+	// The tier the applicant came from. The anchor is only a hint: it counts only
+	// when the org's own tier list has that id.
+	const hintedTier = $derived.by(() => {
+		const id = tierIdFromReturnUrl(returnUrl);
+		return id ? (data.tiers.find((tier) => tier.id === id) ?? null) : null;
+	});
+	// A tier with plans needs payment details, so it is never joined from here.
+	const joinableHere = $derived(
+		!!hintedTier && !hintedTier.has_plans && !hintedTier.requires_approval
+	);
+	const sendsApplication = $derived(
+		!!hintedTier && !hintedTier.has_plans && hintedTier.requires_approval
+	);
+
+	const verdictQuery = createQuery(() =>
+		joinEligibilityQueryOptions({
+			organizationSlug: data.organization.slug,
+			tierId: hintedTier?.id ?? null,
+			accessToken,
+			enabled: autoAccepted && joinableHere
+		})
+	);
+	// Only a settled instant verdict turns the link into a Join button. While it
+	// loads, or when it fails, the plain "Continue joining" link stays.
+	const canJoinHere = $derived(
+		joinableHere && !!verdictQuery.data && isInstantJoinVerdict(verdictQuery.data)
+	);
+
+	// Never sends a tier-less /apply: the tier is read at call time and only
+	// exists when the hint matched a real tier.
+	const apply = createApplyMutation(() => ({
+		organizationSlug: data.organization.slug,
+		tierId: hintedTier?.id ?? null
+	}));
+
+	// The event the applicant started from: the returnUrl itself, or the one the
+	// membership page carries in its own `?returnUrl=` (the tier-hint path).
+	const eventReturnUrl = $derived(
+		isEventReturnUrl(returnUrl) ? returnUrl : nestedEventReturnUrl(returnUrl)
+	);
+	const membershipsHref = resolve('/(auth)/account/memberships', {});
+
+	let outcomeEl = $state<HTMLElement | null>(null);
+	// The Join button disappears when the outcome replaces it: park focus on the
+	// outcome heading so keyboard and screen reader users do not lose their place.
+	$effect(() => {
+		if (!apply.showOutcome) return;
+		void tick().then(() => {
+			const heading = outcomeEl?.querySelector('h2');
+			if (!heading) return;
+			heading.setAttribute('tabindex', '-1');
+			heading.focus();
+		});
+	});
+
 	function goBackToOrg(): void {
 		// Cancel is a generic action: with a returnUrl the applicant came via the
 		// membership page, so go back there (keeping the returnUrl).
@@ -211,27 +276,104 @@
 	<div class="container mx-auto -mt-12 max-w-3xl px-4 pb-16">
 		{#if autoAccepted}
 			<!-- Nothing left to review: the org page's eligibility CTA now advances to apply/join. -->
-			<div role="status">
-				<EmptyState
-					level={2}
-					tone="success"
-					icon={Check}
-					title={m['membershipQuestionnairePage.acceptedTitle']()}
-					body={m['membershipQuestionnairePage.acceptedBody']({ orgName: data.organization.name })}
-				>
-					{#snippet action()}
-						{#if returnUrl}
-							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- built from resolve() -->
-							<Button href={membershipHref}>
-								{m['membershipQuestionnairePage.continueJoining']()}
-							</Button>
-						{:else}
-							<Button href={resolve('/(public)/org/[slug]', { slug: data.organization.slug })}>
-								{m['membershipQuestionnairePage.backToOrg']({ orgName: data.organization.name })}
-							</Button>
-						{/if}
-					{/snippet}
-				</EmptyState>
+			<div role="status" bind:this={outcomeEl}>
+				{#if apply.showOutcome}
+					<EmptyState
+						level={2}
+						tone="success"
+						icon={Check}
+						title={apply.outcomeTitle ?? ''}
+						body={apply.alreadyMember
+							? m['membershipApply.alreadyMemberBody']({ orgName: data.organization.name })
+							: apply.awaitingPayment
+								? m['membershipApply.awaitingPaymentBody']({ orgName: data.organization.name })
+								: apply.completed
+									? m['membershipApply.completedBody']({ orgName: data.organization.name })
+									: apply.result
+										? getApplicationPendingMessage(apply.result.eligibility)
+										: undefined}
+					>
+						{#snippet action()}
+							{#if apply.showMemberBadge}
+								<p
+									class="flex w-full items-center justify-center gap-2 text-sm font-bold text-success"
+								>
+									<CheckCircle2 class="h-5 w-5" aria-hidden="true" />
+									{m['membershipEligibility.memberBadge']()}
+								</p>
+							{/if}
+							{#if apply.awaitingPayment}
+								<Button variant="outline" href={membershipsHref}>
+									{m['membershipEligibility.seePaymentDetails']()}
+								</Button>
+							{:else if apply.alreadyMember}
+								<Button variant="outline" href={membershipsHref}>
+									{m['subscribe.return.checkAccount']()}
+								</Button>
+							{:else if !apply.completed}
+								<Button variant="outline" href={membershipsHref}>
+									{m['membershipApply.trackLink']()}
+								</Button>
+							{/if}
+							{#if eventReturnUrl}
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- sanitized same-origin path -->
+								<Button href={eventReturnUrl}>{m['membershipTiers.backToEvent']()}</Button>
+							{:else}
+								<Button href={resolve('/(public)/org/[slug]', { slug: data.organization.slug })}>
+									{m['membershipQuestionnairePage.backToOrg']({ orgName: data.organization.name })}
+								</Button>
+							{/if}
+						{/snippet}
+					</EmptyState>
+				{:else}
+					<EmptyState
+						level={2}
+						tone="success"
+						icon={Check}
+						title={m['membershipQuestionnairePage.acceptedTitle']()}
+						body={m['membershipQuestionnairePage.acceptedBody']({
+							orgName: data.organization.name
+						})}
+					>
+						{#snippet action()}
+							{#if canJoinHere}
+								<div class="flex w-full flex-col items-center gap-2">
+									<Button
+										type="button"
+										disabled={apply.isBusy}
+										aria-busy={apply.isBusy ? 'true' : undefined}
+										onclick={() => apply.apply()}
+									>
+										{#if apply.isBusy}
+											<Loader2 class="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+											{m['membershipFlow.joining']()}
+										{:else}
+											{m['membershipFlow.joinOrgNow']({ orgName: data.organization.name })}
+										{/if}
+									</Button>
+								</div>
+							{:else if returnUrl}
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- built from resolve() -->
+								<Button href={membershipHref}>
+									{sendsApplication
+										? m['membershipFlow.continueToApplication']()
+										: m['membershipQuestionnairePage.continueJoining']()}
+								</Button>
+							{:else}
+								<Button href={resolve('/(public)/org/[slug]', { slug: data.organization.slug })}>
+									{m['membershipQuestionnairePage.backToOrg']({ orgName: data.organization.name })}
+								</Button>
+							{/if}
+							<!-- Outside the button branch: a refused join refreshes the verdict, which
+							     can swap the button for the link, and the reason must stay readable. -->
+							{#if apply.errorMessage}
+								<p role="alert" class="w-full text-sm font-medium text-destructive">
+									{apply.errorMessage}
+								</p>
+							{/if}
+						{/snippet}
+					</EmptyState>
+				{/if}
 			</div>
 		{:else}
 			<QuestionnaireFillForm

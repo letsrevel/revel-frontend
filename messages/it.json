@@ -3955,14 +3955,14 @@
 			},
 			"membership": {
 				"heading": "Impostazioni Iscrizione",
-				"acceptRequestsLabel": "Accetta richieste di iscrizione",
-				"acceptRequestsHelp": "Quando abilitato, le persone possono inviare richieste per diventare membri della tua organizzazione. I membri possono avere accesso a eventi e contenuti riservati ai membri.",
+				"acceptRequestsLabel": "Permetti di iscriversi o fare richiesta",
+				"acceptRequestsHelp": "Quando abilitato, le persone possono iscriversi o fare richiesta per diventare membri della tua organizzazione. I membri possono avere accesso a eventi e contenuti riservati ai membri.",
 				"defaultQuestionnaireLabel": "Questionario di iscrizione predefinito",
 				"defaultQuestionnaireNone": "Nessun questionario",
 				"defaultQuestionnaireHelp": "Chi fa richiesta deve compilare questo questionario prima di iscriversi. Se viene valutato, le risposte devono anche essere approvate (dall'IA o dal tuo team, in base alla modalità di valutazione). I singoli livelli possono sostituirlo.",
 				"noMembershipQuestionnaires": "Nessun questionario di iscrizione per ora.",
 				"manageQuestionnairesLink": "Gestisci i questionari",
-				"requireApprovalLabel": "Richiedi approvazione manuale per i nuovi membri",
+				"requireApprovalLabel": "Esamina le richieste prima che le persone diventino membri",
 				"requireApprovalHelp": "Il vostro team approva ogni candidatura prima che la persona si iscriva. Questo si aggiunge a un eventuale questionario di iscrizione: con entrambi attivi, chi si candida deve superare il questionario e poi essere approvato. I singoli livelli possono sovrascriverlo.",
 				"contactEmailLabel": "Email di Contatto",
 				"contactEmailOptional": "(Opzionale)",
@@ -5336,8 +5336,7 @@
 	"organization": {
 		"aboutOrganizer": "Informazioni sull'organizzazione",
 		"viewProfile": "Visualizza profilo organizzazione",
-		"description": "Descrizione organizzazione",
-		"requestMembership": "Richiedi iscrizione"
+		"description": "Descrizione organizzazione"
 	},
 	"organizationCardSkeleton": {
 		"loading": "Caricamento scheda organizzazione..."
@@ -8035,6 +8034,32 @@
 		"choosePlan": "Hai i requisiti: scegli un piano qui sotto per iscriverti.",
 		"applyChoosePlan": "Scegli un piano per fare richiesta: l'organizzazione esamina le richieste prima del pagamento.",
 		"seePaymentDetails": "Vedi i dettagli del pagamento"
+	},
+	"membershipFlow": {
+		"stepsHeading": "Come iscriversi",
+		"stepQuestionnaire": "Rispondi al questionario.",
+		"stepAnswersReview": "Le tue risposte potrebbero essere esaminate.",
+		"stepJoin": "Diventi membro subito.",
+		"stepReview": "L'organizzazione esamina la tua richiesta.",
+		"stepPay": "Paghi il tuo piano.",
+		"stepReviewThenPay": "L'organizzazione esamina la tua richiesta, poi paghi il tuo piano.",
+		"instantHelper": "Diventerai membro subito.",
+		"reviewHelper": "L'organizzazione esamina le richieste. Ti faremo sapere.",
+		"summaryLabel": "Cosa succede quando qualcuno si iscrive",
+		"summaryClosed": "Al momento nessuno può iscriversi o fare richiesta.",
+		"summaryInstant": "Le persone diventano membri subito.",
+		"summaryReview": "Le persone fanno richiesta, poi il tuo team la esamina.",
+		"summaryQuestionnaireInstant": "Le persone rispondono a {questionnaire}. Quando le risposte sono accettate, diventano membri subito.",
+		"summaryQuestionnaireReview": "Le persone rispondono a {questionnaire}, poi il tuo team esamina la richiesta.",
+		"summaryUnnamedQuestionnaireInstant": "Le persone rispondono a un questionario. Quando le risposte sono accettate, diventano membri subito.",
+		"summaryUnnamedQuestionnaireReview": "Le persone rispondono a un questionario, poi il tuo team esamina la richiesta.",
+		"summaryPaidNote": "Per un livello con un piano a pagamento, le persone pagano anche il piano prima che l'iscrizione inizi.",
+		"applyToJoinTier": "Richiedi di iscriverti a {tier}",
+		"continueToApplication": "Continua con la tua richiesta",
+		"requestsTabNote": "Qui compaiono solo le richieste in attesa del tuo esame. Senza esame, le persone si iscrivono direttamente.",
+		"joinNow": "Iscriviti ora",
+		"joining": "Iscrizione…",
+		"joinOrgNow": "Iscriviti a {orgName} ora"
 	},
 	"membershipApply": {
 		"title": "Unisciti a {orgName}",

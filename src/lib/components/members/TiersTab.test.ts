@@ -59,7 +59,9 @@ function renderTab(canManageSubscriptions = false, tierList = tiers) {
 				isError: false,
 				canManageSubscriptions,
 				membershipQuestionnaires: [] as OrganizationQuestionnaireInListSchema[],
-				orgDefaultRequiresApproval: false
+				orgDefaultRequiresApproval: false,
+				orgAcceptsRequests: true,
+				orgDefaultQuestionnaireId: null
 			}
 		}
 	});

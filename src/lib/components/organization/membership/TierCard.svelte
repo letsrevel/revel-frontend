@@ -22,6 +22,7 @@
 	import { ClipboardList, Gift, ShieldCheck } from '@lucide/svelte';
 	import { withReturnUrl } from '$lib/utils/safe-redirect';
 	import { membershipReturnPath, tierAnchorId } from '$lib/utils/internal-return-url';
+	import { membershipFlowSteps } from '$lib/utils/membership-flow';
 	import ApplyDialog from './ApplyDialog.svelte';
 	import MembershipCta from './MembershipCta.svelte';
 	import PlanCard from './PlanCard.svelte';
@@ -79,6 +80,17 @@
 	const headingId = `${uid}-tier-name`;
 	/** Referenced by a plan card whose CTA the gates withheld. */
 	const requirementsId = `${uid}-tier-requirements`;
+	const stepsId = `${uid}-tier-steps`;
+	// What joining takes, step by step. Facts about the tier only.
+	const flowSteps = $derived(
+		tier.questionnaire_id
+			? membershipFlowSteps({
+					hasQuestionnaire: true,
+					requiresApproval: !!tier.requires_approval,
+					isPaid: tier.plans.length > 0
+				})
+			: []
+	);
 
 	/**
 	 * `id` is optional in the generated schema (it is a model field with a
@@ -351,6 +363,17 @@
 	     rules, the verdict arrives later over the same DOM, and a text swap
 	     that moves no focus is otherwise silent for a screen-reader user
 	     (WCAG 4.1.3). Every state is words — no colour, no icon-only cue. -->
+	{#if flowSteps.length > 0}
+		<div class="space-y-1">
+			<p id={stepsId} class="text-sm font-bold">{m['membershipFlow.stepsHeading']()}</p>
+			<ol aria-labelledby={stepsId} class="list-decimal space-y-0.5 pl-5 text-sm">
+				{#each flowSteps as step (step)}
+					<li>{step}</li>
+				{/each}
+			</ol>
+		</div>
+	{/if}
+
 	{#if tier.requires_approval || tier.questionnaire_id}
 		<ul id={requirementsId} class="space-y-1.5 text-sm" aria-live="polite">
 			{#if tier.requires_approval}

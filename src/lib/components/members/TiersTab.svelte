@@ -40,6 +40,8 @@
 		canManageSubscriptions?: boolean;
 		membershipQuestionnaires: OrganizationQuestionnaireInListSchema[];
 		orgDefaultRequiresApproval: boolean;
+		orgAcceptsRequests: boolean;
+		orgDefaultQuestionnaireId: string | null;
 	}
 
 	const {
@@ -50,7 +52,9 @@
 		isError,
 		canManageSubscriptions = false,
 		membershipQuestionnaires,
-		orgDefaultRequiresApproval
+		orgDefaultRequiresApproval,
+		orgAcceptsRequests,
+		orgDefaultQuestionnaireId
 	}: Props = $props();
 
 	const accessToken = $derived(authStore.accessToken);
@@ -427,6 +431,8 @@
 	isSaving={createTierMutation.isPending || updateTierMutation.isPending}
 	{membershipQuestionnaires}
 	{orgDefaultRequiresApproval}
+	{orgAcceptsRequests}
+	{orgDefaultQuestionnaireId}
 />
 
 <!-- Delete Tier Confirmation Dialog -->

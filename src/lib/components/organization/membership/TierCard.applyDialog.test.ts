@@ -100,7 +100,7 @@ describe('TierCard join dialog on a plan-less tier', () => {
 		const { rerender } = render(QueryClientTestWrapper, { props: props(NO_PLAN_VIEWER) });
 
 		await user.click(await screen.findByRole('button', { name: /^join /i }));
-		await user.click(await screen.findByRole('button', { name: /send application/i }));
+		await user.click(await screen.findByRole('button', { name: /join now/i }));
 		expect(await screen.findByText(m['membershipApply.completedTitle']())).toBeInTheDocument();
 
 		await rerender(props(nowOwnTier));

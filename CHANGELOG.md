@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Membership: the join flow says what will happen. When a tier needs no review and no payment, the button says "Join" and the dialog says you become a member right away ("Join now"). When the organization reviews applications, it says "Apply to join" and "Send application". A tier with a questionnaire lists the steps first. After a questionnaire that needs no review, "Join {organization} now" joins right on that page. Admins see renamed settings ("Let people join or apply", "Review applications before people become members"), a one-sentence summary of what happens when someone joins in the settings and the tier form, and a note on the Requests tab. (#1437)
+
 ### Fixed
 - Markdown editor and text previews keep what was typed: bold or italic text that ends in punctuation before a letter keeps its formatting after a reload, a typed `<` before a web address stays plain text, stored `&lt;...&gt;` text loads as `<...>`, and search, social, RSS and staff-note previews keep text such as `a < b > c` and no longer show Markdown backslashes. (#1423, #1424, #1425, #1412, #1422)
 - Notifications: the notification type filter has an accessible name again ("Notification type"), so screen readers announce it. (#1439)
