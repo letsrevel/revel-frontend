@@ -85,8 +85,8 @@ test.describe('J11 questionnaire builder on mobile @p2', () => {
 				}
 			}
 
-			// The empty question editor still shows its placeholder (not hidden), on
-			// one line, inside the paragraph's box.
+			// The empty question editor shows its whole placeholder: it wraps instead of
+			// being clipped, and the paragraph and editor surface grow to contain it.
 			const placeholder = await section
 				.getByRole('textbox', { name: 'Question Text (Markdown)' })
 				.first()
@@ -95,20 +95,31 @@ test.describe('J11 questionnaire builder on mobile @p2', () => {
 				.evaluate((el) => {
 					const before = getComputedStyle(el, '::before');
 					const box = el.getBoundingClientRect();
+					const surface = el.closest('.markdown-editor-surface')?.getBoundingClientRect();
 					return {
 						content: before.content,
 						width: parseFloat(before.width),
 						height: parseFloat(before.height),
-						lineHeight: parseFloat(before.lineHeight) || parseFloat(before.fontSize) * 1.5,
-						boxWidth: box.width
+						overflow: before.overflow,
+						textOverflow: before.textOverflow,
+						box: { top: box.top, bottom: box.bottom, width: box.width },
+						surface: surface ? { top: surface.top, bottom: surface.bottom } : null
 					};
 				});
 			expect(placeholder.content).not.toBe('none');
 			expect(placeholder.content.length).toBeGreaterThan(2);
 			expect(placeholder.height).toBeGreaterThan(0);
-			expect(placeholder.height).toBeLessThanOrEqual(placeholder.lineHeight * 1.5);
-			expect(placeholder.width).toBeGreaterThan(0);
-			expect(placeholder.width).toBeLessThanOrEqual(placeholder.boxWidth + 1);
+			expect(placeholder.textOverflow).not.toBe('ellipsis');
+			expect(placeholder.width).toBeLessThanOrEqual(placeholder.box.width + 1);
+			// Fully inside its paragraph, and the paragraph inside the editor surface.
+			expect(placeholder.height).toBeLessThanOrEqual(
+				placeholder.box.bottom - placeholder.box.top + 1
+			);
+			expect(placeholder.surface).not.toBeNull();
+			if (placeholder.surface) {
+				expect(placeholder.box.top).toBeGreaterThanOrEqual(placeholder.surface.top - 1);
+				expect(placeholder.box.bottom).toBeLessThanOrEqual(placeholder.surface.bottom + 1);
+			}
 
 			const optionInput = section.getByPlaceholder('Option 1').first();
 			const mcCard = optionInput.locator('xpath=ancestor::div[contains(@class,"rounded-lg")][1]');

@@ -359,25 +359,26 @@
 	pointer-events: none;
 }
 
-/* On phones a long placeholder must stay on one line inside its box (#1448):
-   the floated, zero-height ::before otherwise wraps past the field and draws over
-   the label and toolbar below it. Take it out of flow over the (empty) paragraph's own
-   line and truncate it with an ellipsis, so it stays visible and the paragraph keeps its height. */
+/* On phones a long placeholder must stay inside its box (#1448): the floated,
+   zero-height ::before otherwise wraps past the field and draws over the label and
+   toolbar below it. Make the empty paragraph a one-cell grid and put the placeholder
+   in that cell, so it wraps in full and the paragraph grows to fit it (no clipping). */
 @media (max-width: 767px) {
 	.ProseMirror p.is-editor-empty:first-child,
 	.ProseMirror p.is-empty {
-		position: relative;
+		display: grid;
 	}
 	.ProseMirror p.is-editor-empty:first-child::before,
 	.ProseMirror p.is-empty::before {
-		position: absolute;
-		inset-inline: 0;
-		top: 0;
 		float: none;
 		height: auto;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		grid-area: 1 / 1;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	.ProseMirror p.is-editor-empty:first-child > br,
+	.ProseMirror p.is-empty > br {
+		grid-area: 1 / 1;
 	}
 }
 
