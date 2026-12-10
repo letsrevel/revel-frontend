@@ -191,9 +191,12 @@ export function seatSellingTier(entry: SectorOverviewEntry): TierSchemaWithId | 
 }
 
 /**
- * Effective selection cap for a tier, mirroring the cart's `maxQuantity`:
- * tier inventory, the lower of the tier-level and event-level max per user, and — when the my-status endpoint supplied it — the buyer's personal
- * remaining quota. Never below 1 (the overview only offers purchasable tiers).
+ * Effective selection cap for a tier: tier inventory, the lower of the
+ * tier-level and event-level max per user (null and undefined mean no limit
+ * from that side; 0 means zero tickets, as the backend enforces it; the cart's
+ * running event budget is not modelled), and — when the my-status endpoint
+ * supplied it — the buyer's personal remaining quota.
+ * Never below 1, except when a per-user limit is 0: then the result is 0.
  *
  * A null `total_available` contributes no ceiling. Since #825 that covers both
  * "unlimited" and "capacity withheld" — neither yields a number the client may
@@ -208,10 +211,15 @@ export function tierMaxSelectable(
 	if (tier.total_available != null && tier.total_available > 0) {
 		max = Math.min(max, tier.total_available);
 	}
-	// Tier and event limits both apply: the lower positive one wins. null/undefined/0 = no limit.
+	// Tier and event limits both apply: the lower one wins. null/undefined = no limit.
+	// 0 is a real limit: the backend refuses every ticket, so the map offers no seat.
+	let zeroLimit = false;
 	for (const limit of [tier.max_tickets_per_user, eventMaxTicketsPerUser]) {
-		if (limit != null && limit > 0) max = Math.min(max, limit);
+		if (limit == null) continue;
+		if (limit <= 0) zeroLimit = true;
+		else max = Math.min(max, limit);
 	}
+	if (zeroLimit) return 0;
 	if (remaining?.remaining != null && remaining.remaining > 0) {
 		max = Math.min(max, remaining.remaining);
 	}

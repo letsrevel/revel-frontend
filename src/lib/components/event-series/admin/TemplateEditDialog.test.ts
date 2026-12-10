@@ -280,6 +280,17 @@ describe('TemplateEditDialog', () => {
 		expect(body.max_tickets_per_user).toBeNull();
 	});
 
+	it('does not rewrite a stored 0 limit when only another field changes', async () => {
+		const user = userEvent.setup();
+		renderDialog(makeTemplateEvent({ max_tickets_per_user: 0 }));
+		await waitForLoaded();
+
+		const body = await applyEdits(async () => {
+			await user.type(screen.getByTestId('template-edit-name'), ' x');
+		});
+		expect(body).not.toHaveProperty('max_tickets_per_user');
+	});
+
 	it('sends null when the tickets-per-user field is emptied', async () => {
 		const user = userEvent.setup();
 		renderDialog(makeTemplateEvent({ max_tickets_per_user: 2 }));

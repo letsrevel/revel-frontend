@@ -235,9 +235,12 @@ describe('tierMaxSelectable', () => {
 		expect(tierMaxSelectable(tier({ max_tickets_per_user: 5 }), undefined, 2)).toBe(2);
 	});
 
-	it('treats 0 and null on one side as no limit from that side', () => {
-		expect(tierMaxSelectable(tier({ max_tickets_per_user: 0 }), undefined, 4)).toBe(4);
-		expect(tierMaxSelectable(tier({ max_tickets_per_user: 3 }), undefined, 0)).toBe(3);
+	it('treats a 0 limit on either side as zero tickets, like the backend', () => {
+		expect(tierMaxSelectable(tier({ max_tickets_per_user: 0 }), undefined, 4)).toBe(0);
+		expect(tierMaxSelectable(tier({ max_tickets_per_user: 3 }), undefined, 0)).toBe(0);
+	});
+
+	it('treats null on one side as no limit from that side', () => {
 		expect(tierMaxSelectable(tier({ max_tickets_per_user: null }), undefined, 4)).toBe(4);
 		expect(tierMaxSelectable(tier({ max_tickets_per_user: 3 }), undefined, undefined)).toBe(3);
 	});
@@ -268,10 +271,9 @@ describe('tierMaxSelectable', () => {
 
 	it('defaults to 100 without limits and never drops below 1', () => {
 		expect(tierMaxSelectable(tier(), undefined, null)).toBe(100);
-		// Non-positive limits are ignored (mirrors effectiveMaxQuantity's > 0 guards).
-		expect(
-			tierMaxSelectable(tier({ total_available: 0, max_tickets_per_user: 0 }), undefined, 0)
-		).toBe(100);
+		// Zero inventory is not a ceiling here; the overview only offers purchasable tiers.
+		expect(tierMaxSelectable(tier({ total_available: 0 }), undefined, null)).toBe(100);
+		expect(tierMaxSelectable(tier(), { tier_id: 't', remaining: 0 } as never, null)).toBe(100);
 	});
 });
 

@@ -181,8 +181,8 @@
 
 		const origMax = typeof original.max_attendees === 'number' ? original.max_attendees : null;
 		if (maxAttendeesNum !== origMax) d.max_attendees = maxAttendeesNum;
-		const origMaxT =
-			typeof original.max_tickets_per_user === 'number' ? original.max_tickets_per_user : null;
+		// Normalise the original too, so a stored 0 is not rewritten to null by an unrelated edit.
+		const origMaxT = toWholePositiveOrNull(original.max_tickets_per_user ?? null);
 		if (maxTicketsNum !== origMaxT) d.max_tickets_per_user = maxTicketsNum;
 
 		if (flags.waitlist_open !== !!original.waitlist_open) d.waitlist_open = flags.waitlist_open;
