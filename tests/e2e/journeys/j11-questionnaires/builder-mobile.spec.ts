@@ -54,6 +54,46 @@ test.describe('J11 questionnaire builder on mobile @p2', () => {
 				}
 			}
 
+			// Inside a question card: label, helper text and toolbar flow one under
+			// the other (no overlap), and an option's text input keeps most of the card.
+			const card = section
+				.getByRole('textbox', { name: 'Question Text (Markdown)' })
+				.first()
+				.locator('xpath=ancestor::div[contains(@class,"rounded-lg")][1]');
+			const boxes = await card
+				.locator('label, [role="toolbar"], .markdown-editor-surface, p.text-muted-foreground')
+				.evaluateAll((els) =>
+					els
+						.filter((el) => (el as HTMLElement).offsetParent !== null)
+						.map((el) => {
+							const r = el.getBoundingClientRect();
+							return {
+								name: el.className || el.tagName,
+								top: r.top,
+								bottom: r.bottom,
+								left: r.left,
+								right: r.right
+							};
+						})
+				);
+			for (let i = 0; i < boxes.length; i++) {
+				for (let j = i + 1; j < boxes.length; j++) {
+					const [a, b] = [boxes[i], boxes[j]];
+					const v = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+					const h = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+					expect(v > 1 && h > 1, `${a.name} overlaps ${b.name}`).toBe(false);
+				}
+			}
+
+			const optionInput = section.getByPlaceholder('Option 1').first();
+			const mcCard = optionInput.locator('xpath=ancestor::div[contains(@class,"rounded-lg")][1]');
+			const [inputBox, cardBox] = [await optionInput.boundingBox(), await mcCard.boundingBox()];
+			expect(inputBox).not.toBeNull();
+			expect(cardBox).not.toBeNull();
+			if (inputBox && cardBox) {
+				expect(inputBox.width).toBeGreaterThanOrEqual(cardBox.width * 0.6);
+			}
+
 			await section.scrollIntoViewIfNeeded();
 			await page.screenshot({
 				path: testInfo.outputPath(`questionnaire-editor-${width}.png`),

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The questionnaire editor works on a phone. The add-question buttons wrap, section and question cards use the full screen width, the reorder arrows sit in the card header, answer options keep a wide text field, and the formatting toolbar scrolls in one row. (#1448)
+
 ## [2.50.0] - 2026-12-10
 
 ### Changed

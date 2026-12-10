@@ -384,34 +384,38 @@
 	}
 </script>
 
+{#snippet moveButtons()}
+	<button
+		type="button"
+		onclick={onMoveUp}
+		disabled={isFirst}
+		class="flex h-11 w-11 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-30 md:h-auto md:w-auto md:p-0.5"
+		aria-label={m['questionEditor.moveQuestionUp']()}
+	>
+		<ArrowUp class="h-4 w-4" aria-hidden="true" />
+	</button>
+	<button
+		type="button"
+		onclick={onMoveDown}
+		disabled={isLast}
+		class="flex h-11 w-11 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-30 md:h-auto md:w-auto md:p-0.5"
+		aria-label={m['questionEditor.moveQuestionDown']()}
+	>
+		<ArrowDown class="h-4 w-4" aria-hidden="true" />
+	</button>
+{/snippet}
+
 <Card class={isNested ? 'border-primary/30 bg-primary/5' : ''}>
-	<CardContent class="p-3 pt-4 sm:p-6 sm:pt-6">
+	<CardContent class="p-2 pt-3 sm:p-6 sm:pt-6">
 		<div class="space-y-4">
 			<!-- Header -->
 			<div class="flex items-start gap-2 sm:gap-3">
 				{#if !isNested}
-					<div class="flex flex-col gap-0.5 pt-1">
-						<button
-							type="button"
-							onclick={onMoveUp}
-							disabled={isFirst}
-							class="flex h-11 w-11 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-30 md:h-auto md:w-auto md:p-0.5"
-							aria-label={m['questionEditor.moveQuestionUp']()}
-						>
-							<ArrowUp class="h-4 w-4" aria-hidden="true" />
-						</button>
-						<button
-							type="button"
-							onclick={onMoveDown}
-							disabled={isLast}
-							class="flex h-11 w-11 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-30 md:h-auto md:w-auto md:p-0.5"
-							aria-label={m['questionEditor.moveQuestionDown']()}
-						>
-							<ArrowDown class="h-4 w-4" aria-hidden="true" />
-						</button>
+					<div class="hidden flex-col gap-0.5 pt-1 sm:flex">
+						{@render moveButtons()}
 					</div>
 				{:else}
-					<div class="pt-2">
+					<div class="hidden pt-2 sm:block">
 						<CornerDownRight class="h-5 w-5 text-primary/60" aria-hidden="true" />
 					</div>
 				{/if}
@@ -420,6 +424,11 @@
 					<!-- Question type badge -->
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<div class="flex flex-wrap items-center gap-2">
+							{#if !isNested}
+								<div class="flex items-center gap-0.5 sm:hidden">
+									{@render moveButtons()}
+								</div>
+							{/if}
 							<Badge variant={isNested ? 'secondary' : 'outline'} class="whitespace-nowrap">
 								{question.type === 'multiple_choice'
 									? m['questionEditor.multipleChoice']()
@@ -481,7 +490,7 @@
 					<!-- Multiple Choice Options -->
 					{#if question.type === 'multiple_choice'}
 						<div class="space-y-2">
-							<div class="flex items-center justify-between">
+							<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
 								<Label>{m['questionEditor.answerOptions']()}</Label>
 								<p class="text-xs text-muted-foreground">{m['questionEditor.checkBoxes']()}</p>
 							</div>
