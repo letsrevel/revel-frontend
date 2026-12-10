@@ -68,7 +68,12 @@ export function isInstantJoinVerdict(e: MembershipEligibilitySchema | null | und
 /** The admin settings as they stand in the form, inherited values already resolved. */
 export interface MembershipFlowSettings {
 	acceptsRequests: boolean;
-	/** The questionnaire's display name, or null when there is none. */
+	/** A questionnaire is configured (or inherited). */
+	hasQuestionnaire: boolean;
+	/**
+	 * Its display name. Null when there is none, or when the questionnaire list
+	 * did not load: then the sentence still says a questionnaire comes first.
+	 */
 	questionnaireName: string | null;
 	requiresApproval: boolean;
 }
@@ -80,12 +85,16 @@ export interface MembershipFlowSettings {
 export function membershipFlowSummary(settings: MembershipFlowSettings): string {
 	if (!settings.acceptsRequests) return m['membershipFlow.summaryClosed']();
 	const questionnaire = settings.questionnaireName;
-	if (settings.requiresApproval) {
-		return questionnaire
-			? m['membershipFlow.summaryQuestionnaireReview']({ questionnaire })
-			: m['membershipFlow.summaryReview']();
+	const review = settings.requiresApproval;
+	if (!settings.hasQuestionnaire) {
+		return review ? m['membershipFlow.summaryReview']() : m['membershipFlow.summaryInstant']();
 	}
-	return questionnaire
-		? m['membershipFlow.summaryQuestionnaireInstant']({ questionnaire })
-		: m['membershipFlow.summaryInstant']();
+	if (!questionnaire) {
+		return review
+			? m['membershipFlow.summaryUnnamedQuestionnaireReview']()
+			: m['membershipFlow.summaryUnnamedQuestionnaireInstant']();
+	}
+	return review
+		? m['membershipFlow.summaryQuestionnaireReview']({ questionnaire })
+		: m['membershipFlow.summaryQuestionnaireInstant']({ questionnaire });
 }

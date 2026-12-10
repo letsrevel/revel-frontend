@@ -258,6 +258,15 @@ describe('TierFormModal join-flow summary', () => {
 		);
 	});
 
+	it('still names a questionnaire step when the questionnaire list is empty', async () => {
+		await renderModal({
+			membershipQuestionnaires: [],
+			orgDefaultQuestionnaireId: 'oq-1',
+			orgDefaultRequiresApproval: false
+		});
+		expect(summary()).toHaveTextContent(m['membershipFlow.summaryUnnamedQuestionnaireInstant']());
+	});
+
 	it('an override wins over the org default', async () => {
 		const user = userEvent.setup();
 		await renderModal({

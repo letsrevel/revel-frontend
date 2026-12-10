@@ -5,6 +5,7 @@
 
 	interface Props {
 		acceptsRequests: boolean;
+		hasQuestionnaire: boolean;
 		questionnaireName: string | null;
 		requiresApproval: boolean;
 		class?: string;
@@ -12,13 +13,19 @@
 
 	const {
 		acceptsRequests,
+		hasQuestionnaire,
 		questionnaireName,
 		requiresApproval,
 		class: className
 	}: Props = $props();
 
 	const summary = $derived(
-		membershipFlowSummary({ acceptsRequests, questionnaireName, requiresApproval })
+		membershipFlowSummary({
+			acceptsRequests,
+			hasQuestionnaire,
+			questionnaireName,
+			requiresApproval
+		})
 	);
 </script>
 

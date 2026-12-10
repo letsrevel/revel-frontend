@@ -99,6 +99,7 @@ describe('membershipFlowSummary', () => {
 		expect(
 			membershipFlowSummary({
 				acceptsRequests: false,
+				hasQuestionnaire: true,
 				questionnaireName: 'Intro',
 				requiresApproval: true
 			})
@@ -108,6 +109,7 @@ describe('membershipFlowSummary', () => {
 		expect(
 			membershipFlowSummary({
 				acceptsRequests: true,
+				hasQuestionnaire: false,
 				questionnaireName: null,
 				requiresApproval: false
 			})
@@ -117,6 +119,7 @@ describe('membershipFlowSummary', () => {
 		expect(
 			membershipFlowSummary({
 				acceptsRequests: true,
+				hasQuestionnaire: true,
 				questionnaireName: 'Intro',
 				requiresApproval: false
 			})
@@ -126,6 +129,7 @@ describe('membershipFlowSummary', () => {
 		expect(
 			membershipFlowSummary({
 				acceptsRequests: true,
+				hasQuestionnaire: false,
 				questionnaireName: null,
 				requiresApproval: true
 			})
@@ -135,9 +139,28 @@ describe('membershipFlowSummary', () => {
 		expect(
 			membershipFlowSummary({
 				acceptsRequests: true,
+				hasQuestionnaire: true,
 				questionnaireName: 'Intro',
 				requiresApproval: true
 			})
 		).toBe(m['membershipFlow.summaryQuestionnaireReview']({ questionnaire: 'Intro' }));
+	});
+	it('still says a questionnaire comes first when its name is unknown', () => {
+		expect(
+			membershipFlowSummary({
+				acceptsRequests: true,
+				hasQuestionnaire: true,
+				questionnaireName: null,
+				requiresApproval: false
+			})
+		).toBe(m['membershipFlow.summaryUnnamedQuestionnaireInstant']());
+		expect(
+			membershipFlowSummary({
+				acceptsRequests: true,
+				hasQuestionnaire: true,
+				questionnaireName: null,
+				requiresApproval: true
+			})
+		).toBe(m['membershipFlow.summaryUnnamedQuestionnaireReview']());
 	});
 });

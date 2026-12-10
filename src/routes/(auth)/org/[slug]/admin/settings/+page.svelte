@@ -509,6 +509,7 @@
 
 			<MembershipFlowSummary
 				acceptsRequests={acceptNewMembers}
+				hasQuestionnaire={!!defaultQuestionnaireId}
 				requiresApproval={defaultRequiresApproval}
 				questionnaireName={data.membershipQuestionnaires.find(
 					(oq) => oq.id === defaultQuestionnaireId

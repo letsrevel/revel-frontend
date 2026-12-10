@@ -8051,6 +8051,8 @@
 		"summaryReview": "As pessoas candidatam-se e depois a tua equipa analisa a candidatura.",
 		"summaryQuestionnaireInstant": "As pessoas respondem a {questionnaire} e tornam-se membros de imediato.",
 		"summaryQuestionnaireReview": "As pessoas respondem a {questionnaire} e depois a tua equipa analisa a candidatura.",
+		"summaryUnnamedQuestionnaireInstant": "As pessoas respondem a um questionário e tornam-se membros de imediato.",
+		"summaryUnnamedQuestionnaireReview": "As pessoas respondem a um questionário e depois a tua equipa analisa a candidatura.",
 		"requestsTabNote": "Aqui só aparecem candidaturas à espera da tua análise. Sem análise, as pessoas tornam-se membros de imediato.",
 		"joinNow": "Aderir já",
 		"joining": "A aderir…",

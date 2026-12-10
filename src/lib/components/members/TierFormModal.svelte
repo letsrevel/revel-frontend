@@ -304,6 +304,7 @@
 
 				<MembershipFlowSummary
 					acceptsRequests={orgAcceptsRequests}
+					hasQuestionnaire={!!(questionnaireId || orgDefaultQuestionnaireId)}
 					questionnaireName={effectiveQuestionnaireName}
 					requiresApproval={effectiveRequiresApproval}
 				/>

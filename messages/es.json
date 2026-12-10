@@ -8051,6 +8051,8 @@
 		"summaryReview": "Las personas envían una solicitud y después tu equipo la revisa.",
 		"summaryQuestionnaireInstant": "Las personas responden {questionnaire} y se hacen miembros al momento.",
 		"summaryQuestionnaireReview": "Las personas responden {questionnaire} y después tu equipo revisa su solicitud.",
+		"summaryUnnamedQuestionnaireInstant": "Las personas responden un cuestionario y se hacen miembros al momento.",
+		"summaryUnnamedQuestionnaireReview": "Las personas responden un cuestionario y después tu equipo revisa su solicitud.",
 		"requestsTabNote": "Aquí solo aparecen las solicitudes que esperan tu revisión. Sin revisión, las personas se hacen miembros al momento.",
 		"joinNow": "Unirme ahora",
 		"joining": "Uniéndote…",

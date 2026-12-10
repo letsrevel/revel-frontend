@@ -5,21 +5,39 @@ import { membershipFlowSummary } from '$lib/utils/membership-flow';
 
 type Props = {
 	acceptsRequests: boolean;
+	hasQuestionnaire: boolean;
 	questionnaireName: string | null;
 	requiresApproval: boolean;
 };
 
 const cases: Record<string, Props> = {
-	closed: { acceptsRequests: false, questionnaireName: null, requiresApproval: false },
-	instant: { acceptsRequests: true, questionnaireName: null, requiresApproval: false },
+	closed: {
+		acceptsRequests: false,
+		hasQuestionnaire: false,
+		questionnaireName: null,
+		requiresApproval: false
+	},
+	instant: {
+		acceptsRequests: true,
+		hasQuestionnaire: false,
+		questionnaireName: null,
+		requiresApproval: false
+	},
 	'questionnaire + instant': {
 		acceptsRequests: true,
+		hasQuestionnaire: true,
 		questionnaireName: 'Vibe check',
 		requiresApproval: false
 	},
-	review: { acceptsRequests: true, questionnaireName: null, requiresApproval: true },
+	review: {
+		acceptsRequests: true,
+		hasQuestionnaire: false,
+		questionnaireName: null,
+		requiresApproval: true
+	},
 	'questionnaire + review': {
 		acceptsRequests: true,
+		hasQuestionnaire: true,
 		questionnaireName: 'Vibe check',
 		requiresApproval: true
 	}

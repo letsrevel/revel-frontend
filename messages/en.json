@@ -8051,6 +8051,8 @@
 		"summaryReview": "People apply, then your team reviews their application.",
 		"summaryQuestionnaireInstant": "People answer {questionnaire}, then become members right away.",
 		"summaryQuestionnaireReview": "People answer {questionnaire}, then your team reviews their application.",
+		"summaryUnnamedQuestionnaireInstant": "People answer a questionnaire, then become members right away.",
+		"summaryUnnamedQuestionnaireReview": "People answer a questionnaire, then your team reviews their application.",
 		"requestsTabNote": "Only applications that wait for your review appear here. When review is off, people become members right away.",
 		"joinNow": "Join now",
 		"joining": "Joining…",

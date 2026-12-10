@@ -8051,6 +8051,8 @@
 		"summaryReview": "Personen bewerben sich, dann prüft dein Team die Bewerbung.",
 		"summaryQuestionnaireInstant": "Personen beantworten {questionnaire} und werden dann sofort Mitglied.",
 		"summaryQuestionnaireReview": "Personen beantworten {questionnaire}, dann prüft dein Team die Bewerbung.",
+		"summaryUnnamedQuestionnaireInstant": "Personen beantworten einen Fragebogen und werden dann sofort Mitglied.",
+		"summaryUnnamedQuestionnaireReview": "Personen beantworten einen Fragebogen, dann prüft dein Team die Bewerbung.",
 		"requestsTabNote": "Hier erscheinen nur Bewerbungen, die auf deine Prüfung warten. Ist die Prüfung aus, werden Personen sofort Mitglied.",
 		"joinNow": "Jetzt beitreten",
 		"joining": "Beitritt läuft…",

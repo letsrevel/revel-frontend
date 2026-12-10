@@ -8051,6 +8051,8 @@
 		"summaryReview": "Le persone fanno richiesta, poi il tuo team la esamina.",
 		"summaryQuestionnaireInstant": "Le persone rispondono a {questionnaire}, poi diventano membri subito.",
 		"summaryQuestionnaireReview": "Le persone rispondono a {questionnaire}, poi il tuo team esamina la richiesta.",
+		"summaryUnnamedQuestionnaireInstant": "Le persone rispondono a un questionario, poi diventano membri subito.",
+		"summaryUnnamedQuestionnaireReview": "Le persone rispondono a un questionario, poi il tuo team esamina la richiesta.",
 		"requestsTabNote": "Qui compaiono solo le richieste in attesa del tuo esame. Senza esame, le persone diventano membri subito.",
 		"joinNow": "Iscriviti ora",
 		"joining": "Iscrizione…",
