@@ -106,7 +106,11 @@ describe('membershipFlowSummary', () => {
 	});
 	it('says people join right away with no questionnaire and no review', () => {
 		expect(
-			membershipFlowSummary({ acceptsRequests: true, questionnaireName: null, requiresApproval: false })
+			membershipFlowSummary({
+				acceptsRequests: true,
+				questionnaireName: null,
+				requiresApproval: false
+			})
 		).toBe(m['membershipFlow.summaryInstant']());
 	});
 	it('names the questionnaire before an instant join', () => {
@@ -120,7 +124,11 @@ describe('membershipFlowSummary', () => {
 	});
 	it('says the team reviews applications when review is on', () => {
 		expect(
-			membershipFlowSummary({ acceptsRequests: true, questionnaireName: null, requiresApproval: true })
+			membershipFlowSummary({
+				acceptsRequests: true,
+				questionnaireName: null,
+				requiresApproval: true
+			})
 		).toBe(m['membershipFlow.summaryReview']());
 	});
 	it('names the questionnaire before the review', () => {
