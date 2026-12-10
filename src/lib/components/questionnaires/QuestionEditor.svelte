@@ -385,17 +385,17 @@
 </script>
 
 <Card class={isNested ? 'border-primary/30 bg-primary/5' : ''}>
-	<CardContent class="pt-6">
+	<CardContent class="p-3 pt-4 sm:p-6 sm:pt-6">
 		<div class="space-y-4">
 			<!-- Header -->
-			<div class="flex items-start gap-3">
+			<div class="flex items-start gap-2 sm:gap-3">
 				{#if !isNested}
 					<div class="flex flex-col gap-0.5 pt-1">
 						<button
 							type="button"
 							onclick={onMoveUp}
 							disabled={isFirst}
-							class="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+							class="flex h-11 w-11 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-30 md:h-auto md:w-auto md:p-0.5"
 							aria-label={m['questionEditor.moveQuestionUp']()}
 						>
 							<ArrowUp class="h-4 w-4" aria-hidden="true" />
@@ -404,7 +404,7 @@
 							type="button"
 							onclick={onMoveDown}
 							disabled={isLast}
-							class="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+							class="flex h-11 w-11 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-30 md:h-auto md:w-auto md:p-0.5"
 							aria-label={m['questionEditor.moveQuestionDown']()}
 						>
 							<ArrowDown class="h-4 w-4" aria-hidden="true" />
@@ -416,11 +416,11 @@
 					</div>
 				{/if}
 
-				<div class="flex-1 space-y-4">
+				<div class="min-w-0 flex-1 space-y-4">
 					<!-- Question type badge -->
-					<div class="flex items-center justify-between">
-						<div class="flex items-center gap-2">
-							<Badge variant={isNested ? 'secondary' : 'outline'}>
+					<div class="flex flex-wrap items-center justify-between gap-2">
+						<div class="flex flex-wrap items-center gap-2">
+							<Badge variant={isNested ? 'secondary' : 'outline'} class="whitespace-nowrap">
 								{question.type === 'multiple_choice'
 									? m['questionEditor.multipleChoice']()
 									: question.type === 'free_text'
