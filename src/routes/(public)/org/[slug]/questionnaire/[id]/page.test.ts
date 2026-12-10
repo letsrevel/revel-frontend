@@ -18,8 +18,15 @@ vi.mock('svelte-sonner', () => ({
 	toast: { info: toastInfo, success: toastSuccess, error: toastError }
 }));
 
+const applyMock = vi.hoisted(() => vi.fn());
+const eligibilityMock = vi.hoisted(() => vi.fn());
+vi.mock('$lib/api/generated/sdk.gen', () => ({
+	memembershipapplicationsApply: applyMock,
+	memembershipapplicationsGetJoinEligibility: eligibilityMock
+}));
+
 const gotoMock = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ goto: gotoMock }));
+vi.mock('$app/navigation', () => ({ goto: gotoMock, invalidateAll: vi.fn() }));
 
 const pageUrl = vi.hoisted(() => ({ search: '' }));
 vi.mock('$app/state', () => ({
@@ -42,22 +49,31 @@ const QUESTIONNAIRE: QuestionnaireSchema = {
 	file_upload_questions: []
 };
 
-const DATA = {
-	organization: { id: 'org-1', name: 'Acme', slug: 'acme' },
-	questionnaire: QUESTIONNAIRE
-};
+type TierHint = { id: string; requires_approval: boolean; has_plans: boolean };
+
+const INSTANT_TIER: TierHint = { id: 't1', requires_approval: false, has_plans: false };
+const APPROVAL_TIER: TierHint = { id: 't2', requires_approval: true, has_plans: false };
+const PAID_TIER: TierHint = { id: 't3', requires_approval: false, has_plans: true };
+
+function dataWith(tiers: TierHint[]) {
+	return {
+		organization: { id: 'org-1', name: 'Acme', slug: 'acme' },
+		questionnaire: QUESTIONNAIRE,
+		tiers
+	};
+}
 
 describe('Membership questionnaire fill page', () => {
 	let queryClient: QueryClient;
 
-	function renderPage(returnUrl = '') {
+	function renderPage(returnUrl = '', tiers: TierHint[] = []) {
 		pageUrl.search = returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : '';
 		return render(QueryClientTestWrapper, {
 			props: {
 				client: queryClient,
 				component: Page,
 				// The page only reads `data`; `$types` PageData is structural here.
-				componentProps: { data: DATA } as unknown as Record<string, unknown>
+				componentProps: { data: dataWith(tiers) } as unknown as Record<string, unknown>
 			}
 		});
 	}
@@ -73,6 +89,8 @@ describe('Membership questionnaire fill page', () => {
 		toastSuccess.mockReset();
 		toastError.mockReset();
 		gotoMock.mockReset();
+		applyMock.mockReset();
+		eligibilityMock.mockReset();
 		queryClient = new QueryClient({
 			defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
 		});
@@ -283,6 +301,135 @@ describe('Membership questionnaire fill page', () => {
 				`/org/acme/membership?returnUrl=${encodeURIComponent('/events/acme/gala')}`
 			);
 			expect(gotoMock).not.toHaveBeenCalled();
+		});
+	});
+	describe('one-click join after an auto-accepted questionnaire (#1437)', () => {
+		const INSTANT_VERDICT = {
+			data: { allowed: true, next_step: null, reason_code: null },
+			error: undefined
+		};
+		const APPLY_OK = {
+			data: {
+				application: { status: 'completed', organization_id: 'org-1' },
+				eligibility: { allowed: true, next_step: null, reason_code: null }
+			},
+			error: undefined,
+			response: { status: 200 }
+		};
+
+		async function acceptAndFindJoin(returnUrl: string, tiers: TierHint[]) {
+			submitMock.mockResolvedValue(submissionResponse(false));
+			renderPage(returnUrl, tiers);
+			await submit();
+		}
+
+		it('joins right on the page, once, with the tier id', async () => {
+			eligibilityMock.mockResolvedValue(INSTANT_VERDICT);
+			let resolveApply: (v: unknown) => void = vi.fn();
+			applyMock.mockReturnValue(new Promise((r) => (resolveApply = r)));
+			await acceptAndFindJoin('/org/acme/membership#tier-t1', [INSTANT_TIER]);
+
+			const user = userEvent.setup();
+			const button = await screen.findByRole('button', { name: 'Join Acme now' });
+			await user.click(button);
+			await user.click(button);
+
+			await waitFor(() => expect(applyMock).toHaveBeenCalledTimes(1));
+			expect(applyMock.mock.calls[0][0].body.tier_id).toBe('t1');
+			const busy = await screen.findByRole('button', { name: 'Joining…' });
+			expect(busy).toBeDisabled();
+			expect(busy).toHaveAttribute('aria-busy', 'true');
+
+			resolveApply(APPLY_OK);
+			const heading = await screen.findByRole('heading', { name: "You're in!" });
+			expect(heading).toBeInTheDocument();
+			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
+			await waitFor(() => expect(heading).toHaveFocus());
+			expect(applyMock).toHaveBeenCalledTimes(1);
+		});
+
+		it('shows the error and lets the user try again', async () => {
+			eligibilityMock.mockResolvedValue(INSTANT_VERDICT);
+			applyMock.mockResolvedValue({
+				data: undefined,
+				error: { detail: 'The organization is full.' },
+				response: { status: 400 }
+			});
+			await acceptAndFindJoin('/org/acme/membership#tier-t1', [INSTANT_TIER]);
+
+			const user = userEvent.setup();
+			await user.click(await screen.findByRole('button', { name: 'Join Acme now' }));
+
+			expect(await screen.findByRole('alert')).toHaveTextContent('The organization is full.');
+			await waitFor(() =>
+				expect(screen.getByRole('button', { name: 'Join Acme now' })).toBeEnabled()
+			);
+		});
+
+		it('keeps a gate refusal readable after the refreshed verdict hides the button', async () => {
+			eligibilityMock
+				.mockResolvedValueOnce(INSTANT_VERDICT)
+				.mockResolvedValue({ data: { allowed: false, reason_code: 'not_accepting_requests' } });
+			applyMock.mockResolvedValue({
+				data: undefined,
+				error: { allowed: false, reason_code: 'not_accepting_requests' },
+				response: { status: 400 }
+			});
+			await acceptAndFindJoin('/org/acme/membership#tier-t1', [INSTANT_TIER]);
+
+			const user = userEvent.setup();
+			await user.click(await screen.findByRole('button', { name: 'Join Acme now' }));
+
+			expect(await screen.findByRole('link', { name: 'Continue joining' })).toBeInTheDocument();
+			expect(screen.getByRole('alert')).not.toBeEmptyDOMElement();
+		});
+
+		it('offers "Send your application" for a tier that needs approval', async () => {
+			await acceptAndFindJoin('/org/acme/membership#tier-t2', [APPROVAL_TIER]);
+
+			const link = await screen.findByRole('link', { name: 'Send your application' });
+			expect(link).toHaveAttribute('href', '/org/acme/membership#tier-t2');
+			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
+			expect(eligibilityMock).not.toHaveBeenCalled();
+		});
+
+		it('keeps "Continue joining" for a tier with plans', async () => {
+			await acceptAndFindJoin('/org/acme/membership#tier-t3', [PAID_TIER]);
+
+			expect(await screen.findByRole('link', { name: 'Continue joining' })).toBeInTheDocument();
+			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
+			expect(eligibilityMock).not.toHaveBeenCalled();
+		});
+
+		it('ignores a hint that is not an org tier, and never applies', async () => {
+			await acceptAndFindJoin('/org/acme/membership#tier-unknown', [INSTANT_TIER]);
+
+			expect(await screen.findByRole('link', { name: 'Continue joining' })).toBeInTheDocument();
+			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
+			expect(eligibilityMock).not.toHaveBeenCalled();
+			expect(applyMock).not.toHaveBeenCalled();
+		});
+
+		it('keeps "Continue joining" when the verdict is not an instant join', async () => {
+			eligibilityMock.mockResolvedValue({
+				data: { allowed: true, next_step: null, reason_code: 'requires_approval' },
+				error: undefined
+			});
+			await acceptAndFindJoin('/org/acme/membership#tier-t1', [INSTANT_TIER]);
+
+			await waitFor(() => expect(eligibilityMock).toHaveBeenCalledTimes(1));
+			expect(await screen.findByRole('link', { name: 'Continue joining' })).toBeInTheDocument();
+			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
+			expect(applyMock).not.toHaveBeenCalled();
+		});
+
+		it('keeps "Continue joining" when the verdict request fails', async () => {
+			eligibilityMock.mockResolvedValue({ data: undefined, error: { detail: 'x' } });
+			await acceptAndFindJoin('/org/acme/membership#tier-t1', [INSTANT_TIER]);
+
+			await waitFor(() => expect(eligibilityMock).toHaveBeenCalledTimes(1));
+			expect(await screen.findByRole('link', { name: 'Continue joining' })).toBeInTheDocument();
+			expect(applyMock).not.toHaveBeenCalled();
 		});
 	});
 });

@@ -4,6 +4,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { canonicalTenantRedirect } from '$lib/server/tenant-canonical';
 import {
 	organizationGetOrganization,
+	organizationListMembershipTiers,
 	memembershipquestionnaireGetMembershipQuestionnaire
 } from '$lib/api';
 import { loginHref } from '$lib/utils/safe-redirect';
@@ -74,7 +75,39 @@ export const load: PageServerLoad = async ({ params, locals, fetch, url }) => {
 		throw error(404, m['serverErrors.common.questionnaireNotFound']());
 	}
 
+	// Only a HINT for the join step after an auto-accepted questionnaire (#1437):
+	// which tier the applicant came from, and whether it can be joined in one click.
+	// Non-fatal, so an outage only costs the one-click join, never the page.
+	const tiers = await (async (): Promise<
+		{ id: string; requires_approval: boolean; has_plans: boolean }[]
+	> => {
+		try {
+			const response = await organizationListMembershipTiers({ fetch, path: { slug }, headers });
+			if (response.error) {
+				log.warning('membership_questionnaire_tiers_fetch_failed', {
+					error: response.error,
+					slug
+				});
+			}
+			return (response.data ?? []).flatMap((tier) =>
+				tier.id
+					? [
+							{
+								id: tier.id,
+								requires_approval: tier.requires_approval,
+								has_plans: tier.plans.length > 0
+							}
+						]
+					: []
+			);
+		} catch (err) {
+			log.warning('membership_questionnaire_tiers_fetch_failed', { error: err, slug });
+			return [];
+		}
+	})();
+
 	return {
+		tiers,
 		organization: {
 			id: organization.id,
 			name: organization.name,
