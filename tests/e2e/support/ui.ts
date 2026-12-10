@@ -2,8 +2,10 @@ import type { Locator, Page } from '@playwright/test';
 
 /**
  * Pick an option from a bits-ui Select (shadcn-svelte): the "select" is a
- * BUTTON trigger (aria-haspopup="listbox") that opens a floating listbox —
- * Playwright's selectOption() only works on native <select> elements.
+ * <button role="combobox" aria-haspopup="listbox"> trigger (bits-ui >= 2.22)
+ * that opens a floating listbox — Playwright's selectOption() only works on
+ * native <select> elements. Find the trigger by its label, or by role
+ * 'combobox', never by role 'button'.
  */
 export async function pickSelectOption(
 	page: Page,

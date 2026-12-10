@@ -102,6 +102,69 @@ if (typeof Element !== 'undefined' && typeof Element.prototype.animate !== 'func
 	};
 }
 
+// jsdom (pretendToBeVisual) fires requestAnimationFrame on a ~16ms interval.
+// bits-ui >= 2.22 defers the unmount of a closing Dialog/AlertDialog behind one
+// animation frame (dist/internal/animations-complete.js), where 2.19 unmounted
+// in the same tick. A real browser also takes a frame, but its user (or
+// Playwright's auto-wait) never observes the gap; a jsdom test that asserts
+// right after `await user.click(...)` or a `waitFor` on a spy does, and sees
+// the closed content still mounted. jsdom never paints, so a "frame" has no
+// meaning there: run the first frame of a chain in a microtask. A frame
+// requested from inside a frame callback (an animation loop) falls back to the
+// native timer so a loop can never starve the event loop. Fake timers still
+// replace window.requestAnimationFrame unless excluded below.
+if (typeof window !== 'undefined') {
+	const nativeRaf = window.requestAnimationFrame.bind(window);
+	const nativeCancel = window.cancelAnimationFrame.bind(window);
+	const cancelled = new Set<number>();
+	let nextHandle = 1_000_000;
+	let inFrame = false;
+	window.requestAnimationFrame = (callback: FrameRequestCallback): number => {
+		if (inFrame) return nativeRaf(callback);
+		const handle = nextHandle++;
+		queueMicrotask(() => {
+			if (cancelled.delete(handle)) return;
+			inFrame = true;
+			try {
+				callback(performance.now());
+			} finally {
+				inFrame = false;
+			}
+		});
+		return handle;
+	};
+	window.cancelAnimationFrame = (handle: number): void => {
+		if (handle >= 1_000_000) cancelled.add(handle);
+		else nativeCancel(handle);
+	};
+
+	// Fake timers would swap the shim for a fake frame that only fires when the
+	// test advances the clock ~16ms, so a closing dialog would never unmount
+	// under `vi.useFakeTimers()` + `advanceTimersByTimeAsync(0)`. This list is
+	// Vitest's default (every timer except nextTick and queueMicrotask) minus the
+	// animation-frame pair, which stays with the shim. A test that needs fake
+	// timers to drive animation frames must list 'requestAnimationFrame' and
+	// 'cancelAnimationFrame' in its own vi.useFakeTimers({ toFake }) call.
+	vi.setConfig({
+		fakeTimers: {
+			toFake: [
+				'setTimeout',
+				'clearTimeout',
+				'setInterval',
+				'clearInterval',
+				'setImmediate',
+				'clearImmediate',
+				'Date',
+				'performance',
+				'requestIdleCallback',
+				'cancelIdleCallback',
+				'hrtime',
+				'Intl'
+			]
+		}
+	});
+}
+
 // bits-ui 2's body scroll-lock schedules a ~24ms setTimeout on dialog unmount
 // to restore document.body styles (dist/internal/body-scroll-lock.svelte.js).
 // If a file's last test unmounted a dialog, that timer can fire after vitest

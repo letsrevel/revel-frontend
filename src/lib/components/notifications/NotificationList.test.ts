@@ -403,9 +403,11 @@ describe('NotificationList', () => {
 			expect(screen.getByText('Event Invitation')).toBeInTheDocument();
 		});
 
-		// Should have type filter select (bits-ui trigger renders as a button
-		// with aria-haspopup="listbox", not role="combobox")
-		const selectTrigger = screen.getByRole('button', { name: /all types/i });
+		// Should have type filter select. bits-ui >= 2.22 renders the trigger as
+		// role="combobox", which takes no name from its content, so it carries its
+		// own aria-label; the selected value is its visible text.
+		const selectTrigger = screen.getByRole('combobox', { name: 'Notification type' });
+		expect(selectTrigger).toHaveTextContent(/all types/i);
 		expect(selectTrigger).toHaveAttribute('aria-haspopup', 'listbox');
 	});
 
@@ -446,7 +448,9 @@ describe('NotificationList', () => {
 			expect(screen.getByText('Event Invitation')).toBeInTheDocument();
 		});
 
-		await user.click(screen.getByRole('button', { name: /all types/i }));
+		const typeFilter = screen.getByRole('combobox', { name: 'Notification type' });
+		expect(typeFilter).toHaveTextContent(/all types/i);
+		await user.click(typeFilter);
 
 		// bits-ui portals the listbox out of the accessibility tree lookups jsdom gives
 		// role queries, so assert on the text and the option ancestor directly.

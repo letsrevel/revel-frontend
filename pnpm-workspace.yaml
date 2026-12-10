@@ -37,7 +37,7 @@ auditConfig:
     - GHSA-gv7w-rqvm-qjhr
     # braces <=3.0.3: stack exhaustion on deeply nested brace patterns. NO patched
     # release exists on npm (latest is 3.0.3; the advisory lists no first_patched_version),
-    # so a scoped override cannot fix it. Reached only via tailwind-variants>tailwindcss
+    # so a scoped override cannot fix it. Reached only via the tailwindcss devDependency
     # (chokidar/micromatch/fast-glob), i.e. build-time content globbing over patterns
     # from our own tailwind config, never attacker-controlled input at runtime.
     # Drop this entry and add a 'braces@<3.0.4' override once a fixed braces ships.
@@ -123,4 +123,4 @@ overrides:
   # augmentation no longer merges (toggleBold / setLink etc. vanish from the
   # types). Pinning pm collapses them to one instance. Keep in lockstep with the
   # @tiptap/* version in package.json.
-  '@tiptap/pm': '3.32.0'
+  '@tiptap/pm': '3.35.2'

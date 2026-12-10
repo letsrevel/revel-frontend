@@ -3351,6 +3351,7 @@
 		"showAll": "Tout afficher",
 		"unreadOnly": "Non lues uniquement",
 		"allTypes": "Tous les types",
+		"typeFilterLabel": "Type de notification",
 		"markAllAsRead": "Tout marquer comme lu",
 		"markAllReadSuccess": "Toutes les notifications marquées comme lues",
 		"markAllReadError": "Échec du marquage de toutes comme lues",

@@ -36,7 +36,7 @@ function setup(status: MembershipStatus, extra: Record<string, unknown> = {}) {
 }
 
 const statusTrigger = () =>
-	screen.getByRole('button', { name: m['manageMemberModal.statusLabel']() });
+	screen.getByRole('combobox', { name: m['manageMemberModal.statusLabel']() });
 
 describe('ManageMemberModal status sync', () => {
 	beforeAll(() => {

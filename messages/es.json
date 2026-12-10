@@ -467,6 +467,7 @@
 		"showAll": "Mostrar todas",
 		"unreadOnly": "Solo no leídas",
 		"allTypes": "Todos los tipos",
+		"typeFilterLabel": "Tipo de notificación",
 		"markAllAsRead": "Marcar todas como leídas",
 		"markAllReadSuccess": "Todas las notificaciones se han marcado como leídas",
 		"markAllReadError": "No se han podido marcar todas como leídas",

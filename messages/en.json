@@ -467,6 +467,7 @@
 		"showAll": "Show all",
 		"unreadOnly": "Unread only",
 		"allTypes": "All types",
+		"typeFilterLabel": "Notification type",
 		"markAllAsRead": "Mark all as read",
 		"markAllReadSuccess": "All notifications marked as read",
 		"markAllReadError": "Failed to mark all as read",

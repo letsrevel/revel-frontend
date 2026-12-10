@@ -106,7 +106,7 @@ test.describe('J10 numeric field editing @p2', () => {
 		// --- Refund bracket (no empty sentinel: RefundPolicyEditor maps empty → 0).
 		await tierForm.getByRole('button', { name: 'Add another bracket' }).click();
 		const bracketAmount = tierForm.getByLabel('Time before event', { exact: true });
-		const bracketUnit = tierForm.getByRole('button', { name: 'Time before event unit' });
+		const bracketUnit = tierForm.getByRole('combobox', { name: 'Time before event unit' });
 		const summary = tierForm.getByRole('listitem').filter({ hasText: /^≥ \d+h before/ });
 		// A fresh bracket is 72h, rendered as 3 Days.
 		await expect(bracketAmount).toHaveValue('3');
@@ -135,7 +135,7 @@ test.describe('J10 numeric field editing @p2', () => {
 
 		// --- Cancellation deadline (emptyValue={null}, "No deadline" chip).
 		const deadline = tierForm.getByLabel('Cancellation deadline before event', { exact: true });
-		const deadlineUnit = tierForm.getByRole('button', {
+		const deadlineUnit = tierForm.getByRole('combobox', {
 			name: 'Cancellation deadline before event unit'
 		});
 		await deadline.click();

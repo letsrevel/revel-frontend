@@ -168,7 +168,10 @@
 						onValueChange={handleTypeFilterChange}
 						value={notificationType || 'all'}
 					>
-						<SelectTrigger class="h-8 w-[180px] text-xs">
+						<SelectTrigger
+							class="h-8 w-[180px] text-xs"
+							aria-label={m['notificationList.typeFilterLabel']()}
+						>
 							{selectedTypeLabel}
 						</SelectTrigger>
 						<SelectContent>
