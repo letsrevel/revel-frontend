@@ -3940,6 +3940,143 @@ export type TenantOrganizationSchema = {
 };
 
 /**
+ * FaqEntry
+ *
+ * One question and its answer. Public, like the description. The list order is the display order.
+ */
+export type FaqEntry = {
+    /**
+     * Question
+     */
+    question: string;
+    /**
+     * Answer
+     */
+    answer: string;
+};
+
+/**
+ * OrganizationDetailSchema
+ *
+ * One organization with its public FAQ (#1801). Lists use ``OrganizationRetrieveSchema``, so pages stay small.
+ */
+export type OrganizationDetailSchema = {
+    branding: OrganizationBranding;
+    brand_theme?: BrandTheme | null;
+    /**
+     * Logo Thumbnail Url
+     */
+    logo_thumbnail_url?: string | null;
+    /**
+     * Cover Art Thumbnail Url
+     */
+    cover_art_thumbnail_url?: string | null;
+    /**
+     * Cover Art Social Url
+     */
+    cover_art_social_url?: string | null;
+    /**
+     * Custom Domain
+     */
+    custom_domain?: string | null;
+    /**
+     * Instagram Url
+     */
+    instagram_url?: string | null;
+    /**
+     * Facebook Url
+     */
+    facebook_url?: string | null;
+    /**
+     * Bluesky Url
+     */
+    bluesky_url?: string | null;
+    /**
+     * Telegram Url
+     */
+    telegram_url?: string | null;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
+    city?: CitySchema | null;
+    /**
+     * Address
+     */
+    address?: string | null;
+    /**
+     * Location Maps Url
+     */
+    location_maps_url?: string | null;
+    /**
+     * Location Maps Embed
+     */
+    location_maps_embed?: string | null;
+    /**
+     * Timezone
+     */
+    timezone: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Logo
+     */
+    logo?: string | null;
+    /**
+     * Cover Art
+     */
+    cover_art?: string | null;
+    visibility: Visibility;
+    /**
+     * Is Stripe Connected
+     */
+    is_stripe_connected: boolean;
+    /**
+     * Platform Fee Percent
+     */
+    platform_fee_percent?: string | null;
+    /**
+     * Accept Membership Requests
+     */
+    accept_membership_requests: boolean;
+    contact_method: ContactMethod;
+    /**
+     * Contact Email
+     */
+    contact_email?: string | null;
+    /**
+     * Membership Refund Policy
+     */
+    membership_refund_policy?: string;
+    /**
+     * Membership Grace Period Days
+     */
+    membership_grace_period_days?: number;
+    /**
+     * Membership Subscription Revival Window Days
+     */
+    membership_subscription_revival_window_days?: number;
+    /**
+     * Faq
+     */
+    faq?: Array<FaqEntry>;
+};
+
+/**
  * OrganizationCustomDomainSchema
  *
  * The active custom domain of an organization, for the platform host's Stripe return flow.
@@ -4716,6 +4853,10 @@ export type OrganizationAdminDetailSchema = {
      */
     description?: string | null;
     /**
+     * Faq
+     */
+    faq?: Array<FaqEntry>;
+    /**
      * Logo
      */
     logo?: string | null;
@@ -5072,6 +5213,48 @@ export type OrganizationBrandingResponse = {
 };
 
 /**
+ * ValidationErrorResponse
+ */
+export type ValidationErrorResponse = {
+    /**
+     * Errors
+     */
+    errors: {
+        [key: string]: string | Array<string>;
+    };
+};
+
+/**
+ * PreconditionFailedSchema
+ *
+ * 412 body when an ``If-Match`` value is stale (see :mod:`common.concurrency`).
+ */
+export type PreconditionFailedSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Code
+     */
+    code: 'precondition_failed';
+};
+
+/**
+ * FaqUpdateSchema
+ *
+ * Full-array replace payload for the FAQ list of an event, an event series or an organization.
+ *
+ * ``entries`` is required, so a body that forgets it is a 422, not an empty list. Send ``[]`` to clear.
+ */
+export type FaqUpdateSchema = {
+    /**
+     * Entries
+     */
+    entries: Array<FaqEntry>;
+};
+
+/**
  * StripeConnectSchema
  *
  * Request body for starting Stripe Connect onboarding.
@@ -5098,18 +5281,6 @@ export type StripeConnectSchema = {
  * caller-supplied URL, so it can't become an open redirect.
  */
 export type StripeReturnTo = 'settings' | 'welcome' | 'event';
-
-/**
- * ValidationErrorResponse
- */
-export type ValidationErrorResponse = {
-    /**
-     * Errors
-     */
-    errors: {
-        [key: string]: string | Array<string>;
-    };
-};
 
 /**
  * EventSeriesEditSchema
@@ -5339,6 +5510,10 @@ export type EventDetailSchema = {
      */
     schedule?: Array<EventScheduleSession>;
     /**
+     * Faq
+     */
+    faq?: Array<FaqEntry>;
+    /**
      * Vat Country Code
      */
     vat_country_code?: string;
@@ -5380,10 +5555,14 @@ export type EventScheduleSession = {
     description?: string | null;
     /**
      * Offset Minutes
+     *
+     * Start of the session in minutes after the event start (90 = 1 hour 30 minutes after the start).
      */
     offset_minutes: number;
     /**
      * Duration Minutes
+     *
+     * Session length in minutes (180 = 3 hours). Null means open-ended.
      */
     duration_minutes?: number | null;
     /**
@@ -7977,6 +8156,8 @@ export type AnnouncementScheduleSchema = {
     schedule_anchor?: ScheduleAnchor | null;
     /**
      * Schedule Offset Minutes
+     *
+     * Signed minutes from the anchor (-1440 = 24 hours before, 1440 = 24 hours after).
      */
     schedule_offset_minutes?: number | null;
 };
@@ -13050,6 +13231,10 @@ export type QuestionnaireSubmissionSchema = {
      */
     file_upload_answers?: Array<FileUploadSubmissionSchema>;
     status: QuestionnaireSubmissionStatus;
+    /**
+     * Turnstile Token
+     */
+    turnstile_token?: string | null;
 };
 
 /**
@@ -14749,13 +14934,13 @@ export type TicketTierCreateSchema = {
     /**
      * Check In Opens Offset
      *
-     * Check-in opens at event start + this (may be negative). Null = event window.
+     * Check-in opens at event start + this (may be negative). ISO 8601 duration string (PT2H = 2 hours, -PT30M = 30 minutes before, P1D = 1 day). Null = event window.
      */
     check_in_opens_offset?: string | null;
     /**
      * Check In Closes Offset
      *
-     * Check-in closes at event start + this. Null = event window.
+     * Check-in closes at event start + this. ISO 8601 duration string (PT2H = 2 hours, -PT30M = 30 minutes before, P1D = 1 day). Null = event window.
      */
     check_in_closes_offset?: string | null;
     /**
@@ -14809,6 +14994,8 @@ export type TicketTierCreateSchema = {
     allow_user_cancellation?: boolean;
     /**
      * Cancellation Deadline Hours
+     *
+     * Hours before the event start when attendees can no longer cancel (48 = 2 days). Null means attendees can cancel until the event starts.
      */
     cancellation_deadline_hours?: number | null;
     refund_policy?: RefundPolicy | null;
@@ -14879,13 +15066,13 @@ export type TicketTierUpdateSchema = {
     /**
      * Check In Opens Offset
      *
-     * Check-in opens at event start + this (may be negative). Null = event window.
+     * Check-in opens at event start + this (may be negative). ISO 8601 duration string (PT2H = 2 hours, -PT30M = 30 minutes before, P1D = 1 day). Null = event window.
      */
     check_in_opens_offset?: string | null;
     /**
      * Check In Closes Offset
      *
-     * Check-in closes at event start + this. Null = event window.
+     * Check-in closes at event start + this. ISO 8601 duration string (PT2H = 2 hours, -PT30M = 30 minutes before, P1D = 1 day). Null = event window.
      */
     check_in_closes_offset?: string | null;
     /**
@@ -14939,6 +15126,8 @@ export type TicketTierUpdateSchema = {
     allow_user_cancellation?: boolean | null;
     /**
      * Cancellation Deadline Hours
+     *
+     * Hours before the event start when attendees can no longer cancel (48 = 2 days). Null means attendees can cancel until the event starts.
      */
     cancellation_deadline_hours?: number | null;
     refund_policy?: RefundPolicy | null;
@@ -16073,6 +16262,8 @@ export type WaitlistSettingsUpdateSchema = {
     waitlist_open?: boolean | null;
     /**
      * Waitlist Time Window
+     *
+     * How long an offer stays valid. ISO 8601 duration string (PT24H = 24 hours, P2D = 2 days).
      */
     waitlist_time_window?: string | null;
     /**
@@ -16364,6 +16555,71 @@ export type PaginatedResponseSchemaEventSeriesInListSchema = {
      * Results
      */
     results: Array<EventSeriesInListSchema>;
+};
+
+/**
+ * EventSeriesDetailSchema
+ *
+ * One series with its public FAQ (#1801). Lists use ``EventSeriesRetrieveSchema``, so pages stay small.
+ */
+export type EventSeriesDetailSchema = {
+    /**
+     * Logo Thumbnail Url
+     */
+    logo_thumbnail_url?: string | null;
+    /**
+     * Cover Art Thumbnail Url
+     */
+    cover_art_thumbnail_url?: string | null;
+    /**
+     * Cover Art Social Url
+     */
+    cover_art_social_url?: string | null;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
+    /**
+     * Id
+     */
+    id: string;
+    organization: MinimalOrganizationSchema;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Logo
+     */
+    logo?: string | null;
+    /**
+     * Cover Art
+     */
+    cover_art?: string | null;
+    /**
+     * Is Active
+     */
+    is_active?: boolean;
+    /**
+     * Auto Publish
+     */
+    auto_publish?: boolean;
+    /**
+     * Is Recurring
+     */
+    is_recurring?: boolean;
+    /**
+     * Faq
+     */
+    faq?: Array<FaqEntry>;
 };
 
 /**
@@ -17283,6 +17539,8 @@ export type OrganizationQuestionnaireSchema = {
     is_organization_default?: boolean;
     /**
      * Max Submission Age
+     *
+     * How long a submission stays valid, in seconds (2592000 = 30 days).
      */
     max_submission_age?: number | null;
     questionnaire_type: QuestionnaireType;
@@ -17357,6 +17615,8 @@ export type QuestionnaireResponseSchema = {
     llm_guidelines?: string | null;
     /**
      * Can Retake After
+     *
+     * Wait before a retake, in seconds (86400 = 1 day).
      */
     can_retake_after?: number | null;
     /**
@@ -18198,6 +18458,8 @@ export type OrganizationQuestionnaireInListSchema = {
     is_organization_default?: boolean;
     /**
      * Max Submission Age
+     *
+     * How long a submission stays valid, in seconds (2592000 = 30 days).
      */
     max_submission_age?: number | null;
     questionnaire_type: QuestionnaireType;
@@ -18253,6 +18515,8 @@ export type PaginatedResponseSchemaOrganizationQuestionnaireInListSchema = {
 export type OrganizationQuestionnaireCreateSchema = {
     /**
      * Max Submission Age
+     *
+     * How long a submission stays valid. ISO 8601 duration string (P30D = 30 days).
      */
     max_submission_age?: string | null;
     questionnaire_type?: QuestionnaireType;
@@ -18312,6 +18576,8 @@ export type OrganizationQuestionnaireCreateSchema = {
     llm_guidelines?: string | null;
     /**
      * Can Retake After
+     *
+     * Wait before a retake. ISO 8601 duration string (P1D = 1 day) or seconds.
      */
     can_retake_after?: string | number | null;
     /**
@@ -18352,6 +18618,8 @@ export type OrganizationQuestionnaireUpdateSchema = {
     llm_guidelines?: string | null;
     /**
      * Can Retake After
+     *
+     * Wait before a retake. ISO 8601 duration string (P1D = 1 day, PT12H = 12 hours).
      */
     can_retake_after?: string | null;
     /**
@@ -18360,6 +18628,8 @@ export type OrganizationQuestionnaireUpdateSchema = {
     max_attempts?: number | null;
     /**
      * Max Submission Age
+     *
+     * How long a submission stays valid. ISO 8601 duration string (P30D = 30 days).
      */
     max_submission_age?: string | null;
     questionnaire_type?: QuestionnaireType | null;
@@ -19472,7 +19742,7 @@ export type NotificationFilterSchema = {
  * Note: Account-specific transactional emails (signup, password reset, etc.)
  * are handled separately in the accounts app and are NOT part of this system.
  */
-export type NotificationType = 'ticket_created' | 'ticket_updated' | 'ticket_cancelled' | 'ticket_refunded' | 'ticket_checked_in' | 'payment_confirmation' | 'refund_unmatched' | 'refund_failed' | 'ticket_refund_failed' | 'staff_ticket_created' | 'staff_ticket_cancelled' | 'staff_ticket_refunded' | 'staff_payment_disputed' | 'event_open' | 'event_updated' | 'event_cancelled' | 'event_reminder' | 'event_refund_summary' | 'rsvp_confirmation' | 'rsvp_updated' | 'rsvp_cancelled' | 'potluck_item_created' | 'potluck_item_created_and_claimed' | 'potluck_item_updated' | 'potluck_item_claimed' | 'potluck_item_unclaimed' | 'potluck_item_deleted' | 'questionnaire_submitted' | 'questionnaire_evaluation_result' | 'invitation_received' | 'invitation_request_created' | 'membership_granted' | 'membership_promoted' | 'membership_removed' | 'membership_card_updated' | 'membership_request_created' | 'membership_request_approved' | 'membership_request_rejected' | 'membership_payment_requested' | 'membership_invitation_received' | 'member_record_linked' | 'membership_offline_joined' | 'staff_member_record_auto_linked' | 'org_announcement' | 'org_contact_message_received' | 'org_setup_nudge' | 'org_custom_domain_active' | 'org_custom_domain_failed' | 'webhook_destination_changed' | 'webhook_destination_disabled' | 'fiscal_document_skipped' | 'waitlist_spot_available' | 'whitelist_request_created' | 'whitelist_request_approved' | 'whitelist_request_rejected' | 'account_banned' | 'system_announcement' | 'organization_followed' | 'event_series_followed' | 'new_event_from_followed_org' | 'new_event_from_followed_series' | 'series_events_generated' | 'series_pass_purchased' | 'series_pass_extended' | 'series_pass_cancelled' | 'staff_series_pass_purchased' | 'staff_series_pass_cancelled' | 'subscription_renewal_succeeded' | 'subscription_payment_failed' | 'subscription_expired' | 'subscription_cancellation_confirmed' | 'subscription_renewal_reminder' | 'subscription_price_migration_notice' | 'subscription_revival_checkout';
+export type NotificationType = 'ticket_created' | 'ticket_updated' | 'ticket_cancelled' | 'ticket_refunded' | 'ticket_checked_in' | 'payment_confirmation' | 'refund_unmatched' | 'refund_failed' | 'ticket_refund_failed' | 'staff_ticket_created' | 'staff_ticket_cancelled' | 'staff_ticket_refunded' | 'staff_payment_disputed' | 'event_open' | 'event_updated' | 'event_cancelled' | 'event_reminder' | 'event_refund_summary' | 'rsvp_confirmation' | 'rsvp_updated' | 'rsvp_cancelled' | 'potluck_item_created' | 'potluck_item_created_and_claimed' | 'potluck_item_updated' | 'potluck_item_claimed' | 'potluck_item_unclaimed' | 'potluck_item_deleted' | 'questionnaire_submitted' | 'questionnaire_evaluation_result' | 'invitation_received' | 'invitation_request_created' | 'membership_granted' | 'membership_promoted' | 'membership_removed' | 'membership_card_updated' | 'membership_request_created' | 'membership_request_approved' | 'membership_request_rejected' | 'membership_payment_requested' | 'membership_invitation_received' | 'member_record_linked' | 'membership_offline_joined' | 'membership_joined' | 'staff_member_record_auto_linked' | 'org_announcement' | 'org_contact_message_received' | 'org_setup_nudge' | 'org_custom_domain_active' | 'org_custom_domain_failed' | 'webhook_destination_changed' | 'webhook_destination_disabled' | 'fiscal_document_skipped' | 'waitlist_spot_available' | 'whitelist_request_created' | 'whitelist_request_approved' | 'whitelist_request_rejected' | 'account_banned' | 'system_announcement' | 'organization_followed' | 'event_series_followed' | 'new_event_from_followed_org' | 'new_event_from_followed_series' | 'series_events_generated' | 'series_pass_purchased' | 'series_pass_extended' | 'series_pass_cancelled' | 'staff_series_pass_purchased' | 'staff_series_pass_cancelled' | 'subscription_renewal_succeeded' | 'subscription_payment_failed' | 'subscription_expired' | 'subscription_cancellation_confirmed' | 'subscription_renewal_reminder' | 'subscription_price_migration_notice' | 'subscription_revival_checkout';
 
 /**
  * NotificationSchema
@@ -20137,6 +20407,8 @@ export type PollCreateSchema = {
     llm_guidelines?: string | null;
     /**
      * Can Retake After
+     *
+     * Wait before a retake. ISO 8601 duration string (P1D = 1 day) or seconds.
      */
     can_retake_after?: string | number | null;
     /**
@@ -23820,7 +24092,7 @@ export type OrganizationGetOrganizationByIdResponses = {
     /**
      * OK
      */
-    200: OrganizationRetrieveSchema;
+    200: OrganizationDetailSchema;
 };
 
 export type OrganizationGetOrganizationByIdResponse = OrganizationGetOrganizationByIdResponses[keyof OrganizationGetOrganizationByIdResponses];
@@ -23936,7 +24208,7 @@ export type OrganizationGetOrganizationResponses = {
     /**
      * OK
      */
-    200: OrganizationRetrieveSchema;
+    200: OrganizationDetailSchema;
 };
 
 export type OrganizationGetOrganizationResponse = OrganizationGetOrganizationResponses[keyof OrganizationGetOrganizationResponses];
@@ -24618,6 +24890,58 @@ export type OrganizationadmincoreUpdateBrandingResponses = {
 };
 
 export type OrganizationadmincoreUpdateBrandingResponse = OrganizationadmincoreUpdateBrandingResponses[keyof OrganizationadmincoreUpdateBrandingResponses];
+
+export type OrganizationadmincoreUpdateOrganizationFaqData = {
+    body: FaqUpdateSchema;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'If-Match'?: string | null;
+    };
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/faq';
+};
+
+export type OrganizationadmincoreUpdateOrganizationFaqErrors = {
+    /**
+     * Bad Request
+     */
+    400: ValidationErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Precondition Failed
+     */
+    412: PreconditionFailedSchema;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type OrganizationadmincoreUpdateOrganizationFaqError = OrganizationadmincoreUpdateOrganizationFaqErrors[keyof OrganizationadmincoreUpdateOrganizationFaqErrors];
+
+export type OrganizationadmincoreUpdateOrganizationFaqResponses = {
+    /**
+     * OK
+     */
+    200: OrganizationDetailSchema;
+};
+
+export type OrganizationadmincoreUpdateOrganizationFaqResponse = OrganizationadmincoreUpdateOrganizationFaqResponses[keyof OrganizationadmincoreUpdateOrganizationFaqResponses];
 
 export type OrganizationadmincoreBrandThemePreviewData = {
     body?: never;
@@ -26527,6 +26851,10 @@ export type OrganizationadminvenuesDeleteVenueData = {
 
 export type OrganizationadminvenuesDeleteVenueErrors = {
     /**
+     * Bad Request
+     */
+    400: ErrorDetail;
+    /**
      * Unauthorized
      */
     401: ErrorDetail;
@@ -26969,6 +27297,10 @@ export type OrganizationadminvenuesDeleteSectorData = {
 };
 
 export type OrganizationadminvenuesDeleteSectorErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorDetail;
     /**
      * Unauthorized
      */
@@ -35236,6 +35568,10 @@ export type EventadmincoreDeleteEventErrors = {
      */
     403: ErrorDetail;
     /**
+     * Conflict
+     */
+    409: ErrorDetail;
+    /**
      * Unprocessable Content
      */
     422: RequestValidationError;
@@ -35292,6 +35628,12 @@ export type EventadmincoreGetEventAdminResponse = EventadmincoreGetEventAdminRes
 
 export type EventadmincoreUpdateEventData = {
     body: EventEditSchema;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'If-Match'?: string | null;
+    };
     path: {
         /**
          * Event Id
@@ -35317,6 +35659,10 @@ export type EventadmincoreUpdateEventErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Precondition Failed
+     */
+    412: PreconditionFailedSchema;
     /**
      * Unprocessable Content
      */
@@ -35380,6 +35726,12 @@ export type EventadmincoreEditSlugResponse = EventadmincoreEditSlugResponses[key
 
 export type EventadmincoreUpdateEventScheduleData = {
     body: EventScheduleUpdateSchema;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'If-Match'?: string | null;
+    };
     path: {
         /**
          * Event Id
@@ -35404,6 +35756,10 @@ export type EventadmincoreUpdateEventScheduleErrors = {
      */
     403: ErrorDetail;
     /**
+     * Precondition Failed
+     */
+    412: PreconditionFailedSchema;
+    /**
      * Unprocessable Content
      */
     422: RequestValidationError;
@@ -35419,6 +35775,58 @@ export type EventadmincoreUpdateEventScheduleResponses = {
 };
 
 export type EventadmincoreUpdateEventScheduleResponse = EventadmincoreUpdateEventScheduleResponses[keyof EventadmincoreUpdateEventScheduleResponses];
+
+export type EventadmincoreUpdateEventFaqData = {
+    body: FaqUpdateSchema;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'If-Match'?: string | null;
+    };
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/event-admin/{event_id}/faq';
+};
+
+export type EventadmincoreUpdateEventFaqErrors = {
+    /**
+     * Bad Request
+     */
+    400: ValidationErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Precondition Failed
+     */
+    412: PreconditionFailedSchema;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type EventadmincoreUpdateEventFaqError = EventadmincoreUpdateEventFaqErrors[keyof EventadmincoreUpdateEventFaqErrors];
+
+export type EventadmincoreUpdateEventFaqResponses = {
+    /**
+     * OK
+     */
+    200: EventDetailSchema;
+};
+
+export type EventadmincoreUpdateEventFaqResponse = EventadmincoreUpdateEventFaqResponses[keyof EventadmincoreUpdateEventFaqResponses];
 
 export type EventadmincoreDuplicateEventData = {
     body: EventDuplicateSchema;
@@ -35950,6 +36358,10 @@ export type EventadminticketsDeleteTicketTierErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: ErrorDetail;
     /**
      * Unprocessable Content
      */
@@ -37695,7 +38107,7 @@ export type EventseriesGetEventSeriesResponses = {
     /**
      * OK
      */
-    200: EventSeriesRetrieveSchema;
+    200: EventSeriesDetailSchema;
 };
 
 export type EventseriesGetEventSeriesResponse = EventseriesGetEventSeriesResponses[keyof EventseriesGetEventSeriesResponses];
@@ -37941,7 +38353,7 @@ export type EventseriesGetEventSeriesBySlugsResponses = {
     /**
      * OK
      */
-    200: EventSeriesRetrieveSchema;
+    200: EventSeriesDetailSchema;
 };
 
 export type EventseriesGetEventSeriesBySlugsResponse = EventseriesGetEventSeriesBySlugsResponses[keyof EventseriesGetEventSeriesBySlugsResponses];
@@ -37967,6 +38379,10 @@ export type EventseriesadminDeleteEventSeriesErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: ErrorDetail;
     /**
      * Unprocessable Content
      */
@@ -38025,6 +38441,58 @@ export type EventseriesadminUpdateEventSeriesResponses = {
 };
 
 export type EventseriesadminUpdateEventSeriesResponse = EventseriesadminUpdateEventSeriesResponses[keyof EventseriesadminUpdateEventSeriesResponses];
+
+export type EventseriesadminUpdateEventSeriesFaqData = {
+    body: FaqUpdateSchema;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'If-Match'?: string | null;
+    };
+    path: {
+        /**
+         * Series Id
+         */
+        series_id: string;
+    };
+    query?: never;
+    url: '/api/event-series-admin/{series_id}/faq';
+};
+
+export type EventseriesadminUpdateEventSeriesFaqErrors = {
+    /**
+     * Bad Request
+     */
+    400: ValidationErrorResponse;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Precondition Failed
+     */
+    412: PreconditionFailedSchema;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type EventseriesadminUpdateEventSeriesFaqError = EventseriesadminUpdateEventSeriesFaqErrors[keyof EventseriesadminUpdateEventSeriesFaqErrors];
+
+export type EventseriesadminUpdateEventSeriesFaqResponses = {
+    /**
+     * OK
+     */
+    200: EventSeriesDetailSchema;
+};
+
+export type EventseriesadminUpdateEventSeriesFaqResponse = EventseriesadminUpdateEventSeriesFaqResponses[keyof EventseriesadminUpdateEventSeriesFaqResponses];
 
 export type EventseriesadminUploadLogoData = {
     /**
@@ -39835,6 +40303,10 @@ export type QuestionnaireDeleteMcQuestionErrors = {
      */
     403: ErrorDetail;
     /**
+     * Conflict
+     */
+    409: ErrorDetail;
+    /**
      * Unprocessable Content
      */
     422: RequestValidationError;
@@ -39961,6 +40433,10 @@ export type QuestionnaireDeleteMcOptionErrors = {
      */
     403: ErrorDetail;
     /**
+     * Conflict
+     */
+    409: ErrorDetail;
+    /**
      * Unprocessable Content
      */
     422: RequestValidationError;
@@ -40082,6 +40558,10 @@ export type QuestionnaireDeleteFtQuestionErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: ErrorDetail;
     /**
      * Unprocessable Content
      */
@@ -40205,6 +40685,10 @@ export type QuestionnaireDeleteFuQuestionErrors = {
      */
     403: ErrorDetail;
     /**
+     * Conflict
+     */
+    409: ErrorDetail;
+    /**
      * Unprocessable Content
      */
     422: RequestValidationError;
@@ -40326,6 +40810,10 @@ export type QuestionnaireDeleteSectionErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: ErrorDetail;
     /**
      * Unprocessable Content
      */
