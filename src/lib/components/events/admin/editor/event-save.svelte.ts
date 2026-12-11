@@ -18,12 +18,15 @@ import type {
 } from '$lib/api/generated/types.gen';
 import { toISOString } from '$lib/utils/datetime';
 import { scrollToFirstInvalid } from '$lib/utils/scroll';
-import { backendMessage, extractValidationErrors } from '$lib/utils/api-error-detail';
 import { validateDetailsFields } from '../details-validation';
 import { saveResourceAssociations, saveTagAssociations } from '../event-associations';
 import { createEventImageMutations } from '../event-image-mutations.svelte';
 import { buildEventCreateData, buildEditorUpdateData } from '../event-payload';
 import type { EditorFormData } from './types';
+import { SaveStepError, refusalMessage } from './save-errors';
+import { StaleEventError, ifMatchHeaders, isPreconditionFailed, readEtag } from './etag';
+
+export type ImageStep = 'deleteLogo' | 'deleteCoverArt' | 'logo' | 'coverArt';
 
 /**
  * Component state the save flow reads and writes. The `$state` itself stays in
@@ -33,47 +36,47 @@ export interface EventSaveContext {
 	readonly formData: EditorFormData;
 	eventId: string | null;
 	isSaving: boolean;
+	/** An inline slug change is running: a save must not start until it ends. */
+	readonly slugSaving: boolean;
 	errorMessage: string | null;
 	validationErrors: Record<string, string>;
 	scheduleAttempted: boolean;
 	readonly scheduleValid: boolean;
 	readonly scheduleSessions: EventScheduleSession[];
 	readonly selectedResourceIds: string[];
-	readonly initialResourceIds: string[];
+	initialResourceIds: string[];
 	initialTags: string[];
 	readonly logoFile: File | null;
 	readonly coverArtFile: File | null;
 	readonly deleteLogo: boolean;
 	readonly deleteCoverArt: boolean;
+	/**
+	 * The event's ETag, sent as `If-Match` on updates. Seeded once from the page load,
+	 * then replaced only by the responses of this editor's own writes. Null when unknown.
+	 */
+	etag: string | null;
+	/** True after the backend refused a save because the event changed elsewhere (412). */
+	conflict: boolean;
 	readonly showTabs: boolean;
 	readonly isEditMode: boolean;
 	readonly existingEvent: EventDetailSchema | undefined;
 	readonly organization: OrganizationRetrieveSchema;
 	readonly queryClient: QueryClient;
-	/** Fold the current form state into the unsaved-changes baseline. */
-	captureBaseline: () => void;
+	/**
+	 * One image step succeeded: forget its pending file or delete flag so a retry never repeats it.
+	 * `sent` is the file that was uploaded. Clear the slot only while it still holds that file:
+	 * the organizer may pick another one during the upload.
+	 */
+	onImageStepSaved: (step: ImageStep, sent?: File) => void;
+	/**
+	 * Fold a saved state into the unsaved-changes baseline. `sent` is the form data the save
+	 * sent (omit it to use the live form): an edit made while the save ran stays unsaved.
+	 */
+	captureBaseline: (sent?: EditorFormData) => void;
 	handleTabChange: (value: string) => void;
 }
 
-/**
- * A save step refused by the backend. Its message is already the text to show:
- * the backend's own (translated) reason, or a localized fallback.
- */
-export class SaveStepError extends Error {
-	constructor(message: string) {
-		super(message);
-		this.name = 'SaveStepError';
-	}
-}
-
-/**
- * The text for a refused save (#1342): the field errors of a 400
- * (`{"errors": {"event_type": [...]}}`), else any other readable backend
- * message, else `fallback`.
- */
-export function refusalMessage(error: unknown, fallback: string): string {
-	return extractValidationErrors(error) ?? backendMessage(error) ?? fallback;
-}
+export { SaveStepError, refusalMessage };
 
 export interface EventSave {
 	handleSave: (andExit: boolean) => Promise<void>;
@@ -106,15 +109,20 @@ function createUpdateEventMutation(ctx: EventSaveContext) {
 		mutationFn: async ({ id, data }: { id: string; data: Partial<EventEditSchema> }) => {
 			const response = await eventadmincoreUpdateEvent({
 				path: { event_id: id },
-				body: data as EventEditSchema
+				body: data as EventEditSchema,
+				headers: ifMatchHeaders(ctx.etag)
 			});
+			if (isPreconditionFailed(response)) throw new StaleEventError();
 			if (!response.data)
 				throw new SaveStepError(
 					refusalMessage(response.error, m['eventWizard.error_failedToUpdate']())
 				);
+			ctx.etag = readEtag(response);
 			return response.data;
 		},
 		onError: (error: Error) => {
+			// A stale event is not an error message: handleSave shows the conflict banner.
+			if (error instanceof StaleEventError) return;
 			ctx.errorMessage = error.message || m['eventWizard.error_failedToUpdate']();
 		}
 	}));
@@ -136,11 +144,14 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 	async function saveSchedule(currentEventId: string): Promise<void> {
 		const response = await eventadmincoreUpdateEventSchedule({
 			path: { event_id: currentEventId },
-			body: { sessions: ctx.scheduleSessions }
+			body: { sessions: ctx.scheduleSessions },
+			headers: ifMatchHeaders(ctx.etag)
 		});
+		if (isPreconditionFailed(response)) throw new StaleEventError();
 		if (response.error) {
 			throw new SaveStepError(refusalMessage(response.error, m['eventScheduleAdmin.saveError']()));
 		}
+		ctx.etag = readEtag(response);
 	}
 
 	// --- Validation ---
@@ -240,6 +251,8 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 	// --- Unified save function ---
 
 	async function handleSave(andExit: boolean): Promise<void> {
+		// A second click or the Save and exit shortcut while a save runs, or a slug change is pending.
+		if (ctx.isSaving || ctx.slugSaving) return;
 		if (!validateEssentials() || !validateDetails()) {
 			ctx.errorMessage = m['eventWizard.error_fixValidation']();
 			toast.error(m['eventEditor.validationErrorToast']());
@@ -278,36 +291,64 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 				return;
 			}
 			const updateData = buildEditorUpdateData(formData, startIso);
+			// The saved baseline is what was sent: the form may change while the save runs.
+			const sentFormData = $state.snapshot(formData) as EditorFormData;
+			const sentResourceIds = [...ctx.selectedResourceIds];
 
 			await updateEventMutation.mutateAsync({ id: eventId, data: updateData });
 
-			// Handle images
-			if (ctx.deleteLogo) await deleteLogoMutation.mutateAsync(eventId);
-			if (ctx.deleteCoverArt) await deleteCoverArtMutation.mutateAsync(eventId);
+			// Images. Each step forgets its pending file as soon as it succeeds, so a retry
+			// after a later refusal does not upload or delete the same image again.
+			if (ctx.deleteLogo) {
+				ctx.etag = (await deleteLogoMutation.mutateAsync(eventId)).etag;
+				ctx.onImageStepSaved('deleteLogo');
+			}
+			if (ctx.deleteCoverArt) {
+				ctx.etag = (await deleteCoverArtMutation.mutateAsync(eventId)).etag;
+				ctx.onImageStepSaved('deleteCoverArt');
+			}
 			const logoFile = ctx.logoFile;
-			if (logoFile) await uploadLogoMutation.mutateAsync({ id: eventId, file: logoFile });
+			if (logoFile) {
+				ctx.etag = (await uploadLogoMutation.mutateAsync({ id: eventId, file: logoFile })).etag;
+				ctx.onImageStepSaved('logo', logoFile);
+			}
 			const coverArtFile = ctx.coverArtFile;
-			if (coverArtFile)
-				await uploadCoverArtMutation.mutateAsync({ id: eventId, file: coverArtFile });
+			if (coverArtFile) {
+				ctx.etag = (
+					await uploadCoverArtMutation.mutateAsync({ id: eventId, file: coverArtFile })
+				).etag;
+				ctx.onImageStepSaved('coverArt', coverArtFile);
+			}
 
 			// Save associations
 			await saveResourceAssociations({
 				organizationSlug: ctx.organization.slug,
-				selectedResourceIds: ctx.selectedResourceIds,
+				selectedResourceIds: sentResourceIds,
 				initialResourceIds: ctx.initialResourceIds,
 				eventId
 			});
-			ctx.initialTags = await saveTagAssociations({
-				eventId,
-				// Read after the PUT: a tag added while it was in flight must still be saved.
-				currentTags: ctx.formData.tags || [],
-				initialTags: ctx.initialTags
-			});
+			// The resources that were sent are the new saved state; a change made during the save stays unsaved.
+			ctx.initialResourceIds = sentResourceIds;
+			// Read after the PUT: a tag added while it was in flight must still be saved.
+			const sentTags = [...(ctx.formData.tags || [])];
+			try {
+				ctx.initialTags = await saveTagAssociations({
+					eventId,
+					currentTags: sentTags,
+					initialTags: ctx.initialTags
+				});
+			} catch (error) {
+				// Tags added before a refused removal are stored: they are the saved state now.
+				if (error instanceof SaveStepError && error.savedTags) ctx.initialTags = error.savedTags;
+				throw error;
+			}
+			sentFormData.tags = sentTags;
 			await saveSchedule(eventId);
 
 			invalidateEventQueries(eventId);
 
-			ctx.captureBaseline();
+			ctx.conflict = false;
+			ctx.captureBaseline(sentFormData);
 			ctx.scheduleAttempted = false;
 			toast.success(m['eventWizard.eventUpdatedSuccess']());
 
@@ -315,6 +356,12 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 				goto(resolve('/(auth)/org/[slug]/admin/events', { slug: ctx.organization.slug }));
 			}
 		} catch (error) {
+			if (error instanceof StaleEventError) {
+				// Someone else saved first. Keep the organizer's edits and show the conflict banner.
+				ctx.conflict = true;
+				ctx.errorMessage = null;
+				return;
+			}
 			console.error('Save error:', error);
 			// A refused step names its reason; anything else (network, an unexpected
 			// throw) keeps the generic message. The schedule is saved last, so a refusal

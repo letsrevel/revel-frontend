@@ -2153,7 +2153,12 @@
 		"unsavedChanges": "Modifications non enregistrées",
 		"allSaved": "Toutes les modifications sont enregistrées",
 		"opensInNewTab": "(s'ouvre dans un nouvel onglet)",
-		"publishNeedsSave": "Enregistre tes modifications avant de publier."
+		"publishNeedsSave": "Enregistre tes modifications avant de publier.",
+		"staleTitle": "Cet événement a été modifié ailleurs.",
+		"staleBody": "Recharge la page pour voir la dernière version, puis refais tes modifications.",
+		"staleKeepHint": "Copie d'abord ce que tu veux garder : le rechargement supprime tes modifications non enregistrées.",
+		"staleReload": "Recharger",
+		"saveTagsFailed": "Échec de l'enregistrement des tags. Réessaie."
 	},
 	"eventsAdminPage": {
 		"title": "Événements - Revel",

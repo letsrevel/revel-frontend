@@ -23,18 +23,23 @@ function stableStringify(value: unknown): string {
 	});
 }
 
+/** A File is not serialisable: identify it by name, size, modified time and type. */
+function fileIdentity(file: File | null): string | null {
+	return file ? `${file.name}|${file.size}|${file.lastModified}|${file.type}` : null;
+}
+
 /**
  * Serialise the editable state to a stable string. Compare two snapshots to
  * decide whether there are unsaved changes. Pending image uploads count by
- * presence only (a File is not serialisable); resource ids are order-insensitive.
+ * file identity, so swapping one file for another is a change; resource ids are order-insensitive.
  */
 export function buildDirtySnapshot(input: DirtySnapshotInput): string {
 	return stableStringify({
 		formData: input.formData,
 		scheduleRows: input.scheduleRows,
 		resourceIds: [...input.resourceIds].sort(),
-		logoFile: input.logoFile !== null,
-		coverArtFile: input.coverArtFile !== null,
+		logoFile: fileIdentity(input.logoFile),
+		coverArtFile: fileIdentity(input.coverArtFile),
 		deleteLogo: input.deleteLogo,
 		deleteCoverArt: input.deleteCoverArt
 	});

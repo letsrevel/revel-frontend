@@ -2359,7 +2359,12 @@
 		"unsavedChanges": "Ungespeicherte Änderungen",
 		"allSaved": "Alle Änderungen gespeichert",
 		"opensInNewTab": "(öffnet in einem neuen Tab)",
-		"publishNeedsSave": "Speichere deine Änderungen, bevor du veröffentlichst."
+		"publishNeedsSave": "Speichere deine Änderungen, bevor du veröffentlichst.",
+		"staleTitle": "Diese Veranstaltung wurde an anderer Stelle geändert.",
+		"staleBody": "Lade die Seite neu, um die neueste Version zu sehen, und nimm deine Änderungen dann erneut vor.",
+		"staleKeepHint": "Kopiere zuerst alles, was du behalten möchtest: Beim Neuladen gehen deine ungespeicherten Änderungen verloren.",
+		"staleReload": "Neu laden",
+		"saveTagsFailed": "Die Tags konnten nicht gespeichert werden. Bitte versuche es erneut."
 	},
 	"eventsAdminPage": {
 		"title": "Veranstaltungen - Revel",

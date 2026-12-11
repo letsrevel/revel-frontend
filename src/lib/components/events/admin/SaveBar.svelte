@@ -20,6 +20,11 @@
 		/** True when the editor holds changes that have not been saved. */
 		isDirty?: boolean;
 		disabled?: boolean;
+		/**
+		 * Edit mode: false hides Save / Save & Exit (the Listings tab saves its own rows) and
+		 * leaves the status, Preview and Publish. Defaults to true.
+		 */
+		showSave?: boolean;
 		/** Edit mode: link to the public preview of the event (opens in a new tab). */
 		previewHref?: string;
 		/** Edit mode: publishes a draft. The button only renders when this is set. */
@@ -37,6 +42,7 @@
 		formId,
 		isDirty = false,
 		disabled = false,
+		showSave = true,
 		previewHref,
 		onPublish,
 		publishing = false,
@@ -178,9 +184,11 @@
 			{#if mode === 'edit'}
 				{@render status()}
 			{/if}
-			<div class={cn('flex shrink-0 gap-2', mode === 'create' && 'ml-auto')}>
-				{#if mode === 'edit'}{@render editButtons()}{:else}{@render createButtons()}{/if}
-			</div>
+			{#if mode === 'create' || showSave}
+				<div class={cn('flex shrink-0 gap-2', mode === 'create' && 'ml-auto')}>
+					{#if mode === 'edit'}{@render editButtons()}{:else}{@render createButtons()}{/if}
+				</div>
+			{/if}
 		</div>
 		{#if mode === 'edit' && (previewHref || onPublish)}
 			<div class="mt-2 flex gap-2" data-testid="save-bar-publish-row">
@@ -195,9 +203,11 @@
 		{#if mode === 'edit'}
 			{@render status()}
 		{/if}
-		<div class={cn('flex gap-2', mode === 'create' ? 'flex-col-reverse' : 'flex-col')}>
-			{#if mode === 'edit'}{@render editButtons()}{:else}{@render createButtons()}{/if}
-		</div>
+		{#if mode === 'create' || showSave}
+			<div class={cn('flex gap-2', mode === 'create' ? 'flex-col-reverse' : 'flex-col')}>
+				{#if mode === 'edit'}{@render editButtons()}{:else}{@render createButtons()}{/if}
+			</div>
+		{/if}
 		{#if mode === 'edit' && (previewHref || onPublish)}
 			<div class="flex flex-col gap-2 border-t border-border pt-3">
 				{@render previewLink()}

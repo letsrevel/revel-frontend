@@ -16,6 +16,8 @@
 		railSave: boolean;
 		isSaving: boolean;
 		isDirty: boolean;
+		/** Disables the save buttons (e.g. a slug change is running). */
+		disabled?: boolean;
 		onSave?: () => void;
 		onSaveAndExit?: () => void;
 		/** `create`: the rail shows Cancel / Create Event, submitting the form named by `formId`. */
@@ -37,6 +39,7 @@
 		railSave,
 		isSaving,
 		isDirty,
+		disabled = false,
 		onSave,
 		onSaveAndExit,
 		saveMode = 'edit',
@@ -85,6 +88,7 @@
 					{formId}
 					{isSaving}
 					{isDirty}
+					{disabled}
 					{onSave}
 					{onSaveAndExit}
 					{previewHref}

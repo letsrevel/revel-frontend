@@ -2359,7 +2359,12 @@
 		"unsavedChanges": "Modifiche non salvate",
 		"allSaved": "Tutte le modifiche sono salvate",
 		"opensInNewTab": "(si apre in una nuova scheda)",
-		"publishNeedsSave": "Salva le modifiche prima di pubblicare."
+		"publishNeedsSave": "Salva le modifiche prima di pubblicare.",
+		"staleTitle": "Questo evento è stato modificato altrove.",
+		"staleBody": "Ricarica la pagina per vedere la versione più recente, poi apporta di nuovo le modifiche.",
+		"staleKeepHint": "Copia prima ciò che vuoi conservare: ricaricando la pagina perderai le modifiche non salvate.",
+		"staleReload": "Ricarica",
+		"saveTagsFailed": "Impossibile salvare i tag. Riprova."
 	},
 	"eventsAdminPage": {
 		"title": "Eventi - Revel",

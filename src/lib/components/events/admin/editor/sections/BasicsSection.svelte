@@ -19,6 +19,12 @@
 		eventSlug?: string;
 		organizationSlug?: string;
 		onSlugUpdated?: (newSlug: string) => void;
+		onEtag?: (etag: string) => void;
+		heldEtag?: string | null;
+		onSlugConflict?: () => void;
+		onSlugPendingChange?: (pending: boolean) => void;
+		/** The editor is busy (a save runs). */
+		disabled?: boolean;
 	}
 
 	const {
@@ -30,7 +36,12 @@
 		eventId,
 		eventSlug,
 		organizationSlug,
-		onSlugUpdated
+		onSlugUpdated,
+		onEtag,
+		heldEtag = null,
+		onSlugConflict,
+		onSlugPendingChange,
+		disabled = false
 	}: Props = $props();
 
 	// Writable $derived: resynced with formData when it changes externally, but
@@ -78,7 +89,17 @@
 	{#if mode === 'edit'}
 		<!-- Event Slug -->
 		{#if eventId && organizationSlug && eventSlug}
-			<EssentialsStepSlugEditor {eventId} {eventSlug} {organizationSlug} {onSlugUpdated} />
+			<EssentialsStepSlugEditor
+				{eventId}
+				{eventSlug}
+				{organizationSlug}
+				{onSlugUpdated}
+				{onEtag}
+				{heldEtag}
+				onConflict={onSlugConflict}
+				onPendingChange={onSlugPendingChange}
+				{disabled}
+			/>
 		{/if}
 
 		<!-- Description -->

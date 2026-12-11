@@ -51,6 +51,13 @@
 		disabled: boolean;
 		/** Saved event status; unset while creating. */
 		status?: string;
+		/** The inline slug edit gave the event a new ETag (#1400). */
+		onEtag?: (etag: string) => void;
+		/** The editor's held ETag: the inline slug change checks it first (see EssentialsStepSlugEditor). */
+		heldEtag?: string | null;
+		/** The inline slug change found the event changed elsewhere and did nothing. */
+		onSlugConflict?: () => void;
+		onSlugPendingChange?: (pending: boolean) => void;
 	}
 
 	let {
@@ -79,7 +86,11 @@
 		onResourceCreated,
 		scheduleRows = $bindable(),
 		disabled,
-		status
+		status,
+		onEtag,
+		heldEtag = null,
+		onSlugConflict,
+		onSlugPendingChange
 	}: Props = $props();
 
 	const organizationId = $derived(organization.id);
@@ -98,6 +109,11 @@
 		eventId={eventId ?? undefined}
 		{eventSlug}
 		{organizationSlug}
+		{onEtag}
+		{heldEtag}
+		{onSlugConflict}
+		{onSlugPendingChange}
+		{disabled}
 	/>
 
 	<WhenSection

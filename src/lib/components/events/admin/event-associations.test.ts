@@ -5,14 +5,20 @@ const { eventadmincoreAddTags, eventadmincoreRemoveTags } = vi.hoisted(() => ({
 	eventadmincoreRemoveTags: vi.fn()
 }));
 
+const { getResource, updateResource } = vi.hoisted(() => ({
+	getResource: vi.fn(),
+	updateResource: vi.fn()
+}));
+
 vi.mock('$lib/api/generated/sdk.gen', () => ({
 	eventadmincoreAddTags,
 	eventadmincoreRemoveTags,
-	organizationadminresourcesGetResource: vi.fn(),
-	organizationadminresourcesUpdateResource: vi.fn()
+	organizationadminresourcesGetResource: getResource,
+	organizationadminresourcesUpdateResource: updateResource
 }));
 
-import { saveTagAssociations } from './event-associations';
+import { saveResourceAssociations, saveTagAssociations } from './event-associations';
+import { SaveStepError } from './editor/save-errors';
 
 describe('saveTagAssociations', () => {
 	beforeEach(() => {
@@ -62,5 +68,103 @@ describe('saveTagAssociations', () => {
 			path: { event_id: 'e1' },
 			body: { tags: ['old'] }
 		});
+	});
+});
+
+describe('saveTagAssociations: refusals', () => {
+	beforeEach(() => {
+		eventadmincoreAddTags.mockReset();
+		eventadmincoreRemoveTags.mockReset();
+	});
+
+	it('throws the backend reason when adding tags is refused', async () => {
+		eventadmincoreAddTags.mockResolvedValue({ error: { errors: { tags: ['Too many tags.'] } } });
+		const run = saveTagAssociations({ eventId: 'e1', currentTags: ['a'], initialTags: [] });
+		await expect(run).rejects.toBeInstanceOf(SaveStepError);
+		await expect(run).rejects.toThrow('Too many tags.');
+	});
+
+	it('throws a fallback when removing tags is refused without a reason', async () => {
+		eventadmincoreRemoveTags.mockResolvedValue({ error: {} });
+		await expect(
+			saveTagAssociations({ eventId: 'e1', currentTags: [], initialTags: ['a'] })
+		).rejects.toThrow('Failed to save the tags. Please try again.');
+	});
+
+	it('reports the tags the server holds when the add worked and the removal was refused', async () => {
+		eventadmincoreAddTags.mockResolvedValue({ data: {} });
+		eventadmincoreRemoveTags.mockResolvedValue({ error: { detail: 'No.' } });
+		const error = await saveTagAssociations({
+			eventId: 'e1',
+			currentTags: ['b'],
+			initialTags: ['a']
+		}).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(SaveStepError);
+		expect((error as SaveStepError).savedTags).toEqual(['a', 'b']);
+	});
+});
+
+describe('saveResourceAssociations: refusals', () => {
+	const params = {
+		organizationSlug: 'acme',
+		selectedResourceIds: ['r1', 'r2'],
+		initialResourceIds: [],
+		eventId: 'e1'
+	};
+	beforeEach(() => {
+		getResource.mockReset().mockResolvedValue({ data: { event_ids: [] } });
+		updateResource.mockReset().mockResolvedValue({ data: {} });
+	});
+
+	it('throws the backend reason when the resource update is refused', async () => {
+		updateResource.mockResolvedValue({ error: { detail: 'Resource is locked.' } });
+		await expect(saveResourceAssociations(params)).rejects.toThrow('Resource is locked.');
+	});
+
+	it('throws when the resource read is refused, after the other resource is still processed', async () => {
+		getResource.mockImplementation(async ({ path }: { path: { resource_id: string } }) =>
+			path.resource_id === 'r1'
+				? { data: undefined, error: { detail: 'Not found.' } }
+				: { data: { event_ids: [] } }
+		);
+		await expect(saveResourceAssociations(params)).rejects.toThrow('Not found.');
+		expect(updateResource).toHaveBeenCalledTimes(1);
+	});
+
+	it('resolves when every resource is saved', async () => {
+		await expect(saveResourceAssociations(params)).resolves.toBeUndefined();
+		expect(updateResource).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe('saveResourceAssociations: a resource that is gone', () => {
+	const gone = { data: undefined, error: { detail: 'Not found.' }, response: { status: 404 } };
+	const unlink = {
+		organizationSlug: 'acme',
+		selectedResourceIds: [],
+		initialResourceIds: ['r1'],
+		eventId: 'e1'
+	};
+	beforeEach(() => {
+		getResource.mockReset().mockResolvedValue({ data: { event_ids: ['e1'] } });
+		updateResource.mockReset().mockResolvedValue({ data: {} });
+	});
+
+	it('treats a 404 on the read as done when the resource is unlinked', async () => {
+		getResource.mockResolvedValue(gone);
+		await expect(saveResourceAssociations(unlink)).resolves.toBeUndefined();
+		expect(updateResource).not.toHaveBeenCalled();
+	});
+
+	it('treats a 404 on the write as done when the resource is unlinked', async () => {
+		updateResource.mockResolvedValue(gone);
+		await expect(saveResourceAssociations(unlink)).resolves.toBeUndefined();
+	});
+
+	it('still refuses a 404 when the resource is linked', async () => {
+		getResource.mockResolvedValue(gone);
+		await expect(
+			saveResourceAssociations({ ...unlink, selectedResourceIds: ['r1'], initialResourceIds: [] })
+		).rejects.toThrow('Not found.');
 	});
 });

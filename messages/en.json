@@ -2359,7 +2359,12 @@
 		"unsavedChanges": "Unsaved changes",
 		"allSaved": "All changes saved",
 		"opensInNewTab": "(opens in a new tab)",
-		"publishNeedsSave": "Save your changes before you publish."
+		"publishNeedsSave": "Save your changes before you publish.",
+		"staleTitle": "This event was changed elsewhere.",
+		"staleBody": "Reload the page to see the latest version, then make your changes again.",
+		"staleKeepHint": "Copy anything you want to keep first: reloading discards your unsaved edits.",
+		"staleReload": "Reload",
+		"saveTagsFailed": "Failed to save the tags. Please try again."
 	},
 	"eventsAdminPage": {
 		"title": "Events - Revel",

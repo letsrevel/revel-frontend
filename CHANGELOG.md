@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The event editor no longer overwrites changes saved elsewhere: it shows a reload notice and keeps your edits. A refused tag, resource or image step shows its reason, a saved image is not uploaded again, and a draft has Preview and Publish on the Listings tab too. (#1400, #1415, #1416)
+
 ## [2.50.1] - 2026-12-11
 
 ### Fixed

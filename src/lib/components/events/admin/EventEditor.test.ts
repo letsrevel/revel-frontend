@@ -1,0 +1,299 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+import { toast } from 'svelte-sonner';
+import { MutationObserver, QueryClient } from '@tanstack/svelte-query';
+import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
+import type { EventDetailSchema, OrganizationRetrieveSchema } from '$lib/api/generated/types.gen';
+import EventEditor from './EventEditor.svelte';
+
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+const sdk = vi.hoisted(() => ({
+	eventpublicdetailsListResources: vi.fn(),
+	questionnaireListOrgQuestionnaires: vi.fn(),
+	eventadmincoreUpdateEvent: vi.fn(),
+	eventadmincoreUpdateEventSchedule: vi.fn(),
+	eventadmincoreUploadLogo: vi.fn(),
+	eventadmincoreUploadCoverArt: vi.fn(),
+	eventadmincoreDeleteLogo: vi.fn(),
+	eventadmincoreDeleteCoverArt: vi.fn()
+}));
+vi.mock('$lib/api/generated/sdk.gen', () => sdk);
+vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('./event-associations', () => ({
+	saveResourceAssociations: vi.fn().mockResolvedValue(undefined),
+	saveTagAssociations: vi.fn().mockResolvedValue([])
+}));
+// The stub exposes buttons that call the props the editor passes to the real sections.
+vi.mock('./editor/DetailsSections.svelte', async () => ({
+	default: (await import('./editor/DetailsSectionsStub.test.svelte')).default
+}));
+vi.mock('./TicketingStep.svelte', async () => ({
+	default: (await import('$lib/test-utils/StubComponent.svelte')).default
+}));
+vi.mock('./listings/ListingsStep.svelte', async () => ({
+	default: (await import('$lib/test-utils/StubComponent.svelte')).default
+}));
+
+const event = {
+	id: 'e1',
+	slug: 'party',
+	name: 'Party',
+	status: 'draft',
+	requires_ticket: true,
+	start: '2030-06-01T18:00:00Z',
+	end: '2030-06-01T23:00:00Z',
+	city: { id: 1, name: 'Vienna' },
+	tags: []
+} as unknown as EventDetailSchema;
+const organization = { id: 'o1', slug: 'acme', name: 'Acme' } as OrganizationRetrieveSchema;
+
+function mount(props: Record<string, unknown>) {
+	return render(QueryClientTestWrapper, {
+		props: {
+			client: new QueryClient(),
+			component: EventEditor,
+			componentProps: {
+				organization,
+				existingEvent: event,
+				previewHref: '/events/acme/party',
+				...props
+			}
+		}
+	});
+}
+
+beforeAll(() => {
+	// jsdom has no scrollIntoView (the editor scrolls to its tabs on arrival).
+	Element.prototype.scrollIntoView = vi.fn();
+});
+
+describe('EventEditor: Listings tab of a draft (#1416)', () => {
+	it('shows Publish on the Listings tab when the event is a draft', () => {
+		mount({ initialTab: 'listings', onPublish: vi.fn() });
+		// One surface per viewport is in the DOM (the other is display:none in a browser);
+		// jsdom has no CSS, so both are present.
+		const publish = screen.getAllByRole('button', { name: 'Publish event' });
+		expect(publish).toHaveLength(2);
+		// One in the xl rail (aside), one in the bottom bar.
+		expect(publish.filter((b) => b.closest('aside'))).toHaveLength(1);
+		expect(publish.filter((b) => !b.closest('aside'))).toHaveLength(1);
+		expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+	});
+
+	it('disables Publish while a listing operation runs, and enables it again after', async () => {
+		const client = new QueryClient();
+		render(QueryClientTestWrapper, {
+			props: {
+				client,
+				component: EventEditor,
+				componentProps: {
+					organization,
+					existingEvent: event,
+					previewHref: '/events/acme/party',
+					initialTab: 'listings',
+					onPublish: vi.fn()
+				}
+			}
+		});
+		const publish = () => screen.getAllByRole('button', { name: 'Publish event' });
+		expect(publish().every((b) => !(b as HTMLButtonElement).disabled)).toBe(true);
+
+		let finish: (() => void) | undefined;
+		new MutationObserver(client, {
+			mutationKey: ['listing-op', 'e1'],
+			mutationFn: () => new Promise<void>((resolve) => (finish = resolve))
+		})
+			.mutate()
+			.catch(() => undefined);
+		await waitFor(() =>
+			expect(publish().every((b) => (b as HTMLButtonElement).disabled)).toBe(true)
+		);
+		expect(publish()).toHaveLength(2);
+
+		finish?.();
+		await waitFor(() =>
+			expect(publish().every((b) => !(b as HTMLButtonElement).disabled)).toBe(true)
+		);
+	});
+
+	it('shows no Publish on the Listings tab when the event is not a draft', () => {
+		mount({ initialTab: 'listings' });
+		expect(screen.queryByRole('button', { name: 'Publish event' })).toBeNull();
+	});
+});
+
+const saved = (etag: string, data: object = { id: 'e1' }) => ({
+	data,
+	error: undefined,
+	response: new Response(null, { status: 200, headers: { ETag: etag } })
+});
+const clickSave = () => fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]);
+
+describe('EventEditor: saving with the ETag (#1400)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		sdk.eventpublicdetailsListResources.mockResolvedValue({ data: { results: [] } });
+		sdk.questionnaireListOrgQuestionnaires.mockResolvedValue({ data: { results: [] } });
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(saved('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(saved('"v3"', {}));
+		sdk.eventadmincoreUploadLogo.mockResolvedValue(saved('"v4"'));
+	});
+
+	it('sends the ETag from the page load as If-Match', async () => {
+		mount({ etag: '"v1"' });
+		await clickSave();
+		await waitFor(() => expect(sdk.eventadmincoreUpdateEvent).toHaveBeenCalledTimes(1));
+		expect(sdk.eventadmincoreUpdateEvent.mock.calls[0][0].headers).toEqual({ 'If-Match': '"v1"' });
+	});
+
+	it('sends the ETag of an inline slug change on the next save', async () => {
+		mount({ etag: '"v1"' });
+		await fireEvent.click(screen.getByRole('button', { name: 'Rename slug' }));
+		await clickSave();
+		await waitFor(() => expect(sdk.eventadmincoreUpdateEvent).toHaveBeenCalledTimes(1));
+		expect(sdk.eventadmincoreUpdateEvent.mock.calls[0][0].headers).toEqual({
+			'If-Match': '"v-slug"'
+		});
+	});
+
+	it('shows the reload banner on a 412, keeps the edits and does not toast success', async () => {
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue({
+			data: undefined,
+			error: { code: 'precondition_failed' },
+			response: new Response(null, { status: 412 })
+		});
+		mount({ etag: '"v1"' });
+		await fireEvent.click(screen.getByRole('button', { name: 'Pick logo' }));
+		await clickSave();
+		const alert = await screen.findByTestId('stale-event-bar');
+		expect(alert).toHaveAttribute('role', 'alert');
+		expect(alert).toHaveTextContent('Reload');
+		expect(toast.success).not.toHaveBeenCalled();
+		expect(sdk.eventadmincoreUpdateEventSchedule).not.toHaveBeenCalled();
+		// The picked logo is still pending: the edits were kept and nothing counts as saved.
+		expect(sdk.eventadmincoreUploadLogo).not.toHaveBeenCalled();
+		expect(screen.getAllByText('Unsaved changes').length).toBeGreaterThan(0);
+	});
+
+	it('uploads a picked logo once over two saves', async () => {
+		mount({ etag: '"v1"' });
+		await fireEvent.click(screen.getByRole('button', { name: 'Pick logo' }));
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
+		expect(sdk.eventadmincoreUploadLogo).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps a logo picked during the upload pending and dirty', async () => {
+		sdk.eventadmincoreUploadLogo.mockImplementation(async () => {
+			// The organizer picks another logo while the first one uploads.
+			await fireEvent.click(screen.getByRole('button', { name: 'Pick other logo' }));
+			return saved('"v4"');
+		});
+		mount({ etag: '"v1"' });
+		await fireEvent.click(screen.getByRole('button', { name: 'Pick logo' }));
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+		expect(screen.getAllByText('Unsaved changes').length).toBeGreaterThan(0);
+		await clickSave();
+		await waitFor(() => expect(sdk.eventadmincoreUploadLogo).toHaveBeenCalledTimes(2));
+	});
+});
+
+describe('EventEditor: the saved baseline is what was sent (#1400)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		sdk.eventpublicdetailsListResources.mockResolvedValue({ data: { results: [] } });
+		sdk.questionnaireListOrgQuestionnaires.mockResolvedValue({ data: { results: [] } });
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(saved('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(saved('"v3"', {}));
+		sdk.eventadmincoreUploadLogo.mockResolvedValue(saved('"v4"'));
+		sdk.eventadmincoreDeleteLogo.mockResolvedValue(saved('"v4"'));
+	});
+
+	it('ends clean after a normal save', async () => {
+		mount({ etag: '"v1"' });
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+		expect(screen.getAllByText('All changes saved').length).toBeGreaterThan(0);
+	});
+
+	it('keeps a field edited during the save unsaved', async () => {
+		sdk.eventadmincoreUpdateEvent.mockImplementation(async () => {
+			await fireEvent.click(screen.getByRole('button', { name: 'Edit name' }));
+			return saved('"v2"');
+		});
+		mount({ etag: '"v1"' });
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+		expect(screen.getAllByText('Unsaved changes').length).toBeGreaterThan(0);
+	});
+
+	it('keeps a delete-logo flag set during the save unsaved', async () => {
+		// The delete step runs after the update, so flag it during the last step (the schedule).
+		sdk.eventadmincoreUpdateEventSchedule.mockImplementation(async () => {
+			await fireEvent.click(screen.getByRole('button', { name: 'Flag logo delete' }));
+			return saved('"v3"', {});
+		});
+		mount({ etag: '"v1"' });
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+		expect(screen.getAllByText('Unsaved changes').length).toBeGreaterThan(0);
+	});
+
+	it('keeps a resource toggled during the save unsaved', async () => {
+		sdk.eventadmincoreUpdateEvent.mockImplementation(async () => {
+			await fireEvent.click(screen.getByRole('button', { name: 'Select resource' }));
+			return saved('"v2"');
+		});
+		mount({ etag: '"v1"' });
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+		expect(screen.getAllByText('Unsaved changes').length).toBeGreaterThan(0);
+	});
+});
+
+describe('EventEditor: inline slug change and Save (#1400)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		sdk.eventpublicdetailsListResources.mockResolvedValue({ data: { results: [] } });
+		sdk.questionnaireListOrgQuestionnaires.mockResolvedValue({ data: { results: [] } });
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(saved('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(saved('"v3"', {}));
+	});
+
+	it('passes the held ETag to the sections and shows the notice on a slug conflict', async () => {
+		mount({ etag: '"v1"' });
+		expect(screen.getByTestId('held-etag')).toHaveTextContent('"v1"');
+		await fireEvent.click(screen.getByRole('button', { name: 'Slug conflict' }));
+		expect(await screen.findByTestId('stale-event-bar')).toBeInTheDocument();
+	});
+
+	it('does not save while a slug change is pending, and disables the save buttons', async () => {
+		mount({ etag: '"v1"' });
+		await fireEvent.click(screen.getByRole('button', { name: 'Slug pending' }));
+		for (const b of screen.getAllByRole('button', { name: 'Save' })) expect(b).toBeDisabled();
+		await clickSave();
+		expect(sdk.eventadmincoreUpdateEvent).not.toHaveBeenCalled();
+	});
+
+	it('disables the sections while a slug change runs, so a second one cannot start', async () => {
+		mount({ etag: '"v1"' });
+		expect(screen.getByTestId('sections-disabled')).toHaveTextContent('enabled');
+		await fireEvent.click(screen.getByRole('button', { name: 'Slug pending' }));
+		expect(screen.getByTestId('sections-disabled')).toHaveTextContent('disabled');
+	});
+
+	it('disables the sections while a save runs', async () => {
+		let release!: (v: unknown) => void;
+		sdk.eventadmincoreUpdateEvent.mockReturnValue(new Promise((r) => (release = r)));
+		mount({ etag: '"v1"' });
+		await clickSave();
+		await waitFor(() =>
+			expect(screen.getByTestId('sections-disabled')).toHaveTextContent('disabled')
+		);
+		release(saved('"v2"'));
+		await waitFor(() => expect(toast.success).toHaveBeenCalled());
+	});
+});
