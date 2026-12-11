@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.50.1] - 2026-12-11
+
 ### Fixed
 - Event and membership questionnaires show the bot check before the submit button when bot protection is on, send its token with the final submit, and show the server's message when a submit fails. (#1447)
 - The questionnaire editor works on a phone. The add-question buttons wrap, section and question cards use the full screen width, the reorder arrows sit in the card header, answer options keep a wide text field, and the formatting toolbar scrolls in one row. (#1448)
