@@ -2359,7 +2359,12 @@
 		"unsavedChanges": "Cambios sin guardar",
 		"allSaved": "Todos los cambios guardados",
 		"opensInNewTab": "(se abre en una pestaña nueva)",
-		"publishNeedsSave": "Guarda tus cambios antes de publicar."
+		"publishNeedsSave": "Guarda tus cambios antes de publicar.",
+		"staleTitle": "Este evento se modificó desde otro lugar.",
+		"staleBody": "Recarga la página para ver la última versión y, después, vuelve a hacer tus cambios.",
+		"staleKeepHint": "Copia primero lo que quieras conservar: al recargar se descartan tus cambios sin guardar.",
+		"staleReload": "Recargar",
+		"saveTagsFailed": "No se pudieron guardar las etiquetas. Inténtalo de nuevo."
 	},
 	"eventsAdminPage": {
 		"title": "Eventos - Revel",
