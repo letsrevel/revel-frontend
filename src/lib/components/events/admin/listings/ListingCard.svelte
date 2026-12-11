@@ -104,6 +104,7 @@
 
 	// 202: the link is `pending` from here on; the tab polls until it settles.
 	const push = createMutation(() => ({
+		mutationKey: ['listing-op', eventId],
 		mutationFn: async () => {
 			const res = await eventintegrationsPush({
 				path: { event_id: eventId, provider: listing.provider }
@@ -119,6 +120,7 @@
 
 	// Synchronous on the backend: the platform's own refusal comes back here.
 	const publish = createMutation(() => ({
+		mutationKey: ['listing-op', eventId],
 		mutationFn: async () => {
 			const res = await eventintegrationsPublish({
 				path: { event_id: eventId, provider: listing.provider }
@@ -137,6 +139,7 @@
 	}));
 
 	const update = createMutation(() => ({
+		mutationKey: ['listing-op', eventId],
 		mutationFn: async (choice: AutoSyncChoice) => {
 			const res = await eventintegrationsUpdate({
 				path: { event_id: eventId, provider: listing.provider },

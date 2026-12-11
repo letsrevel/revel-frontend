@@ -1,4 +1,5 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
@@ -28,9 +29,12 @@ async function editSlug(
 			}
 		}
 	});
-	await fireEvent.click(screen.getByRole('button', { name: /edit/i }));
-	await fireEvent.input(screen.getByRole('textbox'), { target: { value: 'new-party' } });
-	await fireEvent.click(screen.getAllByRole('button')[0]);
+	const user = userEvent.setup();
+	await user.click(screen.getByRole('button', { name: /edit/i }));
+	const input = screen.getByRole('textbox');
+	await user.clear(input);
+	await user.type(input, 'new-party');
+	await user.click(screen.getByRole('button', { name: 'Save slug' }));
 	return view;
 }
 

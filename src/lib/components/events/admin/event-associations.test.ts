@@ -90,6 +90,18 @@ describe('saveTagAssociations: refusals', () => {
 			saveTagAssociations({ eventId: 'e1', currentTags: [], initialTags: ['a'] })
 		).rejects.toThrow('Failed to save the tags. Please try again.');
 	});
+
+	it('reports the tags the server holds when the add worked and the removal was refused', async () => {
+		eventadmincoreAddTags.mockResolvedValue({ data: {} });
+		eventadmincoreRemoveTags.mockResolvedValue({ error: { detail: 'No.' } });
+		const error = await saveTagAssociations({
+			eventId: 'e1',
+			currentTags: ['b'],
+			initialTags: ['a']
+		}).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(SaveStepError);
+		expect((error as SaveStepError).savedTags).toEqual(['a', 'b']);
+	});
 });
 
 describe('saveResourceAssociations: refusals', () => {

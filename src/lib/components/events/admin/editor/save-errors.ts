@@ -5,9 +5,16 @@ import { backendMessage, extractValidationErrors } from '$lib/utils/api-error-de
  * the backend's own (translated) reason, or a localized fallback.
  */
 export class SaveStepError extends Error {
-	constructor(message: string) {
+	/**
+	 * Set when the step was partly applied: the tags the server holds now. The caller makes
+	 * them its saved state, so the next save diffs against what is really stored.
+	 */
+	readonly savedTags?: string[];
+
+	constructor(message: string, options: { savedTags?: string[] } = {}) {
 		super(message);
 		this.name = 'SaveStepError';
+		this.savedTags = options.savedTags;
 	}
 }
 

@@ -321,6 +321,18 @@ describe('event save: refused steps and saved state (#1415)', () => {
 		expect(sdk.eventadmincoreDeleteLogo).toHaveBeenCalledTimes(1);
 	});
 
+	it('records the tags that were added when the removal was refused', async () => {
+		const { SaveStepError } = await import('./save-errors');
+		associations.saveTagAssociations.mockRejectedValueOnce(
+			new SaveStepError('No.', { savedTags: ['a', 'b'] })
+		);
+		const ctx = makeCtx();
+		await mountSave(ctx).handleSave(false);
+		expect(ctx.initialTags).toEqual(['a', 'b']);
+		expect(ctx.errorMessage).toBe('No.');
+		expect(toast.success).not.toHaveBeenCalled();
+	});
+
 	it('records the saved resources as the new saved state', async () => {
 		const ctx = makeCtx();
 		(ctx as { selectedResourceIds: string[] }).selectedResourceIds = ['r1', 'r2'];

@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { toast } from 'svelte-sonner';
-import { QueryClient } from '@tanstack/svelte-query';
+import { MutationObserver, QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import type { EventDetailSchema, OrganizationRetrieveSchema } from '$lib/api/generated/types.gen';
 import EventEditor from './EventEditor.svelte';
@@ -78,6 +78,42 @@ describe('EventEditor: Listings tab of a draft (#1416)', () => {
 		expect(publish.filter((b) => b.closest('aside'))).toHaveLength(1);
 		expect(publish.filter((b) => !b.closest('aside'))).toHaveLength(1);
 		expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+	});
+
+	it('disables Publish while a listing operation runs, and enables it again after', async () => {
+		const client = new QueryClient();
+		render(QueryClientTestWrapper, {
+			props: {
+				client,
+				component: EventEditor,
+				componentProps: {
+					organization,
+					existingEvent: event,
+					previewHref: '/events/acme/party',
+					initialTab: 'listings',
+					onPublish: vi.fn()
+				}
+			}
+		});
+		const publish = () => screen.getAllByRole('button', { name: 'Publish event' });
+		expect(publish().every((b) => !(b as HTMLButtonElement).disabled)).toBe(true);
+
+		let finish: (() => void) | undefined;
+		new MutationObserver(client, {
+			mutationKey: ['listing-op', 'e1'],
+			mutationFn: () => new Promise<void>((resolve) => (finish = resolve))
+		})
+			.mutate()
+			.catch(() => undefined);
+		await waitFor(() =>
+			expect(publish().every((b) => (b as HTMLButtonElement).disabled)).toBe(true)
+		);
+		expect(publish()).toHaveLength(2);
+
+		finish?.();
+		await waitFor(() =>
+			expect(publish().every((b) => !(b as HTMLButtonElement).disabled)).toBe(true)
+		);
 	});
 
 	it('shows no Publish on the Listings tab when the event is not a draft', () => {

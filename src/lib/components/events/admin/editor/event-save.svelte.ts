@@ -331,11 +331,17 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 			ctx.initialResourceIds = sentResourceIds;
 			// Read after the PUT: a tag added while it was in flight must still be saved.
 			const sentTags = [...(ctx.formData.tags || [])];
-			ctx.initialTags = await saveTagAssociations({
-				eventId,
-				currentTags: sentTags,
-				initialTags: ctx.initialTags
-			});
+			try {
+				ctx.initialTags = await saveTagAssociations({
+					eventId,
+					currentTags: sentTags,
+					initialTags: ctx.initialTags
+				});
+			} catch (error) {
+				// Tags added before a refused removal are stored: they are the saved state now.
+				if (error instanceof SaveStepError && error.savedTags) ctx.initialTags = error.savedTags;
+				throw error;
+			}
 			sentFormData.tags = sentTags;
 			await saveSchedule(eventId);
 

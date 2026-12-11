@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import { useQueryClient } from '@tanstack/svelte-query';
+	import { useIsMutating, useQueryClient } from '@tanstack/svelte-query';
 	import {
 		eventpublicdetailsListResources,
 		questionnaireListOrgQuestionnaires
@@ -163,6 +163,11 @@
 	);
 	const scheduleSessions = $derived(rowsToSessions(scheduleRows, formData.start || ''));
 	const scheduleValid = $derived(scheduleRowsValid(scheduleRows));
+
+	// A listing push, publish or sync is running (ListingCard keys them). Publishing navigates
+	// away and would drop that operation's error, so the Listings tab holds Publish meanwhile.
+	const listingOps = useIsMutating({ mutationKey: ['listing-op', existingEvent?.id] });
+	const listingBusy = $derived(listingOps.current > 0);
 
 	// Editor state (after formData so derived can reference it)
 	let activeTab = $state<'details' | 'ticketing' | 'listings'>(initialTab ?? 'details');
@@ -679,7 +684,7 @@
 								{isDirty}
 								{previewHref}
 								{onPublish}
-								{publishing}
+								publishing={publishing || listingBusy}
 							/>
 						</aside>
 					{/if}
@@ -727,7 +732,7 @@
 			{isDirty}
 			{previewHref}
 			{onPublish}
-			{publishing}
+			publishing={publishing || listingBusy}
 		/>
 	{/if}
 </div>

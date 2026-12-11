@@ -101,7 +101,10 @@ export async function saveTagAssociations(params: {
 			body: { tags: removedTags }
 		});
 		if (response.error) {
-			throw new SaveStepError(refusalMessage(response.error, m['eventEditor.saveTagsFailed']()));
+			// The additions above are stored: report them, so a retry does not diff against stale tags.
+			throw new SaveStepError(refusalMessage(response.error, m['eventEditor.saveTagsFailed']()), {
+				savedTags: keepStoredCasing([...initialTags, ...addedTags], initialTags)
+			});
 		}
 	}
 
