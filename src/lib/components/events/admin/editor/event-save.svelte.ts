@@ -36,6 +36,8 @@ export interface EventSaveContext {
 	readonly formData: EditorFormData;
 	eventId: string | null;
 	isSaving: boolean;
+	/** An inline slug change is running: a save must not start until it ends. */
+	readonly slugSaving: boolean;
 	errorMessage: string | null;
 	validationErrors: Record<string, string>;
 	scheduleAttempted: boolean;
@@ -66,8 +68,11 @@ export interface EventSaveContext {
 	 * the organizer may pick another one during the upload.
 	 */
 	onImageStepSaved: (step: ImageStep, sent?: File) => void;
-	/** Fold the current form state into the unsaved-changes baseline. */
-	captureBaseline: () => void;
+	/**
+	 * Fold a saved state into the unsaved-changes baseline. `sent` is the form data the save
+	 * sent (omit it to use the live form): an edit made while the save ran stays unsaved.
+	 */
+	captureBaseline: (sent?: EditorFormData) => void;
 	handleTabChange: (value: string) => void;
 }
 
@@ -246,7 +251,8 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 	// --- Unified save function ---
 
 	async function handleSave(andExit: boolean): Promise<void> {
-		if (ctx.isSaving) return; // a second click or the Save and exit shortcut while a save runs
+		// A second click or the Save and exit shortcut while a save runs, or a slug change is pending.
+		if (ctx.isSaving || ctx.slugSaving) return;
 		if (!validateEssentials() || !validateDetails()) {
 			ctx.errorMessage = m['eventWizard.error_fixValidation']();
 			toast.error(m['eventEditor.validationErrorToast']());
@@ -285,6 +291,8 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 				return;
 			}
 			const updateData = buildEditorUpdateData(formData, startIso);
+			// The saved baseline is what was sent: the form may change while the save runs.
+			const sentFormData = $state.snapshot(formData) as EditorFormData;
 			const sentResourceIds = [...ctx.selectedResourceIds];
 
 			await updateEventMutation.mutateAsync({ id: eventId, data: updateData });
@@ -321,18 +329,20 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 			});
 			// The resources that were sent are the new saved state; a change made during the save stays unsaved.
 			ctx.initialResourceIds = sentResourceIds;
+			// Read after the PUT: a tag added while it was in flight must still be saved.
+			const sentTags = [...(ctx.formData.tags || [])];
 			ctx.initialTags = await saveTagAssociations({
 				eventId,
-				// Read after the PUT: a tag added while it was in flight must still be saved.
-				currentTags: ctx.formData.tags || [],
+				currentTags: sentTags,
 				initialTags: ctx.initialTags
 			});
+			sentFormData.tags = sentTags;
 			await saveSchedule(eventId);
 
 			invalidateEventQueries(eventId);
 
 			ctx.conflict = false;
-			ctx.captureBaseline();
+			ctx.captureBaseline(sentFormData);
 			ctx.scheduleAttempted = false;
 			toast.success(m['eventWizard.eventUpdatedSuccess']());
 

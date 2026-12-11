@@ -164,3 +164,93 @@ describe('EventEditor: saving with the ETag (#1400)', () => {
 		await waitFor(() => expect(sdk.eventadmincoreUploadLogo).toHaveBeenCalledTimes(2));
 	});
 });
+
+describe('EventEditor: the saved baseline is what was sent (#1400)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		sdk.eventpublicdetailsListResources.mockResolvedValue({ data: { results: [] } });
+		sdk.questionnaireListOrgQuestionnaires.mockResolvedValue({ data: { results: [] } });
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(saved('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(saved('"v3"', {}));
+		sdk.eventadmincoreUploadLogo.mockResolvedValue(saved('"v4"'));
+		sdk.eventadmincoreDeleteLogo.mockResolvedValue(saved('"v4"'));
+	});
+
+	it('ends clean after a normal save', async () => {
+		mount({ etag: '"v1"' });
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+		expect(screen.getAllByText('All changes saved').length).toBeGreaterThan(0);
+	});
+
+	it('keeps a field edited during the save unsaved', async () => {
+		sdk.eventadmincoreUpdateEvent.mockImplementation(async () => {
+			await fireEvent.click(screen.getByRole('button', { name: 'Edit name' }));
+			return saved('"v2"');
+		});
+		mount({ etag: '"v1"' });
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+		expect(screen.getAllByText('Unsaved changes').length).toBeGreaterThan(0);
+	});
+
+	it('keeps a delete-logo flag set during the save unsaved', async () => {
+		// The delete step runs after the update, so flag it during the last step (the schedule).
+		sdk.eventadmincoreUpdateEventSchedule.mockImplementation(async () => {
+			await fireEvent.click(screen.getByRole('button', { name: 'Flag logo delete' }));
+			return saved('"v3"', {});
+		});
+		mount({ etag: '"v1"' });
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+		expect(screen.getAllByText('Unsaved changes').length).toBeGreaterThan(0);
+	});
+
+	it('keeps a resource toggled during the save unsaved', async () => {
+		sdk.eventadmincoreUpdateEvent.mockImplementation(async () => {
+			await fireEvent.click(screen.getByRole('button', { name: 'Select resource' }));
+			return saved('"v2"');
+		});
+		mount({ etag: '"v1"' });
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+		expect(screen.getAllByText('Unsaved changes').length).toBeGreaterThan(0);
+	});
+});
+
+describe('EventEditor: inline slug change and Save (#1400)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		sdk.eventpublicdetailsListResources.mockResolvedValue({ data: { results: [] } });
+		sdk.questionnaireListOrgQuestionnaires.mockResolvedValue({ data: { results: [] } });
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(saved('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(saved('"v3"', {}));
+	});
+
+	it('passes the held ETag to the sections and shows the notice on a slug conflict', async () => {
+		mount({ etag: '"v1"' });
+		expect(screen.getByTestId('held-etag')).toHaveTextContent('"v1"');
+		await fireEvent.click(screen.getByRole('button', { name: 'Slug conflict' }));
+		expect(await screen.findByTestId('stale-event-bar')).toBeInTheDocument();
+	});
+
+	it('does not save while a slug change is pending, and disables the save buttons', async () => {
+		mount({ etag: '"v1"' });
+		await fireEvent.click(screen.getByRole('button', { name: 'Slug pending' }));
+		for (const b of screen.getAllByRole('button', { name: 'Save' })) expect(b).toBeDisabled();
+		await clickSave();
+		expect(sdk.eventadmincoreUpdateEvent).not.toHaveBeenCalled();
+	});
+
+	it('disables the sections while a save runs', async () => {
+		let release!: (v: unknown) => void;
+		sdk.eventadmincoreUpdateEvent.mockReturnValue(new Promise((r) => (release = r)));
+		mount({ etag: '"v1"' });
+		await clickSave();
+		await waitFor(() =>
+			expect(screen.getByTestId('sections-disabled')).toHaveTextContent('disabled')
+		);
+		release(saved('"v2"'));
+		await waitFor(() => expect(toast.success).toHaveBeenCalled());
+	});
+});

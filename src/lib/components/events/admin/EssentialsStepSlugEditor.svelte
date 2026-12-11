@@ -3,10 +3,10 @@
 	import { cn } from '$lib/utils/cn';
 	import { Pencil, Check, X, Link, Loader2 } from '@lucide/svelte';
 	import { createMutation } from '@tanstack/svelte-query';
-	import { eventadmincoreEditSlug } from '$lib/api/generated/sdk.gen';
+	import { eventadmincoreEditSlug, eventadmincoreGetEventAdmin } from '$lib/api/generated/sdk.gen';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
-	import { readEtag } from './editor/etag';
+	import { readEtag, sameEtag } from './editor/etag';
 
 	interface Props {
 		eventId?: string;
@@ -15,9 +15,31 @@
 		onSlugUpdated?: (newSlug: string) => void;
 		/** The slug change gave the event a new ETag: the editor must send it on its next save (#1400). */
 		onEtag?: (etag: string) => void;
+		/**
+		 * The ETag the editor holds. When set, the slug change first checks that the event still has
+		 * this ETag: the slug endpoint has no `If-Match`, so its response ETag could hide a change
+		 * made elsewhere (#1400). Unset (the wizard): no check.
+		 */
+		heldEtag?: string | null;
+		/** The event changed elsewhere (its ETag differs from `heldEtag`): the slug was not changed. */
+		onConflict?: () => void;
+		/** True while the slug change (and its check) is running. */
+		onPendingChange?: (pending: boolean) => void;
+		/** The editor is busy (a save runs): the slug cannot be edited. */
+		disabled?: boolean;
 	}
 
-	const { eventId, eventSlug, organizationSlug, onSlugUpdated, onEtag }: Props = $props();
+	const {
+		eventId,
+		eventSlug,
+		organizationSlug,
+		onSlugUpdated,
+		onEtag,
+		heldEtag = null,
+		onConflict,
+		onPendingChange,
+		disabled = false
+	}: Props = $props();
 
 	const accessToken = $derived(authStore.accessToken);
 
@@ -55,6 +77,23 @@
 		mutationFn: async (newSlug: string) => {
 			if (!accessToken || !eventId) throw new Error(m['essentialsStep.error_notAuthenticated']());
 
+			// The slug PATCH always applies. Check the held ETag first, so its response ETag never
+			// absorbs a change made elsewhere. A failed check still lets the slug change, but the
+			// editor keeps its old ETag: the next save may then get a 412, never a silent overwrite.
+			let adoptEtag = true;
+			if (heldEtag) {
+				const current = await eventadmincoreGetEventAdmin({
+					path: { event_id: eventId },
+					headers: { Authorization: `Bearer ${accessToken}` }
+				});
+				const currentEtag = current.error ? null : readEtag(current);
+				if (currentEtag && !sameEtag(currentEtag, heldEtag)) {
+					onConflict?.();
+					return null;
+				}
+				adoptEtag = currentEtag !== null;
+			}
+
 			const response = await eventadmincoreEditSlug({
 				path: { event_id: eventId },
 				body: { slug: newSlug },
@@ -73,12 +112,13 @@
 				throw new Error(m['essentialsStep.error_slugUpdateFailed']());
 			}
 
-			const etag = readEtag(response);
+			const etag = adoptEtag ? readEtag(response) : null;
 			if (etag) onEtag?.(etag);
 
 			return response.data;
 		},
 		onSuccess: (data) => {
+			if (!data) return; // refused: the event changed elsewhere, the editor shows its notice
 			currentSlug = data.slug;
 			isEditingSlug = false;
 			editedSlug = '';
@@ -94,6 +134,12 @@
 			}
 		}
 	}));
+
+	// Tell the editor while a slug change runs, so it does not start a save in parallel.
+	$effect(() => {
+		onPendingChange?.(updateSlugMutation.isPending);
+	});
+	$effect(() => () => onPendingChange?.(false));
 
 	// Save slug
 	function saveSlug(): void {
@@ -145,7 +191,7 @@
 				type="text"
 				bind:value={editedSlug}
 				placeholder={m['essentialsStep.slugPlaceholder']()}
-				disabled={updateSlugMutation.isPending}
+				disabled={updateSlugMutation.isPending || disabled}
 				aria-invalid={!!slugError}
 				aria-describedby={slugError ? 'event-slug-error' : 'event-slug-hint'}
 				class={cn(
@@ -156,7 +202,7 @@
 			<button
 				type="button"
 				onclick={saveSlug}
-				disabled={updateSlugMutation.isPending}
+				disabled={updateSlugMutation.isPending || disabled}
 				class="inline-flex items-center justify-center rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
 				aria-label={m['essentialsStep.saveSlug']()}
 			>
@@ -169,7 +215,7 @@
 			<button
 				type="button"
 				onclick={cancelEditingSlug}
-				disabled={updateSlugMutation.isPending}
+				disabled={updateSlugMutation.isPending || disabled}
 				class="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
 				aria-label={m['essentialsStep.cancelSlugEdit']()}
 			>
@@ -187,7 +233,8 @@
 			<button
 				type="button"
 				onclick={startEditingSlug}
-				class="inline-flex items-center justify-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				{disabled}
+				class="inline-flex items-center justify-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
 				aria-label={m['essentialsStep.editSlug']()}
 			>
 				<Pencil class="h-4 w-4" aria-hidden="true" />

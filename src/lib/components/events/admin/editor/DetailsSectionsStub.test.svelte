@@ -5,8 +5,23 @@
 	interface Props {
 		onEtag?: (etag: string) => void;
 		onUpdateImages?: ImageUpdate;
+		heldEtag?: string | null;
+		onSlugConflict?: () => void;
+		onSlugPendingChange?: (pending: boolean) => void;
+		disabled?: boolean;
+		onUpdate?: (data: Record<string, unknown>) => void;
+		onResourcesChange?: (ids: string[]) => void;
 	}
-	const { onEtag, onUpdateImages }: Props = $props();
+	const {
+		onEtag,
+		onUpdateImages,
+		heldEtag,
+		onSlugConflict,
+		onSlugPendingChange,
+		disabled,
+		onUpdate,
+		onResourcesChange
+	}: Props = $props();
 </script>
 
 <button type="button" onclick={() => onEtag?.('"v-slug"')}>Rename slug</button>
@@ -22,3 +37,12 @@
 >
 	Pick other logo
 </button>
+<button type="button" onclick={() => onSlugConflict?.()}>Slug conflict</button>
+<button type="button" onclick={() => onSlugPendingChange?.(true)}>Slug pending</button>
+<p data-testid="held-etag">{heldEtag}</p>
+<p data-testid="sections-disabled">{disabled ? 'disabled' : 'enabled'}</p>
+<button type="button" onclick={() => onUpdate?.({ name: 'Edited during save' })}>Edit name</button>
+<button type="button" onclick={() => onUpdateImages?.({ deleteLogo: true })}>
+	Flag logo delete
+</button>
+<button type="button" onclick={() => onResourcesChange?.(['r1'])}>Select resource</button>

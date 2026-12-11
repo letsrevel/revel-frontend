@@ -30,3 +30,12 @@ export class StaleEventError extends Error {
 export function ifMatchHeaders(etag: string | null): { 'If-Match': string } | undefined {
 	return etag ? { 'If-Match': etag } : undefined;
 }
+
+/**
+ * True when two ETags name the same version. A weak `W/` prefix is ignored: Cloudflare weakens
+ * ETags on the way to the browser, so the same version can arrive with and without it.
+ */
+export function sameEtag(a: string, b: string): boolean {
+	const strip = (tag: string): string => tag.trim().replace(/^W\//i, '');
+	return strip(a) === strip(b);
+}

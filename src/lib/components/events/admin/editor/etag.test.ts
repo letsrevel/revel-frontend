@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readEtag, isPreconditionFailed, ifMatchHeaders, StaleEventError } from './etag';
+import { readEtag, isPreconditionFailed, ifMatchHeaders, StaleEventError, sameEtag } from './etag';
 
 describe('etag helpers', () => {
 	it('reads the ETag header from the response', () => {
@@ -28,5 +28,17 @@ describe('etag helpers', () => {
 		const e = new StaleEventError();
 		expect(e).toBeInstanceOf(Error);
 		expect(e.name).toBe('StaleEventError');
+	});
+});
+
+describe('sameEtag', () => {
+	it('ignores a weak W/ prefix added on the way (Cloudflare)', () => {
+		expect(sameEtag('"1767225600000000"', 'W/"1767225600000000"')).toBe(true);
+		expect(sameEtag('w/"1"', '"1"')).toBe(true);
+	});
+
+	it('tells two versions apart', () => {
+		expect(sameEtag('"1"', '"2"')).toBe(false);
+		expect(sameEtag('W/"1"', 'W/"2"')).toBe(false);
 	});
 });

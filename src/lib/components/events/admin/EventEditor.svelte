@@ -99,6 +99,8 @@
 	let etag = $state<string | null>(initialEtag);
 	// The backend refused a save: the event changed elsewhere since the editor loaded it.
 	let conflict = $state(false);
+	// An inline slug change (and its ETag check) is running: Save waits for it.
+	let slugSaving = $state(false);
 	let selectedResourceIds = $state<string[]>([]);
 	let initialResourceIds = $state<string[]>([]);
 	let assignedQuestionnaires = $state<OrganizationQuestionnaireInListSchema[]>([]);
@@ -362,6 +364,9 @@
 		set etag(v) {
 			etag = v;
 		},
+		get slugSaving() {
+			return slugSaving;
+		},
 		get conflict() {
 			return conflict;
 		},
@@ -406,10 +411,12 @@
 			return organization;
 		},
 		queryClient,
-		captureBaseline: () => {
-			// The saved state has no pending image work; a file picked during the save stays dirty.
+		captureBaseline: (sent) => {
+			// The saved state is what the save sent, not the live form: an edit made during the
+			// save stays unsaved. It has no pending image work; a file picked during the save stays dirty.
 			baseline = {
 				...captureState(),
+				formData: sent ?? $state.snapshot(formData),
 				resourceIds: [...initialResourceIds],
 				logoFile: null,
 				coverArtFile: null,
@@ -519,6 +526,9 @@
 		disabled={isSaving}
 		status={existingEvent?.status}
 		onEtag={(next) => (etag = next)}
+		heldEtag={etag}
+		onSlugConflict={() => (conflict = true)}
+		onSlugPendingChange={(pending) => (slugSaving = pending)}
 	/>
 {/snippet}
 {#snippet detailsMain()}
@@ -608,6 +618,7 @@
 					railSave={true}
 					{isSaving}
 					{isDirty}
+					disabled={slugSaving}
 					onSave={() => handleSave(false)}
 					onSaveAndExit={() => handleSave(true)}
 					{previewHref}
@@ -627,6 +638,7 @@
 					railSave={true}
 					{isSaving}
 					{isDirty}
+					disabled={slugSaving}
 					onSave={() => handleSave(false)}
 					onSaveAndExit={() => handleSave(true)}
 					{previewHref}
@@ -684,6 +696,7 @@
 			railSave={true}
 			{isSaving}
 			{isDirty}
+			disabled={slugSaving}
 			onSave={() => handleSave(false)}
 			onSaveAndExit={() => handleSave(true)}
 			{previewHref}
@@ -698,6 +711,7 @@
 			class="xl:hidden"
 			{isSaving}
 			{isDirty}
+			disabled={slugSaving}
 			onSave={() => handleSave(false)}
 			onSaveAndExit={() => handleSave(true)}
 			{previewHref}

@@ -38,6 +38,7 @@ function makeCtx(): EventSaveContext {
 		} as EditorFormData,
 		eventId: 'event-1',
 		isSaving: false,
+		slugSaving: false,
 		errorMessage: null,
 		validationErrors: {},
 		scheduleAttempted: false,
@@ -370,5 +371,36 @@ describe('event save: refused steps and saved state (#1415)', () => {
 		expect(sdk.eventadmincoreUpdateEvent).toHaveBeenCalledTimes(1);
 		release?.(withEtag('"v2"'));
 		await first;
+	});
+});
+
+describe('event save: baseline and slug guard (#1400)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		associations.saveResourceAssociations.mockResolvedValue(undefined);
+		associations.saveTagAssociations.mockResolvedValue([]);
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(withEtag('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(withEtag('"v3"', 200, {}));
+	});
+
+	it('captures the baseline from what was sent, with the tags that were saved', async () => {
+		const ctx = makeCtx();
+		sdk.eventadmincoreUpdateEvent.mockImplementation(async () => {
+			// An edit made while the PUT is in flight must not reach the baseline.
+			(ctx as { formData: EditorFormData }).formData = { ...ctx.formData, name: 'Edited later' };
+			return withEtag('"v2"');
+		});
+		await mountSave(ctx).handleSave(false);
+
+		const sent = vi.mocked(ctx.captureBaseline).mock.calls[0][0];
+		expect(sent?.name).toBe('Summer party');
+		expect(sent?.tags).toEqual([]);
+	});
+
+	it('does not start a save while a slug change is pending', async () => {
+		const ctx = makeCtx();
+		(ctx as { slugSaving: boolean }).slugSaving = true;
+		await mountSave(ctx).handleSave(false);
+		expect(sdk.eventadmincoreUpdateEvent).not.toHaveBeenCalled();
 	});
 });

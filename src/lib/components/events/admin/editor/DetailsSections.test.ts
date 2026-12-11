@@ -86,3 +86,10 @@ describe('DetailsSections ETag threading (#1400)', () => {
 		await waitFor(() => expect(onEtag).toHaveBeenCalledWith('"v2"'));
 	});
 });
+
+describe('DetailsSections slug editor busy state (#1400)', () => {
+	it('blocks the inline slug edit while the editor is disabled', () => {
+		renderSections(true, { disabled: true, eventSlug: 'old-slug' });
+		expect(screen.getByRole('button', { name: 'Edit event slug' })).toBeDisabled();
+	});
+});
