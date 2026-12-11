@@ -61,7 +61,15 @@
 			});
 
 			if (error || !result) {
-				throw new Error(m['questionnaireSubmissionPage.error_submitFailed']());
+				// Prefer the backend's localized `detail` (e.g. a failed bot check, a
+				// closed deadline) over the generic line.
+				const detail =
+					error && typeof error === 'object' && 'detail' in error ? error.detail : null;
+				throw new Error(
+					typeof detail === 'string' && detail
+						? detail
+						: m['questionnaireSubmissionPage.error_submitFailed']()
+				);
 			}
 
 			return result;
@@ -221,6 +229,7 @@
 				submitting={submitMutation.isPending}
 				submitted={submitMutation.isSuccess}
 				{submitError}
+				turnstileSiteKey={data.turnstileSiteKey}
 				onSubmit={(payload) => submitMutation.mutate(payload)}
 				onCancel={goBackToEvent}
 			/>

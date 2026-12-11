@@ -123,6 +123,11 @@ const NOTIFICATION_TYPE_COPY: Record<NotificationType, NotificationTypeCopy> = {
 	membership_granted: {
 		label: (locale) => m['notificationPreferences.typeMembershipGranted']({}, { locale })
 	},
+	// Backend added `membership_joined` (auto-join). Reuses the "granted" copy until a
+	// dedicated label ships: zero new strings in the Turnstile fix PR (#1447).
+	membership_joined: {
+		label: (locale) => m['notificationPreferences.typeMembershipGranted']({}, { locale })
+	},
 	membership_promoted: {
 		label: (locale) => m['notificationPreferences.typeMembershipPromoted']({}, { locale })
 	},

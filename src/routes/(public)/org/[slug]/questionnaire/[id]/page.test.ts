@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import Page from './+page.svelte';
@@ -55,8 +55,11 @@ const INSTANT_TIER: TierHint = { id: 't1', requires_approval: false, has_plans: 
 const APPROVAL_TIER: TierHint = { id: 't2', requires_approval: true, has_plans: false };
 const PAID_TIER: TierHint = { id: 't3', requires_approval: false, has_plans: true };
 
+let siteKey: string | null = null;
+
 function dataWith(tiers: TierHint[]) {
 	return {
+		turnstileSiteKey: siteKey,
 		organization: { id: 'org-1', name: 'Acme', slug: 'acme' },
 		questionnaire: QUESTIONNAIRE,
 		tiers
@@ -84,6 +87,7 @@ describe('Membership questionnaire fill page', () => {
 	}
 
 	beforeEach(() => {
+		siteKey = null;
 		submitMock.mockReset();
 		toastInfo.mockReset();
 		toastSuccess.mockReset();
@@ -447,6 +451,51 @@ describe('Membership questionnaire fill page', () => {
 			await waitFor(() => expect(eligibilityMock).toHaveBeenCalledTimes(1));
 			expect(await screen.findByRole('link', { name: 'Continue joining' })).toBeInTheDocument();
 			expect(applyMock).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('Turnstile bot protection', () => {
+		const api = { render: vi.fn(), reset: vi.fn(), remove: vi.fn() };
+		let solve: (token: string) => void;
+
+		beforeEach(() => {
+			api.render.mockReset();
+			api.reset.mockReset();
+			api.render.mockImplementation((_el: HTMLElement, opts: { callback: (t: string) => void }) => {
+				solve = opts.callback;
+				return 'widget-1';
+			});
+			window.turnstile = api;
+			siteKey = 'site-key';
+		});
+
+		afterEach(() => {
+			delete window.turnstile;
+		});
+
+		it('gates Submit on the token, sends it, and resets with the backend message after a 400', async () => {
+			submitMock.mockResolvedValue({
+				data: undefined,
+				error: { detail: 'Bot verification failed. Please try again.' }
+			});
+			renderPage();
+			const button = screen.getByRole('button', { name: 'Submit Questionnaire' });
+			expect(button).toBeDisabled();
+			await waitFor(() => expect(api.render).toHaveBeenCalled());
+			solve('ts-tok');
+			await waitFor(() => expect(button).toBeEnabled());
+			await submit();
+
+			await waitFor(() =>
+				expect(submitMock).toHaveBeenCalledWith(
+					expect.objectContaining({
+						body: expect.objectContaining({ status: 'ready', turnstile_token: 'ts-tok' })
+					})
+				)
+			);
+			expect(await screen.findByText('Bot verification failed. Please try again.')).toBeVisible();
+			await waitFor(() => expect(api.reset).toHaveBeenCalledTimes(1));
+			expect(screen.getByRole('button', { name: 'Submit Questionnaire' })).toBeDisabled();
 		});
 	});
 });
