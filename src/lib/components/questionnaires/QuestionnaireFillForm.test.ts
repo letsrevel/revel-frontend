@@ -51,6 +51,15 @@ describe('QuestionnaireFillForm — Turnstile', () => {
 		await waitFor(() => expect(submitButton()).toBeEnabled());
 	});
 
+	it('does not submit the form without a token (for example Enter in a field)', async () => {
+		const { onSubmit, container } = renderForm({ turnstileSiteKey: 'site-key' });
+		await waitFor(() => expect(api.render).toHaveBeenCalled());
+		const form = container.querySelector('form');
+		expect(form).not.toBeNull();
+		await fireEvent.submit(form as HTMLFormElement);
+		expect(onSubmit).not.toHaveBeenCalled();
+	});
+
 	it('sends the token in the ready payload', async () => {
 		const { onSubmit } = renderForm({ turnstileSiteKey: 'site-key' });
 		await waitFor(() => expect(api.render).toHaveBeenCalled());
