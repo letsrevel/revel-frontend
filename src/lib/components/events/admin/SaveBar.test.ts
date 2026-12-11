@@ -67,3 +67,15 @@ describe.each(['rail', 'bar'] as const)('SaveBar (%s): preview and publish', (va
 		}
 	});
 });
+
+describe.each(['rail', 'bar'] as const)('SaveBar (%s): showSave=false', (variant) => {
+	it('hides Save and Save & Exit but keeps Preview and Publish', () => {
+		render(SaveBar, {
+			props: { ...base, variant, showSave: false, previewHref: '/x', onPublish: vi.fn() }
+		});
+		expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Save & Exit' })).toBeNull();
+		expect(screen.getByRole('link', { name: /^Preview/ })).toBeTruthy();
+		expect(screen.getByRole('button', { name: 'Publish event' })).toBeTruthy();
+	});
+});

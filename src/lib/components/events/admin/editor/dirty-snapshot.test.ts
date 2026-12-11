@@ -44,4 +44,15 @@ describe('buildDirtySnapshot', () => {
 		expect(buildDirtySnapshot({ ...base(), deleteLogo: true })).not.toBe(a);
 		expect(buildDirtySnapshot({ ...base(), deleteCoverArt: true })).not.toBe(a);
 	});
+
+	it('treats a swapped file as a change and the same file as clean', () => {
+		const a = new File(['aa'], 'a.png', { type: 'image/png', lastModified: 1 });
+		const b = new File(['bbb'], 'b.png', { type: 'image/png', lastModified: 2 });
+		const sameAsA = new File(['aa'], 'a.png', { type: 'image/png', lastModified: 1 });
+		const withA = buildDirtySnapshot({ ...base(), logoFile: a });
+		expect(buildDirtySnapshot({ ...base(), logoFile: b })).not.toBe(withA);
+		expect(buildDirtySnapshot({ ...base(), logoFile: sameAsA })).toBe(withA);
+		const coverWithA = buildDirtySnapshot({ ...base(), coverArtFile: a });
+		expect(buildDirtySnapshot({ ...base(), coverArtFile: b })).not.toBe(coverWithA);
+	});
 });

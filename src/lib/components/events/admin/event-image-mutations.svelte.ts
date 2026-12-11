@@ -1,5 +1,7 @@
 import * as m from '$lib/paraglide/messages.js';
 import { createMutation } from '@tanstack/svelte-query';
+import { readEtag } from './editor/etag';
+import { SaveStepError, refusalMessage } from './editor/save-errors';
 import {
 	eventadmincoreUploadLogo,
 	eventadmincoreUploadCoverArt,
@@ -24,9 +26,11 @@ export function createEventImageMutations() {
 				body: { logo: file }
 			});
 			if (!response.data) {
-				throw new Error(m['eventWizard.error_failedToUploadLogo']());
+				throw new SaveStepError(
+					refusalMessage(response.error, m['eventWizard.error_failedToUploadLogo']())
+				);
 			}
-			return response.data;
+			return { data: response.data, etag: readEtag(response) };
 		}
 	}));
 
@@ -37,9 +41,11 @@ export function createEventImageMutations() {
 				body: { cover_art: file }
 			});
 			if (!response.data) {
-				throw new Error(m['eventWizard.error_failedToUploadCoverArt']());
+				throw new SaveStepError(
+					refusalMessage(response.error, m['eventWizard.error_failedToUploadCoverArt']())
+				);
 			}
-			return response.data;
+			return { data: response.data, etag: readEtag(response) };
 		}
 	}));
 
@@ -49,9 +55,11 @@ export function createEventImageMutations() {
 				path: { event_id: id }
 			});
 			if (response.error) {
-				throw new Error(m['eventWizard.error_failedToDeleteLogo']());
+				throw new SaveStepError(
+					refusalMessage(response.error, m['eventWizard.error_failedToDeleteLogo']())
+				);
 			}
-			return response.data;
+			return { data: response.data, etag: readEtag(response) };
 		}
 	}));
 
@@ -61,9 +69,11 @@ export function createEventImageMutations() {
 				path: { event_id: id }
 			});
 			if (response.error) {
-				throw new Error(m['eventWizard.error_failedToDeleteCoverArt']());
+				throw new SaveStepError(
+					refusalMessage(response.error, m['eventWizard.error_failedToDeleteCoverArt']())
+				);
 			}
-			return response.data;
+			return { data: response.data, etag: readEtag(response) };
 		}
 	}));
 

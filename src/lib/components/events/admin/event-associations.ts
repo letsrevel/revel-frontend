@@ -4,6 +4,8 @@ import {
 	eventadmincoreAddTags,
 	eventadmincoreRemoveTags
 } from '$lib/api/generated/sdk.gen';
+import * as m from '$lib/paraglide/messages.js';
+import { SaveStepError, refusalMessage } from './editor/save-errors';
 import { diffTags, keepStoredCasing } from '$lib/utils/tags';
 
 /**
@@ -25,69 +27,37 @@ export async function saveResourceAssociations(params: {
 	const addedResourceIds = selectedResourceIds.filter((id) => !initialResourceIds.includes(id));
 	const removedResourceIds = initialResourceIds.filter((id) => !selectedResourceIds.includes(id));
 
-	// Update all affected resources
-	const updatePromises: Promise<unknown>[] = [];
-
-	// Add event to newly selected resources
-	for (const resourceId of addedResourceIds) {
-		const promise = (async () => {
-			// Fetch current resource state
-			const resourceResponse = await organizationadminresourcesGetResource({
-				path: {
-					slug: organizationSlug,
-					resource_id: resourceId
-				}
-			});
-
-			if (resourceResponse.data) {
-				const currentEventIds = resourceResponse.data.event_ids || [];
-				// Add this event if not already present
-				if (!currentEventIds.includes(eventId)) {
-					await organizationadminresourcesUpdateResource({
-						path: {
-							slug: organizationSlug,
-							resource_id: resourceId
-						},
-						body: {
-							event_ids: [...currentEventIds, eventId]
-						}
-					});
-				}
+	// Link or unlink this event on one resource: read its current event ids, write them back.
+	async function updateResource(resourceId: string, add: boolean): Promise<void> {
+		const fallback = m['resourceModal.error_failedToUpdate']();
+		const resourceResponse = await organizationadminresourcesGetResource({
+			path: { slug: organizationSlug, resource_id: resourceId }
+		});
+		if (!resourceResponse.data) {
+			throw new SaveStepError(refusalMessage(resourceResponse.error, fallback));
+		}
+		const currentEventIds = resourceResponse.data.event_ids || [];
+		if (add && currentEventIds.includes(eventId)) return;
+		const updateResponse = await organizationadminresourcesUpdateResource({
+			path: { slug: organizationSlug, resource_id: resourceId },
+			body: {
+				event_ids: add
+					? [...currentEventIds, eventId]
+					: currentEventIds.filter((id) => id !== eventId)
 			}
-		})();
-		updatePromises.push(promise);
+		});
+		if (updateResponse.error) {
+			throw new SaveStepError(refusalMessage(updateResponse.error, fallback));
+		}
 	}
 
-	// Remove event from deselected resources
-	for (const resourceId of removedResourceIds) {
-		const promise = (async () => {
-			// Fetch current resource state
-			const resourceResponse = await organizationadminresourcesGetResource({
-				path: {
-					slug: organizationSlug,
-					resource_id: resourceId
-				}
-			});
-
-			if (resourceResponse.data) {
-				const currentEventIds = resourceResponse.data.event_ids || [];
-				// Remove this event
-				await organizationadminresourcesUpdateResource({
-					path: {
-						slug: organizationSlug,
-						resource_id: resourceId
-					},
-					body: {
-						event_ids: currentEventIds.filter((id) => id !== eventId)
-					}
-				});
-			}
-		})();
-		updatePromises.push(promise);
-	}
-
-	// Wait for all updates to complete
-	await Promise.all(updatePromises);
+	// Run every update, then report the first refusal: one refused resource must not hide the others' result.
+	const results = await Promise.allSettled([
+		...addedResourceIds.map((id) => updateResource(id, true)),
+		...removedResourceIds.map((id) => updateResource(id, false))
+	]);
+	const refused = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+	if (refused) throw refused.reason;
 }
 
 /**
@@ -112,18 +82,24 @@ export async function saveTagAssociations(params: {
 
 	// Add new tags
 	if (addedTags.length > 0) {
-		await eventadmincoreAddTags({
+		const response = await eventadmincoreAddTags({
 			path: { event_id: eventId },
 			body: { tags: addedTags }
 		});
+		if (response.error) {
+			throw new SaveStepError(refusalMessage(response.error, m['eventEditor.saveTagsFailed']()));
+		}
 	}
 
 	// Remove deleted tags
 	if (removedTags.length > 0) {
-		await eventadmincoreRemoveTags({
+		const response = await eventadmincoreRemoveTags({
 			path: { event_id: eventId },
 			body: { tags: removedTags }
 		});
+		if (response.error) {
+			throw new SaveStepError(refusalMessage(response.error, m['eventEditor.saveTagsFailed']()));
+		}
 	}
 
 	// Return the new initial-tags snapshot for the caller to persist. A case-only

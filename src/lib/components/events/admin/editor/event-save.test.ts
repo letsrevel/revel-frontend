@@ -4,13 +4,18 @@ import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import type { EventDetailSchema, OrganizationRetrieveSchema } from '$lib/api/generated/types.gen';
 import EventSaveHarness from './EventSaveHarness.test.svelte';
+import { toast } from 'svelte-sonner';
 import { refusalMessage, type EventSave, type EventSaveContext } from './event-save.svelte';
 import type { EditorFormData } from './types';
 
 const sdk = vi.hoisted(() => ({
 	organizationadmincoreCreateEvent: vi.fn(),
 	eventadmincoreUpdateEvent: vi.fn(),
-	eventadmincoreUpdateEventSchedule: vi.fn()
+	eventadmincoreUpdateEventSchedule: vi.fn(),
+	eventadmincoreUploadLogo: vi.fn(),
+	eventadmincoreUploadCoverArt: vi.fn(),
+	eventadmincoreDeleteLogo: vi.fn(),
+	eventadmincoreDeleteCoverArt: vi.fn()
 }));
 vi.mock('$lib/api/generated/sdk.gen', () => sdk);
 const associations = vi.hoisted(() => ({
@@ -22,7 +27,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 function makeCtx(): EventSaveContext {
-	return {
+	const ctx: EventSaveContext = {
 		formData: {
 			name: 'Summer party',
 			start: '2030-06-01T18:00',
@@ -40,6 +45,8 @@ function makeCtx(): EventSaveContext {
 		scheduleSessions: [],
 		selectedResourceIds: [],
 		initialResourceIds: [],
+		etag: null,
+		conflict: false,
 		initialTags: [],
 		logoFile: null,
 		coverArtFile: null,
@@ -51,8 +58,16 @@ function makeCtx(): EventSaveContext {
 		organization: { id: 'org-1', slug: 'acme' } as OrganizationRetrieveSchema,
 		queryClient: new QueryClient(),
 		captureBaseline: vi.fn(),
-		handleTabChange: vi.fn()
+		handleTabChange: vi.fn(),
+		onImageStepSaved: (step) => {
+			if (step === 'deleteLogo') ctx.deleteLogo = false;
+			else if (step === 'deleteCoverArt') ctx.deleteCoverArt = false;
+			else if (step === 'logo') ctx.logoFile = null;
+			else ctx.coverArtFile = null;
+		},
+		onSaved: vi.fn()
 	};
+	return ctx;
 }
 
 function mountSave(ctx: EventSaveContext): EventSave {
@@ -146,5 +161,172 @@ describe('event save: tags added during the save', () => {
 		expect(associations.saveTagAssociations).toHaveBeenCalledWith(
 			expect.objectContaining({ currentTags: ['late'] })
 		);
+	});
+});
+
+const withEtag = (
+	etag: string | null,
+	status = 200,
+	data: object | undefined = { id: 'event-1' }
+) => ({
+	data,
+	error: undefined,
+	response: new Response(null, { status, headers: etag ? { ETag: etag } : {} })
+});
+const stale = () => ({
+	data: undefined,
+	error: { code: 'precondition_failed' },
+	response: new Response(null, { status: 412 })
+});
+
+describe('event save: ETag / If-Match (#1400)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		associations.saveResourceAssociations.mockResolvedValue(undefined);
+		associations.saveTagAssociations.mockResolvedValue([]);
+	});
+
+	it('sends the seeded ETag, then the ETag of the previous response', async () => {
+		sdk.eventadmincoreUpdateEvent
+			.mockResolvedValueOnce(withEtag('"v2"'))
+			.mockResolvedValueOnce(withEtag('"v4"'));
+		sdk.eventadmincoreUpdateEventSchedule
+			.mockResolvedValueOnce(withEtag('"v3"', 200, {}))
+			.mockResolvedValueOnce(withEtag('"v5"', 200, {}));
+		const ctx = makeCtx();
+		ctx.etag = '"v1"';
+		const api = mountSave(ctx);
+
+		await api.handleSave(false);
+		expect(sdk.eventadmincoreUpdateEvent.mock.calls[0][0].headers).toEqual({ 'If-Match': '"v1"' });
+		expect(sdk.eventadmincoreUpdateEventSchedule.mock.calls[0][0].headers).toEqual({
+			'If-Match': '"v2"'
+		});
+		expect(ctx.etag).toBe('"v3"');
+
+		await api.handleSave(false);
+		expect(sdk.eventadmincoreUpdateEvent.mock.calls[1][0].headers).toEqual({ 'If-Match': '"v3"' });
+		expect(sdk.eventadmincoreUpdateEventSchedule.mock.calls[1][0].headers).toEqual({
+			'If-Match': '"v4"'
+		});
+	});
+
+	it('sends no If-Match when no ETag is known', async () => {
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(withEtag(null));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(withEtag(null, 200, {}));
+		await mountSave(makeCtx()).handleSave(false);
+		expect(sdk.eventadmincoreUpdateEvent.mock.calls[0][0].headers).toBeUndefined();
+		expect(sdk.eventadmincoreUpdateEventSchedule.mock.calls[0][0].headers).toBeUndefined();
+	});
+
+	it('create never sends If-Match', async () => {
+		sdk.organizationadmincoreCreateEvent.mockResolvedValue(withEtag('"v1"'));
+		const ctx = makeCtx();
+		ctx.eventId = null;
+		ctx.etag = '"stale"';
+		await mountSave(ctx).handleCreateEvent();
+		expect(sdk.organizationadmincoreCreateEvent).toHaveBeenCalledTimes(1);
+		expect(JSON.stringify(sdk.organizationadmincoreCreateEvent.mock.calls[0][0])).not.toContain(
+			'If-Match'
+		);
+	});
+
+	it.each([
+		['the event update', 'update'],
+		['the schedule', 'schedule']
+	])('a 412 on %s shows the conflict and keeps the edits', async (_label, where) => {
+		if (where === 'update') {
+			sdk.eventadmincoreUpdateEvent.mockResolvedValue(stale());
+		} else {
+			sdk.eventadmincoreUpdateEvent.mockResolvedValue(withEtag('"v2"'));
+			sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(stale());
+		}
+		const ctx = makeCtx();
+		ctx.etag = '"v1"';
+		const formBefore = ctx.formData;
+		await mountSave(ctx).handleSave(false);
+
+		expect(ctx.conflict).toBe(true);
+		expect(ctx.errorMessage).toBeNull();
+		expect(toast.success).not.toHaveBeenCalled();
+		expect(ctx.captureBaseline).not.toHaveBeenCalled();
+		expect(ctx.onSaved).not.toHaveBeenCalled();
+		expect(ctx.formData).toBe(formBefore);
+		expect(ctx.isSaving).toBe(false);
+	});
+
+	it('a later successful save clears the conflict', async () => {
+		sdk.eventadmincoreUpdateEvent
+			.mockResolvedValueOnce(stale())
+			.mockResolvedValueOnce(withEtag('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(withEtag('"v3"', 200, {}));
+		const ctx = makeCtx();
+		const api = mountSave(ctx);
+		await api.handleSave(false);
+		expect(ctx.conflict).toBe(true);
+		await api.handleSave(false);
+		expect(ctx.conflict).toBe(false);
+		expect(ctx.onSaved).toHaveBeenCalledOnce();
+		expect(toast.success).toHaveBeenCalledOnce();
+	});
+});
+
+describe('event save: refused steps and saved state (#1415)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		associations.saveResourceAssociations.mockResolvedValue(undefined);
+		associations.saveTagAssociations.mockResolvedValue([]);
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(withEtag('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(withEtag('"v9"', 200, {}));
+	});
+
+	it('shows the reason of a refused upload, with no success toast, and does not repeat the upload', async () => {
+		const file = new File(['x'], 'logo.png', { type: 'image/png' });
+		const cover = new File(['y'], 'cover.png', { type: 'image/png' });
+		sdk.eventadmincoreUploadLogo.mockResolvedValue(withEtag('"v3"', 200, { id: 'event-1' }));
+		sdk.eventadmincoreUploadCoverArt
+			.mockResolvedValueOnce({
+				data: undefined,
+				error: { errors: { cover_art: ['Image is too large.'] } },
+				response: new Response(null, { status: 400 })
+			})
+			.mockResolvedValueOnce(withEtag('"v4"', 200, { id: 'event-1' }));
+		const ctx = makeCtx();
+		ctx.logoFile = file;
+		ctx.coverArtFile = cover;
+		const api = mountSave(ctx);
+
+		await api.handleSave(false);
+		expect(ctx.errorMessage).toBe('Image is too large.');
+		expect(toast.success).not.toHaveBeenCalled();
+		expect(ctx.logoFile).toBeNull(); // saved before the refusal
+		expect(ctx.coverArtFile).toBe(cover);
+
+		await api.handleSave(false);
+		expect(sdk.eventadmincoreUploadLogo).toHaveBeenCalledTimes(1);
+		expect(sdk.eventadmincoreUploadCoverArt).toHaveBeenCalledTimes(2);
+		expect(ctx.onSaved).toHaveBeenCalledOnce();
+	});
+
+	it('does not delete twice after a later step was refused', async () => {
+		sdk.eventadmincoreDeleteLogo.mockResolvedValue(withEtag('"v3"', 200, {}));
+		associations.saveTagAssociations
+			.mockRejectedValueOnce(new (await import('./save-errors')).SaveStepError('Tag refused.'))
+			.mockResolvedValueOnce([]);
+		const ctx = makeCtx();
+		ctx.deleteLogo = true;
+		const api = mountSave(ctx);
+
+		await api.handleSave(false);
+		expect(ctx.errorMessage).toBe('Tag refused.');
+		await api.handleSave(false);
+		expect(sdk.eventadmincoreDeleteLogo).toHaveBeenCalledTimes(1);
+	});
+
+	it('records the saved resources as the new saved state', async () => {
+		const ctx = makeCtx();
+		(ctx as { selectedResourceIds: string[] }).selectedResourceIds = ['r1', 'r2'];
+		await mountSave(ctx).handleSave(false);
+		expect(ctx.initialResourceIds).toEqual(['r1', 'r2']);
 	});
 });

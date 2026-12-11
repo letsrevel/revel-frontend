@@ -478,6 +478,7 @@
 		<EventEditor
 			{organization}
 			existingEvent={event}
+			etag={data.eventEtag}
 			userCity={data.userCity}
 			orgCity={data.orgCity}
 			eventSeries={data.eventSeries}

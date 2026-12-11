@@ -30,6 +30,7 @@
 	import { platformFeeInfoFrom } from '$lib/utils/fees';
 	import { orgVatContextFrom } from './tier-vat';
 	import SaveBar from './SaveBar.svelte';
+	import StaleEventBar from './editor/StaleEventBar.svelte';
 	import EventGlance from './editor/EventGlance.svelte';
 	import EditorShell from './editor/EditorShell.svelte';
 	import { applyVenue } from './editor/venue-selection';
@@ -46,6 +47,8 @@
 	interface Props {
 		organization: OrganizationRetrieveSchema;
 		existingEvent?: EventDetailSchema;
+		/** The event's ETag from the admin load (edit mode). Seeded once; see `etag` below. */
+		etag?: string | null;
 		userCity?: CitySchema | null;
 		orgCity?: CitySchema | null;
 		eventSeries?: EventSeriesRetrieveSchema[];
@@ -69,6 +72,7 @@
 	const {
 		organization,
 		existingEvent,
+		etag: initialEtag = null,
 		userCity,
 		orgCity,
 		onlinePaymentSetup = 'ready',
@@ -88,6 +92,13 @@
 	let eventId = $state<string | null>(existingEvent?.id || null);
 	let isSaving = $state(false);
 	let errorMessage = $state<string | null>(null);
+	// Sent as `If-Match` on saves (#1400). Seeded ONCE, like the form: a page-data refetch must
+	// not replace it, because the form keeps the old values and a newer ETag with old values
+	// would bring back the lost update. Only this editor's own write responses change it.
+	// svelte-ignore state_referenced_locally
+	let etag = $state<string | null>(initialEtag);
+	// The backend refused a save: the event changed elsewhere since the editor loaded it.
+	let conflict = $state(false);
 	let selectedResourceIds = $state<string[]>([]);
 	let initialResourceIds = $state<string[]>([]);
 	let assignedQuestionnaires = $state<OrganizationQuestionnaireInListSchema[]>([]);
@@ -342,6 +353,33 @@
 		get initialResourceIds() {
 			return initialResourceIds;
 		},
+		set initialResourceIds(v) {
+			initialResourceIds = v;
+		},
+		get etag() {
+			return etag;
+		},
+		set etag(v) {
+			etag = v;
+		},
+		get conflict() {
+			return conflict;
+		},
+		set conflict(v) {
+			conflict = v;
+		},
+		onImageStepSaved: (step) => {
+			if (step === 'deleteLogo') deleteLogo = false;
+			else if (step === 'deleteCoverArt') deleteCoverArt = false;
+			else if (step === 'logo') logoFile = null;
+			else coverArtFile = null;
+		},
+		onSaved: () => {
+			logoFile = null;
+			coverArtFile = null;
+			deleteLogo = false;
+			deleteCoverArt = false;
+		},
 		get initialTags() {
 			return initialTags;
 		},
@@ -520,6 +558,9 @@
 <!-- Below xl the sticky bottom bar (up to two rows) overlays the form: a scroll margin keeps
      a focused field clear of it when the browser scrolls it into view. -->
 <div class="space-y-6 [&_*]:scroll-mb-36 xl:[&_*]:scroll-mb-0">
+	{#if conflict}
+		<StaleEventBar />
+	{/if}
 	<!-- Error message -->
 	{#if errorMessage}
 		<div
@@ -597,14 +638,36 @@
 					onTab={handleNavTab}
 					class="mb-6"
 				/>
-				{#if eventId && existingEvent}
-					<ListingsStep
-						{eventId}
-						organizationSlug={organization.slug}
-						event={existingEvent}
-						{isOwner}
-					/>
-				{/if}
+				<!-- A draft keeps Preview + Publish in reach on this tab (#1416): the xl rail here,
+				     the bottom bar below xl. Save stays hidden: Listings saves its own rows. -->
+				<div class={onPublish ? 'grid gap-8 xl:grid-cols-[minmax(0,48rem)_18rem]' : undefined}>
+					<div class="min-w-0">
+						{#if eventId && existingEvent}
+							<ListingsStep
+								{eventId}
+								organizationSlug={organization.slug}
+								event={existingEvent}
+								{isOwner}
+							/>
+						{/if}
+					</div>
+					{#if onPublish}
+						<aside
+							class="hidden xl:sticky xl:block xl:self-start"
+							style="top: calc(var(--admin-sticky-top) + 1.5rem)"
+						>
+							<SaveBar
+								variant="rail"
+								showSave={false}
+								{isSaving}
+								{isDirty}
+								{previewHref}
+								{onPublish}
+								{publishing}
+							/>
+						</aside>
+					{/if}
+				</div>
 			</Tabs.Content>
 		</Tabs.Root>
 	{:else}
@@ -633,6 +696,17 @@
 			{isDirty}
 			onSave={() => handleSave(false)}
 			onSaveAndExit={() => handleSave(true)}
+			{previewHref}
+			{onPublish}
+			{publishing}
+		/>
+	{:else if isEditMode && onPublish}
+		<SaveBar
+			variant="bar"
+			class="xl:hidden"
+			showSave={false}
+			{isSaving}
+			{isDirty}
 			{previewHref}
 			{onPublish}
 			{publishing}

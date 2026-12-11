@@ -2,10 +2,12 @@ import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import type { CitySchema } from '$lib/api/generated/types.gen';
 import {
+	eventadmincoreGetEventAdmin,
 	eventpublicdetailsGetEvent,
 	userpreferencesGetGeneralPreferences,
 	dashboardDashboardEventSeries
 } from '$lib/api';
+import { readEtag } from '$lib/components/events/admin/editor/etag';
 import { log } from '$lib/server/logger';
 import * as m from '$lib/paraglide/messages.js';
 
@@ -24,18 +26,26 @@ export const load: PageServerLoad = async ({ parent, params, locals, fetch }) =>
 
 	// Load event
 	let event;
+	let eventEtag: string | null;
 	try {
-		const eventResponse = await eventpublicdetailsGetEvent({
+		// The admin GET sends the ETag the editor returns as `If-Match` when it saves (#1400).
+		// It needs `invite_to_event`, which an editor may lack: then load the public view as
+		// before, with no ETag (the editor saves without `If-Match`, as it did before).
+		const adminResponse = await eventadmincoreGetEventAdmin({
 			fetch,
 			path: { event_id: params.event_id },
 			headers
 		});
+		const eventResponse = adminResponse.data
+			? adminResponse
+			: await eventpublicdetailsGetEvent({ fetch, path: { event_id: params.event_id }, headers });
 
 		if (!eventResponse.data) {
 			throw error(404, m['serverErrors.common.eventNotFound']());
 		}
 
 		event = eventResponse.data;
+		eventEtag = adminResponse.data ? readEtag(adminResponse) : null;
 	} catch (err) {
 		// Handle API errors
 		if (typeof err === 'object' && err !== null && 'status' in err) {
@@ -95,6 +105,7 @@ export const load: PageServerLoad = async ({ parent, params, locals, fetch }) =>
 
 	return {
 		event,
+		eventEtag,
 		userCity,
 		orgCity: organization.city || null,
 		eventSeries
