@@ -10,6 +10,7 @@ const QUESTIONNAIRE: QuestionnaireSchema = {
 	id: 'q-1',
 	name: 'Entry questionnaire',
 	description: null,
+	evaluation_mode: 'automatic',
 	multiple_choice_questions: [],
 	free_text_questions: [],
 	file_upload_questions: []
@@ -58,6 +59,24 @@ describe('QuestionnaireFillForm — Turnstile', () => {
 		expect(form).not.toBeNull();
 		await fireEvent.submit(form as HTMLFormElement);
 		expect(onSubmit).not.toHaveBeenCalled();
+	});
+
+	it('renders the compact widget on a phone-width viewport', async () => {
+		const original = window.matchMedia;
+		window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as unknown as typeof original;
+		try {
+			renderForm({ turnstileSiteKey: 'site-key' });
+			await waitFor(() => expect(api.render).toHaveBeenCalled());
+			expect(api.render.mock.calls[0][1]).toMatchObject({ size: 'compact' });
+		} finally {
+			window.matchMedia = original;
+		}
+	});
+
+	it('renders the normal widget on a wide viewport', async () => {
+		renderForm({ turnstileSiteKey: 'site-key' });
+		await waitFor(() => expect(api.render).toHaveBeenCalled());
+		expect(api.render.mock.calls[0][1]).toMatchObject({ size: 'normal' });
 	});
 
 	it('sends the token in the ready payload', async () => {

@@ -26,6 +26,7 @@ const QUESTIONNAIRE: QuestionnaireSchema = {
 	id: 'q-1',
 	name: 'Entry questionnaire',
 	description: null,
+	evaluation_mode: 'automatic',
 	multiple_choice_questions: [],
 	free_text_questions: [],
 	file_upload_questions: []

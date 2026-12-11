@@ -20,6 +20,7 @@
 		withSearchParam,
 		QUESTIONNAIRE_RETURN_PARAM
 	} from '$lib/utils/internal-return-url';
+	import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
 	import { seriesPassQueryKeys } from '$lib/queries/series-passes';
 
 	interface Props {
@@ -63,12 +64,8 @@
 			if (error || !result) {
 				// Prefer the backend's localized `detail` (e.g. a failed bot check, a
 				// closed deadline) over the generic line.
-				const detail =
-					error && typeof error === 'object' && 'detail' in error ? error.detail : null;
 				throw new Error(
-					typeof detail === 'string' && detail
-						? detail
-						: m['questionnaireSubmissionPage.error_submitFailed']()
+					extractApiErrorDetail(error) ?? m['questionnaireSubmissionPage.error_submitFailed']()
 				);
 			}
 

@@ -2,6 +2,7 @@
 	interface TurnstileRenderOptions {
 		sitekey: string;
 		theme: 'auto' | 'light' | 'dark';
+		size: 'normal' | 'compact';
 		language: string;
 		callback: (token: string) => void;
 		'expired-callback': () => void;
@@ -72,9 +73,11 @@
 	interface Props {
 		siteKey: string;
 		token?: string;
+		/** `compact` is 150px wide, for cards narrower than the 300px `normal` widget. */
+		size?: 'normal' | 'compact';
 	}
 
-	let { siteKey, token = $bindable('') }: Props = $props();
+	let { siteKey, token = $bindable(''), size = 'normal' }: Props = $props();
 
 	let container = $state<HTMLDivElement | null>(null);
 	let widgetId: string | null = null;
@@ -94,6 +97,7 @@
 				widgetId = api.render(el, {
 					sitekey: siteKey,
 					theme: 'auto',
+					size,
 					language: getLocale(),
 					callback: (value) => {
 						failed = false;

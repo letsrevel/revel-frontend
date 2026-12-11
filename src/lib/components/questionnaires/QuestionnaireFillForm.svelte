@@ -84,6 +84,12 @@
 	// Turnstile token (single-use) and widget handle; only used when a site key is configured.
 	let turnstileToken = $state('');
 	let turnstile = $state<ReturnType<typeof Turnstile> | null>(null);
+	// The card leaves under 300px for the normal widget on a 320px phone: use the compact one.
+	// Read once at mount: the widget renders once, so a later resize does not re-render it.
+	const turnstileSize: 'normal' | 'compact' =
+		typeof window !== 'undefined' && window.matchMedia?.('(max-width: 400px)').matches
+			? 'compact'
+			: 'normal';
 	const awaitingTurnstile = $derived(!!turnstileSiteKey && !turnstileToken);
 
 	// The token is spent by ANY ready submit that reached the server. When the caller's
@@ -435,8 +441,13 @@
 			</p>
 		{/if}
 		{#if turnstileSiteKey}
-			<div class="w-full max-w-full overflow-x-auto">
-				<Turnstile bind:this={turnstile} siteKey={turnstileSiteKey} bind:token={turnstileToken} />
+			<div class="w-full max-w-full">
+				<Turnstile
+					bind:this={turnstile}
+					siteKey={turnstileSiteKey}
+					bind:token={turnstileToken}
+					size={turnstileSize}
+				/>
 			</div>
 		{/if}
 		<!-- Narrow screens: the buttons stack full width, so neither overflows the
