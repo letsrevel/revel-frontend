@@ -385,16 +385,32 @@ describe('event save: baseline and slug guard (#1400)', () => {
 
 	it('captures the baseline from what was sent, with the tags that were saved', async () => {
 		const ctx = makeCtx();
+		(ctx as { formData: EditorFormData }).formData = { ...ctx.formData, tags: ['jazz'] };
 		sdk.eventadmincoreUpdateEvent.mockImplementation(async () => {
-			// An edit made while the PUT is in flight must not reach the baseline.
-			(ctx as { formData: EditorFormData }).formData = { ...ctx.formData, name: 'Edited later' };
+			// An edit made while the PUT is in flight must not reach the baseline, but a tag
+			// added then is saved by the tag step (it reads the tags after the PUT).
+			(ctx as { formData: EditorFormData }).formData = {
+				...ctx.formData,
+				name: 'Edited later',
+				tags: ['jazz', 'folk']
+			};
 			return withEtag('"v2"');
+		});
+		sdk.eventadmincoreUpdateEventSchedule.mockImplementation(async () => {
+			// A tag added after the tag step is not saved: it must not reach the baseline.
+			(ctx as { formData: EditorFormData }).formData = {
+				...ctx.formData,
+				tags: ['jazz', 'folk', 'late']
+			};
+			return withEtag('"v3"');
 		});
 		await mountSave(ctx).handleSave(false);
 
+		const sentTags = associations.saveTagAssociations.mock.calls[0][0].currentTags;
+		expect(sentTags).toEqual(['jazz', 'folk']);
 		const sent = vi.mocked(ctx.captureBaseline).mock.calls[0][0];
 		expect(sent?.name).toBe('Summer party');
-		expect(sent?.tags).toEqual([]);
+		expect(sent?.tags).toEqual(sentTags);
 	});
 
 	it('does not start a save while a slug change is pending', async () => {

@@ -14,8 +14,8 @@ vi.mock('$lib/stores/auth.svelte', () => ({ authStore: { accessToken: 'test-toke
 async function editSlug(
 	onEtag: (etag: string) => void,
 	extra: Record<string, unknown> = {}
-): Promise<void> {
-	render(QueryClientTestWrapper, {
+): Promise<ReturnType<typeof render>> {
+	const view = render(QueryClientTestWrapper, {
 		props: {
 			client: new QueryClient({ defaultOptions: { mutations: { retry: false } } }),
 			component: EssentialsStepSlugEditor,
@@ -31,6 +31,7 @@ async function editSlug(
 	await fireEvent.click(screen.getByRole('button', { name: /edit/i }));
 	await fireEvent.input(screen.getByRole('textbox'), { target: { value: 'new-party' } });
 	await fireEvent.click(screen.getAllByRole('button')[0]);
+	return view;
 }
 
 const slugSaved = () => ({
@@ -161,6 +162,18 @@ describe('EssentialsStepSlugEditor: busy states (#1400)', () => {
 		const onPendingChange = vi.fn();
 		await editSlug(vi.fn(), { onPendingChange });
 		await waitFor(() => expect(onPendingChange).toHaveBeenLastCalledWith(true));
+		release(slugSaved());
+		await waitFor(() => expect(onPendingChange).toHaveBeenLastCalledWith(false));
+	});
+
+	it('stays pending after it unmounts mid-change, until the request ends (tab switch)', async () => {
+		let release!: (v: unknown) => void;
+		sdk.eventadmincoreEditSlug.mockReturnValue(new Promise((r) => (release = r)));
+		const onPendingChange = vi.fn();
+		const view = await editSlug(vi.fn(), { onPendingChange });
+		await waitFor(() => expect(onPendingChange).toHaveBeenLastCalledWith(true));
+		view.unmount();
+		expect(onPendingChange).toHaveBeenLastCalledWith(true);
 		release(slugSaved());
 		await waitFor(() => expect(onPendingChange).toHaveBeenLastCalledWith(false));
 	});

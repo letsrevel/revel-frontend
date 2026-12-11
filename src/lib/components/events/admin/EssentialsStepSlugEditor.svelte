@@ -4,6 +4,7 @@
 	import { Pencil, Check, X, Link, Loader2 } from '@lucide/svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { eventadmincoreEditSlug, eventadmincoreGetEventAdmin } from '$lib/api/generated/sdk.gen';
+	import type { EventDetailSchema } from '$lib/api/generated/types.gen';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
 	import { readEtag, sameEtag } from './editor/etag';
@@ -72,50 +73,66 @@
 		slugError = null;
 	}
 
+	/** Check the held ETag, then PATCH the slug. Null: refused, the event changed elsewhere. */
+	async function changeSlug(
+		newSlug: string,
+		eventId: string,
+		accessToken: string
+	): Promise<EventDetailSchema | null> {
+		// The slug PATCH always applies. Check the held ETag first, so its response ETag never
+		// absorbs a change made elsewhere. A failed check still lets the slug change, but the
+		// editor keeps its old ETag: the next save may then get a 412, never a silent overwrite.
+		let adoptEtag = true;
+		if (heldEtag) {
+			const current = await eventadmincoreGetEventAdmin({
+				path: { event_id: eventId },
+				headers: { Authorization: `Bearer ${accessToken}` }
+			});
+			const currentEtag = current.error ? null : readEtag(current);
+			if (currentEtag && !sameEtag(currentEtag, heldEtag)) {
+				onConflict?.();
+				return null;
+			}
+			adoptEtag = currentEtag !== null;
+		}
+
+		const response = await eventadmincoreEditSlug({
+			path: { event_id: eventId },
+			body: { slug: newSlug },
+			headers: {
+				Authorization: `Bearer ${accessToken}`
+			}
+		});
+
+		if (response.error) {
+			const errorDetail =
+				extractApiErrorDetail(response.error) ?? m['essentialsStep.error_slugUpdateFailed']();
+			throw new Error(errorDetail);
+		}
+
+		if (!response.data) {
+			throw new Error(m['essentialsStep.error_slugUpdateFailed']());
+		}
+
+		const etag = adoptEtag ? readEtag(response) : null;
+		if (etag) onEtag?.(etag);
+
+		return response.data;
+	}
+
 	// Slug update mutation
 	const updateSlugMutation = createMutation(() => ({
 		mutationFn: async (newSlug: string) => {
 			if (!accessToken || !eventId) throw new Error(m['essentialsStep.error_notAuthenticated']());
-
-			// The slug PATCH always applies. Check the held ETag first, so its response ETag never
-			// absorbs a change made elsewhere. A failed check still lets the slug change, but the
-			// editor keeps its old ETag: the next save may then get a 412, never a silent overwrite.
-			let adoptEtag = true;
-			if (heldEtag) {
-				const current = await eventadmincoreGetEventAdmin({
-					path: { event_id: eventId },
-					headers: { Authorization: `Bearer ${accessToken}` }
-				});
-				const currentEtag = current.error ? null : readEtag(current);
-				if (currentEtag && !sameEtag(currentEtag, heldEtag)) {
-					onConflict?.();
-					return null;
-				}
-				adoptEtag = currentEtag !== null;
+			// Tell the editor while the slug change runs, so it does not start a save in parallel.
+			// Set and cleared here, not from an effect: the request outlives this component when the
+			// organizer switches tabs, and the editor must keep waiting until it ends.
+			onPendingChange?.(true);
+			try {
+				return await changeSlug(newSlug, eventId, accessToken);
+			} finally {
+				onPendingChange?.(false);
 			}
-
-			const response = await eventadmincoreEditSlug({
-				path: { event_id: eventId },
-				body: { slug: newSlug },
-				headers: {
-					Authorization: `Bearer ${accessToken}`
-				}
-			});
-
-			if (response.error) {
-				const errorDetail =
-					extractApiErrorDetail(response.error) ?? m['essentialsStep.error_slugUpdateFailed']();
-				throw new Error(errorDetail);
-			}
-
-			if (!response.data) {
-				throw new Error(m['essentialsStep.error_slugUpdateFailed']());
-			}
-
-			const etag = adoptEtag ? readEtag(response) : null;
-			if (etag) onEtag?.(etag);
-
-			return response.data;
 		},
 		onSuccess: (data) => {
 			if (!data) return; // refused: the event changed elsewhere, the editor shows its notice
@@ -134,12 +151,6 @@
 			}
 		}
 	}));
-
-	// Tell the editor while a slug change runs, so it does not start a save in parallel.
-	$effect(() => {
-		onPendingChange?.(updateSlugMutation.isPending);
-	});
-	$effect(() => () => onPendingChange?.(false));
 
 	// Save slug
 	function saveSlug(): void {
