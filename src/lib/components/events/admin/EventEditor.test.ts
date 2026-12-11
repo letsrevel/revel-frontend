@@ -242,6 +242,13 @@ describe('EventEditor: inline slug change and Save (#1400)', () => {
 		expect(sdk.eventadmincoreUpdateEvent).not.toHaveBeenCalled();
 	});
 
+	it('disables the sections while a slug change runs, so a second one cannot start', async () => {
+		mount({ etag: '"v1"' });
+		expect(screen.getByTestId('sections-disabled')).toHaveTextContent('enabled');
+		await fireEvent.click(screen.getByRole('button', { name: 'Slug pending' }));
+		expect(screen.getByTestId('sections-disabled')).toHaveTextContent('disabled');
+	});
+
 	it('disables the sections while a save runs', async () => {
 		let release!: (v: unknown) => void;
 		sdk.eventadmincoreUpdateEvent.mockReturnValue(new Promise((r) => (release = r)));

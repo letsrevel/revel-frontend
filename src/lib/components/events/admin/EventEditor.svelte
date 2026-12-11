@@ -523,7 +523,7 @@
 		onResourcesChange={(ids) => (selectedResourceIds = ids)}
 		onResourceCreated={handleResourceCreated}
 		bind:scheduleRows
-		disabled={isSaving}
+		disabled={isSaving || slugSaving}
 		status={existingEvent?.status}
 		onEtag={(next) => (etag = next)}
 		heldEtag={etag}
