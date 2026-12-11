@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The event editor no longer overwrites changes saved elsewhere: it shows a reload notice and keeps your edits. A refused tag, resource or image step shows its reason, a saved image is not uploaded again, and a draft has Preview and Publish on the Listings tab too. (#1400, #1415, #1416)
+
 ## [2.50.1] - 2026-12-11
 
 ### Fixed
@@ -14,7 +17,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The questionnaire editor works on a phone. The add-question buttons wrap, section and question cards use the full screen width, the reorder arrows sit in the card header, answer options keep a wide text field, and the formatting toolbar scrolls in one row. (#1448)
 - The seat map limits seats per buyer to the lower of the tier and event limits, and a limit of 0 offers no seats. (#1413)
 - The series template dialog refuses 0 tickets per user and keeps a stored 0 unless you change it. (#1414)
-- The event editor no longer overwrites changes saved elsewhere: it shows a reload notice and keeps your edits. A refused tag, resource or image step shows its reason, a saved image is not uploaded again, and a draft has Preview and Publish on the Listings tab too. (#1400, #1415, #1416)
 
 ## [2.50.0] - 2026-12-10
 
