@@ -33,6 +33,8 @@ export async function saveResourceAssociations(params: {
 		const resourceResponse = await organizationadminresourcesGetResource({
 			path: { slug: organizationSlug, resource_id: resourceId }
 		});
+		// Unlinking a resource that is gone: the goal state already holds.
+		if (!add && resourceResponse.response?.status === 404) return;
 		if (!resourceResponse.data) {
 			throw new SaveStepError(refusalMessage(resourceResponse.error, fallback));
 		}
@@ -46,6 +48,7 @@ export async function saveResourceAssociations(params: {
 					: currentEventIds.filter((id) => id !== eventId)
 			}
 		});
+		if (!add && updateResponse.response?.status === 404) return;
 		if (updateResponse.error) {
 			throw new SaveStepError(refusalMessage(updateResponse.error, fallback));
 		}

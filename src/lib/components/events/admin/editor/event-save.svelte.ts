@@ -60,10 +60,12 @@ export interface EventSaveContext {
 	readonly existingEvent: EventDetailSchema | undefined;
 	readonly organization: OrganizationRetrieveSchema;
 	readonly queryClient: QueryClient;
-	/** One image step succeeded: forget its pending file or delete flag so a retry never repeats it. */
-	onImageStepSaved: (step: ImageStep) => void;
-	/** The whole save succeeded: forget every pending image file and delete flag. */
-	onSaved: () => void;
+	/**
+	 * One image step succeeded: forget its pending file or delete flag so a retry never repeats it.
+	 * `sent` is the file that was uploaded. Clear the slot only while it still holds that file:
+	 * the organizer may pick another one during the upload.
+	 */
+	onImageStepSaved: (step: ImageStep, sent?: File) => void;
 	/** Fold the current form state into the unsaved-changes baseline. */
 	captureBaseline: () => void;
 	handleTabChange: (value: string) => void;
@@ -244,6 +246,7 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 	// --- Unified save function ---
 
 	async function handleSave(andExit: boolean): Promise<void> {
+		if (ctx.isSaving) return; // a second click or the Save and exit shortcut while a save runs
 		if (!validateEssentials() || !validateDetails()) {
 			ctx.errorMessage = m['eventWizard.error_fixValidation']();
 			toast.error(m['eventEditor.validationErrorToast']());
@@ -282,6 +285,7 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 				return;
 			}
 			const updateData = buildEditorUpdateData(formData, startIso);
+			const sentResourceIds = [...ctx.selectedResourceIds];
 
 			await updateEventMutation.mutateAsync({ id: eventId, data: updateData });
 
@@ -298,25 +302,25 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 			const logoFile = ctx.logoFile;
 			if (logoFile) {
 				ctx.etag = (await uploadLogoMutation.mutateAsync({ id: eventId, file: logoFile })).etag;
-				ctx.onImageStepSaved('logo');
+				ctx.onImageStepSaved('logo', logoFile);
 			}
 			const coverArtFile = ctx.coverArtFile;
 			if (coverArtFile) {
 				ctx.etag = (
 					await uploadCoverArtMutation.mutateAsync({ id: eventId, file: coverArtFile })
 				).etag;
-				ctx.onImageStepSaved('coverArt');
+				ctx.onImageStepSaved('coverArt', coverArtFile);
 			}
 
 			// Save associations
 			await saveResourceAssociations({
 				organizationSlug: ctx.organization.slug,
-				selectedResourceIds: ctx.selectedResourceIds,
+				selectedResourceIds: sentResourceIds,
 				initialResourceIds: ctx.initialResourceIds,
 				eventId
 			});
-			// The resources are saved: they are the new saved state.
-			ctx.initialResourceIds = [...ctx.selectedResourceIds];
+			// The resources that were sent are the new saved state; a change made during the save stays unsaved.
+			ctx.initialResourceIds = sentResourceIds;
 			ctx.initialTags = await saveTagAssociations({
 				eventId,
 				// Read after the PUT: a tag added while it was in flight must still be saved.
@@ -327,7 +331,6 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 
 			invalidateEventQueries(eventId);
 
-			ctx.onSaved();
 			ctx.conflict = false;
 			ctx.captureBaseline();
 			ctx.scheduleAttempted = false;

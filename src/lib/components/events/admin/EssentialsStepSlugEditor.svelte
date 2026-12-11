@@ -6,15 +6,18 @@
 	import { eventadmincoreEditSlug } from '$lib/api/generated/sdk.gen';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
+	import { readEtag } from './editor/etag';
 
 	interface Props {
 		eventId?: string;
 		eventSlug?: string;
 		organizationSlug?: string;
 		onSlugUpdated?: (newSlug: string) => void;
+		/** The slug change gave the event a new ETag: the editor must send it on its next save (#1400). */
+		onEtag?: (etag: string) => void;
 	}
 
-	const { eventId, eventSlug, organizationSlug, onSlugUpdated }: Props = $props();
+	const { eventId, eventSlug, organizationSlug, onSlugUpdated, onEtag }: Props = $props();
 
 	const accessToken = $derived(authStore.accessToken);
 
@@ -69,6 +72,9 @@
 			if (!response.data) {
 				throw new Error(m['essentialsStep.error_slugUpdateFailed']());
 			}
+
+			const etag = readEtag(response);
+			if (etag) onEtag?.(etag);
 
 			return response.data;
 		},

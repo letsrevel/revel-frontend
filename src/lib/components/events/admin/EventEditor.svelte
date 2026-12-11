@@ -368,17 +368,12 @@
 		set conflict(v) {
 			conflict = v;
 		},
-		onImageStepSaved: (step) => {
+		onImageStepSaved: (step, sent) => {
 			if (step === 'deleteLogo') deleteLogo = false;
 			else if (step === 'deleteCoverArt') deleteCoverArt = false;
-			else if (step === 'logo') logoFile = null;
-			else coverArtFile = null;
-		},
-		onSaved: () => {
-			logoFile = null;
-			coverArtFile = null;
-			deleteLogo = false;
-			deleteCoverArt = false;
+			else if (step === 'logo') {
+				if (logoFile === sent) logoFile = null;
+			} else if (coverArtFile === sent) coverArtFile = null;
 		},
 		get initialTags() {
 			return initialTags;
@@ -412,7 +407,15 @@
 		},
 		queryClient,
 		captureBaseline: () => {
-			baseline = captureState();
+			// The saved state has no pending image work; a file picked during the save stays dirty.
+			baseline = {
+				...captureState(),
+				resourceIds: [...initialResourceIds],
+				logoFile: null,
+				coverArtFile: null,
+				deleteLogo: false,
+				deleteCoverArt: false
+			};
 		},
 		handleTabChange
 	});
@@ -515,6 +518,7 @@
 		bind:scheduleRows
 		disabled={isSaving}
 		status={existingEvent?.status}
+		onEtag={(next) => (etag = next)}
 	/>
 {/snippet}
 {#snippet detailsMain()}

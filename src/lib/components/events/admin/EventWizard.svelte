@@ -35,6 +35,7 @@
 	import EventResources from './EventResources.svelte';
 	import TicketingStep from './TicketingStep.svelte';
 	import { orgVatContextFrom } from './tier-vat';
+	import { SaveStepError } from './editor/save-errors';
 	import { Save } from '@lucide/svelte';
 
 	interface Props {
@@ -438,7 +439,10 @@
 			goto(resolve('/(auth)/org/[slug]/admin/events', { slug: organization.slug }));
 		} catch (error) {
 			console.error('Step 2 submission error:', error);
-			errorMessage = m['eventWizard.error_failedToSaveDetails']();
+			errorMessage =
+				error instanceof SaveStepError
+					? error.message
+					: m['eventWizard.error_failedToSaveDetails']();
 		} finally {
 			isSaving = false;
 		}

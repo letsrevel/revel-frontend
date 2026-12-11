@@ -19,6 +19,7 @@
 		eventSlug?: string;
 		organizationSlug?: string;
 		onSlugUpdated?: (newSlug: string) => void;
+		onEtag?: (etag: string) => void;
 	}
 
 	const {
@@ -30,7 +31,8 @@
 		eventId,
 		eventSlug,
 		organizationSlug,
-		onSlugUpdated
+		onSlugUpdated,
+		onEtag
 	}: Props = $props();
 
 	// Writable $derived: resynced with formData when it changes externally, but
@@ -78,7 +80,7 @@
 	{#if mode === 'edit'}
 		<!-- Event Slug -->
 		{#if eventId && organizationSlug && eventSlug}
-			<EssentialsStepSlugEditor {eventId} {eventSlug} {organizationSlug} {onSlugUpdated} />
+			<EssentialsStepSlugEditor {eventId} {eventSlug} {organizationSlug} {onSlugUpdated} {onEtag} />
 		{/if}
 
 		<!-- Description -->

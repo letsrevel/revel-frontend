@@ -51,6 +51,8 @@
 		disabled: boolean;
 		/** Saved event status; unset while creating. */
 		status?: string;
+		/** The inline slug edit gave the event a new ETag (#1400). */
+		onEtag?: (etag: string) => void;
 	}
 
 	let {
@@ -79,7 +81,8 @@
 		onResourceCreated,
 		scheduleRows = $bindable(),
 		disabled,
-		status
+		status,
+		onEtag
 	}: Props = $props();
 
 	const organizationId = $derived(organization.id);
@@ -98,6 +101,7 @@
 		eventId={eventId ?? undefined}
 		{eventSlug}
 		{organizationSlug}
+		{onEtag}
 	/>
 
 	<WhenSection

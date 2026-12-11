@@ -1,17 +1,31 @@
-import { render, screen } from '@testing-library/svelte';
-import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+import { toast } from 'svelte-sonner';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import type { EventDetailSchema, OrganizationRetrieveSchema } from '$lib/api/generated/types.gen';
 import EventEditor from './EventEditor.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
-vi.mock('$lib/api/generated/sdk.gen', () => ({
-	eventpublicdetailsListResources: vi.fn().mockResolvedValue({ data: { results: [] } }),
-	questionnaireListOrgQuestionnaires: vi.fn().mockResolvedValue({ data: { results: [] } })
+const sdk = vi.hoisted(() => ({
+	eventpublicdetailsListResources: vi.fn(),
+	questionnaireListOrgQuestionnaires: vi.fn(),
+	eventadmincoreUpdateEvent: vi.fn(),
+	eventadmincoreUpdateEventSchedule: vi.fn(),
+	eventadmincoreUploadLogo: vi.fn(),
+	eventadmincoreUploadCoverArt: vi.fn(),
+	eventadmincoreDeleteLogo: vi.fn(),
+	eventadmincoreDeleteCoverArt: vi.fn()
 }));
+vi.mock('$lib/api/generated/sdk.gen', () => sdk);
+vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('./event-associations', () => ({
+	saveResourceAssociations: vi.fn().mockResolvedValue(undefined),
+	saveTagAssociations: vi.fn().mockResolvedValue([])
+}));
+// The stub exposes buttons that call the props the editor passes to the real sections.
 vi.mock('./editor/DetailsSections.svelte', async () => ({
-	default: (await import('$lib/test-utils/StubComponent.svelte')).default
+	default: (await import('./editor/DetailsSectionsStub.test.svelte')).default
 }));
 vi.mock('./TicketingStep.svelte', async () => ({
 	default: (await import('$lib/test-utils/StubComponent.svelte')).default
@@ -26,6 +40,9 @@ const event = {
 	name: 'Party',
 	status: 'draft',
 	requires_ticket: true,
+	start: '2030-06-01T18:00:00Z',
+	end: '2030-06-01T23:00:00Z',
+	city: { id: 1, name: 'Vienna' },
 	tags: []
 } as unknown as EventDetailSchema;
 const organization = { id: 'o1', slug: 'acme', name: 'Acme' } as OrganizationRetrieveSchema;
@@ -55,12 +72,95 @@ describe('EventEditor: Listings tab of a draft (#1416)', () => {
 		mount({ initialTab: 'listings', onPublish: vi.fn() });
 		// One surface per viewport is in the DOM (the other is display:none in a browser);
 		// jsdom has no CSS, so both are present.
-		expect(screen.getAllByRole('button', { name: 'Publish event' }).length).toBeGreaterThan(0);
+		const publish = screen.getAllByRole('button', { name: 'Publish event' });
+		expect(publish).toHaveLength(2);
+		// One in the xl rail (aside), one in the bottom bar.
+		expect(publish.filter((b) => b.closest('aside'))).toHaveLength(1);
+		expect(publish.filter((b) => !b.closest('aside'))).toHaveLength(1);
 		expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
 	});
 
 	it('shows no Publish on the Listings tab when the event is not a draft', () => {
 		mount({ initialTab: 'listings' });
 		expect(screen.queryByRole('button', { name: 'Publish event' })).toBeNull();
+	});
+});
+
+const saved = (etag: string, data: object = { id: 'e1' }) => ({
+	data,
+	error: undefined,
+	response: new Response(null, { status: 200, headers: { ETag: etag } })
+});
+const clickSave = () => fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]);
+
+describe('EventEditor: saving with the ETag (#1400)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		sdk.eventpublicdetailsListResources.mockResolvedValue({ data: { results: [] } });
+		sdk.questionnaireListOrgQuestionnaires.mockResolvedValue({ data: { results: [] } });
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(saved('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(saved('"v3"', {}));
+		sdk.eventadmincoreUploadLogo.mockResolvedValue(saved('"v4"'));
+	});
+
+	it('sends the ETag from the page load as If-Match', async () => {
+		mount({ etag: '"v1"' });
+		await clickSave();
+		await waitFor(() => expect(sdk.eventadmincoreUpdateEvent).toHaveBeenCalledTimes(1));
+		expect(sdk.eventadmincoreUpdateEvent.mock.calls[0][0].headers).toEqual({ 'If-Match': '"v1"' });
+	});
+
+	it('sends the ETag of an inline slug change on the next save', async () => {
+		mount({ etag: '"v1"' });
+		await fireEvent.click(screen.getByRole('button', { name: 'Rename slug' }));
+		await clickSave();
+		await waitFor(() => expect(sdk.eventadmincoreUpdateEvent).toHaveBeenCalledTimes(1));
+		expect(sdk.eventadmincoreUpdateEvent.mock.calls[0][0].headers).toEqual({
+			'If-Match': '"v-slug"'
+		});
+	});
+
+	it('shows the reload banner on a 412, keeps the edits and does not toast success', async () => {
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue({
+			data: undefined,
+			error: { code: 'precondition_failed' },
+			response: new Response(null, { status: 412 })
+		});
+		mount({ etag: '"v1"' });
+		await fireEvent.click(screen.getByRole('button', { name: 'Pick logo' }));
+		await clickSave();
+		const alert = await screen.findByTestId('stale-event-bar');
+		expect(alert).toHaveAttribute('role', 'alert');
+		expect(alert).toHaveTextContent('Reload');
+		expect(toast.success).not.toHaveBeenCalled();
+		expect(sdk.eventadmincoreUpdateEventSchedule).not.toHaveBeenCalled();
+		// The picked logo is still pending: the edits were kept and nothing counts as saved.
+		expect(sdk.eventadmincoreUploadLogo).not.toHaveBeenCalled();
+		expect(screen.getAllByText('Unsaved changes').length).toBeGreaterThan(0);
+	});
+
+	it('uploads a picked logo once over two saves', async () => {
+		mount({ etag: '"v1"' });
+		await fireEvent.click(screen.getByRole('button', { name: 'Pick logo' }));
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
+		expect(sdk.eventadmincoreUploadLogo).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps a logo picked during the upload pending and dirty', async () => {
+		sdk.eventadmincoreUploadLogo.mockImplementation(async () => {
+			// The organizer picks another logo while the first one uploads.
+			await fireEvent.click(screen.getByRole('button', { name: 'Pick other logo' }));
+			return saved('"v4"');
+		});
+		mount({ etag: '"v1"' });
+		await fireEvent.click(screen.getByRole('button', { name: 'Pick logo' }));
+		await clickSave();
+		await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+		expect(screen.getAllByText('Unsaved changes').length).toBeGreaterThan(0);
+		await clickSave();
+		await waitFor(() => expect(sdk.eventadmincoreUploadLogo).toHaveBeenCalledTimes(2));
 	});
 });

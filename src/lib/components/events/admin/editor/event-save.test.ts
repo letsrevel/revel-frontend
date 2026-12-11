@@ -59,13 +59,13 @@ function makeCtx(): EventSaveContext {
 		queryClient: new QueryClient(),
 		captureBaseline: vi.fn(),
 		handleTabChange: vi.fn(),
-		onImageStepSaved: (step) => {
+		onImageStepSaved: (step, sent) => {
 			if (step === 'deleteLogo') ctx.deleteLogo = false;
 			else if (step === 'deleteCoverArt') ctx.deleteCoverArt = false;
-			else if (step === 'logo') ctx.logoFile = null;
-			else ctx.coverArtFile = null;
-		},
-		onSaved: vi.fn()
+			else if (step === 'logo') {
+				if (ctx.logoFile === sent) ctx.logoFile = null;
+			} else if (ctx.coverArtFile === sent) ctx.coverArtFile = null;
+		}
 	};
 	return ctx;
 }
@@ -250,7 +250,6 @@ describe('event save: ETag / If-Match (#1400)', () => {
 		expect(ctx.errorMessage).toBeNull();
 		expect(toast.success).not.toHaveBeenCalled();
 		expect(ctx.captureBaseline).not.toHaveBeenCalled();
-		expect(ctx.onSaved).not.toHaveBeenCalled();
 		expect(ctx.formData).toBe(formBefore);
 		expect(ctx.isSaving).toBe(false);
 	});
@@ -266,7 +265,6 @@ describe('event save: ETag / If-Match (#1400)', () => {
 		expect(ctx.conflict).toBe(true);
 		await api.handleSave(false);
 		expect(ctx.conflict).toBe(false);
-		expect(ctx.onSaved).toHaveBeenCalledOnce();
 		expect(toast.success).toHaveBeenCalledOnce();
 	});
 });
@@ -305,7 +303,6 @@ describe('event save: refused steps and saved state (#1415)', () => {
 		await api.handleSave(false);
 		expect(sdk.eventadmincoreUploadLogo).toHaveBeenCalledTimes(1);
 		expect(sdk.eventadmincoreUploadCoverArt).toHaveBeenCalledTimes(2);
-		expect(ctx.onSaved).toHaveBeenCalledOnce();
 	});
 
 	it('does not delete twice after a later step was refused', async () => {
@@ -328,5 +325,50 @@ describe('event save: refused steps and saved state (#1415)', () => {
 		(ctx as { selectedResourceIds: string[] }).selectedResourceIds = ['r1', 'r2'];
 		await mountSave(ctx).handleSave(false);
 		expect(ctx.initialResourceIds).toEqual(['r1', 'r2']);
+	});
+
+	it('keeps a file picked during the upload as pending', async () => {
+		const first = new File(['x'], 'first.png', { type: 'image/png' });
+		const second = new File(['z'], 'second.png', { type: 'image/png' });
+		const ctx = makeCtx();
+		ctx.logoFile = first;
+		sdk.eventadmincoreUploadLogo.mockImplementation(async () => {
+			// The organizer picks another logo while the upload is in flight.
+			ctx.logoFile = second;
+			return withEtag('"v3"', 200, { id: 'event-1' });
+		});
+		await mountSave(ctx).handleSave(false);
+		expect(ctx.logoFile).toBe(second);
+	});
+
+	it('keeps a resource picked during the save as unsaved', async () => {
+		const ctx = makeCtx();
+		(ctx as { selectedResourceIds: string[] }).selectedResourceIds = ['r1'];
+		associations.saveResourceAssociations.mockImplementation(async () => {
+			// The organizer links another resource while the association save runs.
+			(ctx as { selectedResourceIds: string[] }).selectedResourceIds = ['r1', 'r2'];
+		});
+		await mountSave(ctx).handleSave(false);
+		expect(associations.saveResourceAssociations).toHaveBeenCalledWith(
+			expect.objectContaining({ selectedResourceIds: ['r1'] })
+		);
+		expect(ctx.initialResourceIds).toEqual(['r1']);
+	});
+
+	it('ignores a second save while one is running', async () => {
+		let release: ((v: unknown) => void) | undefined;
+		sdk.eventadmincoreUpdateEvent.mockReturnValue(
+			new Promise((resolve) => {
+				release = resolve;
+			})
+		);
+		const ctx = makeCtx();
+		const api = mountSave(ctx);
+		const first = api.handleSave(false);
+		await vi.waitFor(() => expect(sdk.eventadmincoreUpdateEvent).toHaveBeenCalledTimes(1));
+		await api.handleSave(false);
+		expect(sdk.eventadmincoreUpdateEvent).toHaveBeenCalledTimes(1);
+		release?.(withEtag('"v2"'));
+		await first;
 	});
 });

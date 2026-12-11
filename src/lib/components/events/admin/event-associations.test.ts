@@ -124,3 +124,35 @@ describe('saveResourceAssociations: refusals', () => {
 		expect(updateResource).toHaveBeenCalledTimes(2);
 	});
 });
+
+describe('saveResourceAssociations: a resource that is gone', () => {
+	const gone = { data: undefined, error: { detail: 'Not found.' }, response: { status: 404 } };
+	const unlink = {
+		organizationSlug: 'acme',
+		selectedResourceIds: [],
+		initialResourceIds: ['r1'],
+		eventId: 'e1'
+	};
+	beforeEach(() => {
+		getResource.mockReset().mockResolvedValue({ data: { event_ids: ['e1'] } });
+		updateResource.mockReset().mockResolvedValue({ data: {} });
+	});
+
+	it('treats a 404 on the read as done when the resource is unlinked', async () => {
+		getResource.mockResolvedValue(gone);
+		await expect(saveResourceAssociations(unlink)).resolves.toBeUndefined();
+		expect(updateResource).not.toHaveBeenCalled();
+	});
+
+	it('treats a 404 on the write as done when the resource is unlinked', async () => {
+		updateResource.mockResolvedValue(gone);
+		await expect(saveResourceAssociations(unlink)).resolves.toBeUndefined();
+	});
+
+	it('still refuses a 404 when the resource is linked', async () => {
+		getResource.mockResolvedValue(gone);
+		await expect(
+			saveResourceAssociations({ ...unlink, selectedResourceIds: ['r1'], initialResourceIds: [] })
+		).rejects.toThrow('Not found.');
+	});
+});
