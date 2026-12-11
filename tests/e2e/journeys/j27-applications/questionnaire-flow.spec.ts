@@ -1,6 +1,5 @@
 import { test, expect } from '../../support/fixtures';
 import {
-	applyViaApi,
 	createMembershipQuestionnaire,
 	createOrganization,
 	createVerifiedUser,
@@ -43,8 +42,9 @@ import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 //     way. The panel is reachable only for `requires_evaluation: false`, which
 //     is why its copy is neutral about WHO evaluates (#697). The modes diverge
 //     on what the org page says NEXT — join vs. still waiting.
-//   * clearing the questionnaire gate is not joining. It only turns the CTA
-//     back into a plain "Join" — the application is still owed.
+//   * since be#1843 clearing the gate joins the applicant at once when the org
+//     has one fixed tier, no plan and no approval step (the E2E org), so test 1
+//     asserts an active membership, not a "Join" button.
 
 /** The tier a post-save signal gives every new org — the one the UI applies to. */
 const DEFAULT_TIER = 'General membership';
@@ -115,30 +115,17 @@ test.describe('j27 membership questionnaire @p2', () => {
 		});
 		await expect(page.getByText('Questionnaire approved')).toBeHidden();
 
-		// Grading is asynchronous, and the CTA is a cached client query: advance it
-		// by re-reading the page, not by waiting in place. "Join" reappearing IS
-		// the pass verdict — a failed one would leave a waiting/retry CTA.
+		// Grading is asynchronous. Since be#1843 an approved auto-graded
+		// questionnaire joins the applicant at once when the org has one fixed
+		// tier, no plan and no approval step (the E2E org). Advance by re-reading
+		// the page: the active membership badge IS the pass verdict.
 		await expect(async () => {
-			await gotoHydrated(page, membershipPath(org.slug));
+			await gotoHydrated(page, `/org/${org.slug}`);
 			await waitForClientAuth(page);
 			await expect(
-				tierCard(page, DEFAULT_TIER).getByRole('button', { name: `Join ${DEFAULT_TIER}` })
+				page.getByTestId('status-badge').filter({ hasText: 'Membership status: Active' })
 			).toBeVisible({ timeout: 10_000 });
 		}).toPass({ timeout: 45_000 });
-
-		// Clearing the gate is not membership — the application is still owed.
-		// The apply itself is arranged here rather than clicked: driving
-		// ApplyDialog is tier-selection.spec.ts's subject, and this test is about
-		// the questionnaire. With the gate passed and no approval requirement
-		// left, a tier-bearing apply completes on the spot.
-		const outcome = await applyViaApi(applicant, org.slug, { tierId: org.defaultTierId });
-		expect(outcome.status).toBe('completed');
-
-		await gotoHydrated(page, `/org/${org.slug}`);
-		await waitForClientAuth(page);
-		await expect(
-			page.getByTestId('status-badge').filter({ hasText: 'Membership status: Active' })
-		).toBeVisible({ timeout: 15_000 });
 		await expect(
 			page.getByTestId('status-badge').filter({ hasText: `Membership tier: ${DEFAULT_TIER}` })
 		).toBeVisible();

@@ -6,7 +6,7 @@ import {
 	createVerifiedUser
 } from '../../support/factories';
 import { authenticateContext } from '../../support/session';
-import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
+import { gotoHydrated, waitForClientAuth, settleNetwork } from '../../support/navigation';
 
 // J11 (USER_JOURNEYS.md) — max_attempts + cooldown: after a REJECTED
 // submission the messaging surfaces on the EVENT ELIGIBILITY GATE (not the
@@ -91,7 +91,7 @@ async function submitAnswer(
 	await page.waitForURL(/\/questionnaire\//);
 	// Settle before answering: interactions during the initial re-renders are
 	// silently dropped, and an empty submission would burn an attempt.
-	await page.waitForLoadState('networkidle');
+	await settleNetwork(page);
 
 	// The event-page check must anchor at the END of the path: the fill route
 	// (/events/…/<slug>/questionnaire/<id>) CONTAINS the event slug.

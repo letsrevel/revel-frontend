@@ -1,7 +1,7 @@
 import { test, expect } from '../../support/fixtures';
 import { createOrganization } from '../../support/factories';
 import { authenticateContext } from '../../support/session';
-import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
+import { gotoHydrated, waitForClientAuth, settleNetwork } from '../../support/navigation';
 
 // Regression guards for #1193: the org admin shell renders exactly one `main`
 // landmark and one `#main-content`, the skip link lands focus past the admin
@@ -67,7 +67,7 @@ test.describe('Admin shell landmarks and CSP @p2', () => {
 		await gotoHydrated(page, `/org/${org.slug}/admin/events`);
 		await waitForClientAuth(page);
 		await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
-		await page.waitForLoadState('networkidle');
+		await settleNetwork(page);
 
 		expect(violations).toEqual([]);
 		await context.close();

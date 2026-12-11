@@ -50,6 +50,13 @@ export interface ThrowawayUser {
 }
 
 /**
+ * Cloudflare's documented dummy token. Verifies against Cloudflare's "always
+ * passes" test secret key (`1x0000000000000000000000000000000AA`) and is
+ * ignored when bot protection is off, so the helpers below work either way.
+ */
+export const TURNSTILE_TEST_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
+
+/**
  * Register a fresh user via the API and complete email verification through
  * Mailpit — for flows that consume per-user quotas (ticket limits,
  * questionnaire attempts) or destroy their account, where reusing a seeded
@@ -73,7 +80,8 @@ export async function createVerifiedUser(
 			password2: password,
 			first_name: firstName,
 			last_name: lastName,
-			accept_toc_and_privacy: true
+			accept_toc_and_privacy: true,
+			turnstile_token: TURNSTILE_TEST_TOKEN
 		})
 	});
 	if (!register.ok) {
@@ -508,7 +516,12 @@ export async function createGuestRsvp(eventId: string, label = 'Guest'): Promise
 	const rsvp = await fetchWithRetry(`${API_URL}/api/events/${eventId}/rsvp/yes/public`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ email, first_name: firstName, last_name: lastName })
+		body: JSON.stringify({
+			email,
+			first_name: firstName,
+			last_name: lastName,
+			turnstile_token: TURNSTILE_TEST_TOKEN
+		})
 	});
 	if (!rsvp.ok) {
 		throw new ApiError(

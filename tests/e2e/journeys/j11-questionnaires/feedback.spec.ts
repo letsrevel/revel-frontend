@@ -9,7 +9,7 @@ import {
 	rsvpOnBehalf
 } from '../../support/factories';
 import { authenticateContext } from '../../support/session';
-import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
+import { gotoHydrated, waitForClientAuth, settleNetwork } from '../../support/navigation';
 
 // J11 (USER_JOURNEYS.md) — post-event feedback questionnaire: an attendee of
 // a FINISHED event gets the "Feedback Available" panel on the event page,
@@ -86,7 +86,7 @@ test.describe('J11 feedback questionnaire @p3', () => {
 				.first()
 				.click();
 			await page.waitForURL(/\/questionnaire\//);
-			await page.waitForLoadState('networkidle');
+			await settleNetwork(page);
 
 			// Answer + submit (same drop-proof loop as the admission fills). Unlike
 			// admission questionnaires the page does NOT navigate back — with no
