@@ -12,6 +12,7 @@
 	import { slide } from 'svelte/transition';
 	import MarkdownContent from '$lib/components/common/MarkdownContent.svelte';
 	import Sticker from '$lib/components/brand/Sticker.svelte';
+	import Turnstile from '$lib/components/auth/Turnstile.svelte';
 	import FileUploadQuestion from '$lib/components/questionnaires/FileUploadQuestion.svelte';
 	import type {
 		QuestionnaireFileSchema,
@@ -36,6 +37,11 @@
 		submitted?: boolean;
 		/** Caller-mapped error line, rendered in the form's error alert. */
 		submitError?: string | null;
+		/**
+		 * Cloudflare Turnstile site key; null/omitted = bot protection off (no widget,
+		 * submit not gated). When set, the ready submit carries `turnstile_token`.
+		 */
+		turnstileSiteKey?: string | null;
 		/** Called with a validated submission payload. */
 		onSubmit: (payload: QuestionnaireSubmissionSchema) => void;
 		onCancel: () => void;
@@ -46,6 +52,7 @@
 		submitting = false,
 		submitted = false,
 		submitError = null,
+		turnstileSiteKey = null,
 		onSubmit,
 		onCancel
 	}: Props = $props();
@@ -72,6 +79,27 @@
 			}
 		}
 		return ids;
+	});
+
+	// Turnstile token (single-use) and widget handle; only used when a site key is configured.
+	let turnstileToken = $state('');
+	let turnstile = $state<ReturnType<typeof Turnstile> | null>(null);
+	// The card leaves under 300px for the normal widget on a 320px phone: use the compact one.
+	// Read once at mount: the widget renders once, so a later resize does not re-render it.
+	const turnstileSize: 'normal' | 'compact' =
+		typeof window !== 'undefined' && window.matchMedia?.('(max-width: 400px)').matches
+			? 'compact'
+			: 'normal';
+	const awaitingTurnstile = $derived(!!turnstileSiteKey && !turnstileToken);
+
+	// The token is spent by ANY ready submit that reached the server. When the caller's
+	// mutation settles without success (the form stays open for a retry), fetch a fresh
+	// one. Answers live in this component, so nothing is lost.
+	let wasSubmitting = false;
+	$effect(() => {
+		const inFlight = submitting;
+		if (wasSubmitting && !inFlight && !submitted) turnstile?.reset();
+		wasSubmitting = inFlight;
 	});
 
 	// Compute visible questions and sections based on selections
@@ -215,7 +243,8 @@
 			multiple_choice_answers: visibleMcAnswers,
 			free_text_answers: visibleFtAnswers,
 			file_upload_answers: visibleFuAnswers,
-			status: 'ready' as const
+			status: 'ready' as const,
+			...(turnstileSiteKey && turnstileToken ? { turnstile_token: turnstileToken } : {})
 		};
 	}
 
@@ -262,6 +291,7 @@
 
 	function handleSubmit(e: Event) {
 		e.preventDefault();
+		if (awaitingTurnstile) return;
 		localError = null;
 
 		const submission = buildSubmission();
@@ -410,6 +440,16 @@
 				{m['questionnaireSubmissionPage.validation_allRequired']()}
 			</p>
 		{/if}
+		{#if turnstileSiteKey}
+			<div class="w-full max-w-full">
+				<Turnstile
+					bind:this={turnstile}
+					siteKey={turnstileSiteKey}
+					bind:token={turnstileToken}
+					size={turnstileSize}
+				/>
+			</div>
+		{/if}
 		<!-- Narrow screens: the buttons stack full width, so neither overflows the
 		     card. From sm up they sit in one right-aligned row. The DOM order (cancel,
 		     then submit) is the visual order in both layouts, so focus order matches. -->
@@ -421,7 +461,7 @@
 				type="submit"
 				size="lg"
 				class="w-full font-extrabold shadow-poster sm:w-auto"
-				disabled={submitting || !allRequiredAnswered}
+				disabled={submitting || !allRequiredAnswered || awaitingTurnstile}
 			>
 				{#if submitting}
 					<Loader2 class="animate-spin" />

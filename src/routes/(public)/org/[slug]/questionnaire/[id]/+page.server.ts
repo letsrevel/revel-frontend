@@ -11,9 +11,13 @@ import { loginHref } from '$lib/utils/safe-redirect';
 import type { QuestionnaireTier } from '$lib/utils/questionnaire-join';
 import { log } from '$lib/server/logger';
 import { throwIfTransientUpstream } from '$lib/server/upstream';
+import { getTurnstileSiteKey } from '$lib/server/features';
 
 export const load: PageServerLoad = async ({ params, locals, fetch, url }) => {
 	const { slug, id: questionnaireId } = params;
+
+	// Public, cached `/version` lookup; fail-safe (null on error), never rejects.
+	const turnstileSiteKeyPromise = getTurnstileSiteKey(fetch);
 
 	// Auth is optional for the org lookup — a private org is still 404 for guests,
 	// and the redirect below sends them to log in either way.
@@ -110,6 +114,7 @@ export const load: PageServerLoad = async ({ params, locals, fetch, url }) => {
 	const tiers = await tiersPromise;
 
 	return {
+		turnstileSiteKey: await turnstileSiteKeyPromise,
 		tiers,
 		organization: {
 			id: organization.id,

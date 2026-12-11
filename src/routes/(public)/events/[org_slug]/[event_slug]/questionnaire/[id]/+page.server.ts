@@ -9,9 +9,13 @@ import {
 import { log } from '$lib/server/logger';
 import { throwIfTransientUpstream } from '$lib/server/upstream';
 import { loginRedirectPath } from '$lib/server/auth-guard';
+import { getTurnstileSiteKey } from '$lib/server/features';
 
-export const load: PageServerLoad = async ({ params, locals, url }) => {
+export const load: PageServerLoad = async ({ params, locals, url, fetch }) => {
 	const { org_slug, event_slug, id: questionnaireId } = params;
+
+	// Public, cached `/version` lookup; fail-safe (null on error), never rejects.
+	const turnstileSiteKeyPromise = getTurnstileSiteKey(fetch);
 
 	// Prepare headers with authentication if user is logged in
 	const headers: HeadersInit = {};
@@ -80,6 +84,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			}
 		},
 		brandTheme: event.organization.brand_theme ?? null,
-		questionnaire
+		questionnaire,
+		turnstileSiteKey: await turnstileSiteKeyPromise
 	};
 };

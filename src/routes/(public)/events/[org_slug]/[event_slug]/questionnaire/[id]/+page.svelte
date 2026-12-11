@@ -20,6 +20,7 @@
 		withSearchParam,
 		QUESTIONNAIRE_RETURN_PARAM
 	} from '$lib/utils/internal-return-url';
+	import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
 	import { seriesPassQueryKeys } from '$lib/queries/series-passes';
 
 	interface Props {
@@ -61,7 +62,11 @@
 			});
 
 			if (error || !result) {
-				throw new Error(m['questionnaireSubmissionPage.error_submitFailed']());
+				// Prefer the backend's localized `detail` (e.g. a failed bot check, a
+				// closed deadline) over the generic line.
+				throw new Error(
+					extractApiErrorDetail(error) ?? m['questionnaireSubmissionPage.error_submitFailed']()
+				);
 			}
 
 			return result;
@@ -221,6 +226,7 @@
 				submitting={submitMutation.isPending}
 				submitted={submitMutation.isSuccess}
 				{submitError}
+				turnstileSiteKey={data.turnstileSiteKey}
 				onSubmit={(payload) => submitMutation.mutate(payload)}
 				onCancel={goBackToEvent}
 			/>
