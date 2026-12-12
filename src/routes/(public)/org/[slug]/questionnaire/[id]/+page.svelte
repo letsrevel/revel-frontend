@@ -5,7 +5,10 @@
 	import { tick } from 'svelte';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { memembershipquestionnaireSubmitMembershipQuestionnaire } from '$lib/api';
-	import type { QuestionnaireSubmissionSchema } from '$lib/api/generated/types.gen';
+	import type {
+		MembershipEligibilitySchema,
+		QuestionnaireSubmissionSchema
+	} from '$lib/api/generated/types.gen';
 	import { withReturnUrl } from '$lib/utils/safe-redirect';
 	import {
 		isEventReturnUrl,
@@ -108,6 +111,16 @@
 	// Set after a submit that an evaluation will judge, on a tier that this
 	// questionnaire joins at once (BE #1834): the page waits here for the verdict.
 	let awaitingJoin = $state(false);
+	// When the waiting began: a verdict fetched before it predates the submission.
+	let waitingSince = 0;
+	/**
+	 * The first fresh verdict that is no longer "under evaluation", latched so a
+	 * later refetch cannot flip the panel back. Any such verdict ends the wait:
+	 * a join, a refusal (a cooldown, or `submit_questionnaire` when a retake is
+	 * allowed at once), or an earlier gate such as `complete_profile`, which
+	 * hides the evaluation from this page for as long as it blocks.
+	 */
+	let settled = $state<MembershipEligibilitySchema | null>(null);
 
 	const submitMutation = createMutation(() => ({
 		mutationFn: async (submission: QuestionnaireSubmissionSchema): Promise<SubmitResult> => {
@@ -161,6 +174,7 @@
 			if (joinsHere) {
 				// The evaluation may join the person (an automatic grade takes seconds,
 				// a staff review days). Stay here, say so and watch the verdict.
+				waitingSince = Date.now();
 				awaitingJoin = true;
 				return;
 			}
@@ -236,24 +250,17 @@
 	// The backend joined the person when an evaluation of this questionnaire was
 	// approved. Only the waiting path can say so: a submit that needs no evaluation
 	// (`autoAccepted`) creates none, so the backend never joins anyone there.
-	const nowMember = $derived(awaitingJoin && verdictQuery.data?.next_step === 'already_member');
-	/**
-	 * The review ended without a join (refused, cooldown, an approval that does
-	 * not join): stop waiting and say what the verdict says. Read only from a
-	 * settled fetch, so the cached pre-submit verdict cannot end the wait, and
-	 * `submit_questionnaire` (that same stale verdict) never counts.
-	 */
-	const settledVerdict = $derived(
-		awaitingJoin && !verdictQuery.isFetching ? (verdictQuery.data ?? null) : null
-	);
-	const reviewSettled = $derived(
-		!!settledVerdict &&
-			!nowMember &&
-			settledVerdict.next_step !== 'wait_for_questionnaire_evaluation' &&
-			settledVerdict.next_step !== 'submit_questionnaire'
-	);
+	$effect(() => {
+		if (!awaitingJoin || settled) return;
+		const verdict = verdictQuery.data;
+		if (!verdict || verdictQuery.dataUpdatedAt < waitingSince) return;
+		if (verdict.next_step === 'wait_for_questionnaire_evaluation') return;
+		settled = verdict;
+	});
+	const nowMember = $derived(settled?.next_step === 'already_member');
+	const needsProfile = $derived(settled?.next_step === 'complete_profile');
 	const poll = createPollWhile(
-		() => awaitingJoin && !nowMember && !reviewSettled,
+		() => awaitingJoin && !settled,
 		() => void verdictQuery.refetch()
 	);
 
@@ -308,7 +315,7 @@
 	$effect(() => {
 		if (!awaitingJoin) return;
 		void nowMember;
-		void reviewSettled;
+		void settled;
 		void tick().then(() => {
 			const heading = joinEl?.querySelector('h2');
 			if (!heading) return;
@@ -514,13 +521,20 @@
 							{@render backAction()}
 						{/snippet}
 					</EmptyState>
-				{:else if reviewSettled && settledVerdict}
+				{:else if needsProfile && settled}
+					<MembershipProfileStep
+						organizationName={data.organization.name}
+						missingFields={settled.missing_profile_fields}
+						returnPath={membershipHref}
+						headingLevel={2}
+					/>
+				{:else if settled}
 					<EmptyState
 						level={2}
 						tone="neutral"
 						icon={ClipboardList}
 						title={m['membershipQuestionnairePage.reviewDoneTitle']()}
-						body={getMembershipStatusMessage(settledVerdict)}
+						body={getMembershipStatusMessage(settled)}
 					>
 						{#snippet action()}
 							{@render backAction()}
