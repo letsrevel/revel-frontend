@@ -38,6 +38,7 @@ function makeOrg(over: Record<string, unknown> = {}) {
 
 function setup(over: {
 	isOwner?: boolean;
+	canEditOrganization?: boolean;
 	org?: Record<string, unknown>;
 	warningCounts?: unknown;
 	questionnaires?: unknown[];
@@ -49,6 +50,7 @@ function setup(over: {
 			componentProps: {
 				data: {
 					isOwner: over.isOwner ?? false,
+					canEditOrganization: over.canEditOrganization ?? false,
 					organization: makeOrg(over.org),
 					membershipQuestionnaires: over.questionnaires ?? [],
 					warningCounts: over.warningCounts === undefined ? COUNTS : over.warningCounts,
@@ -198,5 +200,17 @@ describe('org settings: require complete profile', () => {
 		setup({ org: { requires_full_profile: true } });
 		const box = screen.getByRole('checkbox', { name: label });
 		expect((box as HTMLInputElement).checked).toBe(true);
+	});
+});
+
+describe('org settings: FAQ editor', () => {
+	it('is absent without the edit_organization permission', () => {
+		setup({ canEditOrganization: false });
+		expect(screen.queryByRole('button', { name: 'Save FAQ' })).toBeNull();
+	});
+
+	it('is present with the edit_organization permission', () => {
+		setup({ canEditOrganization: true });
+		expect(screen.getByRole('button', { name: 'Save FAQ' })).toBeInTheDocument();
 	});
 });

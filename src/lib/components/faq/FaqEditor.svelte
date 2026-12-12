@@ -14,6 +14,7 @@
 		FAQ_QUESTION_MAX,
 		emptyFaqRow,
 		moveFaqRow,
+		textLength,
 		type FaqRow
 	} from './faq-rows';
 
@@ -43,8 +44,17 @@
 		document.getElementById(`${idPrefix}-question-${row.id}`)?.focus();
 	}
 
-	function removeRow(id: number): void {
+	async function removeRow(id: number): Promise<void> {
+		const index = rows.findIndex((r) => r.id === id);
+		if (index < 0) return;
 		rows = rows.filter((r) => r.id !== id);
+		await tick();
+		// Keep focus in the list: the row now at this index, else the previous one, else Add.
+		const neighbour = rows[index] ?? rows[index - 1];
+		const target = neighbour
+			? document.getElementById(`${idPrefix}-remove-${neighbour.id}`)
+			: document.getElementById(`${idPrefix}-add`);
+		target?.focus();
 	}
 
 	async function move(index: number, delta: -1 | 1): Promise<void> {
@@ -92,8 +102,8 @@
 				{@const touched = q !== '' || a !== ''}
 				{@const questionMissing = attempted && touched && q === ''}
 				{@const answerMissing = attempted && touched && a === ''}
-				{@const questionLong = row.question.trim().length > FAQ_QUESTION_MAX}
-				{@const answerLong = row.answer.length > FAQ_ANSWER_MAX}
+				{@const questionLong = textLength(row.question.trim()) > FAQ_QUESTION_MAX}
+				{@const answerLong = textLength(row.answer) > FAQ_ANSWER_MAX}
 				{@const questionError = attempted && (questionMissing || questionLong)}
 				{@const answerError = attempted && (answerMissing || answerLong)}
 				{@const qid = `${idPrefix}-question-${row.id}`}
@@ -164,7 +174,7 @@
 								questionLong ? 'text-destructive' : 'text-muted-foreground'
 							)}
 						>
-							{m['faq.admin.charCount']({ count: row.question.length, max: FAQ_QUESTION_MAX })}
+							{m['faq.admin.charCount']({ count: textLength(row.question), max: FAQ_QUESTION_MAX })}
 						</p>
 						{#if questionError}
 							<p id="{qid}-error" class="mt-1 text-xs text-destructive" role="alert">
@@ -192,7 +202,7 @@
 							id="{aid}-count"
 							class={cn('mt-1 text-xs', answerLong ? 'text-destructive' : 'text-muted-foreground')}
 						>
-							{m['faq.admin.charCount']({ count: row.answer.length, max: FAQ_ANSWER_MAX })}
+							{m['faq.admin.charCount']({ count: textLength(row.answer), max: FAQ_ANSWER_MAX })}
 						</p>
 					</div>
 				</li>
@@ -205,6 +215,7 @@
 			type="button"
 			variant="outline"
 			size="sm"
+			id="{idPrefix}-add"
 			onclick={addRow}
 			disabled={disabled || atLimit}
 		>

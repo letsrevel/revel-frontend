@@ -75,7 +75,10 @@ describe('FaqScopeEditor', () => {
 		const user = userEvent.setup();
 		const save = vi.fn().mockResolvedValue(stale);
 		const server = [{ question: 'Elsewhere?', answer: 'Yes' }];
-		const reload = vi.fn().mockResolvedValue({ entries: server, etag: '"v9"' });
+		const reload = vi
+			.fn()
+			.mockResolvedValueOnce({ entries: a, etag: '"v1"' }) // the refresh at mount
+			.mockResolvedValue({ entries: server, etag: '"v9"' });
 		mount(save, reload);
 		await renameQuestion(user, 'When?');
 		await user.click(screen.getByRole('button', { name: 'Save FAQ' }));
@@ -118,5 +121,58 @@ describe('FaqScopeEditor', () => {
 		await user.click(screen.getByRole('button', { name: 'Save FAQ' }));
 		expect(await screen.findByText('Too many entries.')).toBeInTheDocument();
 		expect(toast.error).toHaveBeenCalledWith('Too many entries.');
+	});
+
+	it('resets to the server FAQ on mount when the props are stale and nothing was edited', async () => {
+		const fresh = [{ question: 'Saved earlier?', answer: 'Yes' }];
+		const reload = vi.fn().mockResolvedValue({ entries: fresh, etag: '"v7"' });
+		mount(vi.fn(), reload);
+		await waitFor(() => expect(screen.getByLabelText(/^Question 1/)).toHaveValue('Saved earlier?'));
+		expect(screen.getByRole('button', { name: 'Save FAQ' })).toBeDisabled();
+	});
+
+	it('adopts the server ETag on mount when the FAQ is unchanged, so the next save uses it', async () => {
+		const user = userEvent.setup();
+		const save = vi.fn().mockResolvedValue({ entries: null, etag: '"v8"', status: 200 });
+		const reload = vi.fn().mockResolvedValue({ entries: a, etag: '"v7"' });
+		mount(save, reload);
+		await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+		await renameQuestion(user, 'When?');
+		await user.click(screen.getByRole('button', { name: 'Save FAQ' }));
+		await waitFor(() => expect(save).toHaveBeenCalled());
+		expect(save.mock.calls[0][1]).toBe('"v7"');
+	});
+
+	it('does not replace rows the organizer already edited when the refresh arrives late', async () => {
+		const user = userEvent.setup();
+		let resolveReload: (v: unknown) => void = () => undefined;
+		const reload = vi.fn().mockReturnValue(new Promise((r) => (resolveReload = r)));
+		mount(vi.fn(), reload);
+		await renameQuestion(user, 'Typing?');
+		resolveReload({ entries: [{ question: 'Other', answer: 'x' }], etag: '"v9"' });
+		await new Promise((r) => setTimeout(r, 0));
+		expect(screen.getByLabelText(/^Question 1/)).toHaveValue('Typing?');
+	});
+
+	it('ignores a failed refresh on mount silently', async () => {
+		const reload = vi.fn().mockRejectedValue(new Error('offline'));
+		mount(vi.fn(), reload);
+		await waitFor(() => expect(reload).toHaveBeenCalled());
+		expect(screen.queryByRole('alert')).toBeNull();
+		expect(screen.getByLabelText(/^Question 1/)).toHaveValue('Where?');
+	});
+
+	it('shows the stored text after a save and turns Save off', async () => {
+		const user = userEvent.setup();
+		const stored = [{ question: 'When?', answer: 'Cleaned answer' }];
+		const save = vi.fn().mockResolvedValue({ entries: stored, etag: '"v2"', status: 200 });
+		mount(save, vi.fn());
+		await renameQuestion(user, 'When?');
+		await user.click(screen.getByRole('button', { name: 'Save FAQ' }));
+		await waitFor(() => expect(toast.success).toHaveBeenCalled());
+		expect(screen.getByRole('button', { name: 'Save FAQ' })).toBeDisabled();
+		await waitFor(() =>
+			expect(screen.getByLabelText(/^Answer 1/)).toHaveTextContent('Cleaned answer')
+		);
 	});
 });

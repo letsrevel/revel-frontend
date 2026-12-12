@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { toast } from 'svelte-sonner';
 	import { Button } from '$lib/components/ui/button';
@@ -8,6 +9,7 @@
 	import FaqEditor from './FaqEditor.svelte';
 	import { FaqDraft } from './faq-draft.svelte';
 	import {
+		decideMountReload,
 		sameEntries,
 		saveWithConflictRetry,
 		type ScopeReloadFn,
@@ -41,6 +43,36 @@
 	// An unfinished row counts as a change too, so Save can show what is missing.
 	const changed = $derived(!sameEntries(faq.entries, baseline) || !faq.valid);
 
+	// A save that starts before the mount reload resolves must not be overwritten by it.
+	let saveRuns = 0;
+
+	// The props can be stale (a remount after a save, a client-side return to the page).
+	onMount(() => {
+		const runsAtMount = saveRuns;
+		void (async () => {
+			try {
+				const fresh = await reload();
+				if (!fresh) return;
+				const decision = decideMountReload({
+					server: fresh.entries,
+					baseline,
+					draft: faq.entries,
+					draftPristine: faq.valid && faq.rows.length === baseline.length,
+					saveRan: saveRuns !== runsAtMount || busy
+				});
+				if (decision === 'reset') {
+					faq.reset(fresh.entries);
+					baseline = fresh.entries;
+					etag = fresh.etag;
+				} else if (decision === 'adopt-etag') {
+					etag = fresh.etag;
+				}
+			} catch {
+				// A failed refresh is not shown: the save flow handles a stale state.
+			}
+		})();
+	});
+
 	async function handleSave(): Promise<void> {
 		if (busy || disabled) return;
 		errorMessage = null;
@@ -50,12 +82,15 @@
 			return;
 		}
 		busy = true;
+		saveRuns++;
 		try {
 			const sent = faq.entries;
 			const outcome = await saveWithConflictRetry({ entries: sent, etag, baseline, save, reload });
 			if (outcome.kind === 'saved') {
 				baseline = outcome.entries;
 				etag = outcome.etag;
+				// Show what is stored (the server may have cleaned the text), so Save turns off.
+				faq.reset(outcome.entries);
 				conflict = false;
 				faq.attempted = false;
 				toast.success(m['faq.admin.saved']());

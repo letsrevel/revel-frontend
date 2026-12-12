@@ -62,6 +62,37 @@ describe('FaqEditor', () => {
 		expect(questions()).toEqual(['First', 'Third']);
 	});
 
+	it('moves focus to the next row Remove button after a removal', async () => {
+		const user = userEvent.setup();
+		render(FaqEditorHarness, { props: { initial: three } });
+		screen.getByRole('button', { name: 'Remove question 2' }).focus();
+		await user.keyboard('{Enter}');
+		expect(questions()).toEqual(['First', 'Third']);
+		expect(screen.getByRole('button', { name: 'Remove question 2' })).toHaveFocus();
+	});
+
+	it('focuses the previous Remove button after removing the last row', async () => {
+		const user = userEvent.setup();
+		render(FaqEditorHarness, { props: { initial: three } });
+		screen.getByRole('button', { name: 'Remove question 3' }).focus();
+		await user.keyboard('{Enter}');
+		expect(screen.getByRole('button', { name: 'Remove question 2' })).toHaveFocus();
+	});
+
+	it('focuses Add question after removing the only row', async () => {
+		const user = userEvent.setup();
+		render(FaqEditorHarness, { props: { initial: [three[0]] } });
+		screen.getByRole('button', { name: 'Remove question 1' }).focus();
+		await user.keyboard('{Enter}');
+		expect(screen.getByRole('button', { name: 'Add question' })).toHaveFocus();
+	});
+
+	it('counts emoji as one character in the counter', () => {
+		const answer = '\u{1F600}'.repeat(10);
+		render(FaqEditorHarness, { props: { initial: [{ question: 'Q', answer }] } });
+		expect(screen.getByText(/^10 \/ 2000/)).toBeInTheDocument();
+	});
+
 	it('disables add at 50 rows and says why', () => {
 		const fifty = Array.from({ length: 50 }, (_, i) => ({ question: `Q${i}`, answer: 'a' }));
 		render(FaqEditorHarness, { props: { initial: fifty } });

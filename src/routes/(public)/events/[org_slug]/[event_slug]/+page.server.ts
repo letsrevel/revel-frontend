@@ -14,11 +14,9 @@ import {
 	eventpublicdetailsListResources,
 	eventpublicticketsListTiers,
 	eventpublicdiscoveryGetEventTokenDetails,
-	userpreferencesGetGeneralPreferences,
-	eventseriesGetEventSeries,
-	organizationGetOrganization
+	userpreferencesGetGeneralPreferences
 } from '$lib/api';
-import { loadScopeFaq } from '$lib/server/faq';
+import { startEventParentFaqs } from '$lib/server/faq';
 import type { PageServerLoad } from './$types';
 import type { UserEventStatus } from '$lib/utils/eligibility';
 import type {
@@ -89,16 +87,7 @@ export const load: PageServerLoad = async ({
 
 		// Series and organization FAQs start now and run in parallel with the
 		// loads below. They never reject (private scopes just give []).
-		const seriesFaqPromise = event.event_series
-			? loadScopeFaq(
-					eventseriesGetEventSeries({ fetch, path: { series_id: event.event_series.id }, headers }),
-					'series'
-				)
-			: Promise.resolve([]);
-		const organizationFaqPromise = loadScopeFaq(
-			organizationGetOrganization({ fetch, path: { slug: event.organization.slug }, headers }),
-			'organization'
-		);
+		const parentFaqs = startEventParentFaqs({ fetch, headers, event });
 
 		// Compute SEO and soft-404 for past/cancelled events
 		const lang = resolveLang(request);
@@ -302,8 +291,8 @@ export const load: PageServerLoad = async ({
 			isStaff,
 			eventTokenDetails,
 			userVisibility,
-			seriesFaq: await seriesFaqPromise,
-			organizationFaq: await organizationFaqPromise,
+			seriesFaq: await parentFaqs.seriesFaq,
+			organizationFaq: await parentFaqs.organizationFaq,
 			turnstileSiteKey: await turnstileSiteKeyPromise,
 			// Explicitly pass authentication state to the page. The token
 			// itself is NOT shipped — the client reads it from authStore to

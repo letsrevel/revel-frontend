@@ -1,5 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { saveWithConflictRetry, sameEntries, type ScopeSaveResult } from './faq-scope-save';
+import {
+	decideMountReload,
+	saveWithConflictRetry,
+	sameEntries,
+	type ScopeSaveResult
+} from './faq-scope-save';
 
 const a = [{ question: 'Q1', answer: 'A1' }];
 const b = [{ question: 'Q2', answer: 'A2' }];
@@ -113,5 +118,30 @@ describe('saveWithConflictRetry', () => {
 			reload: vi.fn()
 		});
 		expect(out).toEqual({ kind: 'error', error: boom });
+	});
+});
+
+describe('decideMountReload', () => {
+	const a = [{ question: 'A?', answer: 'a' }];
+	const b = [{ question: 'B?', answer: 'b' }];
+	const base = { server: a, baseline: a, draft: a, draftPristine: true, saveRan: false };
+
+	it('adopts the ETag when the server FAQ equals the baseline', () => {
+		expect(decideMountReload(base)).toBe('adopt-etag');
+		expect(decideMountReload({ ...base, draft: b, draftPristine: false })).toBe('adopt-etag');
+	});
+
+	it('resets when the server differs and the organizer changed nothing', () => {
+		expect(decideMountReload({ ...base, server: b })).toBe('reset');
+	});
+
+	it('ignores a differing server state once the organizer edited', () => {
+		expect(decideMountReload({ ...base, server: b, draft: b })).toBe('ignore');
+		expect(decideMountReload({ ...base, server: b, draftPristine: false })).toBe('ignore');
+	});
+
+	it('ignores everything after a save ran', () => {
+		expect(decideMountReload({ ...base, server: b, saveRan: true })).toBe('ignore');
+		expect(decideMountReload({ ...base, saveRan: true })).toBe('ignore');
 	});
 });

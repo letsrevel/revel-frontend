@@ -724,13 +724,15 @@
 
 	{#if data.canEditOrganization}
 		{@const faqApi = orgFaqApi(data.organization.slug, () => authStore.accessToken)}
-		<FaqScopeEditor
-			initialEntries={data.organization.faq ?? []}
-			initialEtag={data.organizationEtag}
-			save={faqApi.save}
-			reload={faqApi.reload}
-			idPrefix="org-faq"
-		/>
+		{#key data.organization.slug}
+			<FaqScopeEditor
+				initialEntries={data.organization.faq ?? []}
+				initialEtag={data.organizationEtag}
+				save={faqApi.save}
+				reload={faqApi.reload}
+				idPrefix="org-faq"
+			/>
+		{/key}
 	{/if}
 </div>
 

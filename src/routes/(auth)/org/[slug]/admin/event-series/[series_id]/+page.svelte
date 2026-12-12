@@ -144,6 +144,8 @@
 	// the union and gates every header-action + row-action + drift-banner
 	// entry point on this dashboard.
 	const canEdit = $derived($page.data.canManageRecurring === true);
+	// The FAQ endpoint needs edit_event_series (create_event is not enough).
+	const canEditFaq = $derived($page.data.canEditEventSeries === true);
 
 	// Series-settings dialog. Auto-opens when the dashboard is loaded with
 	// `?settings=open` (the 301 redirect from the retired `/edit` route sets this
@@ -357,15 +359,6 @@
 			organizationVisibility={organization.visibility}
 			organizationStripeConnected={organization.is_stripe_connected}
 		/>
-	{:else if activeTab === 'faq'}
-		<FaqScopeEditor
-			initialEntries={data.faq}
-			initialEtag={data.faqEtag}
-			save={faqApi.save}
-			reload={faqApi.reload}
-			idPrefix="series-faq"
-			disabled={!canEdit}
-		/>
 	{:else if activeTab === 'upcoming'}
 		<section id="upcoming-occurrences" aria-labelledby="upcoming-heading">
 			<h2 id="upcoming-heading" class="sr-only">
@@ -425,6 +418,20 @@
 			{/if}
 		</section>
 	{/if}
+
+	<!-- Kept mounted (hidden) so unsaved edits and the saved state survive a tab switch. -->
+	<div hidden={activeTab !== 'faq'} data-testid="series-faq-panel">
+		{#key data.seriesId}
+			<FaqScopeEditor
+				initialEntries={data.faq}
+				initialEtag={data.faqEtag}
+				save={faqApi.save}
+				reload={faqApi.reload}
+				idPrefix="series-faq"
+				disabled={!canEditFaq}
+			/>
+		{/key}
+	</div>
 
 	<!-- Cancelled dates (exdates) -->
 	{#if exdates.length > 0}

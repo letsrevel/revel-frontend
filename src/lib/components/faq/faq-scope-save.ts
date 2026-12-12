@@ -85,3 +85,27 @@ export function toScopeResult(result: SdkResult): ScopeSaveResult {
 		error: result.error
 	};
 }
+
+export type MountReloadDecision = 'ignore' | 'adopt-etag' | 'reset';
+
+/**
+ * What to do with the state a reload at mount returns.
+ * - `ignore`: a save ran meanwhile, or the organizer is already editing and the server differs
+ *   (a later save gets a 412 and the conflict flow takes over).
+ * - `adopt-etag`: the server FAQ equals the baseline, so only the ETag may be stale.
+ * - `reset`: the server FAQ differs and the organizer changed nothing, so show the server state.
+ */
+export function decideMountReload(args: {
+	server: FaqEntry[];
+	baseline: FaqEntry[];
+	/** Complete entries of the draft rows. */
+	draft: FaqEntry[];
+	/** True when no row is invalid and no row was added or removed. */
+	draftPristine: boolean;
+	saveRan: boolean;
+}): MountReloadDecision {
+	if (args.saveRan) return 'ignore';
+	if (sameEntries(args.server, args.baseline)) return 'adopt-etag';
+	if (args.draftPristine && sameEntries(args.draft, args.baseline)) return 'reset';
+	return 'ignore';
+}

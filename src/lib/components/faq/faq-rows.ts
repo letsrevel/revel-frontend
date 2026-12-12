@@ -17,6 +17,11 @@ export interface FaqRow {
 
 let counter = 0;
 
+/** Length in code points, like Python `len` on the backend (`.length` counts UTF-16 units). */
+export function textLength(text: string): number {
+	return [...text].length;
+}
+
 /** Monotonic local id for keying editor rows. */
 export function nextFaqRowId(): number {
 	return counter++;
@@ -47,8 +52,8 @@ export function faqRowCompleteness(row: FaqRow): 'complete' | 'blank' | 'invalid
 	if (
 		question &&
 		answer &&
-		question.length <= FAQ_QUESTION_MAX &&
-		row.answer.length <= FAQ_ANSWER_MAX
+		textLength(question) <= FAQ_QUESTION_MAX &&
+		textLength(row.answer) <= FAQ_ANSWER_MAX
 	)
 		return 'complete';
 	return 'invalid';

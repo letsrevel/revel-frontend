@@ -106,4 +106,15 @@ describe('faq-rows', () => {
 		expect(moveFaqRow(rows, 1, 1).map((r) => r.question)).toEqual(['1', '2']);
 		expect(moveFaqRow(rows, 5, 1)).toEqual(rows);
 	});
+
+	it('counts code points like the backend, not UTF-16 units', () => {
+		const emoji = '\u{1F600}'; // 1 code point, 2 UTF-16 units
+		const answer = (n: number) => 'a'.repeat(n - 100) + emoji.repeat(100);
+		expect(answer(2000).length).toBeGreaterThan(2000);
+		expect(faqRowCompleteness(row('Q', answer(2000)))).toBe('complete');
+		expect(faqRowCompleteness(row('Q', answer(2001)))).toBe('invalid');
+		const question = (n: number) => 'q'.repeat(n - 50) + emoji.repeat(50);
+		expect(faqRowCompleteness(row(question(200), 'A'))).toBe('complete');
+		expect(faqRowCompleteness(row(question(201), 'A'))).toBe('invalid');
+	});
 });
