@@ -12,6 +12,39 @@ export interface MembershipFlow {
 	requiresApproval: boolean;
 	/** The tier sells a plan (online or offline): payment is part of joining. */
 	isPaid: boolean;
+	/**
+	 * Accepting the questionnaire answers makes the person a member at once
+	 * (BE #1834): no Join step is left. See `joinsOnQuestionnaireApproval`.
+	 */
+	joinsOnApproval?: boolean;
+}
+
+/** What the public tier listing says about one tier, for `joinsOnQuestionnaireApproval`. */
+export interface ListedTier {
+	questionnaire_id?: string | null;
+	requires_approval: boolean;
+	/** The tier's active plans (the public listing only serializes those). */
+	plans: readonly unknown[];
+}
+
+/**
+ * Does approving this tier's questionnaire join the person at once (BE #1834)?
+ *
+ * The backend joins when the questionnaire gates exactly one fixed standard tier
+ * that has no active plan and needs no staff approval. A tier gated only through
+ * the org default questionnaire is fixed only when it is the org's one standard
+ * tier. The public listing resolves the questionnaire (override or default) and
+ * cannot tell the two apart, so this answers yes only for an org with ONE listed
+ * (standard) tier. Conservative on purpose: a multi-tier org keeps the Join step
+ * in its copy rather than promise a join the backend will not make.
+ */
+export function joinsOnQuestionnaireApproval(tier: ListedTier, listedTierCount: number): boolean {
+	return (
+		listedTierCount === 1 &&
+		!!tier.questionnaire_id &&
+		!tier.requires_approval &&
+		tier.plans.length === 0
+	);
 }
 
 /**
@@ -49,6 +82,10 @@ function outcomeStep(outcome: MembershipFlowOutcome): string {
 export function membershipFlowSteps(flow: MembershipFlow): string[] {
 	const last = outcomeStep(membershipFlowOutcome(flow));
 	if (!flow.hasQuestionnaire) return [last];
+	// The approval itself is the join: no review step and no Join step after it.
+	if (flow.joinsOnApproval && membershipFlowOutcome(flow) === 'join') {
+		return [m['membershipFlow.stepQuestionnaire'](), m['membershipFlow.stepJoinOnApproval']()];
+	}
 	return [m['membershipFlow.stepQuestionnaire'](), m['membershipFlow.stepAnswersReview'](), last];
 }
 

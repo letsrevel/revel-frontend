@@ -17,6 +17,7 @@ import * as m from '$lib/paraglide/messages.js';
  * - `retry_later` — the questionnaire can be retaken after `retry_on`
  * - `reapply` — a previous application ended; the user may apply again
  * - `member` — the user is already a member
+ * - `profile` — the org asks for a complete profile first (`missing_profile_fields`)
  * - `info` — nothing actionable: invitation-only or a plain denial
  */
 export type MembershipCtaKind =
@@ -28,6 +29,7 @@ export type MembershipCtaKind =
 	| 'retry_later'
 	| 'reapply'
 	| 'member'
+	| 'profile'
 	| 'info';
 
 /**
@@ -54,6 +56,8 @@ export function getMembershipCtaKind(e: MembershipEligibilitySchema): Membership
 			return 'reapply';
 		case 'requires_invitation':
 			return 'info';
+		case 'complete_profile':
+			return 'profile';
 		case 'submit_application':
 			// BE #831 / #735. Emitted by `PaymentReadyGate` (#10) alone, and only for
 			// a PLAN-BEARING verdict: manual approval is required and the caller has
@@ -73,22 +77,14 @@ export function getMembershipCtaKind(e: MembershipEligibilitySchema): Membership
 			// nothing to press; the caller now sends the user at the plans instead.
 			return 'payment';
 	}
-	// No next_step: `allowed` decides. Since BE #788 a pending tier-less
-	// application arrives with an explicit `wait_for_approval`, so it is caught by
-	// the switch above and never reaches here; an allowed verdict with no
-	// next_step means the user really can apply (e.g. approval-required orgs with
-	// no application on file, which carry reason_code `requires_approval` as
-	// policy context, not as a blocker).
+	// No next_step: `allowed` decides. A pending tier-less application carries
+	// `wait_for_approval` (BE #788) and never reaches here; an allowed verdict with
+	// no next_step means the user can apply (`requires_approval` is policy context).
 	//
-	// The refused half of this line is also where terminal refusals land, and that
-	// is deliberate on both sides. BE #812 gave the questionnaire attempts cap its
-	// own code (`membership_questionnaire_attempts_exhausted`) precisely so the
-	// gate could stop emitting `submit_questionnaire` to a user who can never
-	// submit again: it blocks with NO next_step, which is the only way this
-	// function can be told "there is no move left". `info` is that state — the
-	// caller renders the explanation and no control — so the new code needs
-	// nothing here beyond its REASON_MESSAGES entry. Same shape as its neighbour
-	// `membership_questionnaire_failed`, which has always arrived this way.
+	// Terminal refusals land on the refused half on purpose: BE #812 blocks the
+	// questionnaire attempts cap with NO next_step, the only way to say "no move
+	// left". `info` renders the explanation and no control, like its neighbour
+	// `membership_questionnaire_failed`.
 	return e.allowed ? 'join' : 'info';
 }
 
@@ -130,6 +126,7 @@ const GATE_BLOCKING_REASON_CODES: readonly MembershipReasonCode[] = [
 	'membership_questionnaire_retake_cooldown',
 	'membership_questionnaire_attempts_exhausted',
 	'requires_approval',
+	'requires_full_profile',
 	'membership_paused'
 ];
 
@@ -412,6 +409,7 @@ const REASON_MESSAGES: Partial<Record<MembershipReasonCode, () => string>> = {
 	membership_questionnaire_attempts_exhausted: () =>
 		m['membershipEligibility.reason.membership_questionnaire_attempts_exhausted'](),
 	requires_approval: () => m['membershipEligibility.reason.requires_approval'](),
+	requires_full_profile: () => m['membershipEligibility.reason.requires_full_profile'](),
 	duplicate_active_subscription: () =>
 		m['membershipEligibility.reason.duplicate_active_subscription'](),
 	membership_paused: () => m['membershipEligibility.reason.membership_paused'](),
