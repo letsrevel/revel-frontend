@@ -1070,7 +1070,8 @@
 		"accessibility_skipTo": "Skip to {section}",
 		"claimSuccess_organization": "You've been added to {name}!",
 		"claimSuccess_event": "You've been invited to {name}!",
-		"opensInNewTab": "opens in a new tab"
+		"opensInNewTab": "opens in a new tab",
+		"claimProfileRequired_organization": "You could not join from the invite link: the organization asks for a complete profile. Complete your profile, then open the invite link again."
 	},
 	"confirmDeletionPage": {
 		"title": "Confirm Account Deletion - Revel",
@@ -3983,7 +3984,9 @@
 				"contactMethodEmailHelp": "Show a button that opens the visitor's email client with your contact email pre-filled.",
 				"contactMethodForm": "Contact form",
 				"contactMethodFormHelp": "Show a button that opens an in-app message form. Messages are emailed to your verified contact email.",
-				"contactMethodVerifyHint": "Verify your contact email above to enable Email link or Contact form options."
+				"contactMethodVerifyHint": "Verify your contact email above to enable Email link or Contact form options.",
+				"requireFullProfileLabel": "Require a complete profile to join",
+				"requireFullProfileHelp": "People who join need a profile picture, a name and pronouns. Existing members, pending or approved applications and staff are not affected."
 			},
 			"social": {
 				"heading": "Social Media Links",
@@ -5670,7 +5673,9 @@
 		"photoWhyComplete": "This event asks for a complete profile so the organizers know who is coming. Please use a clear, recent photo of yourself as your profile picture.",
 		"photoHint": "Use a photo where your face is visible. A pet, a flower or a logo is not enough for this event.",
 		"savedRedirecting": "Profile updated! Redirecting...",
-		"telegramUnavailable": "Telegram is not available on this instance."
+		"telegramUnavailable": "Telegram is not available on this instance.",
+		"photoWhyCompleteOrg": "This organization asks for a complete profile so it knows who joins. Please use a clear, recent photo of yourself as your profile picture.",
+		"photoHintOrg": "Use a photo where your face is visible. A pet, a flower or a logo is not enough for this organization."
 	},
 	"profilePage": {
 		"title": "Profile - Revel",
@@ -8028,7 +8033,8 @@
 			"requires_invitation": "Joining is by invitation — ask the organization for an invite link.",
 			"duplicate_active_subscription": "You already have an active subscription with this organization.",
 			"membership_paused": "Your membership is currently paused.",
-			"generic": "You can't join right now."
+			"generic": "You can't join right now.",
+			"requires_full_profile": "This organization asks for a complete profile before you join."
 		},
 		"wait": {
 			"questionnaire_evaluation": "Your questionnaire is being reviewed — we'll let you know once it's evaluated.",
@@ -8038,7 +8044,8 @@
 		"joinTier": "Join {tier}",
 		"choosePlan": "You're eligible — choose a plan below to join.",
 		"applyChoosePlan": "Choose a plan to apply — the organization reviews applications before payment.",
-		"seePaymentDetails": "See payment details"
+		"seePaymentDetails": "See payment details",
+		"checkAgain": "Check again"
 	},
 	"membershipFlow": {
 		"stepsHeading": "How joining works",
@@ -8064,7 +8071,8 @@
 		"requestsTabNote": "Only applications that wait for your review appear here. When review is off, people join without one.",
 		"joinNow": "Join now",
 		"joining": "Joining…",
-		"joinOrgNow": "Join {orgName} now"
+		"joinOrgNow": "Join {orgName} now",
+		"stepJoinOnApproval": "Once your answers are accepted, you become a member."
 	},
 	"membershipApply": {
 		"title": "Join {orgName}",
@@ -8114,7 +8122,10 @@
 		"acceptedBody": "You can continue joining {orgName} now.",
 		"pendingToast": "Questionnaire submitted — we'll let you know once it's been evaluated.",
 		"acceptedToast": "Questionnaire passed — you can continue joining.",
-		"submitError": "Could not submit the questionnaire. Please try again."
+		"submitError": "Could not submit the questionnaire. Please try again.",
+		"nowMemberTitle": "You're now a member of {orgName}",
+		"nowMemberBody": "Your answers were accepted and you joined {orgName}. There is nothing else to do.",
+		"pendingJoinsToast": "Thanks! Once your answers are accepted, you become a member."
 	},
 	"cancelSub": {
 		"title": "Cancel membership",
@@ -12672,5 +12683,10 @@
 	"accountPrivacyPage.attendeeNames.loadError": "We could not load your choice. Reload the page to try again.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Read the privacy policy",
 	"accountPrivacyPage.attendeeNames.loginRequired": "Your session ended. Sign in again to save your choice.",
-	"ownershipTransfer.link.reopenHint": "To try again, open the link from the email again."
+	"ownershipTransfer.link.reopenHint": "To try again, open the link from the email again.",
+	"membershipProfile": {
+		"title": "Complete your profile to join {orgName}",
+		"body": "{orgName} asks for a complete profile from people who join. Add the following to your profile, then come back to join:",
+		"cta": "Complete your profile"
+	}
 }
