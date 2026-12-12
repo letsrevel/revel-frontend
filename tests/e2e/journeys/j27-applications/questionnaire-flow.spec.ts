@@ -40,8 +40,9 @@ import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 //     the 200 carries `requires_evaluation: true` and no verdict — the page
 //     toasts and returns to the org page either way (on an org whose only tier
 //     the approval joins, the toast says so: "Thanks! Once your answers are
-//     accepted, you become a member."). The panel is reachable only for `requires_evaluation: false`, which
-//     is why its copy is neutral about WHO evaluates (#697). The modes diverge
+//     accepted, you become a member."). The panel is reachable only for
+//     `requires_evaluation: false`, which is why its copy is neutral about WHO
+//     evaluates (#697). The modes diverge
 //     on what the org page says NEXT — member vs. still waiting.
 //   * since be#1843 clearing the gate joins the applicant at once when the org
 //     has one fixed tier, no plan and no approval step (the E2E org), so test 1
