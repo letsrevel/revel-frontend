@@ -804,6 +804,31 @@ describe('TierCard', () => {
 			}
 		);
 
+		it("lists two steps, ending in the questionnaire approval, for the org's only joinable tier", () => {
+			renderCard({ tier: makeTier({ questionnaire_id: 'q-1' }), listedTierCount: 1 });
+
+			const items = stepItems();
+			expect(items).toEqual([
+				m['membershipFlow.stepQuestionnaire'](),
+				m['membershipFlow.stepJoinOnApproval']()
+			]);
+		});
+
+		it('keeps three steps when the org lists two tiers', () => {
+			renderCard({ tier: makeTier({ questionnaire_id: 'q-1' }), listedTierCount: 2 });
+
+			expect(stepItems()).toHaveLength(3);
+		});
+
+		it('keeps three steps when approval is required even for a single tier', () => {
+			renderCard({
+				tier: makeTier({ questionnaire_id: 'q-1', requires_approval: true }),
+				listedTierCount: 1
+			});
+
+			expect(stepItems()).toHaveLength(3);
+		});
+
 		it('renders no steps list for a tier without a questionnaire', () => {
 			renderCard({ tier: makeTier({ requires_approval: true }) });
 

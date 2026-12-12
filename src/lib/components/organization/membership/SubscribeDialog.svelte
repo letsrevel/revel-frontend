@@ -28,6 +28,12 @@
 	import { formatDate } from '$lib/utils/date';
 	import { Loader2 } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
+	import MembershipProfileStep from './MembershipProfileStep.svelte';
+	import {
+		isMembershipProfileBlock,
+		type MembershipProfileBlock
+	} from '$lib/utils/membership-profile';
+	import { membershipReturnPath } from '$lib/utils/internal-return-url';
 
 	interface Props {
 		open: boolean;
@@ -88,6 +94,12 @@
 	const neverExpires = $derived(isLifetimePlan(plan));
 
 	let errorMessage = $state<string | null>(null);
+	// The org asks for a complete profile before the join (#1455): not an error,
+	// the dialog shows the shared step instead of the alert and the button.
+	let profileBlock = $state<MembershipProfileBlock | null>(null);
+	const profileReturnPath = $derived(
+		membershipReturnPath(resolve('/(public)/org/[slug]/membership', { slug: organizationSlug }))
+	);
 	// Set on success and never cleared: the browser is on its way to Stripe, so
 	// the CTA must stay in its loading state until the page is replaced.
 	let redirecting = $state(false);
@@ -173,6 +185,7 @@
 	const subscribeMutation = createMutation(() => ({
 		mutationFn: async () => {
 			errorMessage = null;
+			profileBlock = null;
 			const res = await mesubscriptionsSubscribe({
 				path: { org_id: organizationId },
 				body: { plan_id: plan.id },
@@ -185,6 +198,14 @@
 				errorMessage = null;
 				activationDetail = backendMessage(res.error);
 				activationPending = true;
+				return null;
+			}
+			if (isMembershipProfileBlock(res.error)) {
+				profileBlock = res.error;
+				// The CTA verdict on the page is stale now.
+				queryClient.invalidateQueries({
+					queryKey: ['org', organizationSlug, 'join-eligibility']
+				});
 				return null;
 			}
 			// hey-api resolves rather than throws — a missing payload is a failure
@@ -253,6 +274,11 @@
 		const pending = subscribeMutation.isPending;
 		const goingToStripe = redirecting;
 		return pending || goingToStripe;
+	});
+
+	// A reopened dialog asks again: the user may have completed the profile since.
+	$effect(() => {
+		if (open) profileBlock = null;
 	});
 
 	function handleOpenChange(next: boolean): void {
@@ -331,6 +357,12 @@
 				<h3 class="text-lg font-semibold">{m['subscribe.return.welcome']()}</h3>
 				<p class="text-sm text-muted-foreground">{m['subscribe.return.welcomeBody']()}</p>
 			</div>
+		{:else if profileBlock}
+			<MembershipProfileStep
+				{organizationName}
+				missingFields={profileBlock.missing_profile_fields}
+				returnPath={profileReturnPath}
+			/>
 		{:else}
 			<div class="space-y-4">
 				<div class="rounded-lg border bg-muted/40 p-3">
@@ -409,6 +441,10 @@
 				<!-- Nothing left to press: a second attempt can only hit the same 409
 				     until the webhook lands, and a completed free join would only be
 				     refused as a duplicate subscription. -->
+				<Button variant="outline" onclick={() => handleOpenChange(false)}>
+					{m['common.close']()}
+				</Button>
+			{:else if profileBlock}
 				<Button variant="outline" onclick={() => handleOpenChange(false)}>
 					{m['common.close']()}
 				</Button>

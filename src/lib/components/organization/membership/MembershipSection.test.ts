@@ -357,6 +357,18 @@ describe('MembershipSection', () => {
 		expect(screen.queryByRole('button', { name: /^join /i })).toBeNull();
 	});
 
+	it('tells each tier card how many tiers are listed, so one tier joins on approval', () => {
+		const q = { questionnaire_id: 'q-1' };
+		const { unmount } = renderSection({ tiers: [makeTier({ id: 't-a', name: 'A', ...q })] });
+		expect(screen.getByText(m['membershipFlow.stepJoinOnApproval']())).toBeInTheDocument();
+		unmount();
+
+		renderSection({
+			tiers: [makeTier({ id: 't-a', name: 'A', ...q }), makeTier({ id: 't-b', name: 'B', ...q })]
+		});
+		expect(screen.queryByText(m['membershipFlow.stepJoinOnApproval']())).toBeNull();
+	});
+
 	it('does not render the owner note when there are no tiers', () => {
 		renderSection({ isOwner: true, tiers: [] });
 

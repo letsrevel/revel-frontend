@@ -237,6 +237,7 @@
 						onSubscribe={handleSubscribe}
 						showJoinCta={showJoinCtas}
 						{viewer}
+						listedTierCount={tiers.length}
 					/>
 				{/each}
 			</div>
