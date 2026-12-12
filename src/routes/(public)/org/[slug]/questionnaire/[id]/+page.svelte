@@ -14,13 +14,24 @@
 	} from '$lib/utils/internal-return-url';
 	import { nestedEventReturnUrl, tierIdFromReturnUrl } from '$lib/utils/questionnaire-join';
 	import { isInstantJoinVerdict, joinsOnQuestionnaireApproval } from '$lib/utils/membership-flow';
-	import { getApplicationPendingMessage } from '$lib/utils/membership-eligibility';
+	import {
+		getApplicationPendingMessage,
+		getMembershipStatusMessage
+	} from '$lib/utils/membership-eligibility';
 	import { createPollWhile } from '$lib/utils/poll-while.svelte';
 	import { joinEligibilityQueryOptions } from '$lib/queries/join-eligibility';
 	import { createApplyMutation } from '$lib/components/organization/membership/apply-mutation.svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import { ArrowLeft, Check, CheckCircle2, Clock, Loader2, RefreshCw } from '@lucide/svelte';
+	import {
+		ArrowLeft,
+		Check,
+		CheckCircle2,
+		ClipboardList,
+		Clock,
+		Loader2,
+		RefreshCw
+	} from '@lucide/svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { toast } from 'svelte-sonner';
 	import MarkdownContent from '$lib/components/common/MarkdownContent.svelte';
@@ -226,8 +237,23 @@
 	// approved. Only the waiting path can say so: a submit that needs no evaluation
 	// (`autoAccepted`) creates none, so the backend never joins anyone there.
 	const nowMember = $derived(awaitingJoin && verdictQuery.data?.next_step === 'already_member');
+	/**
+	 * The review ended without a join (refused, cooldown, an approval that does
+	 * not join): stop waiting and say what the verdict says. Read only from a
+	 * settled fetch, so the cached pre-submit verdict cannot end the wait, and
+	 * `submit_questionnaire` (that same stale verdict) never counts.
+	 */
+	const settledVerdict = $derived(
+		awaitingJoin && !verdictQuery.isFetching ? (verdictQuery.data ?? null) : null
+	);
+	const reviewSettled = $derived(
+		!!settledVerdict &&
+			!nowMember &&
+			settledVerdict.next_step !== 'wait_for_questionnaire_evaluation' &&
+			settledVerdict.next_step !== 'submit_questionnaire'
+	);
 	const poll = createPollWhile(
-		() => awaitingJoin && !nowMember,
+		() => awaitingJoin && !nowMember && !reviewSettled,
 		() => void verdictQuery.refetch()
 	);
 
@@ -282,6 +308,7 @@
 	$effect(() => {
 		if (!awaitingJoin) return;
 		void nowMember;
+		void reviewSettled;
 		void tick().then(() => {
 			const heading = joinEl?.querySelector('h2');
 			if (!heading) return;
@@ -306,6 +333,10 @@
 	{#if eventReturnUrl}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- sanitized same-origin path -->
 		<Button href={eventReturnUrl}>{m['membershipTiers.backToEvent']()}</Button>
+	{:else if returnUrl}
+		<!-- The membership page the applicant came from, tier anchor and returnUrl kept. -->
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- built from resolve() -->
+		<Button href={membershipHref}>{m['membershipPlans.viewMembership']()}</Button>
 	{:else}
 		<Button href={resolve('/(public)/org/[slug]', { slug: data.organization.slug })}>
 			{m['membershipQuestionnairePage.backToOrg']({ orgName: data.organization.name })}
@@ -478,6 +509,18 @@
 						body={m['membershipQuestionnairePage.nowMemberBody']({
 							orgName: data.organization.name
 						})}
+					>
+						{#snippet action()}
+							{@render backAction()}
+						{/snippet}
+					</EmptyState>
+				{:else if reviewSettled && settledVerdict}
+					<EmptyState
+						level={2}
+						tone="neutral"
+						icon={ClipboardList}
+						title={m['membershipQuestionnairePage.reviewDoneTitle']()}
+						body={getMembershipStatusMessage(settledVerdict)}
 					>
 						{#snippet action()}
 							{@render backAction()}

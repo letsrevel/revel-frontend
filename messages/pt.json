@@ -8126,7 +8126,8 @@
 		"nowMemberBody": "Suas respostas foram aceitas e você entrou em {orgName}. Não há mais nada a fazer.",
 		"pendingJoinsToast": "Obrigado! Assim que suas respostas forem aceitas, você se torna membro.",
 		"pendingJoinsTitle": "Suas respostas estão em análise",
-		"pendingJoinsBody": "Assim que suas respostas forem aceitas, você se torna membro de {orgName}. Esta página se atualiza sozinha por alguns minutos."
+		"pendingJoinsBody": "Assim que suas respostas forem aceitas, você se torna membro de {orgName}. Esta página se atualiza sozinha por alguns minutos.",
+		"reviewDoneTitle": "Suas respostas foram analisadas"
 	},
 	"cancelSub": {
 		"title": "Cancelar adesão",

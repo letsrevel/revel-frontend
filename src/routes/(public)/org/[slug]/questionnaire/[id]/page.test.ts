@@ -1,3 +1,4 @@
+import * as m from '$lib/paraglide/messages.js';
 import { render, screen, waitFor } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -534,6 +535,45 @@ describe('Membership questionnaire fill page', () => {
 				expect(
 					screen.queryByRole('heading', { name: 'Your answers are being reviewed' })
 				).toBeNull();
+			});
+
+			it('stops waiting and says the verdict when the review ends without a join', async () => {
+				eligibilityMock.mockResolvedValue(WAITING);
+				submitMock.mockResolvedValue(submissionResponse(true));
+				renderPage('', [INSTANT_TIER]);
+				await submit();
+				await screen.findByRole('heading', { name: 'Your answers are being reviewed' });
+				await waitFor(() => expect(eligibilityMock).toHaveBeenCalledTimes(1));
+
+				eligibilityMock.mockResolvedValue({
+					data: {
+						allowed: false,
+						reason_code: 'membership_questionnaire_failed',
+						next_step: null
+					},
+					error: undefined
+				});
+				await vi.advanceTimersByTimeAsync(10_000);
+				const done = await screen.findByRole('heading', { name: 'Your answers were reviewed' });
+				await waitFor(() => expect(done).toHaveFocus());
+				expect(
+					screen.getByText(m['membershipEligibility.reason.membership_questionnaire_failed']())
+				).toBeInTheDocument();
+				const calls = eligibilityMock.mock.calls.length;
+				await vi.advanceTimersByTimeAsync(30_000);
+				expect(eligibilityMock).toHaveBeenCalledTimes(calls);
+				expect(invalidateAllMock).not.toHaveBeenCalled();
+			});
+
+			it('keeps the way back to the membership page the applicant came from', async () => {
+				eligibilityMock.mockResolvedValue(WAITING);
+				submitMock.mockResolvedValue(submissionResponse(true));
+				renderPage('/org/acme/membership#tier-t1', [INSTANT_TIER]);
+				await submit();
+				await screen.findByRole('heading', { name: 'Your answers are being reviewed' });
+				expect(
+					screen.getByRole('link', { name: m['membershipPlans.viewMembership']() })
+				).toHaveAttribute('href', '/org/acme/membership#tier-t1');
 			});
 
 			it('offers Check again after the window and keeps it mounted when pressed', async () => {

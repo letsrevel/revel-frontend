@@ -8126,7 +8126,8 @@
 		"nowMemberBody": "Your answers were accepted and you joined {orgName}. There is nothing else to do.",
 		"pendingJoinsToast": "Thanks! Once your answers are accepted, you become a member.",
 		"pendingJoinsTitle": "Your answers are being reviewed",
-		"pendingJoinsBody": "Once your answers are accepted, you become a member of {orgName}. This page updates on its own for a few minutes."
+		"pendingJoinsBody": "Once your answers are accepted, you become a member of {orgName}. This page updates on its own for a few minutes.",
+		"reviewDoneTitle": "Your answers were reviewed"
 	},
 	"cancelSub": {
 		"title": "Cancel membership",

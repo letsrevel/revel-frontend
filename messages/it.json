@@ -8126,7 +8126,8 @@
 		"nowMemberBody": "Le tue risposte sono state accettate e ora fai parte di {orgName}. Non devi fare altro.",
 		"pendingJoinsToast": "Grazie! Quando le tue risposte vengono accettate, diventi membro.",
 		"pendingJoinsTitle": "Le tue risposte sono in revisione",
-		"pendingJoinsBody": "Quando le tue risposte vengono accettate, entri a far parte di {orgName}. Questa pagina si aggiorna da sola per qualche minuto."
+		"pendingJoinsBody": "Quando le tue risposte vengono accettate, entri a far parte di {orgName}. Questa pagina si aggiorna da sola per qualche minuto.",
+		"reviewDoneTitle": "Le tue risposte sono state esaminate"
 	},
 	"cancelSub": {
 		"title": "Annulla l'abbonamento",
