@@ -13,8 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An invite link that cannot be used at sign-in because your profile is incomplete now shows a message instead of nothing. (#1455)
 
 ### Changed
-- When approving your membership questionnaire makes you a member, the page says "You're now a member" and shows no further Join step. The tier card of an organization with one tier says so before you start. (#1450)
-- The membership page checks again for a little while when your questionnaire answers are under review, so a join shows without a reload. (#1450)
+- When your membership questionnaire answers go to review and their approval will make you a member, the questionnaire page waits for the result and then says "You're now a member", with no further Join step. (#1450)
+- The membership page checks again for a few minutes while your questionnaire answers are under review, so a join shows without a reload. (#1450)
 
 ### Fixed
 - The event editor no longer overwrites changes saved elsewhere: it shows a reload notice and keeps your edits. A refused tag, resource or image step shows its reason, a saved image is not uploaded again, and a draft has Preview and Publish on the Listings tab too. (#1400, #1415, #1416)
