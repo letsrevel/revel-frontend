@@ -14,6 +14,39 @@ export interface MembershipFlow {
 	isPaid: boolean;
 }
 
+/** What the public tier listing says about one tier, for `joinsOnQuestionnaireApproval`. */
+export interface ListedTier {
+	questionnaire_id?: string | null;
+	requires_approval: boolean;
+	/** The tier's active plans (the public listing only serializes those). */
+	plans: readonly unknown[];
+}
+
+/**
+ * Does approving this tier's questionnaire join the person at once (BE #1834)?
+ *
+ * Only an EVALUATION that turns approved joins: a questionnaire that needs no
+ * evaluation never does, and the public listing does not say which kind a tier
+ * has. So ask this only after a submit the backend reported as needing
+ * evaluation (the questionnaire page's pending path), never for tier copy.
+ *
+ * The backend joins when the questionnaire gates exactly one fixed standard tier
+ * that has no active plan and needs no staff approval. A tier gated only through
+ * the org default questionnaire is fixed only when it is the org's one standard
+ * tier. The public listing resolves the questionnaire (override or default) and
+ * cannot tell the two apart, so this answers yes only for an org with ONE listed
+ * (standard) tier. Conservative on purpose: a multi-tier org keeps the Join step
+ * in its copy rather than promise a join the backend will not make.
+ */
+export function joinsOnQuestionnaireApproval(tier: ListedTier, listedTierCount: number): boolean {
+	return (
+		listedTierCount === 1 &&
+		!!tier.questionnaire_id &&
+		!tier.requires_approval &&
+		tier.plans.length === 0
+	);
+}
+
 /**
  * The last step of joining.
  *

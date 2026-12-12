@@ -13,7 +13,7 @@
 		safeInternalReturnUrl
 	} from '$lib/utils/internal-return-url';
 	import { nestedEventReturnUrl, tierIdFromReturnUrl } from '$lib/utils/questionnaire-join';
-	import { isInstantJoinVerdict } from '$lib/utils/membership-flow';
+	import { isInstantJoinVerdict, joinsOnQuestionnaireApproval } from '$lib/utils/membership-flow';
 	import { getApplicationPendingMessage } from '$lib/utils/membership-eligibility';
 	import { joinEligibilityQueryOptions } from '$lib/queries/join-eligibility';
 	import { createApplyMutation } from '$lib/components/organization/membership/apply-mutation.svelte';
@@ -26,6 +26,7 @@
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import LogoChip from '$lib/components/brand/LogoChip.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
+	import MembershipProfileStep from '$lib/components/organization/membership/MembershipProfileStep.svelte';
 	import QuestionnaireFillForm from '$lib/components/questionnaires/QuestionnaireFillForm.svelte';
 
 	interface Props {
@@ -142,7 +143,14 @@
 				return;
 			}
 
-			toast.info(m['membershipQuestionnairePage.pendingToast']());
+			// A pending submit always goes back to where the applicant came from: a
+			// staff review can take days. When the approval joins at once (BE #1834),
+			// the toast says so, and the membership page's CTA watches the verdict.
+			toast.info(
+				joinsHere
+					? m['membershipQuestionnairePage.pendingJoinsToast']()
+					: m['membershipQuestionnairePage.pendingToast']()
+			);
 			if (returnUrl) {
 				// Back to returnUrl: usually the org membership page, which is the extra
 				// hop on purpose (membership is required before the event; its nested
@@ -171,6 +179,25 @@
 		const id = tierIdFromReturnUrl(returnUrl);
 		return id ? (data.tiers.find((tier) => tier.id === id) ?? null) : null;
 	});
+	// The tier the join step is about: the hinted one, or the org's only tier.
+	// A hint that names no real tier is not replaced by a guess.
+	const askTier = $derived(
+		hintedTier ??
+			(!tierIdFromReturnUrl(returnUrl) && data.tiers.length === 1 ? data.tiers[0] : null)
+	);
+	// Accepting this questionnaire joins the person at once (BE #1834).
+	const joinsHere = $derived(
+		!!askTier &&
+			askTier.questionnaire_id === data.questionnaire.id &&
+			joinsOnQuestionnaireApproval(
+				{
+					questionnaire_id: askTier.questionnaire_id,
+					requires_approval: askTier.requires_approval,
+					plans: askTier.has_plans ? [true] : []
+				},
+				data.tiers.length
+			)
+	);
 	// A tier with plans needs payment details, so it is never joined from here.
 	const joinableHere = $derived(
 		!!hintedTier && !hintedTier.has_plans && !hintedTier.requires_approval
@@ -182,9 +209,9 @@
 	const verdictQuery = createQuery(() =>
 		joinEligibilityQueryOptions({
 			organizationSlug: data.organization.slug,
-			tierId: hintedTier?.id ?? null,
+			tierId: askTier?.id ?? null,
 			accessToken,
-			enabled: autoAccepted && joinableHere
+			enabled: autoAccepted && !!askTier
 		})
 	);
 	// Only a settled instant verdict turns the link into a Join button. While it
@@ -366,7 +393,16 @@
 							{/if}
 							<!-- Outside the button branch: a refused join refreshes the verdict, which
 							     can swap the button for the link, and the reason must stay readable. -->
-							{#if apply.errorMessage}
+							{#if apply.profileBlock}
+								<MembershipProfileStep
+									class="w-full text-left"
+									organizationName={data.organization.name}
+									missingFields={apply.profileBlock.missing_profile_fields}
+									returnPath={membershipHref}
+									headingLevel={3}
+									autofocus
+								/>
+							{:else if apply.errorMessage}
 								<p role="alert" class="w-full text-sm font-medium text-destructive">
 									{apply.errorMessage}
 								</p>

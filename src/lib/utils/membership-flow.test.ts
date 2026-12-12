@@ -3,6 +3,7 @@ import * as m from '$lib/paraglide/messages.js';
 import type { MembershipEligibilitySchema } from '$lib/api/generated/types.gen';
 import {
 	isInstantJoinVerdict,
+	joinsOnQuestionnaireApproval,
 	membershipFlowOutcome,
 	membershipFlowSteps,
 	membershipFlowSummary,
@@ -162,5 +163,16 @@ describe('membershipFlowSummary', () => {
 				requiresApproval: true
 			})
 		).toBe(m['membershipFlow.summaryUnnamedQuestionnaireReview']());
+	});
+});
+
+describe('joins on questionnaire approval (#1450)', () => {
+	const tier = { questionnaire_id: 'q1', requires_approval: false, plans: [] as unknown[] };
+	it("is true only for the org's one tier with a questionnaire, no plan and no approval", () => {
+		expect(joinsOnQuestionnaireApproval(tier, 1)).toBe(true);
+		expect(joinsOnQuestionnaireApproval(tier, 2)).toBe(false);
+		expect(joinsOnQuestionnaireApproval({ ...tier, questionnaire_id: null }, 1)).toBe(false);
+		expect(joinsOnQuestionnaireApproval({ ...tier, requires_approval: true }, 1)).toBe(false);
+		expect(joinsOnQuestionnaireApproval({ ...tier, plans: [{}] }, 1)).toBe(false);
 	});
 });

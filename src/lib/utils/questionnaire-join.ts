@@ -4,6 +4,8 @@ import { safeReturnUrl } from '$lib/utils/safe-redirect';
 /** The tier facts the questionnaire page needs to decide how the join step reads. */
 export interface QuestionnaireTier {
 	id: string;
+	/** The questionnaire that gates this tier (override or org default). */
+	questionnaire_id?: string | null;
 	requires_approval: boolean;
 	has_plans: boolean;
 }

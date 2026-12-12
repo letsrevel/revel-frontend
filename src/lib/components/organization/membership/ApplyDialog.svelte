@@ -3,6 +3,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { getApplicationPendingMessage } from '$lib/utils/membership-eligibility';
 	import { createApplyMutation } from './apply-mutation.svelte';
+	import MembershipProfileStep from './MembershipProfileStep.svelte';
 	import {
 		Dialog,
 		DialogContent,
@@ -14,7 +15,11 @@
 	import { Button } from '$lib/components/ui/button';
 	import { CheckCircle2, Loader2 } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
-	import { safeInternalReturnUrl, isEventReturnUrl } from '$lib/utils/internal-return-url';
+	import {
+		safeInternalReturnUrl,
+		isEventReturnUrl,
+		membershipReturnPath
+	} from '$lib/utils/internal-return-url';
 
 	interface Props {
 		open: boolean;
@@ -84,6 +89,14 @@
 		return isEventReturnUrl(url) ? url : null;
 	});
 	const membershipsHref = resolve('/(auth)/account/memberships', {});
+
+	const profileBlock = $derived(apply.profileBlock);
+	const profileReturnPath = $derived(
+		membershipReturnPath(
+			resolve('/(public)/org/[slug]/membership', { slug: organizationSlug }),
+			tierId ?? undefined
+		)
+	);
 
 	const instant = $derived(instantJoin && mode === 'join');
 
@@ -205,6 +218,19 @@
 					<Button href={eventReturnUrl}>{m['membershipTiers.backToEvent']()}</Button>
 				{/if}
 				<!-- The outcome is final, so this dismisses rather than cancels. -->
+				<Button variant="outline" onclick={() => handleOpenChange(false)}>
+					{m['dialogContent.close']()}
+				</Button>
+			</DialogFooter>
+		{:else if profileBlock}
+			<MembershipProfileStep
+				{organizationName}
+				missingFields={profileBlock.missing_profile_fields}
+				returnPath={profileReturnPath}
+				autofocus
+			/>
+
+			<DialogFooter>
 				<Button variant="outline" onclick={() => handleOpenChange(false)}>
 					{m['dialogContent.close']()}
 				</Button>

@@ -9,6 +9,11 @@
 	import { goto } from '$app/navigation';
 	import type { OrganizationTokenSchema } from '$lib/api/generated/types.gen';
 	import { backendMessage } from '$lib/utils/api-error-detail';
+	import MembershipProfileStep from '$lib/components/organization/membership/MembershipProfileStep.svelte';
+	import {
+		isMembershipProfileBlock,
+		type MembershipProfileBlock
+	} from '$lib/utils/membership-profile';
 
 	interface Props {
 		tokenId: string;
@@ -24,6 +29,8 @@
 
 	let isLoading = $state(false);
 	let showSuccess = $state(false);
+	// The organization asks for a complete profile before the join (#1455).
+	let profileBlock = $state<MembershipProfileBlock | null>(null);
 
 	async function handleClaim() {
 		if (!isAuthenticated) {
@@ -34,12 +41,18 @@
 		}
 
 		isLoading = true;
+		profileBlock = null;
 
 		try {
 			const response = await organizationClaimInvitation({
 				path: { token: tokenId },
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
+
+			if (isMembershipProfileBlock(response.error)) {
+				profileBlock = response.error;
+				return;
+			}
 
 			if (response.error) {
 				// One of only two endpoints in the codebase that genuinely answer 400
@@ -79,7 +92,16 @@
 	const grantsMembership = $derived(tokenDetails?.grants_membership ?? true);
 </script>
 
-{#if grantsMembership}
+{#if grantsMembership && profileBlock}
+	<MembershipProfileStep
+		organizationName={tokenDetails?.organization_name ?? ''}
+		missingFields={profileBlock.missing_profile_fields}
+		returnPath={window.location.pathname + window.location.search}
+		headingLevel={3}
+		autofocus
+		class="w-full max-w-md"
+	/>
+{:else if grantsMembership}
 	<Button
 		variant="default"
 		disabled={isLoading || showSuccess}

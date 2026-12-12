@@ -2,7 +2,7 @@
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import { afterNavigate } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ModeWatcher } from 'mode-watcher';
 	import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
@@ -20,6 +20,7 @@
 	import MaintenanceBanner from '$lib/components/common/MaintenanceBanner.svelte';
 	import type { LayoutData } from './$types';
 	import * as m from '$lib/paraglide/messages.js';
+	import { showClaimFlashToasts } from '$lib/utils/claim-flash-toasts';
 	import type { ClaimResult } from '$lib/server/token-claim';
 
 	interface Props {
@@ -259,16 +260,7 @@
 				const jsonString = new TextDecoder().decode(bytes);
 				const claims = JSON.parse(jsonString) as ClaimResult[];
 
-				// Show toast for each successful claim
-				for (const claim of claims) {
-					if (claim.success && claim.name) {
-						if (claim.type === 'organization') {
-							toast.success(m['common.claimSuccess_organization']({ name: claim.name }));
-						} else if (claim.type === 'event') {
-							toast.success(m['common.claimSuccess_event']({ name: claim.name }));
-						}
-					}
-				}
+				showClaimFlashToasts(claims, { toast, goto });
 
 				// Delete the cookie after reading
 				document.cookie = 'claim_flash=; path=/; max-age=0';

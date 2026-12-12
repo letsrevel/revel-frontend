@@ -2,8 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Cookies } from '@sveltejs/kit';
 
 const eventClaim = vi.hoisted(() => vi.fn());
+const orgClaim = vi.hoisted(() => vi.fn());
 vi.mock('$lib/api/generated/sdk.gen', () => ({
-	organizationClaimInvitation: vi.fn(),
+	organizationClaimInvitation: orgClaim,
 	eventpublicdiscoveryClaimInvitation: eventClaim
 }));
 
@@ -56,6 +57,56 @@ describe('claimPendingTokens (event token)', () => {
 		const results = await claimPendingTokens(cookies, 'acc', fakeFetch);
 
 		expect(results.event).toEqual({ type: 'event', success: false });
+	});
+});
+
+const profileBlockBody = {
+	allowed: false,
+	next_step: 'complete_profile',
+	reason_code: 'requires_full_profile',
+	missing_profile_fields: ['pronouns']
+};
+
+describe('claimPendingTokens (organization token, complete profile #1455)', () => {
+	beforeEach(() => orgClaim.mockReset());
+
+	it('reports a profile refusal as a fixable failure and still deletes the cookie', async () => {
+		orgClaim.mockResolvedValue({ response: { ok: false }, error: profileBlockBody });
+		const { cookies, del } = fakeCookies({ pending_org_token: 'ot-secret' });
+
+		const results = await claimPendingTokens(cookies, 'acc', fakeFetch);
+
+		expect(results.organization).toEqual({
+			type: 'organization',
+			success: false,
+			reason: 'complete_profile'
+		});
+		expect(del).toHaveBeenCalledWith('pending_org_token', expect.anything());
+	});
+
+	it('flashes the profile refusal without the token id', () => {
+		const { cookies, set } = fakeCookies({});
+		setClaimFlashCookie(cookies, {
+			organization: { type: 'organization', success: false, reason: 'complete_profile' }
+		});
+
+		expect(set).toHaveBeenCalledTimes(1);
+		const decoded = Buffer.from(set.mock.calls[0][1] as string, 'base64').toString();
+		expect(JSON.parse(decoded)).toEqual([
+			{ type: 'organization', success: false, reason: 'complete_profile' }
+		]);
+		expect(decoded).not.toContain('ot-secret');
+	});
+
+	it('does not flash a generic failure', async () => {
+		orgClaim.mockResolvedValue({ response: { ok: false }, error: { message: 'expired' } });
+		const { cookies } = fakeCookies({ pending_org_token: 'ot-1' });
+		const results = await claimPendingTokens(cookies, 'acc', fakeFetch);
+		expect(results.organization).toEqual({ type: 'organization', success: false });
+
+		const flash = fakeCookies({});
+		setClaimFlashCookie(flash.cookies, results);
+		expect(flash.set).not.toHaveBeenCalled();
 	});
 });
 

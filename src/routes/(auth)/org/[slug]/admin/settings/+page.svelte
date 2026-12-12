@@ -14,6 +14,7 @@
 	import OrgSocialLinksSection from '$lib/components/organization/OrgSocialLinksSection.svelte';
 	import MembershipFlowSummary from '$lib/components/org-admin/MembershipFlowSummary.svelte';
 	import OrgSubscriptionPolicySection from '$lib/components/organization/OrgSubscriptionPolicySection.svelte';
+	import OrgRequireProfileToggle from '$lib/components/organization/OrgRequireProfileToggle.svelte';
 	import type { CitySchema, RevenueReportCadence } from '$lib/api/generated';
 	import { Building2, AlertCircle, Check, Eye, Mail } from '@lucide/svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
@@ -52,6 +53,7 @@
 	let defaultRequiresApproval = $state(
 		data.organization.default_requires_membership_approval ?? false
 	);
+	let requiresFullProfile = $state(data.organization.requires_full_profile ?? false);
 	let isSubmitting = $state(false);
 
 	// Scheduled revenue-report delivery requires a billing email to send to.
@@ -81,6 +83,7 @@
 		reportCadence = data.organization.revenue_report_cadence || 'none';
 		defaultQuestionnaireId = data.organization.default_membership_questionnaire_id || '';
 		defaultRequiresApproval = data.organization.default_requires_membership_approval ?? false;
+		requiresFullProfile = data.organization.requires_full_profile ?? false;
 		instagramUrl = data.organization.instagram_url || '';
 		facebookUrl = data.organization.facebook_url || '';
 		blueskyUrl = data.organization.bluesky_url || '';
@@ -506,6 +509,8 @@
 					{m['orgAdmin.settings.membership.requireApprovalHelp']()}
 				</p>
 			</div>
+
+			<OrgRequireProfileToggle bind:checked={requiresFullProfile} />
 
 			<MembershipFlowSummary
 				acceptsRequests={acceptNewMembers}

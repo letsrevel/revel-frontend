@@ -1,3 +1,4 @@
+import * as m from '$lib/paraglide/messages.js';
 import { render, screen, waitFor } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -26,7 +27,8 @@ vi.mock('$lib/api/generated/sdk.gen', () => ({
 }));
 
 const gotoMock = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ goto: gotoMock, invalidateAll: vi.fn() }));
+const invalidateAllMock = vi.hoisted(() => vi.fn());
+vi.mock('$app/navigation', () => ({ goto: gotoMock, invalidateAll: invalidateAllMock }));
 
 const pageUrl = vi.hoisted(() => ({ search: '' }));
 vi.mock('$app/state', () => ({
@@ -49,9 +51,19 @@ const QUESTIONNAIRE: QuestionnaireSchema = {
 	file_upload_questions: []
 };
 
-type TierHint = { id: string; requires_approval: boolean; has_plans: boolean };
+type TierHint = {
+	id: string;
+	questionnaire_id?: string | null;
+	requires_approval: boolean;
+	has_plans: boolean;
+};
 
-const INSTANT_TIER: TierHint = { id: 't1', requires_approval: false, has_plans: false };
+const INSTANT_TIER: TierHint = {
+	id: 't1',
+	questionnaire_id: 'q-1',
+	requires_approval: false,
+	has_plans: false
+};
 const APPROVAL_TIER: TierHint = { id: 't2', requires_approval: true, has_plans: false };
 const PAID_TIER: TierHint = { id: 't3', requires_approval: false, has_plans: true };
 
@@ -93,6 +105,7 @@ describe('Membership questionnaire fill page', () => {
 		toastSuccess.mockReset();
 		toastError.mockReset();
 		gotoMock.mockReset();
+		invalidateAllMock.mockReset();
 		applyMock.mockReset();
 		eligibilityMock.mockReset();
 		queryClient = new QueryClient({
@@ -411,15 +424,18 @@ describe('Membership questionnaire fill page', () => {
 			const link = await screen.findByRole('link', { name: 'Continue to your application' });
 			expect(link).toHaveAttribute('href', '/org/acme/membership#tier-t2');
 			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
-			expect(eligibilityMock).not.toHaveBeenCalled();
+			// The verdict is asked (the backend may have joined the user); it grants no join button.
+			await waitFor(() => expect(eligibilityMock).toHaveBeenCalled());
+			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
 		});
 
 		it('keeps "Continue joining" for a tier with plans', async () => {
 			await acceptAndFindJoin('/org/acme/membership#tier-t3', [PAID_TIER]);
 
 			expect(await screen.findByRole('link', { name: 'Continue joining' })).toBeInTheDocument();
+			// The verdict is asked (the backend may have joined the user); it grants no join button.
+			await waitFor(() => expect(eligibilityMock).toHaveBeenCalled());
 			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
-			expect(eligibilityMock).not.toHaveBeenCalled();
 		});
 
 		it('ignores a hint that is not an org tier, and never applies', async () => {
@@ -451,6 +467,90 @@ describe('Membership questionnaire fill page', () => {
 			await waitFor(() => expect(eligibilityMock).toHaveBeenCalledTimes(1));
 			expect(await screen.findByRole('link', { name: 'Continue joining' })).toBeInTheDocument();
 			expect(applyMock).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('joins on approval (#1450, #1455)', () => {
+		const MEMBER_VERDICT = {
+			data: { allowed: false, next_step: 'already_member', reason_code: null },
+			error: undefined
+		};
+
+		it('does not claim a join when a submit that needs no evaluation meets an already_member verdict', async () => {
+			// `requires_evaluation: false` creates no evaluation, so the backend never
+			// joins anyone here: the verdict can only mean they were members before.
+			eligibilityMock.mockResolvedValue(MEMBER_VERDICT);
+			submitMock.mockResolvedValue(submissionResponse(false));
+			renderPage('', [INSTANT_TIER]);
+			await submit();
+
+			expect(await screen.findByText('Questionnaire approved')).toBeInTheDocument();
+			await waitFor(() => expect(eligibilityMock).toHaveBeenCalled());
+			expect(screen.queryByRole('heading', { name: "You're now a member of Acme" })).toBeNull();
+			expect(invalidateAllMock).not.toHaveBeenCalled();
+		});
+
+		it('goes back with the joins-on-approval toast after a pending submit on a tier the approval joins', async () => {
+			// A staff review can take days: the applicant returns to the membership
+			// page, whose CTA watches the verdict; the toast says the approval joins.
+			submitMock.mockResolvedValue(submissionResponse(true));
+			renderPage('/org/acme/membership#tier-t1', [INSTANT_TIER]);
+			await submit();
+
+			await waitFor(() =>
+				expect(toastInfo).toHaveBeenCalledWith(m['membershipQuestionnairePage.pendingJoinsToast']())
+			);
+			await waitFor(() =>
+				expect(gotoMock).toHaveBeenCalledWith('/org/acme/membership#tier-t1', {
+					invalidateAll: true
+				})
+			);
+		});
+
+		it('uses the joins-on-approval toast and bounces for a pending submit when the tier is not joined here', async () => {
+			// A tier with plans is never joined by an approval: today's behaviour stays.
+			submitMock.mockResolvedValue(submissionResponse(true));
+			renderPage('/org/acme/membership#tier-t3', [{ ...PAID_TIER, questionnaire_id: 'q-1' }]);
+			await submit();
+
+			await waitFor(() => expect(toastInfo).toHaveBeenCalledTimes(1));
+			expect(toastInfo.mock.calls[0][0]).toMatch(/evaluated/);
+			await waitFor(() => expect(gotoMock).toHaveBeenCalledTimes(1));
+		});
+
+		it('keeps the plain pending toast when the tier is gated by another questionnaire', async () => {
+			submitMock.mockResolvedValue(submissionResponse(true));
+			renderPage('/org/acme/membership#tier-t1', [{ ...INSTANT_TIER, questionnaire_id: 'other' }]);
+			await submit();
+
+			await waitFor(() => expect(toastInfo).toHaveBeenCalledTimes(1));
+			expect(toastInfo.mock.calls[0][0]).toMatch(/evaluated/);
+		});
+
+		it('shows the profile step when the one-click join is refused for an incomplete profile', async () => {
+			eligibilityMock.mockResolvedValue({
+				data: { allowed: true, next_step: null, reason_code: null },
+				error: undefined
+			});
+			applyMock.mockResolvedValue({
+				data: undefined,
+				error: { allowed: false, next_step: 'complete_profile', missing_profile_fields: ['bio'] },
+				response: { status: 400 }
+			});
+			submitMock.mockResolvedValue(submissionResponse(false));
+			renderPage('/org/acme/membership#tier-t1', [{ ...INSTANT_TIER, questionnaire_id: 'other' }]);
+			await submit();
+
+			const user = userEvent.setup();
+			await user.click(await screen.findByRole('button', { name: 'Join Acme now' }));
+
+			const step = await screen.findByTestId('membership-profile-step');
+			expect(step.querySelector('h3')).not.toBeNull();
+			expect(screen.getByRole('link', { name: /profile/i })).toHaveAttribute(
+				'href',
+				expect.stringContaining('/account/profile?gate=membership_profile')
+			);
+			expect(screen.queryByRole('alert')).toBeNull();
 		});
 	});
 

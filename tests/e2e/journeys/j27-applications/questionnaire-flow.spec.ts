@@ -38,9 +38,11 @@ import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 //     "Questionnaire approved" panel, not even when the automatic grader
 //     passes it: the grader is queued on commit (`transaction.on_commit`), so
 //     the 200 carries `requires_evaluation: true` and no verdict — the page
-//     toasts "Questionnaire submitted …" and returns to the org page either
-//     way. The panel is reachable only for `requires_evaluation: false`, which
-//     is why its copy is neutral about WHO evaluates (#697). The modes diverge
+//     toasts and returns to the org page either way (on an org whose only tier
+//     the approval joins, the toast says so: "Thanks! Once your answers are
+//     accepted, you become a member."). The panel is reachable only for
+//     `requires_evaluation: false`, which is why its copy is neutral about WHO
+//     evaluates (#697). The modes diverge
 //     on what the org page says NEXT — member vs. still waiting.
 //   * since be#1843 clearing the gate joins the applicant at once when the org
 //     has one fixed tier, no plan and no approval step (the E2E org), so test 1
@@ -50,7 +52,7 @@ import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 const DEFAULT_TIER = 'General membership';
 
 test.describe('j27 membership questionnaire @p2', () => {
-	test('an auto-graded questionnaire clears the join gate and the applicant becomes a member', async ({
+	test('an auto-graded questionnaire joins the applicant when it is approved (BE #1834)', async ({
 		browser
 	}) => {
 		test.setTimeout(180_000);
@@ -108,7 +110,7 @@ test.describe('j27 membership questionnaire @p2', () => {
 		// is queued on commit, so the 200 carries no verdict (see the file header).
 		// The confirmation is the toast plus the return trip.
 		await expect(
-			page.getByText("Questionnaire submitted — we'll let you know once it's been evaluated.")
+			page.getByText('Thanks! Once your answers are accepted, you become a member.')
 		).toBeVisible({ timeout: 15_000 });
 		await page.waitForURL((url) => url.pathname === `/org/${org.slug}/membership`, {
 			timeout: 15_000
@@ -171,7 +173,7 @@ test.describe('j27 membership questionnaire @p2', () => {
 		await page.getByRole('button', { name: 'Submit Questionnaire' }).click();
 
 		await expect(
-			page.getByText("Questionnaire submitted — we'll let you know once it's been evaluated.")
+			page.getByText('Thanks! Once your answers are accepted, you become a member.')
 		).toBeVisible({ timeout: 15_000 });
 		await page.waitForURL((url) => url.pathname === `/org/${org.slug}/membership`, {
 			timeout: 15_000

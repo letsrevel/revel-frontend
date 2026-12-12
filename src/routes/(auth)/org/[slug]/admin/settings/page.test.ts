@@ -29,6 +29,7 @@ function makeOrg(over: Record<string, unknown> = {}) {
 		revenue_report_cadence: 'none',
 		default_membership_questionnaire_id: null,
 		default_requires_membership_approval: false,
+		requires_full_profile: false,
 		custom_domain: null,
 		tags: [],
 		...over
@@ -181,5 +182,21 @@ describe('org settings: ownership transfer entry', () => {
 		setup({ isOwner: false });
 		expect(screen.queryByRole('link', { name: linkName })).toBeNull();
 		expect(screen.queryByRole('heading', { name: 'Transfer ownership' })).toBeNull();
+	});
+});
+
+describe('org settings: require complete profile', () => {
+	const label = 'Require a complete profile to join';
+
+	it('renders the checkbox with its label, unchecked by default', () => {
+		setup({});
+		const box = screen.getByRole('checkbox', { name: label });
+		expect((box as HTMLInputElement).checked).toBe(false);
+	});
+
+	it('is checked when the org already requires a complete profile', () => {
+		setup({ org: { requires_full_profile: true } });
+		const box = screen.getByRole('checkbox', { name: label });
+		expect((box as HTMLInputElement).checked).toBe(true);
 	});
 });

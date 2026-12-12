@@ -10,6 +10,10 @@ import { authStore } from '$lib/stores/auth.svelte';
 import { getMembershipStatusMessage } from '$lib/utils/membership-eligibility';
 import { backendMessage } from '$lib/utils/api-error-detail';
 import {
+	isMembershipProfileBlock,
+	type MembershipProfileBlock
+} from '$lib/utils/membership-profile';
+import {
 	MY_MEMBERSHIPS_KEY,
 	MY_SUBSCRIPTIONS_KEY,
 	myOrgSubscriptionKey
@@ -49,6 +53,12 @@ export function createApplyMutation(target: () => ApplyTarget) {
 	let alreadyMember = $state(false);
 	/** The 409 flavour meaning "accepted, payment outstanding" — not a membership yet. */
 	let conflictAwaitingPayment = $state(false);
+	/**
+	 * The org asks for a complete profile first (#1455): `/apply` answers 400 with
+	 * the verdict and creates no row. Callers render `MembershipProfileStep` from
+	 * it instead of a form-level error.
+	 */
+	let profileBlock = $state<MembershipProfileBlock | null>(null);
 
 	// The 400 body is a union: a full eligibility verdict when a gate refused the
 	// application, or a flat `{detail}` for everything else. `allowed` is the only
@@ -76,6 +86,7 @@ export function createApplyMutation(target: () => ApplyTarget) {
 	const mutation = createMutation(() => ({
 		mutationFn: async (notes: string): Promise<ApplyResponseSchema> => {
 			errorMessage = null;
+			profileBlock = null;
 			const { organizationSlug, tierId = null, planId = null } = target();
 			const trimmed = notes.trim();
 			const res = await memembershipapplicationsApply({
@@ -118,6 +129,7 @@ export function createApplyMutation(target: () => ApplyTarget) {
 					invalidateAll();
 					throw new Error(backendMessage(res.error) ?? m['membershipApply.alreadyMemberTitle']());
 				}
+				if (isMembershipProfileBlock(res.error)) profileBlock = res.error;
 				if (isEligibilityBody(res.error)) {
 					// The refusal proves the CTA's cached verdict is stale, so refresh it
 					// for the page behind the dialog.
@@ -159,7 +171,7 @@ export function createApplyMutation(target: () => ApplyTarget) {
 		onError: (err: Error) => {
 			// The already-member outcome replaces the form with its own panel, so a
 			// form-level alert would never be reachable.
-			if (alreadyMember || conflictAwaitingPayment) return;
+			if (alreadyMember || conflictAwaitingPayment || profileBlock) return;
 			errorMessage = err.message || m['membershipApply.error']();
 		}
 	}));
@@ -195,6 +207,9 @@ export function createApplyMutation(target: () => ApplyTarget) {
 		get alreadyMember() {
 			return alreadyMember;
 		},
+		get profileBlock() {
+			return profileBlock;
+		},
 		get isBusy() {
 			return isBusy;
 		},
@@ -224,6 +239,7 @@ export function createApplyMutation(target: () => ApplyTarget) {
 			result = null;
 			alreadyMember = false;
 			conflictAwaitingPayment = false;
+			profileBlock = null;
 		}
 	};
 }

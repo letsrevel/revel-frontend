@@ -1070,7 +1070,8 @@
 		"accessibility_skipTo": "Zu {section} springen",
 		"claimSuccess_organization": "Du wurdest zu {name} hinzugefügt!",
 		"claimSuccess_event": "Du wurdest zu {name} eingeladen!",
-		"opensInNewTab": "öffnet in neuem Tab"
+		"opensInNewTab": "öffnet in neuem Tab",
+		"claimProfileRequired_organization": "Du konntest über den Einladungslink nicht beitreten: Die Organisation verlangt ein vollständiges Profil. Vervollständige dein Profil und öffne den Einladungslink danach erneut."
 	},
 	"confirmDeletionPage": {
 		"title": "Kontolöschung bestätigen - Revel",
@@ -3983,7 +3984,9 @@
 				"contactMethodEmailHelp": "Zeige eine Schaltfläche, die den E-Mail-Client der Besucher*innen mit Ihrer Kontakt-E-Mail vorausgefüllt öffnet.",
 				"contactMethodForm": "Kontaktformular",
 				"contactMethodFormHelp": "Zeige eine Schaltfläche, die ein In-App-Nachrichtenformular öffnet. Nachrichten werden an Ihre verifizierte Kontakt-E-Mail gesendet.",
-				"contactMethodVerifyHint": "Verifizieren Sie oben Ihre Kontakt-E-Mail, um die Optionen E-Mail-Link oder Kontaktformular zu aktivieren."
+				"contactMethodVerifyHint": "Verifizieren Sie oben Ihre Kontakt-E-Mail, um die Optionen E-Mail-Link oder Kontaktformular zu aktivieren.",
+				"requireFullProfileLabel": "Vollständiges Profil für den Beitritt verlangen",
+				"requireFullProfileHelp": "Wer beitritt, braucht ein Profilbild, einen Namen und Pronomen. Bestehende Mitglieder, offene oder angenommene Anträge und das Team sind nicht betroffen."
 			},
 			"social": {
 				"heading": "Social-Media-Links",
@@ -5670,7 +5673,9 @@
 		"photoWhyComplete": "Dieses Event verlangt ein vollständiges Profil, damit die Organisator:innen wissen, wer kommt. Bitte nimm ein klares, aktuelles Foto von dir als Profilbild.",
 		"photoHint": "Nimm ein Foto, auf dem dein Gesicht zu sehen ist. Ein Haustier, eine Blume oder ein Logo reicht für dieses Event nicht.",
 		"savedRedirecting": "Profil aktualisiert! Weiterleitung...",
-		"telegramUnavailable": "Telegram ist auf dieser Instanz nicht verfügbar."
+		"telegramUnavailable": "Telegram ist auf dieser Instanz nicht verfügbar.",
+		"photoWhyCompleteOrg": "Diese Organisation verlangt ein vollständiges Profil, damit sie weiß, wer beitritt. Bitte nutze ein klares, aktuelles Foto von dir als Profilbild.",
+		"photoHintOrg": "Nutze ein Foto, auf dem dein Gesicht zu sehen ist. Ein Haustier, eine Blume oder ein Logo reichen für diese Organisation nicht."
 	},
 	"profilePage": {
 		"title": "Profil - Revel",
@@ -8028,7 +8033,8 @@
 			"requires_invitation": "Der Beitritt erfolgt per Einladung — frag die Organisator*innen nach einem Einladungslink.",
 			"duplicate_active_subscription": "Du hast bereits ein aktives Abo bei dieser Organisation.",
 			"membership_paused": "Deine Mitgliedschaft ist derzeit pausiert.",
-			"generic": "Du kannst derzeit nicht beitreten."
+			"generic": "Du kannst derzeit nicht beitreten.",
+			"requires_full_profile": "Diese Organisation verlangt ein vollständiges Profil, bevor du beitrittst."
 		},
 		"wait": {
 			"questionnaire_evaluation": "Dein Fragebogen wird gerade geprüft — wir melden uns, sobald er ausgewertet ist.",
@@ -8038,7 +8044,8 @@
 		"joinTier": "{tier} beitreten",
 		"choosePlan": "Du erfüllst die Voraussetzungen – wähle unten einen Tarif, um beizutreten.",
 		"applyChoosePlan": "Wähle einen Tarif, um einen Antrag zu stellen — die Organisation prüft Anträge vor der Zahlung.",
-		"seePaymentDetails": "Zahlungsdetails ansehen"
+		"seePaymentDetails": "Zahlungsdetails ansehen",
+		"checkAgain": "Erneut prüfen"
 	},
 	"membershipFlow": {
 		"stepsHeading": "So funktioniert der Beitritt",
@@ -8114,7 +8121,8 @@
 		"acceptedBody": "Du kannst jetzt mit dem Beitritt zu {orgName} fortfahren.",
 		"pendingToast": "Fragebogen abgeschickt — wir melden uns, sobald er ausgewertet wurde.",
 		"acceptedToast": "Fragebogen bestanden — du kannst mit dem Beitritt fortfahren.",
-		"submitError": "Der Fragebogen konnte nicht gesendet werden. Bitte versuch es noch einmal."
+		"submitError": "Der Fragebogen konnte nicht gesendet werden. Bitte versuch es noch einmal.",
+		"pendingJoinsToast": "Danke! Sobald deine Antworten angenommen sind, bist du Mitglied."
 	},
 	"cancelSub": {
 		"title": "Mitgliedschaft kündigen",
@@ -12672,5 +12680,10 @@
 	"accountPrivacyPage.attendeeNames.loadError": "Wir konnten deine Auswahl nicht laden. Lade die Seite neu und versuche es erneut.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Datenschutzerklärung lesen",
 	"accountPrivacyPage.attendeeNames.loginRequired": "Deine Sitzung ist abgelaufen. Melde dich erneut an, um deine Auswahl zu speichern.",
-	"ownershipTransfer.link.reopenHint": "Um es noch einmal zu versuchen, öffne den Link aus der E-Mail erneut."
+	"ownershipTransfer.link.reopenHint": "Um es noch einmal zu versuchen, öffne den Link aus der E-Mail erneut.",
+	"membershipProfile": {
+		"title": "Vervollständige dein Profil, um {orgName} beizutreten",
+		"body": "{orgName} verlangt ein vollständiges Profil von allen, die beitreten. Ergänze Folgendes in deinem Profil und komm dann zurück, um beizutreten:",
+		"cta": "Profil vervollständigen"
+	}
 }
