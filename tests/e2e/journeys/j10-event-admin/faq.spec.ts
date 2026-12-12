@@ -38,7 +38,7 @@ test.describe('J10 event FAQ @p2', () => {
 		const guestPage = await guestContext.newPage();
 		const faq = guestPage.getByRole('region', { name: 'Frequently asked questions' });
 		// A fresh event has been seen to 404 for a guest for a moment under a loaded suite
-		// (mobile-chrome flake): reload until the page and its FAQ show.
+		// (mobile-chrome flake): reload until the page and its FAQ show. Root cause: #1467.
 		await expect(async () => {
 			await guestPage.goto(event.path);
 			await expect(faq).toBeVisible({ timeout: 5_000 });
