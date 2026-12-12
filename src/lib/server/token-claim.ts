@@ -1,6 +1,7 @@
 import type { Cookies } from '@sveltejs/kit';
 import { getAuthCookieOptions, getClientCookieOptions } from '$lib/utils/cookies';
 import { safeReturnUrl } from '$lib/utils/safe-redirect';
+import { isMembershipProfileBlock } from '$lib/utils/membership-profile';
 import {
 	organizationClaimInvitation,
 	eventpublicdiscoveryClaimInvitation
@@ -12,6 +13,8 @@ import {
 export interface ClaimResult {
 	type: 'organization' | 'event';
 	success: boolean;
+	/** Why a claim failed, when the user can fix it: the organization asks for a complete profile (#1455). */
+	reason?: 'complete_profile';
 	name?: string;
 	slug?: string;
 	/** The claimed token id (event claims only). Server-side only: never put it in the flash cookie. */
@@ -64,6 +67,13 @@ export async function claimPendingTokens(
 					success: true,
 					name: response.data.name,
 					slug: response.data.slug
+				};
+			} else if (isMembershipProfileBlock(response.error)) {
+				// The user can fix this one: the login flash tells them to complete the profile.
+				results.organization = {
+					type: 'organization',
+					success: false,
+					reason: 'complete_profile'
 				};
 			} else {
 				console.warn('[TOKEN-CLAIM] Failed to claim organization token (may be expired/invalid)');
@@ -126,17 +136,23 @@ export async function claimPendingTokens(
 
 /**
  * Store claim results in a flash cookie for the client to read and display.
- * Only stores successful claims.
+ * Stores successful claims and the one failure the user can fix (a complete
+ * profile is required). The token id never goes in: client JS reads this cookie.
  *
  * @param cookies - SvelteKit cookies object
  * @param results - Results from claimPendingTokens
  */
 export function setClaimFlashCookie(cookies: Cookies, results: ClaimResults): void {
-	// Only set cookie if there are successful claims to report
 	const successfulClaims: ClaimResult[] = [];
 
 	if (results.organization?.success) {
 		successfulClaims.push(results.organization);
+	} else if (results.organization?.reason === 'complete_profile') {
+		successfulClaims.push({
+			type: 'organization',
+			success: false,
+			reason: 'complete_profile'
+		});
 	}
 	if (results.event?.success) {
 		// The token id stays on the server: the flash cookie is readable by client JS.

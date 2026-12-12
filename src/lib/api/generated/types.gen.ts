@@ -4439,6 +4439,71 @@ export type OrganizationMembershipRequestRetrieve = {
 export type QuestionnaireEvaluationStatus = 'approved' | 'rejected' | 'pending review';
 
 /**
+ * MembershipEligibilitySchema
+ *
+ * Wire schema mirroring MembershipEligibility for API responses.
+ */
+export type MembershipEligibilitySchema = {
+    /**
+     * Allowed
+     */
+    allowed: boolean;
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+    /**
+     * Tier Id
+     */
+    tier_id?: string | null;
+    /**
+     * Plan Id
+     */
+    plan_id?: string | null;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    reason_code?: MembershipReasonCode | null;
+    next_step?: MembershipNextStep | null;
+    /**
+     * Questionnaire Id
+     */
+    questionnaire_id?: string | null;
+    /**
+     * Application Id
+     */
+    application_id?: string | null;
+    /**
+     * Retry On
+     */
+    retry_on?: string | null;
+    /**
+     * Missing Profile Fields
+     */
+    missing_profile_fields?: Array<string> | null;
+};
+
+/**
+ * MembershipNextStep
+ *
+ * Possible next steps for a user to obtain membership at a target tier.
+ */
+export type MembershipNextStep = 'submit_questionnaire' | 'wait_for_questionnaire_evaluation' | 'wait_to_retake_questionnaire' | 'wait_for_approval' | 'wait_for_whitelist_approval' | 'requires_invitation' | 'submit_application' | 'proceed_to_payment' | 'wait_for_offline_payment' | 'already_member' | 'reapply' | 'complete_profile';
+
+/**
+ * MembershipReasonCode
+ *
+ * Stable machine-readable identifiers for membership-eligibility reasons.
+ *
+ * Mirrors :class:`Reasons` member-for-member but with snake_case values that
+ * are stable under prose changes and translations. The frontend (and the
+ * ``advance_application`` state machine) switch on this rather than matching
+ * the human-readable, localized ``reason`` string.
+ */
+export type MembershipReasonCode = 'org_not_visible' | 'blacklisted' | 'requires_verification' | 'whitelist_pending' | 'whitelist_rejected' | 'already_active_member' | 'not_accepting_requests' | 'tier_unavailable' | 'plan_unavailable' | 'application_rejected' | 'membership_questionnaire_missing' | 'membership_questionnaire_pending' | 'membership_questionnaire_failed' | 'membership_questionnaire_retake_cooldown' | 'membership_questionnaire_attempts_exhausted' | 'requires_approval' | 'requires_full_profile' | 'tier_requires_subscription' | 'plan_not_online' | 'org_not_stripe_connected' | 'duplicate_active_subscription' | 'membership_paused' | 'awaiting_offline_payment';
+
+/**
  * OrganizationMembershipRequestCreateSchema
  */
 export type OrganizationMembershipRequestCreateSchema = {
@@ -5002,6 +5067,10 @@ export type OrganizationAdminDetailSchema = {
      */
     default_requires_membership_approval: boolean;
     /**
+     * Requires Full Profile
+     */
+    requires_full_profile: boolean;
+    /**
      * Platform Fee Vat Rate
      */
     platform_fee_vat_rate: string;
@@ -5148,6 +5217,10 @@ export type OrganizationEditSchema = {
      * Default Requires Membership Approval
      */
     default_requires_membership_approval?: boolean;
+    /**
+     * Requires Full Profile
+     */
+    requires_full_profile?: boolean;
 };
 
 /**
@@ -19247,67 +19320,6 @@ export type SubscribeResponseSchema = {
 };
 
 /**
- * MembershipEligibilitySchema
- *
- * Wire schema mirroring MembershipEligibility for API responses.
- */
-export type MembershipEligibilitySchema = {
-    /**
-     * Allowed
-     */
-    allowed: boolean;
-    /**
-     * Organization Id
-     */
-    organization_id: string;
-    /**
-     * Tier Id
-     */
-    tier_id?: string | null;
-    /**
-     * Plan Id
-     */
-    plan_id?: string | null;
-    /**
-     * Reason
-     */
-    reason?: string | null;
-    reason_code?: MembershipReasonCode | null;
-    next_step?: MembershipNextStep | null;
-    /**
-     * Questionnaire Id
-     */
-    questionnaire_id?: string | null;
-    /**
-     * Application Id
-     */
-    application_id?: string | null;
-    /**
-     * Retry On
-     */
-    retry_on?: string | null;
-};
-
-/**
- * MembershipNextStep
- *
- * Possible next steps for a user to obtain membership at a target tier.
- */
-export type MembershipNextStep = 'submit_questionnaire' | 'wait_for_questionnaire_evaluation' | 'wait_to_retake_questionnaire' | 'wait_for_approval' | 'wait_for_whitelist_approval' | 'requires_invitation' | 'submit_application' | 'proceed_to_payment' | 'wait_for_offline_payment' | 'already_member' | 'reapply';
-
-/**
- * MembershipReasonCode
- *
- * Stable machine-readable identifiers for membership-eligibility reasons.
- *
- * Mirrors :class:`Reasons` member-for-member but with snake_case values that
- * are stable under prose changes and translations. The frontend (and the
- * ``advance_application`` state machine) switch on this rather than matching
- * the human-readable, localized ``reason`` string.
- */
-export type MembershipReasonCode = 'org_not_visible' | 'blacklisted' | 'requires_verification' | 'whitelist_pending' | 'whitelist_rejected' | 'already_active_member' | 'not_accepting_requests' | 'tier_unavailable' | 'plan_unavailable' | 'application_rejected' | 'membership_questionnaire_missing' | 'membership_questionnaire_pending' | 'membership_questionnaire_failed' | 'membership_questionnaire_retake_cooldown' | 'membership_questionnaire_attempts_exhausted' | 'requires_approval' | 'tier_requires_subscription' | 'plan_not_online' | 'org_not_stripe_connected' | 'duplicate_active_subscription' | 'membership_paused' | 'awaiting_offline_payment';
-
-/**
  * SubscribeRequestSchema
  *
  * Member-initiated subscribe payload.
@@ -24359,6 +24371,12 @@ export type OrganizationCreateMembershipRequestData = {
 
 export type OrganizationCreateMembershipRequestErrors = {
     /**
+     * Response
+     *
+     * Bad Request
+     */
+    400: MembershipEligibilitySchema | ErrorDetail;
+    /**
      * Unauthorized
      */
     401: ErrorDetail;
@@ -24481,9 +24499,11 @@ export type OrganizationClaimInvitationData = {
 
 export type OrganizationClaimInvitationErrors = {
     /**
+     * Response
+     *
      * Bad Request
      */
-    400: ResponseMessage;
+    400: ResponseMessage | MembershipEligibilitySchema;
     /**
      * Unauthorized
      */
@@ -34659,6 +34679,10 @@ export type EventpublicticketsMultiTierCheckoutErrors = {
      */
     404: ErrorDetail;
     /**
+     * Conflict
+     */
+    409: ErrorDetail;
+    /**
      * Unprocessable Content
      */
     422: ErrorDetail | RequestValidationError;
@@ -35158,6 +35182,10 @@ export type EventpublicguestGuestMultiTierCheckoutErrors = {
      * Not Found
      */
     404: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: ErrorDetail;
     /**
      * Unprocessable Content
      */

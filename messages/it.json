@@ -1070,7 +1070,8 @@
 		"accessibility_skipTo": "Passa a {section}",
 		"claimSuccess_organization": "Sei stato aggiunto a {name}!",
 		"claimSuccess_event": "Hai ricevuto un invito a {name}!",
-		"opensInNewTab": "si apre in una nuova scheda"
+		"opensInNewTab": "si apre in una nuova scheda",
+		"claimProfileRequired_organization": "Non è stato possibile unirti tramite il link di invito: l’organizzazione chiede un profilo completo. Completa il tuo profilo, poi apri di nuovo il link di invito."
 	},
 	"confirmDeletionPage": {
 		"title": "Conferma Eliminazione Account - Revel",
@@ -3983,7 +3984,9 @@
 				"contactMethodEmailHelp": "Mostra un pulsante che apre il client email del visitatore con il tuo indirizzo precompilato.",
 				"contactMethodForm": "Modulo di contatto",
 				"contactMethodFormHelp": "Mostra un pulsante che apre un modulo di messaggio nell'app. I messaggi vengono inviati alla tua email di contatto verificata.",
-				"contactMethodVerifyHint": "Verifica la tua email di contatto sopra per abilitare le opzioni Link email o Modulo di contatto."
+				"contactMethodVerifyHint": "Verifica la tua email di contatto sopra per abilitare le opzioni Link email o Modulo di contatto.",
+				"requireFullProfileLabel": "Richiedi un profilo completo per iscriversi",
+				"requireFullProfileHelp": "Chi si iscrive deve avere un’immagine del profilo, un nome e i pronomi. Membri attuali, richieste in attesa o approvate e staff non sono interessati."
 			},
 			"social": {
 				"heading": "Link Social Media",
@@ -5670,7 +5673,9 @@
 		"photoWhyComplete": "Questo evento richiede un profilo completo, così chi organizza sa chi partecipa. Usa una tua foto chiara e recente come immagine del profilo.",
 		"photoHint": "Usa una foto in cui si vede il tuo viso. Un animale, un fiore o un logo non bastano per questo evento.",
 		"savedRedirecting": "Profilo aggiornato! Reindirizzamento...",
-		"telegramUnavailable": "Telegram non è disponibile su questa istanza."
+		"telegramUnavailable": "Telegram non è disponibile su questa istanza.",
+		"photoWhyCompleteOrg": "Questa organizzazione chiede un profilo completo per sapere chi si iscrive. Usa come immagine del profilo una tua foto recente e nitida.",
+		"photoHintOrg": "Usa una foto in cui si vede il tuo viso. Un animale, un fiore o un logo non bastano per questa organizzazione."
 	},
 	"profilePage": {
 		"title": "Profilo - Revel",
@@ -8028,7 +8033,8 @@
 			"requires_invitation": "Si entra su invito — chiedi all'organizzazione un link di invito.",
 			"duplicate_active_subscription": "Hai già un abbonamento attivo con questa organizzazione.",
 			"membership_paused": "La tua iscrizione è attualmente in pausa.",
-			"generic": "Non puoi unirti al momento."
+			"generic": "Non puoi unirti al momento.",
+			"requires_full_profile": "Questa organizzazione chiede un profilo completo prima dell’iscrizione."
 		},
 		"wait": {
 			"questionnaire_evaluation": "Il tuo questionario è in fase di valutazione — ti avviseremo appena sarà esaminato.",
@@ -8038,7 +8044,8 @@
 		"joinTier": "Iscriviti a {tier}",
 		"choosePlan": "Hai i requisiti: scegli un piano qui sotto per iscriverti.",
 		"applyChoosePlan": "Scegli un piano per fare richiesta: l'organizzazione esamina le richieste prima del pagamento.",
-		"seePaymentDetails": "Vedi i dettagli del pagamento"
+		"seePaymentDetails": "Vedi i dettagli del pagamento",
+		"checkAgain": "Controlla di nuovo"
 	},
 	"membershipFlow": {
 		"stepsHeading": "Come iscriversi",
@@ -8114,7 +8121,8 @@
 		"acceptedBody": "Ora puoi proseguire con l'adesione a {orgName}.",
 		"pendingToast": "Questionario inviato — ti avviseremo non appena sarà stato valutato.",
 		"acceptedToast": "Questionario superato — puoi proseguire con l'adesione.",
-		"submitError": "Non è stato possibile inviare il questionario. Riprova."
+		"submitError": "Non è stato possibile inviare il questionario. Riprova.",
+		"pendingJoinsToast": "Grazie! Quando le tue risposte vengono accettate, diventi membro."
 	},
 	"cancelSub": {
 		"title": "Annulla l'abbonamento",
@@ -12682,5 +12690,10 @@
 	"accountPrivacyPage.attendeeNames.loadError": "Non siamo riusciti a caricare la tua scelta. Ricarica la pagina per riprovare.",
 	"accountPrivacyPage.attendeeNames.policyLink": "Leggi l'informativa sulla privacy",
 	"accountPrivacyPage.attendeeNames.loginRequired": "La tua sessione è terminata. Accedi di nuovo per salvare la tua scelta.",
-	"ownershipTransfer.link.reopenHint": "Per riprovare, apri di nuovo il link dall'email."
+	"ownershipTransfer.link.reopenHint": "Per riprovare, apri di nuovo il link dall'email.",
+	"membershipProfile": {
+		"title": "Completa il tuo profilo per unirti a {orgName}",
+		"body": "{orgName} chiede un profilo completo a chi si iscrive. Aggiungi queste informazioni al tuo profilo, poi torna qui per iscriverti:",
+		"cta": "Completa il profilo"
+	}
 }

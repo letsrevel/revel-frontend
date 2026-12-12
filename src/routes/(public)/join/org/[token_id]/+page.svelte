@@ -19,6 +19,11 @@
 	import Sticker from '$lib/components/brand/Sticker.svelte';
 	import LogoChip from '$lib/components/brand/LogoChip.svelte';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
+	import MembershipProfileStep from '$lib/components/organization/membership/MembershipProfileStep.svelte';
+	import {
+		isMembershipProfileBlock,
+		type MembershipProfileBlock
+	} from '$lib/utils/membership-profile';
 
 	const { data }: { data: PageData } = $props();
 
@@ -30,6 +35,10 @@
 	const isAuthenticated = $derived(authStore.isAuthenticated);
 	const accessToken = $derived(authStore.accessToken);
 
+	// The organization asks for a complete profile before the join (#1455). Kept
+	// out of the error path: it is a next step, not a failure, so no error toast.
+	let profileBlock = $state<MembershipProfileBlock | null>(null);
+
 	// Claim mutation
 	const claimMutation = createMutation(() => ({
 		mutationFn: async () => {
@@ -37,6 +46,11 @@
 				path: { token: tokenId },
 				headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}
 			});
+
+			if (isMembershipProfileBlock(response.error)) {
+				profileBlock = response.error;
+				return null;
+			}
 
 			if (response.error) {
 				// 400 here is genuinely `ResponseMessage` ({message}) and 404 is
@@ -49,6 +63,7 @@
 			return response.data;
 		},
 		onSuccess: (org) => {
+			if (!org) return;
 			toast.success(
 				token?.grants_staff_status
 					? m['joinOrgPage.toast_joinedAsStaff']({ organizationName: org.name })
@@ -70,6 +85,7 @@
 			return;
 		}
 
+		profileBlock = null;
 		claimMutation.mutate();
 	}
 
@@ -251,17 +267,32 @@
 						</ul>
 					</div>
 
-					<!-- Action Button -->
-					<Button size="lg" class="w-full" onclick={handleClaim} disabled={claimMutation.isPending}>
-						{#if claimMutation.isPending}
-							<Loader2 class="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-							{m['joinOrgPage.claimingButton']()}
-						{:else if !isAuthenticated}
-							{m['joinOrgPage.signInButton']()}
-						{:else}
-							{m['joinOrgPage.claimButton']({ accessType })}
-						{/if}
-					</Button>
+					<!-- Action Button, or the complete-profile step when the organization asks for one -->
+					{#if profileBlock}
+						<MembershipProfileStep
+							organizationName={token.organization_name}
+							missingFields={profileBlock.missing_profile_fields}
+							returnPath={`/join/org/${tokenId}`}
+							headingLevel={2}
+							autofocus
+						/>
+					{:else}
+						<Button
+							size="lg"
+							class="w-full"
+							onclick={handleClaim}
+							disabled={claimMutation.isPending}
+						>
+							{#if claimMutation.isPending}
+								<Loader2 class="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+								{m['joinOrgPage.claimingButton']()}
+							{:else if !isAuthenticated}
+								{m['joinOrgPage.signInButton']()}
+							{:else}
+								{m['joinOrgPage.claimButton']({ accessType })}
+							{/if}
+						</Button>
+					{/if}
 
 					<p class="text-center text-xs text-muted-foreground">
 						{m['joinOrgPage.agreementText']({ organizationName: token.organization_name })}

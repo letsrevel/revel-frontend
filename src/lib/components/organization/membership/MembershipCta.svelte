@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import { onDestroy } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
 	import { createQuery } from '@tanstack/svelte-query';
 	import type { MembershipStatus, MembershipTierSchema } from '$lib/api/generated/types.gen';
 	import { authStore } from '$lib/stores/auth.svelte';
@@ -12,7 +13,9 @@
 	} from '$lib/utils/membership-eligibility';
 	import RetryCountdown from '$lib/components/events/RetryCountdown.svelte';
 	import { isInstantJoinVerdict } from '$lib/utils/membership-flow';
+	import { createPollWhile } from '$lib/utils/poll-while.svelte';
 	import ApplyDialog from './ApplyDialog.svelte';
+	import MembershipProfileStep from './MembershipProfileStep.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import {
 		Award,
@@ -264,6 +267,44 @@
 		);
 	});
 
+	/** Where the profile page sends the user back to once the profile is complete. */
+	const profileReturnPath = $derived(
+		isTierMode ? membershipReturnPath(membershipHref, tierId ?? undefined) : membershipHref
+	);
+
+	// #1450: while "questionnaire under review" is on screen, ask again every 10 s
+	// so an approval shows without a reload. Scoped to this CTA (cleared when the
+	// state leaves the screen), paused in a hidden tab, and capped at 5 minutes;
+	// after that a "Check again" button takes over. The button stays mounted
+	// (`stopped`) while polling restarts, so the focus the user put on it is kept.
+	const waitingForEvaluation = $derived(
+		ctaKind === 'waiting' && eligibility?.next_step === 'wait_for_questionnaire_evaluation'
+	);
+	const poll = createPollWhile(
+		() => waitingForEvaluation,
+		() => void eligibilityQuery.refetch()
+	);
+
+	function checkAgain(): void {
+		void eligibilityQuery.refetch();
+		poll.restart();
+	}
+
+	// A verdict that turns `already_member` after this CTA showed a non-member one
+	// (an approved questionnaire joined the user): refresh the server-rendered
+	// membership state once. Never when the first verdict seen is already member.
+	let sawNonMember = false;
+	let refreshedForMember = false;
+	$effect(() => {
+		if (!ctaKind) return;
+		if (ctaKind !== 'member') {
+			sawNonMember = true;
+		} else if (sawNonMember && !refreshedForMember) {
+			refreshedForMember = true;
+			void invalidateAll();
+		}
+	});
+
 	let applyOpen = $state(false);
 	let applyMode = $state<'join' | 'reapply'>('join');
 	// Captured on open: a verdict refetch while the dialog is open must not flip its labels.
@@ -470,6 +511,12 @@
 					{m['membershipEligibility.trackApplication']()}
 				</a>
 			{/if}
+			{#if waitingForEvaluation && poll.stopped}
+				<Button variant="outline" size="sm" onclick={checkAgain}>
+					<RefreshCw class="h-4 w-4" aria-hidden="true" />
+					{m['membershipEligibility.checkAgain']()}
+				</Button>
+			{/if}
 		{:else if ctaKind === 'retry_later'}
 			<Button variant="secondary" disabled>
 				{m['membershipEligibility.questionnaireCta']()}
@@ -479,6 +526,12 @@
 			{/if}
 		{:else if ctaKind === 'member'}
 			{@render memberBadge()}
+		{:else if ctaKind === 'profile'}
+			<MembershipProfileStep
+				{organizationName}
+				missingFields={eligibility.missing_profile_fields}
+				returnPath={profileReturnPath}
+			/>
 		{:else if noteOnly}
 			<!-- `info`, plus the questionnaire verdict with no questionnaire to
 			     point at: nothing to do here, so say why. Picked by the SAME helper

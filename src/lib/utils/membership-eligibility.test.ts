@@ -719,3 +719,32 @@ describe('isNoteOnlyMembershipCta', () => {
 		expect(isNoteOnlyMembershipCta({ ...base, ...overrides }, deferToPlans)).toBe(expected);
 	});
 });
+
+describe('complete-profile refusal (#1455)', () => {
+	const profile: MembershipEligibilitySchema = {
+		...base,
+		reason_code: 'requires_full_profile',
+		next_step: 'complete_profile',
+		missing_profile_fields: ['profile_picture', 'pronouns']
+	};
+	it('maps complete_profile to the profile kind', () => {
+		expect(getMembershipCtaKind(profile)).toBe('profile');
+	});
+	it('is a gate refusal, so plan cards withhold Subscribe', () => {
+		expect(isBlockedByMembershipGate(profile)).toBe(true);
+		expect(getMembershipGateAction(profile)).toBe('blocked');
+	});
+	it('speaks in organization terms, not the backend prose', () => {
+		expect(getMembershipStatusMessage({ ...profile, reason: 'Requires full profile.' })).toBe(
+			m['membershipEligibility.reason.requires_full_profile']()
+		);
+	});
+	it('says nothing about the questionnaire or approval lines', () => {
+		expect(getMembershipRequirementState('questionnaire', profile)).toBe('policy');
+		expect(getMembershipRequirementState('approval', profile)).toBe('policy');
+	});
+	it('is not a note-only CTA: the CTA carries the profile step', () => {
+		expect(isNoteOnlyMembershipCta(profile, false)).toBe(false);
+		expect(isNoteOnlyMembershipCta(profile, true)).toBe(false);
+	});
+});

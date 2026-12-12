@@ -1527,6 +1527,9 @@ export const organizationListResources = <ThrowOnError extends boolean = false>(
  * Creates a membership request that organization admins can approve or reject. Being a
  * member may be required to access certain members-only events. Returns the created
  * request for tracking status.
+ *
+ * Returns 400 with an eligibility body when the organization requires a complete profile
+ * and yours is not complete.
  */
 export const organizationCreateMembershipRequest = <ThrowOnError extends boolean = false>(options: Options<OrganizationCreateMembershipRequestData, ThrowOnError>): RequestResult<OrganizationCreateMembershipRequestResponses, OrganizationCreateMembershipRequestErrors, ThrowOnError> => (options.client ?? client).post<OrganizationCreateMembershipRequestResponses, OrganizationCreateMembershipRequestErrors, ThrowOnError>({
     security: [{
@@ -1649,7 +1652,8 @@ export const organizationGetOrganizationTokenDetails = <ThrowOnError extends boo
  *
  * Creates an OrganizationMember record, granting you member status. Members may have
  * access to members-only events and resources. Returns the organization on success,
- * or 400 if the token is invalid/expired.
+ * or 400 if the token is invalid/expired. A 400 with the eligibility body means the
+ * organization requires a complete profile and yours is not complete.
  */
 export const organizationClaimInvitation = <ThrowOnError extends boolean = false>(options: Options<OrganizationClaimInvitationData, ThrowOnError>): RequestResult<OrganizationClaimInvitationResponses, OrganizationClaimInvitationErrors, ThrowOnError> => (options.client ?? client).post<OrganizationClaimInvitationResponses, OrganizationClaimInvitationErrors, ThrowOnError>({
     security: [{
@@ -2903,6 +2907,7 @@ export const organizationadminmembersReorderMembershipTiers = <ThrowOnError exte
  * Members assigned to this tier will have their tier set to NULL (due to SET_NULL on the FK),
  * and the tier's subscription plans are deleted along with it. Answers 409 when a membership
  * application or a subscription still references the tier or one of its plans.
+ * Ticket tiers restricted only to this tier have their sales paused, so they do not open to everyone (#1823).
  */
 export const organizationadminmembersDeleteMembershipTier = <ThrowOnError extends boolean = false>(options: Options<OrganizationadminmembersDeleteMembershipTierData, ThrowOnError>): RequestResult<OrganizationadminmembersDeleteMembershipTierResponses, OrganizationadminmembersDeleteMembershipTierErrors, ThrowOnError> => (options.client ?? client).delete<OrganizationadminmembersDeleteMembershipTierResponses, OrganizationadminmembersDeleteMembershipTierErrors, ThrowOnError>({
     security: [{

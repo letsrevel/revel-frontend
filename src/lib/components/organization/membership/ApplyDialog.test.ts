@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
@@ -754,6 +754,38 @@ describe('ApplyDialog', () => {
 			await waitFor(() => {
 				expect(screen.getByRole('button', { name: /close/i })).toBeInTheDocument();
 			});
+		});
+	});
+
+	describe('complete-profile refusal (#1455)', () => {
+		it('shows the profile step instead of the form and the error', async () => {
+			const user = userEvent.setup();
+			mockApplyError({
+				allowed: false,
+				organization_id: 'org-1',
+				tier_id: 't-1',
+				plan_id: null,
+				reason: 'Complete your profile.',
+				reason_code: 'requires_full_profile',
+				next_step: 'complete_profile',
+				missing_profile_fields: ['pronouns'],
+				questionnaire_id: null,
+				application_id: null,
+				retry_on: null
+			});
+			renderDialog({ tierId: 't-1' });
+
+			await user.click(screen.getByRole('button', { name: m['membershipApply.submit']() }));
+
+			const step = await screen.findByTestId('membership-profile-step');
+			expect(step).toHaveTextContent(m['eligibility.profileField.pronouns']());
+			const href = within(step).getByRole('link').getAttribute('href') ?? '';
+			expect(href).toContain('/account/profile');
+			expect(href).toContain('gate=membership_profile');
+			expect(href).toContain(encodeURIComponent('/org/acme/membership'));
+			expect(screen.queryByRole('alert')).toBeNull();
+			expect(screen.queryByLabelText(/message \(optional\)/i)).toBeNull();
+			expect(screen.queryByRole('button', { name: m['membershipApply.submit']() })).toBeNull();
 		});
 	});
 

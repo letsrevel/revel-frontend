@@ -5,6 +5,8 @@
 	import { page } from '$app/stores';
 	import { brandName } from '$lib/seo/tenant';
 	import { goto } from '$app/navigation';
+	import { safeReturnUrl } from '$lib/utils/safe-redirect';
+	import { MEMBERSHIP_PROFILE_GATE } from '$lib/utils/membership-profile';
 	import { resolve } from '$app/paths';
 	import type { PageData, ActionData } from './$types';
 	import { SUPPORTED_LANGUAGES } from '$lib/schemas/profile';
@@ -76,9 +78,11 @@
 	const redirectUrl = $derived($page.url.searchParams.get('redirect'));
 	// Set only by the event gate (IneligibilityActionButton). Other callers (e.g. the dietary
 	// link) also send `redirect`, but the event does not require a full profile there.
-	const fromProfileGate = $derived(
-		!!redirectUrl && $page.url.searchParams.get('gate') === 'complete_profile'
-	);
+	const gate = $derived($page.url.searchParams.get('gate'));
+	// The org gate (`membership_profile`) asks for the same full profile, with org wording.
+	// No redirect needed: the claim-flash toast opens the page without one.
+	const fromOrgGate = $derived(gate === MEMBERSHIP_PROFILE_GATE);
+	const fromProfileGate = $derived(fromOrgGate || (!!redirectUrl && gate === 'complete_profile'));
 	const features = $derived($page.data.features);
 	/*
 	 * `authStore.user` (not `data.user`): the referral code only exists on the
@@ -166,15 +170,19 @@
 		class="mb-8"
 	/>
 
-	{#if redirectUrl}
+	{#if redirectUrl || fromOrgGate}
 		<!-- Composited tint mirrors ToneTile's audited info pair; body copy stays on --foreground. -->
 		<div class="mb-6 rounded-md border border-info/30 bg-info/10 p-4">
-			<p class="text-sm text-foreground">
-				<Info class="mr-2 inline-block h-4 w-4 text-info" aria-hidden="true" />
-				{m['profile.completeToReturn']()}
-			</p>
+			{#if redirectUrl}
+				<p class="text-sm text-foreground">
+					<Info class="mr-2 inline-block h-4 w-4 text-info" aria-hidden="true" />
+					{m['profile.completeToReturn']()}
+				</p>
+			{/if}
 			{#if fromProfileGate}
-				<p class="mt-2 text-sm text-foreground">{m['profile.photoWhyComplete']()}</p>
+				<p class={['text-sm text-foreground', redirectUrl && 'mt-2']}>
+					{fromOrgGate ? m['profile.photoWhyCompleteOrg']() : m['profile.photoWhyComplete']()}
+				</p>
 			{/if}
 		</div>
 	{/if}
@@ -232,7 +240,7 @@
 
 			{#if fromProfileGate}
 				<p id="profile-photo-gate-hint" class="text-sm text-muted-foreground">
-					{m['profile.photoHint']()}
+					{fromOrgGate ? m['profile.photoHintOrg']() : m['profile.photoHint']()}
 				</p>
 			{/if}
 
@@ -294,10 +302,11 @@
 					// Check for redirect parameter and navigate if present
 					const redirectUrl = $page.url.searchParams.get('redirect');
 					if (redirectUrl) {
+						const target = safeReturnUrl(redirectUrl, '/');
 						// Small delay to show success message before redirecting
 						setTimeout(() => {
 							// eslint-disable-next-line svelte/no-navigation-without-resolve -- post-auth return path read from the ?redirect query param; app-relative, not a static route id
-							goto(redirectUrl);
+							goto(target);
 						}, 1000);
 					}
 				} else if (result.type === 'failure') {

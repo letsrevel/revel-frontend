@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
@@ -727,6 +727,46 @@ describe('SubscribeDialog', () => {
 
 			await user.click(screen.getByRole('button', { name: /close/i }));
 			expect(onOpenChange).toHaveBeenCalledWith(false);
+		});
+	});
+
+	describe('complete-profile refusal (#1455)', () => {
+		it('shows the profile step instead of the error alert and the subscribe button', async () => {
+			const user = userEvent.setup();
+			vi.mocked(mesubscriptionsSubscribe).mockResolvedValue({
+				data: undefined,
+				error: {
+					allowed: false,
+					organization_id: 'org-1',
+					tier_id: 't-1',
+					plan_id: null,
+					reason: 'Complete your profile.',
+					reason_code: 'requires_full_profile',
+					next_step: 'complete_profile',
+					missing_profile_fields: ['pronouns'],
+					questionnaire_id: null,
+					application_id: null,
+					retry_on: null
+				},
+				response: { ok: false, status: 400 } as unknown as Response
+			} as unknown as Awaited<ReturnType<typeof mesubscriptionsSubscribe>>);
+			const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+			renderDialog();
+
+			await user.click(screen.getByRole('button', { name: /continue to payment/i }));
+
+			const step = await screen.findByTestId('membership-profile-step');
+			expect(step).toHaveTextContent(m['eligibility.profileField.pronouns']());
+			const href = within(step).getByRole('link').getAttribute('href') ?? '';
+			expect(href).toContain('/account/profile');
+			expect(href).toContain('gate=membership_profile');
+			expect(href).toContain(encodeURIComponent('/org/test-org/membership'));
+			expect(screen.queryByRole('alert')).toBeNull();
+			expect(screen.queryByRole('button', { name: /continue to payment/i })).toBeNull();
+			await waitFor(() => expect(within(step).getByRole('heading')).toHaveFocus());
+			expect(invalidate).toHaveBeenCalledWith({
+				queryKey: ['org', 'test-org', 'join-eligibility']
+			});
 		});
 	});
 });

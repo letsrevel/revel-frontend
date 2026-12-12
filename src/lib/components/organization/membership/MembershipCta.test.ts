@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import MembershipCta from './MembershipCta.svelte';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
@@ -10,6 +10,7 @@ import {
 } from '$lib/api/generated/sdk.gen';
 import type { MembershipEligibilitySchema } from '$lib/api/generated/types.gen';
 import * as m from '$lib/paraglide/messages.js';
+import { invalidateAll } from '$app/navigation';
 
 vi.mock('$lib/api/generated/sdk.gen', () => ({
 	memembershipapplicationsGetJoinEligibility: vi.fn(),
@@ -791,6 +792,158 @@ describe('MembershipCta', () => {
 			expect(screen.queryByRole('button', { name: 'Join Gold' })).toBeNull();
 			expect(button).toHaveAccessibleDescription(m['membershipFlow.reviewHelper']());
 			expect(screen.queryByText(m['membershipFlow.instantHelper']())).toBeNull();
+		});
+	});
+	describe('complete-profile verdict (#1455)', () => {
+		const profileVerdict = () =>
+			makeEligibility({
+				allowed: false,
+				reason_code: 'requires_full_profile',
+				next_step: 'complete_profile',
+				missing_profile_fields: ['pronouns', 'profile_picture']
+			});
+
+		it('renders the shared profile step with the missing fields and a way back to the tier', async () => {
+			mockEligibility(profileVerdict());
+			renderTierCta();
+
+			const step = await screen.findByTestId('membership-profile-step');
+			expect(step).toHaveTextContent(m['eligibility.profileField.pronouns']());
+			expect(step).toHaveTextContent(m['eligibility.profileField.profile_picture']());
+			const link = within(step).getByRole('link');
+			const href = link.getAttribute('href') ?? '';
+			expect(href).toContain('/account/profile');
+			expect(href).toContain('gate=membership_profile');
+			const redirect = new URL(href, 'http://localhost').searchParams.get('redirect') ?? '';
+			expect(redirect).toContain('/org/acme/membership');
+			expect(redirect).toContain('tier-gold');
+			expect(screen.queryByRole('button', { name: 'Join Gold' })).toBeNull();
+		});
+
+		it('returns to the membership page from the summary mode', async () => {
+			mockEligibility(profileVerdict());
+			renderCta();
+
+			const link = within(await screen.findByTestId('membership-profile-step')).getByRole('link');
+			const redirect =
+				new URL(link.getAttribute('href') ?? '', 'http://localhost').searchParams.get('redirect') ??
+				'';
+			expect(redirect).toBe('/org/acme/membership');
+		});
+	});
+
+	describe('waiting for the questionnaire evaluation (#1450)', () => {
+		const waiting = () =>
+			makeEligibility({
+				allowed: false,
+				reason_code: 'questionnaire_pending_evaluation',
+				next_step: 'wait_for_questionnaire_evaluation'
+			});
+		const calls = () => vi.mocked(memembershipapplicationsGetJoinEligibility).mock.calls.length;
+
+		function setHidden(hidden: boolean) {
+			Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+		}
+
+		beforeEach(() => {
+			vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+		});
+		afterEach(() => {
+			setHidden(false);
+			vi.useRealTimers();
+		});
+
+		it('refetches the verdict every 10 seconds while it is on screen', async () => {
+			mockEligibility(waiting());
+			renderTierCta();
+			await screen.findByText(m['membershipEligibility.questionnaireUnderReview']());
+			const before = calls();
+
+			await vi.advanceTimersByTimeAsync(10_000);
+			expect(calls()).toBe(before + 1);
+			await vi.advanceTimersByTimeAsync(10_000);
+			expect(calls()).toBe(before + 2);
+		});
+
+		it('skips the tick while the tab is hidden', async () => {
+			mockEligibility(waiting());
+			renderTierCta();
+			await screen.findByText(m['membershipEligibility.questionnaireUnderReview']());
+			const before = calls();
+
+			setHidden(true);
+			await vi.advanceTimersByTimeAsync(30_000);
+			expect(calls()).toBe(before);
+
+			setHidden(false);
+			await vi.advanceTimersByTimeAsync(10_000);
+			expect(calls()).toBe(before + 1);
+		});
+
+		it('stops after 5 minutes and offers Check again, which restarts the window', async () => {
+			mockEligibility(waiting());
+			renderTierCta();
+			await screen.findByText(m['membershipEligibility.questionnaireUnderReview']());
+			expect(
+				screen.queryByRole('button', { name: m['membershipEligibility.checkAgain']() })
+			).toBeNull();
+
+			await vi.advanceTimersByTimeAsync(5 * 60_000);
+			const button = await screen.findByRole('button', {
+				name: m['membershipEligibility.checkAgain']()
+			});
+			const stopped = calls();
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(calls()).toBe(stopped);
+
+			// fireEvent-free click: user-event would wait on real timers.
+			button.focus();
+			button.click();
+			await vi.advanceTimersByTimeAsync(0);
+			expect(calls()).toBe(stopped + 1);
+			// The pressed button stays mounted and focused (WCAG 2.4.3).
+			const again = screen.getByRole('button', { name: m['membershipEligibility.checkAgain']() });
+			expect(again).toBe(button);
+			expect(document.body.contains(again)).toBe(true);
+			expect(again).toHaveFocus();
+			await vi.advanceTimersByTimeAsync(10_000);
+			expect(calls()).toBe(stopped + 2);
+		});
+
+		it('does not poll for other waiting states', async () => {
+			mockEligibility(
+				makeEligibility({
+					allowed: false,
+					reason_code: 'application_pending',
+					next_step: 'wait_for_approval'
+				})
+			);
+			renderTierCta();
+			await screen.findByText(m['membershipEligibility.waiting']());
+			const before = calls();
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(calls()).toBe(before);
+		});
+
+		it('refreshes the page data once when the verdict turns member', async () => {
+			mockEligibility(waiting());
+			renderTierCta();
+			await screen.findByText(m['membershipEligibility.questionnaireUnderReview']());
+			expect(invalidateAll).not.toHaveBeenCalled();
+
+			mockEligibility(makeEligibility({ allowed: false, next_step: 'already_member' }));
+			await vi.advanceTimersByTimeAsync(10_000);
+			await waitFor(() => expect(invalidateAll).toHaveBeenCalledTimes(1));
+			await vi.advanceTimersByTimeAsync(30_000);
+			expect(invalidateAll).toHaveBeenCalledTimes(1);
+		});
+
+		it('does not refresh the page data when the first verdict is already member', async () => {
+			mockEligibility(makeEligibility({ allowed: false, next_step: 'already_member' }));
+			renderTierCta();
+			await screen.findByRole('status');
+			await vi.advanceTimersByTimeAsync(30_000);
+			expect(invalidateAll).not.toHaveBeenCalled();
 		});
 	});
 });
