@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Organization settings have a "Require a complete profile to join" option, off by default. (#1455)
+- When an organization asks for a complete profile, the join, apply, subscribe and invite-link steps show the missing profile details and a link to the profile page, which brings you back afterwards. (#1455)
+- An invite link that cannot be used at sign-in because your profile is incomplete now shows a message instead of nothing. (#1455)
+
+### Changed
+- When approving your membership questionnaire makes you a member, the page says "You're now a member" and shows no further Join step. The tier card of an organization with one tier says so before you start. (#1450)
+- The membership page checks again for a little while when your questionnaire answers are under review, so a join shows without a reload. (#1450)
+
 ### Fixed
 - The event editor no longer overwrites changes saved elsewhere: it shows a reload notice and keeps your edits. A refused tag, resource or image step shows its reason, a saved image is not uploaded again, and a draft has Preview and Publish on the Listings tab too. (#1400, #1415, #1416)
 - Turning bot protection on takes effect in the app within seconds instead of up to five minutes. (#1458)

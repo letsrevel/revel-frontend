@@ -193,6 +193,9 @@ export const actions: Actions = {
 			updateData.default_requires_membership_approval =
 				formData.get('default_requires_membership_approval') === 'true';
 		}
+		if (formData.has('requires_full_profile_present')) {
+			updateData.requires_full_profile = formData.get('requires_full_profile') === 'true';
+		}
 
 		// Add optional fields only if they have values
 		if (description !== null && description !== undefined) {

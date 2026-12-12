@@ -160,3 +160,40 @@ describe('settings action: membership_payment_instructions', () => {
 		expect(update).not.toHaveBeenCalled();
 	});
 });
+
+describe('settings action: requires_full_profile', () => {
+	const update = vi.mocked(organizationadmincoreUpdateOrganization);
+
+	async function submit(fields: Record<string, string>) {
+		const fd = new FormData();
+		for (const [k, v] of Object.entries(fields)) fd.set(k, v);
+		const arg = {
+			request: { formData: async () => fd },
+			params: { slug: 'acme' },
+			cookies: { get: () => 'tok' }
+		};
+		return (actions.default as unknown as (a: typeof arg) => Promise<unknown>)(arg);
+	}
+
+	beforeEach(() => {
+		update.mockReset();
+		update.mockResolvedValue({ data: { slug: 'acme' }, error: undefined } as never);
+	});
+
+	const sentBody = () => update.mock.calls[0][0].body as Record<string, unknown>;
+
+	it('sends true when the box is checked', async () => {
+		await submit({ requires_full_profile_present: '1', requires_full_profile: 'true' });
+		expect(sentBody().requires_full_profile).toBe(true);
+	});
+
+	it('sends false when the sentinel is posted and the box is unchecked', async () => {
+		await submit({ requires_full_profile_present: '1' });
+		expect(sentBody().requires_full_profile).toBe(false);
+	});
+
+	it('omits the field when the control was not rendered (no sentinel)', async () => {
+		await submit({ visibility: 'public' });
+		expect(sentBody()).not.toHaveProperty('requires_full_profile');
+	});
+});
