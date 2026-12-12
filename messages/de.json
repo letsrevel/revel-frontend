@@ -399,6 +399,7 @@
 		"typeInvitationReceived": "Einladung erhalten",
 		"typeInvitationRequestCreated": "Einladungsanfrage",
 		"typeMembershipGranted": "Mitgliedschaft erteilt",
+		"typeMembershipJoined": "Mitgliedschaft beigetreten",
 		"typeMembershipPromoted": "Mitgliedschaft hochgestuft",
 		"typeMembershipRemoved": "Mitgliedschaft beendet",
 		"typeMembershipCardUpdated": "Mitgliedskarte aktualisiert",
@@ -2416,8 +2417,8 @@
 			"clear": "Stadtfilter löschen",
 			"placeholder": "Nach einer Stadt suchen...",
 			"label": "Nach einer Stadt suchen",
-			"description": "Veranstaltungen nach Stadtort filtern",
-			"descriptionOrganizations": "Organisationen nach Stadtort filtern",
+			"description": "Veranstaltungen nach Standort filtern",
+			"descriptionOrganizations": "Organisationen nach Standort filtern",
 			"unknown": "Unbekannte Stadt",
 			"loading": "Stadt wird geladen…",
 			"loadError": "Stadt konnte nicht geladen werden"

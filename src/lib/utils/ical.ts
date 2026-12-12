@@ -8,6 +8,7 @@
  * - Other calendar applications
  */
 
+import { markdownToPlainText } from '$lib/utils/plain-text';
 import { orgHref, type LinkContext } from '$lib/utils/org-links';
 
 interface ICalEvent {
@@ -102,7 +103,9 @@ export function generateICalFile(event: ICalEvent, eventId?: string): string {
 	];
 
 	if (event.description) {
-		lines.push(`DESCRIPTION:${escapeICalText(event.description)}`);
+		lines.push(
+			`DESCRIPTION:${escapeICalText(markdownToPlainText(event.description, undefined, { keepNewlines: true }))}`
+		);
 	}
 
 	if (event.location) {

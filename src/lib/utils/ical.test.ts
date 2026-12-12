@@ -74,3 +74,15 @@ describe('generateICalFromRevelEvent open-ended', () => {
 		expect(ics).not.toMatch(/DTEND/);
 	});
 });
+
+describe('generateICalFromRevelEvent description', () => {
+	it('writes clean plain text with escaped line breaks', () => {
+		const ics = generateICalFromRevelEvent({
+			...event({ slug: 'acme', name: 'Acme' }),
+			description: '# Hello\n\nJoin **us** at [the site](https://x.test)\\* ok'
+		} as Parameters<typeof generateICalFromRevelEvent>[0]);
+		const unfolded = ics.replace(/\r?\n[ \t]/g, '');
+		const line = unfolded.match(/^DESCRIPTION:(.*)$/m)?.[1]?.trim();
+		expect(line).toBe('Hello\\n\\nJoin us at the site* ok');
+	});
+});

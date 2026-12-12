@@ -184,3 +184,16 @@ describe('markdownToPlainText: inline tags that span lines', () => {
 		expect(markdownToPlainText('a<div\n>x</div>y')).toBe('a x y');
 	});
 });
+
+describe('markdownToPlainText keepNewlines', () => {
+	it('keeps line breaks and drops the markdown', () => {
+		const md = '# Title\n\nLine **one**\nLine [two](https://x.test)\n\n\n\nEnd';
+		expect(markdownToPlainText(md, undefined, { keepNewlines: true })).toBe(
+			'Title\n\nLine one\nLine two\n\nEnd'
+		);
+	});
+
+	it('still collapses to one line by default', () => {
+		expect(markdownToPlainText('a\n\nb')).toBe('a b');
+	});
+});

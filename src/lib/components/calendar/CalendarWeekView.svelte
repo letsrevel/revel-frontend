@@ -72,7 +72,7 @@
 										<Clock class="h-3 w-3" aria-hidden="true" />
 										<span>{formatEventTime(event)}</span>
 									</div>
-									<h3 class="week-event-title">{event.name}</h3>
+									<h3 class="week-event-title" title={event.name}>{event.name}</h3>
 									{#if event.city?.name}
 										<div class="week-event-location">
 											<MapPin class="h-3 w-3" aria-hidden="true" />
@@ -143,7 +143,7 @@
 	}
 
 	.week-event-title {
-		@apply mb-1 text-sm font-medium leading-tight;
+		@apply mb-1 line-clamp-3 min-w-0 break-words text-sm font-medium leading-tight;
 	}
 
 	.week-event-location {
