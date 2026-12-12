@@ -6,7 +6,7 @@ import {
 	createVerifiedUser
 } from '../../support/factories';
 import { authenticateContext } from '../../support/session';
-import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
+import { gotoHydrated, waitForClientAuth, settleNetwork } from '../../support/navigation';
 
 // J11 (USER_JOURNEYS.md) — conditional branching in the questionnaire fill
 // flow: a dependent question appears only while its triggering option is
@@ -79,7 +79,7 @@ test.describe('J11 conditional branching @p2', () => {
 		await page.waitForURL(/\/questionnaire\//);
 		// Let the questionnaire queries settle — interactions during the
 		// settling re-renders are silently dropped (see fill-auto-eval).
-		await page.waitForLoadState('networkidle');
+		await settleNetwork(page);
 
 		// The per-user option shuffle is deterministic: reloading renders the
 		// second question's options in the exact same order.
@@ -88,7 +88,7 @@ test.describe('J11 conditional branching @p2', () => {
 			.filter({ has: page.getByRole('radio', { name: SHUFFLED_OPTIONS[0] }) });
 		const orderBefore = await shuffledGroup.ariaSnapshot();
 		await page.reload();
-		await page.waitForLoadState('networkidle');
+		await settleNetwork(page);
 		expect(await shuffledGroup.ariaSnapshot()).toBe(orderBefore);
 
 		// The dependent question is hidden until its trigger option is picked.

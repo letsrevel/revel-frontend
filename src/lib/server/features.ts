@@ -46,6 +46,12 @@ function parseTurnstileSiteKey(raw: unknown): string | null {
 }
 
 const TTL_MS = 5 * 60 * 1000;
+/**
+ * A read with no Turnstile site key is cached only briefly: bot protection can
+ * be switched on at any time, and pages must not render without the widget for
+ * the full TTL afterwards (#1458).
+ */
+const NO_TURNSTILE_TTL_MS = 5 * 1000;
 
 interface VersionInfo {
 	features: Features;
@@ -81,7 +87,8 @@ export function __resetFeaturesCache(): void {
  * `referral_applications` defaults to `false` because its surfaces 404 when
  * the flag is off, so the reasoning is inverted there. See
  * `$lib/utils/features`. Only SUCCESSFUL reads are cached, so a blip does not
- * stick for the TTL either way.
+ * stick for the TTL either way. A read without a Turnstile site key uses a
+ * short TTL (see NO_TURNSTILE_TTL_MS).
  */
 async function getVersionInfo(fetch: typeof globalThis.fetch): Promise<VersionInfo> {
 	if (cache && cache.expiry > Date.now()) {
@@ -101,7 +108,8 @@ async function getVersionInfo(fetch: typeof globalThis.fetch): Promise<VersionIn
 			supportEmail: parseSupportEmail(data.support_email),
 			turnstileSiteKey: parseTurnstileSiteKey(data.turnstile_site_key)
 		};
-		cache = { value, expiry: Date.now() + TTL_MS };
+		const ttl = value.turnstileSiteKey === null ? NO_TURNSTILE_TTL_MS : TTL_MS;
+		cache = { value, expiry: Date.now() + ttl };
 		return value;
 	} catch {
 		return FALLBACK;

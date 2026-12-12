@@ -277,6 +277,42 @@ describe('getTurnstileSiteKey', () => {
 		expect(await getTurnstileSiteKey(fakeFetch)).toBe('0x4AAAAAAA');
 	});
 
+	it('re-reads a null key after the short TTL so a newly enabled key shows up', async () => {
+		vi.useFakeTimers();
+		try {
+			mockedApiApiVersion.mockResolvedValueOnce({
+				data: { version: '1.0.0', features: DEFAULT_FEATURES, turnstile_site_key: null },
+				error: undefined
+			} as never);
+			mockedApiApiVersion.mockResolvedValueOnce({
+				data: { version: '1.0.0', features: DEFAULT_FEATURES, turnstile_site_key: '1x00000AA' },
+				error: undefined
+			} as never);
+			expect(await getTurnstileSiteKey(fakeFetch)).toBeNull();
+			vi.advanceTimersByTime(6_000);
+			expect(await getTurnstileSiteKey(fakeFetch)).toBe('1x00000AA');
+			expect(mockedApiApiVersion).toHaveBeenCalledTimes(2);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('keeps a non-null key cached for the full TTL', async () => {
+		vi.useFakeTimers();
+		try {
+			mockedApiApiVersion.mockResolvedValue({
+				data: { version: '1.0.0', features: DEFAULT_FEATURES, turnstile_site_key: '1x00000AA' },
+				error: undefined
+			} as never);
+			await getTurnstileSiteKey(fakeFetch);
+			vi.advanceTimersByTime(60_000);
+			await getTurnstileSiteKey(fakeFetch);
+			expect(mockedApiApiVersion).toHaveBeenCalledTimes(1);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('is null when the backend has Turnstile disabled', async () => {
 		mockedApiApiVersion.mockResolvedValue({
 			data: { version: '1.0.0', features: DEFAULT_FEATURES, turnstile_site_key: null },

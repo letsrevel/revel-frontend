@@ -7,7 +7,7 @@ import {
 	createVerifiedUser
 } from '../../support/factories';
 import { authenticateContext } from '../../support/session';
-import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
+import { gotoHydrated, waitForClientAuth, settleNetwork } from '../../support/navigation';
 
 // J18 (USER_JOURNEYS.md) — series-level questionnaire: a questionnaire
 // attached to the EVENT SERIES gates every event in it, and one approved
@@ -79,7 +79,7 @@ test.describe('J18 series questionnaire @p3', () => {
 				.first()
 				.click();
 			await page.waitForURL(/\/questionnaire\//);
-			await page.waitForLoadState('networkidle');
+			await settleNetwork(page);
 			const radio = page.getByRole('radio', { name: CORRECT });
 			const submit = page.getByRole('button', { name: 'Submit Questionnaire' });
 			const eventAUrl = new RegExp(`/${eventA.slug}(?:\\?|$)`);

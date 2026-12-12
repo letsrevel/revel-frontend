@@ -1,6 +1,17 @@
 import type { Page } from '@playwright/test';
 
 /**
+ * Best-effort "network quiet" wait, bounded. A bare `waitForLoadState('networkidle')`
+ * never settles while a Cloudflare Turnstile widget is on the page (its iframe
+ * keeps polling), so the suite could not run with bot protection on (#1458).
+ * Interaction safety does not depend on it: callers still wait for the element
+ * they act on.
+ */
+export async function settleNetwork(page: Page, timeout = 5_000): Promise<void> {
+	await page.waitForLoadState('networkidle', { timeout }).catch(() => undefined);
+}
+
+/**
  * Navigate and wait for the app to be HYDRATED before returning.
  *
  * SvelteKit serves interactive-looking SSR HTML, but clicks/fills dispatched
@@ -18,7 +29,7 @@ export async function gotoHydrated(page: Page, path: string): Promise<void> {
 	// Best-effort settle: interactions during the initial query burst can land
 	// on components that immediately re-render (dropping clicks/fills). Bounded
 	// so a polling endpoint can never hang navigation.
-	await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+	await settleNetwork(page);
 }
 
 /**

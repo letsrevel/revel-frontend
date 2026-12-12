@@ -1,7 +1,7 @@
 import { test, expect } from '../../support/fixtures';
 import { createVerifiedUser } from '../../support/factories';
 import { authenticateContext } from '../../support/session';
-import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
+import { gotoHydrated, waitForClientAuth, settleNetwork } from '../../support/navigation';
 
 // J11.3–11.4 (USER_JOURNEYS.md) — fill an ADMISSION questionnaire with
 // AUTOMATIC evaluation (inline Celery + MOCK LLM): the seeded FutureStack
@@ -47,7 +47,7 @@ async function openQuestionnaire(
 	// Let the questionnaire queries settle: a check() during the settling
 	// re-renders is silently dropped, and an empty submission BURNS AN ATTEMPT
 	// (accepted with score 0 → rejected).
-	await page.waitForLoadState('networkidle');
+	await settleNetwork(page);
 	return page;
 }
 

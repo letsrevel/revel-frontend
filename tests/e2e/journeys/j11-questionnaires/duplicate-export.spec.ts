@@ -7,7 +7,7 @@ import {
 } from '../../support/factories';
 import { getBackendUrl } from '../../support/api';
 import { authenticateContext } from '../../support/session';
-import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
+import { gotoHydrated, waitForClientAuth, settleNetwork } from '../../support/navigation';
 
 // J11 (USER_JOURNEYS.md) — questionnaire duplicate + submissions export.
 // Duplicating deep-copies sections/questions/options but never submissions,
@@ -72,7 +72,7 @@ test.describe('J11 questionnaire duplicate & export @p3', () => {
 				.first()
 				.click();
 			await submitterPage.waitForURL(/\/questionnaire\//);
-			await submitterPage.waitForLoadState('networkidle');
+			await settleNetwork(submitterPage);
 			const radio = submitterPage.getByRole('radio', { name: CORRECT });
 			const submit = submitterPage.getByRole('button', { name: 'Submit Questionnaire' });
 			const eventPageUrl = new RegExp(`/${event.slug}(?:\\?|$)`);
