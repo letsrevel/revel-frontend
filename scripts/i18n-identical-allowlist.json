@@ -109,7 +109,8 @@
 		"Slack",
 		"Pushover",
 		"Normal",
-		"Events:"
+		"Events:",
+		"FAQ"
 	],
 	"fr": [
 		"Guide",
@@ -247,7 +248,10 @@
 		"Service",
 		"Discord",
 		"Slack",
-		"Pushover"
+		"Pushover",
+		"FAQ",
+		"Question",
+		"Question {number}"
 	],
 	"it": [
 		"Standard",
@@ -341,7 +345,8 @@
 		"Webhooks",
 		"Discord",
 		"Slack",
-		"Pushover"
+		"Pushover",
+		"FAQ"
 	],
 	"es": [
 		"Steuernummer",

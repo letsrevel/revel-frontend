@@ -2366,7 +2366,9 @@
 		"staleBody": "Ricarica la pagina per vedere la versione più recente, poi apporta di nuovo le modifiche.",
 		"staleKeepHint": "Copia prima ciò che vuoi conservare: ricaricando la pagina perderai le modifiche non salvate.",
 		"staleReload": "Ricarica",
-		"saveTagsFailed": "Impossibile salvare i tag. Riprova."
+		"saveTagsFailed": "Impossibile salvare i tag. Riprova.",
+		"sectionFaq": "FAQ",
+		"subtitleFaq": "Domande e risposte mostrate nella pagina dell'evento."
 	},
 	"eventsAdminPage": {
 		"title": "Eventi - Revel",
@@ -12696,5 +12698,38 @@
 		"title": "Completa il tuo profilo per unirti a {orgName}",
 		"body": "{orgName} chiede un profilo completo a chi si iscrive. Aggiungi queste informazioni al tuo profilo, poi torna qui per iscriverti:",
 		"cta": "Completa il profilo"
+	},
+	"faq": {
+		"publicHeading": "Domande frequenti",
+		"seriesGroupHeading": "Informazioni su questa serie",
+		"orgGroupHeading": "Domande generali",
+		"admin": {
+			"title": "FAQ",
+			"description": "Rispondi alle domande che ti vengono poste più spesso. Le risposte supportano il Markdown.",
+			"emptyTitle": "Ancora nessuna domanda",
+			"empty": "Aggiungi una domanda e la sua risposta. Compaiono nella pagina pubblica in questo ordine.",
+			"entryNumber": "Domanda {number}",
+			"question": "Domanda",
+			"questionPlaceholder": "C'è un parcheggio nelle vicinanze?",
+			"answer": "Risposta",
+			"answerPlaceholder": "Sì, c'è un parcheggio pubblico a 200 m dall'ingresso.",
+			"questionRequired": "Scrivi una domanda oppure rimuovi questa voce.",
+			"answerRequired": "Scrivi una risposta oppure rimuovi questa voce.",
+			"tooLong": "Questo testo è troppo lungo.",
+			"add": "Aggiungi domanda",
+			"limitReached": "Puoi aggiungere fino a {max} domande.",
+			"count": "{count} di {max} domande",
+			"charCount": "{count} / {max} caratteri",
+			"moveUp": "Sposta su la domanda {number}",
+			"moveDown": "Sposta giù la domanda {number}",
+			"remove": "Rimuovi la domanda {number}",
+			"incompleteError": "Completa o rimuovi le voci delle FAQ non finite, poi salva di nuovo.",
+			"saveError": "Non è stato possibile salvare le FAQ.",
+			"save": "Salva FAQ",
+			"saving": "Salvataggio…",
+			"saved": "FAQ salvate.",
+			"conflict": "Questa pagina è stata modificata altrove da quando l'hai aperta. Ricarica per ottenere l'ultima versione. Le tue modifiche restano qui finché non ricarichi.",
+			"reload": "Ricarica"
+		}
 	}
 }

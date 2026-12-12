@@ -2366,7 +2366,9 @@
 		"staleBody": "Lade die Seite neu, um die neueste Version zu sehen, und nimm deine Änderungen dann erneut vor.",
 		"staleKeepHint": "Kopiere zuerst alles, was du behalten möchtest: Beim Neuladen gehen deine ungespeicherten Änderungen verloren.",
 		"staleReload": "Neu laden",
-		"saveTagsFailed": "Die Tags konnten nicht gespeichert werden. Bitte versuche es erneut."
+		"saveTagsFailed": "Die Tags konnten nicht gespeichert werden. Bitte versuche es erneut.",
+		"sectionFaq": "FAQ",
+		"subtitleFaq": "Fragen und Antworten, die auf der Veranstaltungsseite angezeigt werden."
 	},
 	"eventsAdminPage": {
 		"title": "Veranstaltungen - Revel",
@@ -12686,5 +12688,38 @@
 		"title": "Vervollständige dein Profil, um {orgName} beizutreten",
 		"body": "{orgName} verlangt ein vollständiges Profil von allen, die beitreten. Ergänze Folgendes in deinem Profil und komm dann zurück, um beizutreten:",
 		"cta": "Profil vervollständigen"
+	},
+	"faq": {
+		"publicHeading": "Häufig gestellte Fragen",
+		"seriesGroupHeading": "Über diese Reihe",
+		"orgGroupHeading": "Allgemeine Fragen",
+		"admin": {
+			"title": "FAQ",
+			"description": "Beantworte die Fragen, die am häufigsten gestellt werden. Antworten unterstützen Markdown.",
+			"emptyTitle": "Noch keine Fragen",
+			"empty": "Füge eine Frage mit Antwort hinzu. Sie erscheinen in dieser Reihenfolge auf der öffentlichen Seite.",
+			"entryNumber": "Frage {number}",
+			"question": "Frage",
+			"questionPlaceholder": "Gibt es Parkplätze in der Nähe?",
+			"answer": "Antwort",
+			"answerPlaceholder": "Ja, 200 m vom Eingang entfernt gibt es einen öffentlichen Parkplatz.",
+			"questionRequired": "Schreibe eine Frage oder entferne diesen Eintrag.",
+			"answerRequired": "Schreibe eine Antwort oder entferne diesen Eintrag.",
+			"tooLong": "Dieser Text ist zu lang.",
+			"add": "Frage hinzufügen",
+			"limitReached": "Du kannst bis zu {max} Fragen hinzufügen.",
+			"count": "{count} von {max} Fragen",
+			"charCount": "{count} / {max} Zeichen",
+			"moveUp": "Frage {number} nach oben verschieben",
+			"moveDown": "Frage {number} nach unten verschieben",
+			"remove": "Frage {number} entfernen",
+			"incompleteError": "Vervollständige oder entferne die unfertigen FAQ-Einträge und speichere dann erneut.",
+			"saveError": "Die FAQ konnten nicht gespeichert werden.",
+			"save": "FAQ speichern",
+			"saving": "Speichern…",
+			"saved": "FAQ gespeichert.",
+			"conflict": "Diese Seite wurde seit dem Öffnen an anderer Stelle geändert. Lade neu, um die neueste Version zu erhalten. Deine Änderungen bleiben hier, bis du neu lädst.",
+			"reload": "Neu laden"
+		}
 	}
 }

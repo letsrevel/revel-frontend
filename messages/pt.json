@@ -2366,7 +2366,9 @@
 		"staleBody": "Atualiza a página para ver a versão mais recente e, depois, volta a fazer as tuas alterações.",
 		"staleKeepHint": "Copia primeiro o que queres manter: ao atualizar, perdes as alterações por guardar.",
 		"staleReload": "Atualizar",
-		"saveTagsFailed": "Não foi possível guardar as etiquetas. Tenta novamente."
+		"saveTagsFailed": "Não foi possível guardar as etiquetas. Tenta novamente.",
+		"sectionFaq": "Perguntas frequentes",
+		"subtitleFaq": "Perguntas e respostas apresentadas na página do evento."
 	},
 	"eventsAdminPage": {
 		"title": "Eventos - Revel",
@@ -12736,5 +12738,38 @@
 		"title": "Complete seu perfil para entrar em {orgName}",
 		"body": "{orgName} pede um perfil completo de quem entra. Adicione o seguinte ao seu perfil e depois volte para entrar:",
 		"cta": "Completar meu perfil"
+	},
+	"faq": {
+		"publicHeading": "Perguntas frequentes",
+		"seriesGroupHeading": "Sobre esta série",
+		"orgGroupHeading": "Perguntas gerais",
+		"admin": {
+			"title": "Perguntas frequentes",
+			"description": "Responda às perguntas mais comuns. As respostas suportam Markdown.",
+			"emptyTitle": "Ainda não há perguntas",
+			"empty": "Adicione uma pergunta e a sua resposta. Aparecem na página pública por esta ordem.",
+			"entryNumber": "Pergunta {number}",
+			"question": "Pergunta",
+			"questionPlaceholder": "Há estacionamento por perto?",
+			"answer": "Resposta",
+			"answerPlaceholder": "Sim, há um parque de estacionamento público a 200 m da entrada.",
+			"questionRequired": "Escreva uma pergunta ou remova esta entrada.",
+			"answerRequired": "Escreva uma resposta ou remova esta entrada.",
+			"tooLong": "Este texto é demasiado longo.",
+			"add": "Adicionar pergunta",
+			"limitReached": "Pode adicionar até {max} perguntas.",
+			"count": "{count} de {max} perguntas",
+			"charCount": "{count} / {max} caracteres",
+			"moveUp": "Mover a pergunta {number} para cima",
+			"moveDown": "Mover a pergunta {number} para baixo",
+			"remove": "Remover a pergunta {number}",
+			"incompleteError": "Complete ou remova as entradas incompletas das perguntas frequentes e guarde novamente.",
+			"saveError": "Não foi possível guardar as perguntas frequentes.",
+			"save": "Guardar perguntas frequentes",
+			"saving": "A guardar…",
+			"saved": "Perguntas frequentes guardadas.",
+			"conflict": "Esta página foi alterada noutro lugar desde que a abriu. Recarregue para obter a versão mais recente. As suas edições ficam aqui até recarregar.",
+			"reload": "Recarregar"
+		}
 	}
 }
