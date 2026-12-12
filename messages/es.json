@@ -8071,8 +8071,7 @@
 		"requestsTabNote": "Aquí solo aparecen las solicitudes que esperan tu revisión. Sin revisión, las personas se unen directamente.",
 		"joinNow": "Unirte ahora",
 		"joining": "Uniéndote…",
-		"joinOrgNow": "Unirte a {orgName} ahora",
-		"stepJoinOnApproval": "En cuanto se acepten tus respuestas, pasas a ser miembro."
+		"joinOrgNow": "Unirte a {orgName} ahora"
 	},
 	"membershipApply": {
 		"title": "Unirse a {orgName}",
@@ -8125,7 +8124,9 @@
 		"submitError": "No se ha podido enviar el cuestionario. Vuelve a intentarlo.",
 		"nowMemberTitle": "Ya eres miembro de {orgName}",
 		"nowMemberBody": "Tus respuestas fueron aceptadas y te has unido a {orgName}. No tienes que hacer nada más.",
-		"pendingJoinsToast": "¡Gracias! En cuanto se acepten tus respuestas, pasas a ser miembro."
+		"pendingJoinsToast": "¡Gracias! En cuanto se acepten tus respuestas, pasas a ser miembro.",
+		"pendingJoinsTitle": "Estamos revisando tus respuestas",
+		"pendingJoinsBody": "En cuanto se acepten tus respuestas, pasas a ser miembro de {orgName}. Esta página se actualiza sola durante unos minutos."
 	},
 	"cancelSub": {
 		"title": "Cancelar membresía",

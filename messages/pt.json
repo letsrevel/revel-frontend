@@ -8071,8 +8071,7 @@
 		"requestsTabNote": "Aqui só aparecem candidaturas à espera da tua análise. Sem análise, as pessoas aderem diretamente.",
 		"joinNow": "Aderir agora",
 		"joining": "A aderir…",
-		"joinOrgNow": "Aderir a {orgName} agora",
-		"stepJoinOnApproval": "Assim que suas respostas forem aceitas, você se torna membro."
+		"joinOrgNow": "Aderir a {orgName} agora"
 	},
 	"membershipApply": {
 		"title": "Aderir a {orgName}",
@@ -8125,7 +8124,9 @@
 		"submitError": "Não foi possível enviar o questionário. Tenta novamente.",
 		"nowMemberTitle": "Agora você é membro de {orgName}",
 		"nowMemberBody": "Suas respostas foram aceitas e você entrou em {orgName}. Não há mais nada a fazer.",
-		"pendingJoinsToast": "Obrigado! Assim que suas respostas forem aceitas, você se torna membro."
+		"pendingJoinsToast": "Obrigado! Assim que suas respostas forem aceitas, você se torna membro.",
+		"pendingJoinsTitle": "Suas respostas estão em análise",
+		"pendingJoinsBody": "Assim que suas respostas forem aceitas, você se torna membro de {orgName}. Esta página se atualiza sozinha por alguns minutos."
 	},
 	"cancelSub": {
 		"title": "Cancelar adesão",

@@ -8071,8 +8071,7 @@
 		"requestsTabNote": "Only applications that wait for your review appear here. When review is off, people join without one.",
 		"joinNow": "Join now",
 		"joining": "Joining…",
-		"joinOrgNow": "Join {orgName} now",
-		"stepJoinOnApproval": "Once your answers are accepted, you become a member."
+		"joinOrgNow": "Join {orgName} now"
 	},
 	"membershipApply": {
 		"title": "Join {orgName}",
@@ -8125,7 +8124,9 @@
 		"submitError": "Could not submit the questionnaire. Please try again.",
 		"nowMemberTitle": "You're now a member of {orgName}",
 		"nowMemberBody": "Your answers were accepted and you joined {orgName}. There is nothing else to do.",
-		"pendingJoinsToast": "Thanks! Once your answers are accepted, you become a member."
+		"pendingJoinsToast": "Thanks! Once your answers are accepted, you become a member.",
+		"pendingJoinsTitle": "Your answers are being reviewed",
+		"pendingJoinsBody": "Once your answers are accepted, you become a member of {orgName}. This page updates on its own for a few minutes."
 	},
 	"cancelSub": {
 		"title": "Cancel membership",

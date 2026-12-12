@@ -8071,8 +8071,7 @@
 		"requestsTabNote": "Hier erscheinen nur Bewerbungen, die auf deine Prüfung warten. Ist die Prüfung aus, treten Personen ohne Prüfung bei.",
 		"joinNow": "Jetzt beitreten",
 		"joining": "Beitritt läuft…",
-		"joinOrgNow": "Jetzt {orgName} beitreten",
-		"stepJoinOnApproval": "Sobald deine Antworten angenommen sind, bist du Mitglied."
+		"joinOrgNow": "Jetzt {orgName} beitreten"
 	},
 	"membershipApply": {
 		"title": "{orgName} beitreten",
@@ -8125,7 +8124,9 @@
 		"submitError": "Der Fragebogen konnte nicht gesendet werden. Bitte versuch es noch einmal.",
 		"nowMemberTitle": "Du bist jetzt Mitglied bei {orgName}",
 		"nowMemberBody": "Deine Antworten wurden angenommen und du bist {orgName} beigetreten. Du musst nichts weiter tun.",
-		"pendingJoinsToast": "Danke! Sobald deine Antworten angenommen sind, bist du Mitglied."
+		"pendingJoinsToast": "Danke! Sobald deine Antworten angenommen sind, bist du Mitglied.",
+		"pendingJoinsTitle": "Deine Antworten werden geprüft",
+		"pendingJoinsBody": "Sobald deine Antworten angenommen sind, bist du Mitglied bei {orgName}. Diese Seite aktualisiert sich einige Minuten lang von selbst."
 	},
 	"cancelSub": {
 		"title": "Mitgliedschaft kündigen",

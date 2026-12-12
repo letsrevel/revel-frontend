@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
+	import { tick } from 'svelte';
 	import { UserCircle } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { cn } from '$lib/utils/cn';
@@ -21,6 +22,12 @@
 		returnPath: string | null;
 		/** Heading level of the title: 2 on a page, 3 inside a card or dialog section. */
 		headingLevel?: 2 | 3;
+		/**
+		 * Move focus to the title on mount. Set it when the step REPLACES the
+		 * control the user just pressed (a claim or subscribe button), so focus
+		 * does not drop to <body> (WCAG 2.4.3).
+		 */
+		autofocus?: boolean;
 		class?: string;
 	}
 
@@ -29,6 +36,7 @@
 		missingFields = null,
 		returnPath,
 		headingLevel = 3,
+		autofocus = false,
 		class: className
 	}: Props = $props();
 
@@ -36,6 +44,13 @@
 	const titleId = `${uid}-profile-title`;
 	const fields = $derived(missingFields ?? []);
 	const href = $derived(membershipProfileHref(returnPath));
+
+	let titleEl = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (!autofocus || !titleEl) return;
+		const el = titleEl;
+		void tick().then(() => el.focus());
+	});
 </script>
 
 <section
@@ -43,7 +58,13 @@
 	class={cn('space-y-3 rounded-md border border-border bg-card p-4 text-left', className)}
 	data-testid="membership-profile-step"
 >
-	<svelte:element this={`h${headingLevel}`} id={titleId} class="font-bold">
+	<svelte:element
+		this={`h${headingLevel}`}
+		bind:this={titleEl}
+		id={titleId}
+		tabindex={autofocus ? -1 : undefined}
+		class="font-bold focus:outline-none"
+	>
 		{m['membershipProfile.title']({ orgName: organizationName })}
 	</svelte:element>
 	<p class="text-sm text-muted-foreground">

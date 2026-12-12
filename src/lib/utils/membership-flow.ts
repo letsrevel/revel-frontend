@@ -12,11 +12,6 @@ export interface MembershipFlow {
 	requiresApproval: boolean;
 	/** The tier sells a plan (online or offline): payment is part of joining. */
 	isPaid: boolean;
-	/**
-	 * Accepting the questionnaire answers makes the person a member at once
-	 * (BE #1834): no Join step is left. See `joinsOnQuestionnaireApproval`.
-	 */
-	joinsOnApproval?: boolean;
 }
 
 /** What the public tier listing says about one tier, for `joinsOnQuestionnaireApproval`. */
@@ -29,6 +24,11 @@ export interface ListedTier {
 
 /**
  * Does approving this tier's questionnaire join the person at once (BE #1834)?
+ *
+ * Only an EVALUATION that turns approved joins: a questionnaire that needs no
+ * evaluation never does, and the public listing does not say which kind a tier
+ * has. So ask this only after a submit the backend reported as needing
+ * evaluation (the questionnaire page's pending path), never for tier copy.
  *
  * The backend joins when the questionnaire gates exactly one fixed standard tier
  * that has no active plan and needs no staff approval. A tier gated only through
@@ -82,10 +82,6 @@ function outcomeStep(outcome: MembershipFlowOutcome): string {
 export function membershipFlowSteps(flow: MembershipFlow): string[] {
 	const last = outcomeStep(membershipFlowOutcome(flow));
 	if (!flow.hasQuestionnaire) return [last];
-	// The approval itself is the join: no review step and no Join step after it.
-	if (flow.joinsOnApproval && membershipFlowOutcome(flow) === 'join') {
-		return [m['membershipFlow.stepQuestionnaire'](), m['membershipFlow.stepJoinOnApproval']()];
-	}
 	return [m['membershipFlow.stepQuestionnaire'](), m['membershipFlow.stepAnswersReview'](), last];
 }
 

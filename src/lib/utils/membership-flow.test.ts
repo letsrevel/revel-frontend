@@ -168,22 +168,6 @@ describe('membershipFlowSummary', () => {
 
 describe('joins on questionnaire approval (#1450)', () => {
 	const tier = { questionnaire_id: 'q1', requires_approval: false, plans: [] as unknown[] };
-	it('has no Join step when the approval is the join', () => {
-		expect(membershipFlowSteps(flow({ hasQuestionnaire: true, joinsOnApproval: true }))).toEqual([
-			m['membershipFlow.stepQuestionnaire'](),
-			m['membershipFlow.stepJoinOnApproval']()
-		]);
-	});
-	it('ignores the flag when review or payment still follows', () => {
-		const reviewed = flow({
-			hasQuestionnaire: true,
-			requiresApproval: true,
-			joinsOnApproval: true
-		});
-		expect(membershipFlowSteps(reviewed)).toHaveLength(3);
-		const paid = flow({ hasQuestionnaire: true, isPaid: true, joinsOnApproval: true });
-		expect(membershipFlowSteps(paid)).toHaveLength(3);
-	});
 	it("is true only for the org's one tier with a questionnaire, no plan and no approval", () => {
 		expect(joinsOnQuestionnaireApproval(tier, 1)).toBe(true);
 		expect(joinsOnQuestionnaireApproval(tier, 2)).toBe(false);

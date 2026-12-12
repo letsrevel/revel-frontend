@@ -8041,8 +8041,7 @@
 		"requestsTabNote": "Seules les demandes qui attendent ton examen apparaissent ici. Sans examen, les personnes adhèrent directement.",
 		"joinNow": "Adhérer maintenant",
 		"joining": "Adhésion…",
-		"joinOrgNow": "Rejoindre {orgName} maintenant",
-		"stepJoinOnApproval": "Dès que tes réponses sont acceptées, tu deviens membre."
+		"joinOrgNow": "Rejoindre {orgName} maintenant"
 	},
 	"membershipApply": {
 		"title": "Rejoindre {orgName}",
@@ -8095,7 +8094,9 @@
 		"submitError": "Impossible d'envoyer le questionnaire. Réessaie.",
 		"nowMemberTitle": "Tu es maintenant membre de {orgName}",
 		"nowMemberBody": "Tes réponses ont été acceptées et tu as rejoint {orgName}. Tu n’as rien d’autre à faire.",
-		"pendingJoinsToast": "Merci ! Dès que tes réponses sont acceptées, tu deviens membre."
+		"pendingJoinsToast": "Merci ! Dès que tes réponses sont acceptées, tu deviens membre.",
+		"pendingJoinsTitle": "Tes réponses sont en cours d’examen",
+		"pendingJoinsBody": "Dès que tes réponses sont acceptées, tu deviens membre de {orgName}. Cette page se met à jour toute seule pendant quelques minutes."
 	},
 	"cancelSub": {
 		"title": "Résilier l'adhésion",

@@ -22,7 +22,7 @@
 	import { ClipboardList, Gift, ShieldCheck } from '@lucide/svelte';
 	import { withReturnUrl } from '$lib/utils/safe-redirect';
 	import { membershipReturnPath, tierAnchorId } from '$lib/utils/internal-return-url';
-	import { joinsOnQuestionnaireApproval, membershipFlowSteps } from '$lib/utils/membership-flow';
+	import { membershipFlowSteps } from '$lib/utils/membership-flow';
 	import ApplyDialog from './ApplyDialog.svelte';
 	import MembershipCta from './MembershipCta.svelte';
 	import PlanCard from './PlanCard.svelte';
@@ -58,8 +58,6 @@
 		showJoinCta?: boolean;
 		/** The viewer's standing in the org, forwarded to every PlanCard. */
 		viewer?: PlanViewer;
-		/** How many tiers the org lists; one listed tier can join on questionnaire approval. */
-		listedTierCount?: number;
 	}
 
 	const {
@@ -73,8 +71,7 @@
 		subscriptionLoading = false,
 		onSubscribe,
 		showJoinCta = true,
-		viewer = NO_PLAN_VIEWER,
-		listedTierCount = 0
+		viewer = NO_PLAN_VIEWER
 	}: Props = $props();
 
 	// Unique per instance: several of these cards sit side by side, and each needs
@@ -90,8 +87,7 @@
 			? membershipFlowSteps({
 					hasQuestionnaire: true,
 					requiresApproval: !!tier.requires_approval,
-					isPaid: tier.plans.length > 0,
-					joinsOnApproval: joinsOnQuestionnaireApproval(tier, listedTierCount)
+					isPaid: tier.plans.length > 0
 				})
 			: []
 	);
