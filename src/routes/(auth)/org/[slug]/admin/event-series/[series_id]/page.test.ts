@@ -25,12 +25,17 @@ vi.mock('$lib/api', () => ({
 	organizationadminrecurringeventsGetSeriesDrift: vi.fn(),
 	eventpublicdiscoveryListEvents: vi.fn()
 }));
+const faqBySeries = vi.hoisted(
+	() =>
+		({
+			's-1': [{ question: 'Where?', answer: 'Here' }],
+			's-2': [{ question: 'Beta?', answer: 'B' }]
+		}) as Record<string, { question: string; answer: string }[]>
+);
 vi.mock('$lib/components/faq/series-faq-api', () => ({
-	seriesFaqApi: () => ({
+	seriesFaqApi: (id: string) => ({
 		save: vi.fn(),
-		reload: vi
-			.fn()
-			.mockResolvedValue({ entries: [{ question: 'Where?', answer: 'Here' }], etag: null })
+		reload: vi.fn().mockResolvedValue({ entries: faqBySeries[id] ?? [], etag: null })
 	})
 }));
 vi.mock('$lib/components/series-passes/admin/SeriesPassesTab.svelte', async () => ({
@@ -93,5 +98,32 @@ describe('series admin page: FAQ tab', () => {
 		expect(screen.getByTestId('series-faq-panel')).toHaveAttribute('hidden');
 		await user.click(faqTab());
 		expect(screen.getByLabelText(/^Question 1/, { selector: 'input' })).toHaveValue('Edited?');
+	});
+
+	it('remounts the FAQ editor when the series changes (no stale entries)', async () => {
+		pageData.value = {
+			organization: { slug: 'acme', visibility: 'public', is_stripe_connected: false },
+			canManageRecurring: true,
+			canEditEventSeries: true
+		};
+		const dataFor = (id: string, question: string) => ({
+			seriesId: id,
+			series: { ...SERIES, id },
+			drift: { stale_occurrences: [] },
+			upcoming: [],
+			faq: [{ question, answer: 'x' }],
+			faqEtag: '"v1"'
+		});
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const { rerender } = render(QueryClientTestWrapper, {
+			props: { client, component: Page, componentProps: { data: dataFor('s-1', 'Alpha?') } }
+		});
+		expect(screen.getByLabelText(/^Question 1/, { selector: 'input' })).toHaveValue('Alpha?');
+		await rerender({
+			client,
+			component: Page,
+			componentProps: { data: dataFor('s-2', 'Beta?') }
+		});
+		expect(screen.getByLabelText(/^Question 1/, { selector: 'input' })).toHaveValue('Beta?');
 	});
 });
