@@ -8,7 +8,12 @@ vi.mock('$lib/api', () => ({
 	eventpublicdetailsListResources: vi.fn(),
 	eventpublicticketsListTiers: vi.fn(),
 	eventpublicdiscoveryGetEventTokenDetails: vi.fn(),
-	userpreferencesGetGeneralPreferences: vi.fn()
+	userpreferencesGetGeneralPreferences: vi.fn(),
+	eventseriesGetEventSeries: vi.fn(async () => ({ data: { faq: [] }, response: { status: 200 } })),
+	organizationGetOrganization: vi.fn(async () => ({
+		data: { faq: [{ question: 'Q?', answer: 'A' }] },
+		response: { status: 200 }
+	}))
 }));
 vi.mock('$lib/server/logger', () => ({
 	log: { warning: vi.fn(), error: vi.fn(), debug: vi.fn(), info: vi.fn() }
@@ -205,6 +210,15 @@ describe('event [id] loader — tenant host', () => {
 
 // Live auth can drop to guest in place after an authenticated SSR, so the site
 // key is returned regardless of who loaded the page.
+describe('event [id] loader — parent FAQ', () => {
+	it('returns the organization FAQ and an empty series FAQ without a series', async () => {
+		getEvent.mockResolvedValue(ok(EVENT) as never);
+		const data = (await load(loadEvent())) as { seriesFaq: unknown[]; organizationFaq: unknown[] };
+		expect(data.seriesFaq).toEqual([]);
+		expect(data.organizationFaq).toEqual([{ question: 'Q?', answer: 'A' }]);
+	});
+});
+
 describe('event [id] loader — Turnstile site key', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();

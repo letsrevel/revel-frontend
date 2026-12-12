@@ -14,8 +14,11 @@ import {
 	eventpublicdetailsListResources,
 	eventpublicticketsListTiers,
 	eventpublicdiscoveryGetEventTokenDetails,
-	userpreferencesGetGeneralPreferences
+	userpreferencesGetGeneralPreferences,
+	eventseriesGetEventSeries,
+	organizationGetOrganization
 } from '$lib/api';
+import { loadScopeFaq } from '$lib/server/faq';
 import type { PageServerLoad } from './$types';
 import type { UserEventStatus } from '$lib/utils/eligibility';
 import type {
@@ -88,6 +91,18 @@ export const load: PageServerLoad = async ({
 		if (locals.tenant) {
 			redirect(303, `/events/${event.organization.slug}/${event.slug}${url.search}`);
 		}
+
+		// Series and organization FAQs run in parallel with the loads below.
+		const seriesFaqPromise = event.event_series
+			? loadScopeFaq(
+					eventseriesGetEventSeries({ fetch, path: { series_id: event.event_series.id }, headers }),
+					'series'
+				)
+			: Promise.resolve([]);
+		const organizationFaqPromise = loadScopeFaq(
+			organizationGetOrganization({ fetch, path: { slug: event.organization.slug }, headers }),
+			'organization'
+		);
 
 		// Compute SEO and soft-404 for past/cancelled events
 		const lang = resolveLang(request);
@@ -289,6 +304,8 @@ export const load: PageServerLoad = async ({
 			isStaff,
 			eventTokenDetails,
 			userVisibility,
+			seriesFaq: await seriesFaqPromise,
+			organizationFaq: await organizationFaqPromise,
 			turnstileSiteKey: await turnstileSiteKeyPromise,
 			// Explicitly pass authentication state to the page. The token
 			// itself is NOT shipped — the client reads it from authStore to

@@ -25,6 +25,7 @@
 	import OrgContactButton from '$lib/components/organization/OrgContactButton.svelte';
 	import ClaimMembershipButton from '$lib/components/organizations/ClaimMembershipButton.svelte';
 	import OrgMembershipInline from '$lib/components/account/OrgMembershipInline.svelte';
+	import FaqSection from '$lib/components/faq/FaqSection.svelte';
 	import FollowButton from '$lib/components/common/FollowButton.svelte';
 	import AnnouncementMuteButton from '$lib/components/organization/AnnouncementMuteButton.svelte';
 	import OrgIdentityBand from '$lib/components/organizations/OrgIdentityBand.svelte';
@@ -279,6 +280,8 @@
 					organizationName={organization.name}
 				/>
 			</div>
+
+			<FaqSection class="mb-12" groups={[{ key: 'org', entries: organization.faq ?? [] }]} />
 
 			<!-- Membership entry point.
 
