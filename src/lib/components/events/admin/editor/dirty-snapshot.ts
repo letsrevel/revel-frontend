@@ -2,6 +2,7 @@
 export interface DirtySnapshotInput {
 	formData: unknown;
 	scheduleRows: unknown;
+	faqRows: unknown;
 	resourceIds: readonly string[];
 	logoFile: File | null;
 	coverArtFile: File | null;
@@ -37,6 +38,7 @@ export function buildDirtySnapshot(input: DirtySnapshotInput): string {
 	return stableStringify({
 		formData: input.formData,
 		scheduleRows: input.scheduleRows,
+		faqRows: input.faqRows,
 		resourceIds: [...input.resourceIds].sort(),
 		logoFile: fileIdentity(input.logoFile),
 		coverArtFile: fileIdentity(input.coverArtFile),

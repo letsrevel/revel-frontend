@@ -4,6 +4,7 @@ import { buildDirtySnapshot, type DirtySnapshotInput } from './dirty-snapshot';
 const base = (): DirtySnapshotInput => ({
 	formData: { name: 'Gala', start: '2026-07-26T19:00', tags: ['a'] },
 	scheduleRows: [{ title: 'Doors', time: '19:00' }],
+	faqRows: [{ question: 'Parking?', answer: 'Yes' }],
 	resourceIds: ['r2', 'r1'],
 	logoFile: null,
 	coverArtFile: null,
@@ -33,6 +34,7 @@ describe('buildDirtySnapshot', () => {
 			buildDirtySnapshot({ ...base(), formData: { ...(base().formData as object), name: 'X' } })
 		).not.toBe(a);
 		expect(buildDirtySnapshot({ ...base(), scheduleRows: [] })).not.toBe(a);
+		expect(buildDirtySnapshot({ ...base(), faqRows: [] })).not.toBe(a);
 		expect(buildDirtySnapshot({ ...base(), resourceIds: ['r1'] })).not.toBe(a);
 	});
 

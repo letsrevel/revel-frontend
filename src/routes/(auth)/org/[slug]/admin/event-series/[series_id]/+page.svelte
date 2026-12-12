@@ -31,6 +31,8 @@
 	import CancelDriftedOccurrencesDialog from '$lib/components/event-series/admin/CancelDriftedOccurrencesDialog.svelte';
 	import PublishOccurrenceDialog from '$lib/components/event-series/admin/PublishOccurrenceDialog.svelte';
 	import SeriesPassesTab from '$lib/components/series-passes/admin/SeriesPassesTab.svelte';
+	import FaqScopeEditor from '$lib/components/faq/FaqScopeEditor.svelte';
+	import { seriesFaqApi } from '$lib/components/faq/series-faq-api';
 
 	const { data }: { data: PageData } = $props();
 
@@ -85,7 +87,8 @@
 
 	// Past occurrences load lazily once the user switches tabs — cheap to skip on
 	// first paint, and historically long. `enabled` is the only gate.
-	let activeTab = $state<'upcoming' | 'past' | 'passes'>('upcoming');
+	let activeTab = $state<'upcoming' | 'past' | 'passes' | 'faq'>('upcoming');
+	const faqApi = $derived(seriesFaqApi(data.seriesId, () => authStore.accessToken));
 
 	const pastQuery = createQuery<EventInListSchema[]>(() => ({
 		queryKey: seriesQueryKeys.occurrences(data.seriesId, { past: true }),
@@ -330,6 +333,17 @@
 			>
 				{m['seriesPassAdmin.tabLabel']()}
 			</button>
+			<button
+				type="button"
+				onclick={() => (activeTab = 'faq')}
+				class="border-b-2 px-1 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 {activeTab ===
+				'faq'
+					? 'border-primary text-primary'
+					: 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'}"
+				aria-current={activeTab === 'faq' ? 'page' : undefined}
+			>
+				{m['faq.admin.title']()}
+			</button>
 		</nav>
 	</div>
 
@@ -342,6 +356,15 @@
 			upcomingEvents={upcomingOccurrences}
 			organizationVisibility={organization.visibility}
 			organizationStripeConnected={organization.is_stripe_connected}
+		/>
+	{:else if activeTab === 'faq'}
+		<FaqScopeEditor
+			initialEntries={data.faq}
+			initialEtag={data.faqEtag}
+			save={faqApi.save}
+			reload={faqApi.reload}
+			idPrefix="series-faq"
+			disabled={!canEdit}
 		/>
 	{:else if activeTab === 'upcoming'}
 		<section id="upcoming-occurrences" aria-labelledby="upcoming-heading">

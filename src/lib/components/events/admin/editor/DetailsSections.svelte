@@ -7,12 +7,14 @@
 	} from '$lib/api/generated/types.gen';
 	import type { OrganizationQuestionnaireInListSchema } from '$lib/api/generated';
 	import type { ScheduleRow } from '../schedule-rows';
+	import type { FaqDraft } from '$lib/components/faq/faq-draft.svelte';
 	import BasicsSection from './sections/BasicsSection.svelte';
 	import WhenSection from './sections/WhenSection.svelte';
 	import WhereSection from './sections/WhereSection.svelte';
 	import AccessSection from './sections/AccessSection.svelte';
 	import AttendanceSection from './sections/AttendanceSection.svelte';
 	import EventPageSection from './sections/EventPageSection.svelte';
+	import FaqEditorSection from './sections/FaqEditorSection.svelte';
 	import ExtrasSection from './sections/ExtrasSection.svelte';
 	import type { EditorFormData, EditorMode, EditorUpdate, ImageUpdate } from './types';
 
@@ -48,6 +50,8 @@
 		/** A resource was created from the editor; the backend already linked it to the event. */
 		onResourceCreated?: (resourceId: string) => void;
 		scheduleRows: ScheduleRow[];
+		/** FAQ rows; saved by the editor's main Save. */
+		faq: FaqDraft;
 		disabled: boolean;
 		/** Saved event status; unset while creating. */
 		status?: string;
@@ -85,6 +89,7 @@
 		onResourcesChange,
 		onResourceCreated,
 		scheduleRows = $bindable(),
+		faq,
 		disabled,
 		status,
 		onEtag,
@@ -159,6 +164,7 @@
 	{#if mode === 'edit'}
 		<AttendanceSection {formData} {selectedVenue} {isEditMode} {onUpdate} {eventId} />
 		<EventPageSection {formData} {onUpdate} />
+		<FaqEditorSection {faq} {disabled} />
 		<ExtrasSection
 			{formData}
 			{eventSeries}

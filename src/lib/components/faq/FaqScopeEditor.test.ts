@@ -1,0 +1,122 @@
+import { render, screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { toast } from 'svelte-sonner';
+import FaqScopeEditor from './FaqScopeEditor.svelte';
+import type { ScopeSaveResult } from './faq-scope-save';
+
+vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const a = [{ question: 'Where?', answer: 'Here' }];
+const stale: ScopeSaveResult = { entries: null, etag: null, status: 412 };
+
+function mount(save: ReturnType<typeof vi.fn>, reload: ReturnType<typeof vi.fn>) {
+	return render(FaqScopeEditor, {
+		props: { initialEntries: a, initialEtag: '"v1"', save, reload, idPrefix: 'org-faq' }
+	});
+}
+
+async function renameQuestion(user: ReturnType<typeof userEvent.setup>, text: string) {
+	const input = screen.getByLabelText(/^Question 1/);
+	await user.clear(input);
+	await user.type(input, text);
+}
+
+describe('FaqScopeEditor', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	it('keeps Save disabled until something changes', async () => {
+		const user = userEvent.setup();
+		mount(vi.fn(), vi.fn());
+		const save = screen.getByRole('button', { name: 'Save FAQ' });
+		expect(save).toBeDisabled();
+		await renameQuestion(user, 'When?');
+		expect(save).toBeEnabled();
+	});
+
+	it('sends the entries with the held ETag and takes the new one', async () => {
+		const user = userEvent.setup();
+		const save = vi
+			.fn()
+			.mockResolvedValueOnce({ entries: null, etag: '"v2"', status: 200 })
+			.mockResolvedValueOnce({ entries: null, etag: '"v3"', status: 200 });
+		mount(save, vi.fn());
+		await renameQuestion(user, 'When?');
+		await user.click(screen.getByRole('button', { name: 'Save FAQ' }));
+
+		await waitFor(() => expect(toast.success).toHaveBeenCalledWith('FAQ saved.'));
+		expect(save).toHaveBeenCalledWith([{ question: 'When?', answer: 'Here' }], '"v1"');
+		expect(screen.getByRole('button', { name: 'Save FAQ' })).toBeDisabled();
+
+		await renameQuestion(user, 'Why?');
+		await user.click(screen.getByRole('button', { name: 'Save FAQ' }));
+		await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+		expect(save.mock.calls[1][1]).toBe('"v2"');
+	});
+
+	it('retries once with the fresh ETag when the server FAQ is unchanged', async () => {
+		const user = userEvent.setup();
+		const save = vi
+			.fn()
+			.mockResolvedValueOnce(stale)
+			.mockResolvedValueOnce({ entries: null, etag: '"v3"', status: 200 });
+		const reload = vi.fn().mockResolvedValue({ entries: a, etag: '"v2"' });
+		mount(save, reload);
+		await renameQuestion(user, 'When?');
+		await user.click(screen.getByRole('button', { name: 'Save FAQ' }));
+
+		await waitFor(() => expect(toast.success).toHaveBeenCalled());
+		expect(save).toHaveBeenCalledTimes(2);
+		expect(save.mock.calls[1][1]).toBe('"v2"');
+		expect(screen.queryByRole('alert')).toBeNull();
+	});
+
+	it('shows the conflict and keeps the rows when the server FAQ changed; Reload resets them', async () => {
+		const user = userEvent.setup();
+		const save = vi.fn().mockResolvedValue(stale);
+		const server = [{ question: 'Elsewhere?', answer: 'Yes' }];
+		const reload = vi.fn().mockResolvedValue({ entries: server, etag: '"v9"' });
+		mount(save, reload);
+		await renameQuestion(user, 'When?');
+		await user.click(screen.getByRole('button', { name: 'Save FAQ' }));
+
+		const alert = await screen.findByRole('alert');
+		expect(alert).toHaveTextContent('This page changed somewhere else');
+		expect(save).toHaveBeenCalledTimes(1);
+		expect(screen.getByLabelText(/^Question 1/)).toHaveValue('When?');
+		expect(toast.success).not.toHaveBeenCalled();
+
+		await user.click(screen.getByRole('button', { name: 'Reload' }));
+		await waitFor(() => expect(screen.getByLabelText(/^Question 1/)).toHaveValue('Elsewhere?'));
+		expect(screen.queryByRole('alert')).toBeNull();
+		expect(screen.getByRole('button', { name: 'Save FAQ' })).toBeDisabled();
+	});
+
+	it('blocks an invalid row without a request', async () => {
+		const user = userEvent.setup();
+		const save = vi.fn();
+		mount(save, vi.fn());
+		await user.clear(screen.getByLabelText(/^Question 1/));
+		await user.click(screen.getByRole('button', { name: 'Save FAQ' }));
+
+		expect(save).not.toHaveBeenCalled();
+		expect(
+			screen.getByText('Complete or remove the unfinished FAQ entries, then save again.')
+		).toBeInTheDocument();
+	});
+
+	it('shows the reason of a refused save', async () => {
+		const user = userEvent.setup();
+		const save = vi.fn().mockResolvedValue({
+			entries: null,
+			etag: null,
+			status: 400,
+			error: { errors: { entries: ['Too many entries.'] } }
+		});
+		mount(save, vi.fn());
+		await renameQuestion(user, 'When?');
+		await user.click(screen.getByRole('button', { name: 'Save FAQ' }));
+		expect(await screen.findByText('Too many entries.')).toBeInTheDocument();
+		expect(toast.error).toHaveBeenCalledWith('Too many entries.');
+	});
+});

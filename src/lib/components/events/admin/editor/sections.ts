@@ -4,11 +4,12 @@ import type { NavSection } from './EditorSectionNav.svelte';
 /**
  * Anchors for the section nav, in page order. A section is marked as having
  * errors when `validationErrors` holds a key for a field that lives in it;
- * an invalid schedule row surfaces on Date & time.
+ * an invalid schedule row surfaces on Date & time and an invalid FAQ row on FAQ.
  */
 export function buildEditorSections(
 	validationErrors: Record<string, string>,
-	scheduleInvalid = false
+	scheduleInvalid = false,
+	faqInvalid = false
 ): NavSection[] {
 	return [
 		{
@@ -29,6 +30,7 @@ export function buildEditorSections(
 		{ id: 'section-access', label: m['eventEditor.sectionAccess']() },
 		{ id: 'section-attendance', label: m['eventEditor.sectionAttendance']() },
 		{ id: 'section-page', label: m['eventEditor.sectionPage']() },
+		{ id: 'section-faq', label: m['eventEditor.sectionFaq'](), hasError: faqInvalid },
 		{ id: 'section-extras', label: m['eventEditor.sectionExtras']() }
 	];
 }

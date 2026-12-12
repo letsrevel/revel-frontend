@@ -4,13 +4,16 @@ import type { PageServerLoad } from './$types';
 import {
 	organizationadminrecurringeventsGetSeriesDetail,
 	organizationadminrecurringeventsGetSeriesDrift,
-	eventpublicdiscoveryListEvents
+	eventpublicdiscoveryListEvents,
+	eventseriesGetEventSeries
 } from '$lib/api';
+import { readEtag } from '$lib/components/events/admin/editor/etag';
 import { log } from '$lib/server/logger';
 import type {
 	EventSeriesRecurrenceDetailSchema,
 	EventSeriesDriftSchema,
-	EventInListSchema
+	EventInListSchema,
+	FaqEntry
 } from '$lib/api/generated/types.gen';
 
 /**
@@ -35,7 +38,7 @@ export const load: PageServerLoad = async ({ parent, params, locals, fetch }) =>
 		Authorization: `Bearer ${user.accessToken}`
 	};
 
-	const [detailResult, driftResult, upcomingResult] = await Promise.allSettled([
+	const [detailResult, driftResult, upcomingResult, faqResult] = await Promise.allSettled([
 		organizationadminrecurringeventsGetSeriesDetail({
 			fetch,
 			path: { slug: organization.slug, series_id: params.series_id },
@@ -55,7 +58,9 @@ export const load: PageServerLoad = async ({ parent, params, locals, fetch }) =>
 				order_by: 'start',
 				page_size: 100
 			}
-		})
+		}),
+		// The FAQ and its ETag come from the public series read (the admin detail has neither).
+		eventseriesGetEventSeries({ fetch, path: { series_id: params.series_id }, headers })
 	]);
 
 	// Admin detail is required — surface 403/404 clearly.
@@ -107,10 +112,22 @@ export const load: PageServerLoad = async ({ parent, params, locals, fetch }) =>
 		log.warning('series_upcoming_response_error');
 	}
 
+	// The FAQ is non-fatal too: without it the FAQ tab starts empty and without an ETag.
+	let faq: FaqEntry[] = [];
+	let faqEtag: string | null = null;
+	if (faqResult.status === 'fulfilled' && !faqResult.value.error && faqResult.value.data) {
+		faq = faqResult.value.data.faq ?? [];
+		faqEtag = readEtag(faqResult.value);
+	} else {
+		log.warning('series_faq_fetch_failed');
+	}
+
 	return {
 		seriesId: params.series_id,
 		series,
 		drift,
-		upcoming
+		upcoming,
+		faq,
+		faqEtag
 	};
 };

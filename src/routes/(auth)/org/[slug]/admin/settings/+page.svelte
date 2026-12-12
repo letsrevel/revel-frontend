@@ -15,6 +15,8 @@
 	import MembershipFlowSummary from '$lib/components/org-admin/MembershipFlowSummary.svelte';
 	import OrgSubscriptionPolicySection from '$lib/components/organization/OrgSubscriptionPolicySection.svelte';
 	import OrgRequireProfileToggle from '$lib/components/organization/OrgRequireProfileToggle.svelte';
+	import FaqScopeEditor from '$lib/components/faq/FaqScopeEditor.svelte';
+	import { orgFaqApi } from '$lib/components/faq/org-faq-api';
 	import type { CitySchema, RevenueReportCadence } from '$lib/api/generated';
 	import { Building2, AlertCircle, Check, Eye, Mail } from '@lucide/svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
@@ -719,6 +721,17 @@
 			</button>
 		</div>
 	</form>
+
+	{#if data.canEditOrganization}
+		{@const faqApi = orgFaqApi(data.organization.slug, () => authStore.accessToken)}
+		<FaqScopeEditor
+			initialEntries={data.organization.faq ?? []}
+			initialEtag={data.organizationEtag}
+			save={faqApi.save}
+			reload={faqApi.reload}
+			idPrefix="org-faq"
+		/>
+	{/if}
 </div>
 
 <!-- Email Change Modal -->

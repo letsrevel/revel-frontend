@@ -7,7 +7,8 @@ import { resolve } from '$app/paths';
 import {
 	organizationadmincoreCreateEvent,
 	eventadmincoreUpdateEvent,
-	eventadmincoreUpdateEventSchedule
+	eventadmincoreUpdateEventSchedule,
+	eventadmincoreUpdateEventFaq
 } from '$lib/api/generated/sdk.gen';
 import type {
 	EventCreateSchema,
@@ -16,6 +17,7 @@ import type {
 	EventScheduleSession,
 	OrganizationRetrieveSchema
 } from '$lib/api/generated/types.gen';
+import type { FaqDraft } from '$lib/components/faq/faq-draft.svelte';
 import { toISOString } from '$lib/utils/datetime';
 import { scrollToFirstInvalid } from '$lib/utils/scroll';
 import { validateDetailsFields } from '../details-validation';
@@ -43,6 +45,8 @@ export interface EventSaveContext {
 	scheduleAttempted: boolean;
 	readonly scheduleValid: boolean;
 	readonly scheduleSessions: EventScheduleSession[];
+	/** FAQ rows, saved through their own endpoint after the schedule. */
+	readonly faq: FaqDraft;
 	readonly selectedResourceIds: string[];
 	initialResourceIds: string[];
 	initialTags: string[];
@@ -150,6 +154,21 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 		if (isPreconditionFailed(response)) throw new StaleEventError();
 		if (response.error) {
 			throw new SaveStepError(refusalMessage(response.error, m['eventScheduleAdmin.saveError']()));
+		}
+		ctx.etag = readEtag(response);
+	}
+
+	// --- FAQ ---
+
+	async function saveFaq(currentEventId: string): Promise<void> {
+		const response = await eventadmincoreUpdateEventFaq({
+			path: { event_id: currentEventId },
+			body: { entries: ctx.faq.entries },
+			headers: ifMatchHeaders(ctx.etag)
+		});
+		if (isPreconditionFailed(response)) throw new StaleEventError();
+		if (response.error) {
+			throw new SaveStepError(refusalMessage(response.error, m['faq.admin.saveError']()));
 		}
 		ctx.etag = readEtag(response);
 	}
@@ -274,6 +293,17 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 			return;
 		}
 
+		if (!ctx.faq.valid) {
+			ctx.faq.attempted = true;
+			// The FAQ editor lives in the Details tab too.
+			if (ctx.showTabs) ctx.handleTabChange('details');
+			ctx.errorMessage = m['faq.admin.incompleteError']();
+			toast.error(m['faq.admin.incompleteError']());
+			await tick();
+			scrollToFirstInvalid();
+			return;
+		}
+
 		const eventId = ctx.eventId;
 		if (!eventId) {
 			ctx.errorMessage = m['eventWizard.error_eventIdNotFound']();
@@ -344,12 +374,14 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 			}
 			sentFormData.tags = sentTags;
 			await saveSchedule(eventId);
+			await saveFaq(eventId);
 
 			invalidateEventQueries(eventId);
 
 			ctx.conflict = false;
 			ctx.captureBaseline(sentFormData);
 			ctx.scheduleAttempted = false;
+			ctx.faq.attempted = false;
 			toast.success(m['eventWizard.eventUpdatedSuccess']());
 
 			if (andExit) {

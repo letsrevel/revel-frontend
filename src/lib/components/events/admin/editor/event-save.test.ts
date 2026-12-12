@@ -7,11 +7,13 @@ import EventSaveHarness from './EventSaveHarness.test.svelte';
 import { toast } from 'svelte-sonner';
 import { refusalMessage, type EventSave, type EventSaveContext } from './event-save.svelte';
 import type { EditorFormData } from './types';
+import { FaqDraft } from '$lib/components/faq/faq-draft.svelte';
 
 const sdk = vi.hoisted(() => ({
 	organizationadmincoreCreateEvent: vi.fn(),
 	eventadmincoreUpdateEvent: vi.fn(),
 	eventadmincoreUpdateEventSchedule: vi.fn(),
+	eventadmincoreUpdateEventFaq: vi.fn(),
 	eventadmincoreUploadLogo: vi.fn(),
 	eventadmincoreUploadCoverArt: vi.fn(),
 	eventadmincoreDeleteLogo: vi.fn(),
@@ -25,6 +27,11 @@ const associations = vi.hoisted(() => ({
 vi.mock('../event-associations', () => associations);
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+beforeEach(() => {
+	sdk.eventadmincoreUpdateEventFaq.mockReset();
+	sdk.eventadmincoreUpdateEventFaq.mockResolvedValue({ data: {}, error: undefined });
+});
 
 function makeCtx(): EventSaveContext {
 	const ctx: EventSaveContext = {
@@ -44,6 +51,7 @@ function makeCtx(): EventSaveContext {
 		scheduleAttempted: false,
 		scheduleValid: true,
 		scheduleSessions: [],
+		faq: new FaqDraft([{ question: 'Parking?', answer: 'Yes' }]),
 		selectedResourceIds: [],
 		initialResourceIds: [],
 		etag: null,
@@ -190,10 +198,13 @@ describe('event save: ETag / If-Match (#1400)', () => {
 	it('sends the seeded ETag, then the ETag of the previous response', async () => {
 		sdk.eventadmincoreUpdateEvent
 			.mockResolvedValueOnce(withEtag('"v2"'))
-			.mockResolvedValueOnce(withEtag('"v4"'));
+			.mockResolvedValueOnce(withEtag('"v5"'));
 		sdk.eventadmincoreUpdateEventSchedule
 			.mockResolvedValueOnce(withEtag('"v3"', 200, {}))
-			.mockResolvedValueOnce(withEtag('"v5"', 200, {}));
+			.mockResolvedValueOnce(withEtag('"v6"', 200, {}));
+		sdk.eventadmincoreUpdateEventFaq
+			.mockResolvedValueOnce(withEtag('"v4"', 200, {}))
+			.mockResolvedValueOnce(withEtag('"v7"', 200, {}));
 		const ctx = makeCtx();
 		ctx.etag = '"v1"';
 		const api = mountSave(ctx);
@@ -203,12 +214,18 @@ describe('event save: ETag / If-Match (#1400)', () => {
 		expect(sdk.eventadmincoreUpdateEventSchedule.mock.calls[0][0].headers).toEqual({
 			'If-Match': '"v2"'
 		});
-		expect(ctx.etag).toBe('"v3"');
+		expect(sdk.eventadmincoreUpdateEventFaq.mock.calls[0][0].headers).toEqual({
+			'If-Match': '"v3"'
+		});
+		expect(ctx.etag).toBe('"v4"');
 
 		await api.handleSave(false);
-		expect(sdk.eventadmincoreUpdateEvent.mock.calls[1][0].headers).toEqual({ 'If-Match': '"v3"' });
+		expect(sdk.eventadmincoreUpdateEvent.mock.calls[1][0].headers).toEqual({ 'If-Match': '"v4"' });
 		expect(sdk.eventadmincoreUpdateEventSchedule.mock.calls[1][0].headers).toEqual({
-			'If-Match': '"v4"'
+			'If-Match': '"v5"'
+		});
+		expect(sdk.eventadmincoreUpdateEventFaq.mock.calls[1][0].headers).toEqual({
+			'If-Match': '"v6"'
 		});
 	});
 
@@ -218,6 +235,7 @@ describe('event save: ETag / If-Match (#1400)', () => {
 		await mountSave(makeCtx()).handleSave(false);
 		expect(sdk.eventadmincoreUpdateEvent.mock.calls[0][0].headers).toBeUndefined();
 		expect(sdk.eventadmincoreUpdateEventSchedule.mock.calls[0][0].headers).toBeUndefined();
+		expect(sdk.eventadmincoreUpdateEventFaq.mock.calls[0][0].headers).toBeUndefined();
 	});
 
 	it('create never sends If-Match', async () => {
@@ -253,6 +271,20 @@ describe('event save: ETag / If-Match (#1400)', () => {
 		expect(ctx.captureBaseline).not.toHaveBeenCalled();
 		expect(ctx.formData).toBe(formBefore);
 		expect(ctx.isSaving).toBe(false);
+	});
+
+	it('a 412 on the FAQ sets the conflict and keeps the edits', async () => {
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(withEtag('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(withEtag('"v3"', 200, {}));
+		sdk.eventadmincoreUpdateEventFaq.mockResolvedValue(stale());
+		const ctx = makeCtx();
+		await mountSave(ctx).handleSave(false);
+
+		expect(ctx.conflict).toBe(true);
+		expect(ctx.errorMessage).toBeNull();
+		expect(toast.success).not.toHaveBeenCalled();
+		expect(ctx.captureBaseline).not.toHaveBeenCalled();
+		expect(ctx.faq.rows).toHaveLength(1);
 	});
 
 	it('a later successful save clears the conflict', async () => {
@@ -430,5 +462,64 @@ describe('event save: baseline and slug guard (#1400)', () => {
 		(ctx as { slugSaving: boolean }).slugSaving = true;
 		await mountSave(ctx).handleSave(false);
 		expect(sdk.eventadmincoreUpdateEvent).not.toHaveBeenCalled();
+	});
+});
+
+describe('event save: FAQ', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		associations.saveResourceAssociations.mockResolvedValue(undefined);
+		associations.saveTagAssociations.mockResolvedValue([]);
+	});
+
+	it('sends the entries with the ETag of the schedule response, after the schedule', async () => {
+		const order: string[] = [];
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(withEtag('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockImplementation(async () => {
+			order.push('schedule');
+			return withEtag('"v3"', 200, {});
+		});
+		sdk.eventadmincoreUpdateEventFaq.mockImplementation(async () => {
+			order.push('faq');
+			return withEtag('"v4"', 200, {});
+		});
+		const ctx = makeCtx();
+		ctx.faq.attempted = true;
+		await mountSave(ctx).handleSave(false);
+
+		expect(order).toEqual(['schedule', 'faq']);
+		const call = sdk.eventadmincoreUpdateEventFaq.mock.calls[0][0];
+		expect(call.path).toEqual({ event_id: 'event-1' });
+		expect(call.body).toEqual({ entries: [{ question: 'Parking?', answer: 'Yes' }] });
+		expect(call.headers).toEqual({ 'If-Match': '"v3"' });
+		expect(ctx.etag).toBe('"v4"');
+		expect(ctx.faq.attempted).toBe(false);
+	});
+
+	it('an invalid FAQ blocks the save before any request', async () => {
+		const ctx = makeCtx();
+		ctx.faq.rows = [{ id: 1, question: 'Only a question', answer: '' }];
+		await mountSave(ctx).handleSave(false);
+
+		expect(ctx.faq.attempted).toBe(true);
+		expect(ctx.errorMessage).toBe(
+			'Complete or remove the unfinished FAQ entries, then save again.'
+		);
+		expect(sdk.eventadmincoreUpdateEvent).not.toHaveBeenCalled();
+		expect(sdk.eventadmincoreUpdateEventSchedule).not.toHaveBeenCalled();
+		expect(sdk.eventadmincoreUpdateEventFaq).not.toHaveBeenCalled();
+	});
+
+	it('shows the reason when the FAQ is refused', async () => {
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(withEtag('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(withEtag('"v3"', 200, {}));
+		sdk.eventadmincoreUpdateEventFaq.mockResolvedValue({
+			data: undefined,
+			error: { errors: { entries: ['Too many entries.'] } },
+			response: new Response(null, { status: 400 })
+		});
+		const ctx = makeCtx();
+		await mountSave(ctx).handleSave(false);
+		expect(ctx.errorMessage).toBe('Too many entries.');
 	});
 });
