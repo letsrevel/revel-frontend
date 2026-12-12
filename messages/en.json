@@ -8122,11 +8122,7 @@
 		"pendingToast": "Questionnaire submitted — we'll let you know once it's been evaluated.",
 		"acceptedToast": "Questionnaire passed — you can continue joining.",
 		"submitError": "Could not submit the questionnaire. Please try again.",
-		"nowMemberTitle": "You're now a member of {orgName}",
-		"nowMemberBody": "Your answers were accepted and you joined {orgName}. There is nothing else to do.",
-		"pendingJoinsToast": "Thanks! Once your answers are accepted, you become a member.",
-		"pendingJoinsTitle": "Your answers are being reviewed",
-		"pendingJoinsBody": "Once your answers are accepted, you become a member of {orgName}. This page updates on its own for a few minutes."
+		"pendingJoinsToast": "Thanks! Once your answers are accepted, you become a member."
 	},
 	"cancelSub": {
 		"title": "Cancel membership",

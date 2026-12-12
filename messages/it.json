@@ -8122,11 +8122,7 @@
 		"pendingToast": "Questionario inviato — ti avviseremo non appena sarà stato valutato.",
 		"acceptedToast": "Questionario superato — puoi proseguire con l'adesione.",
 		"submitError": "Non è stato possibile inviare il questionario. Riprova.",
-		"nowMemberTitle": "Ora fai parte di {orgName}",
-		"nowMemberBody": "Le tue risposte sono state accettate e ora fai parte di {orgName}. Non devi fare altro.",
-		"pendingJoinsToast": "Grazie! Quando le tue risposte vengono accettate, diventi membro.",
-		"pendingJoinsTitle": "Le tue risposte sono in revisione",
-		"pendingJoinsBody": "Quando le tue risposte vengono accettate, entri a far parte di {orgName}. Questa pagina si aggiorna da sola per qualche minuto."
+		"pendingJoinsToast": "Grazie! Quando le tue risposte vengono accettate, diventi membro."
 	},
 	"cancelSub": {
 		"title": "Annulla l'abbonamento",

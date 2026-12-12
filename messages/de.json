@@ -8122,11 +8122,7 @@
 		"pendingToast": "Fragebogen abgeschickt — wir melden uns, sobald er ausgewertet wurde.",
 		"acceptedToast": "Fragebogen bestanden — du kannst mit dem Beitritt fortfahren.",
 		"submitError": "Der Fragebogen konnte nicht gesendet werden. Bitte versuch es noch einmal.",
-		"nowMemberTitle": "Du bist jetzt Mitglied bei {orgName}",
-		"nowMemberBody": "Deine Antworten wurden angenommen und du bist {orgName} beigetreten. Du musst nichts weiter tun.",
-		"pendingJoinsToast": "Danke! Sobald deine Antworten angenommen sind, bist du Mitglied.",
-		"pendingJoinsTitle": "Deine Antworten werden geprüft",
-		"pendingJoinsBody": "Sobald deine Antworten angenommen sind, bist du Mitglied bei {orgName}. Diese Seite aktualisiert sich einige Minuten lang von selbst."
+		"pendingJoinsToast": "Danke! Sobald deine Antworten angenommen sind, bist du Mitglied."
 	},
 	"cancelSub": {
 		"title": "Mitgliedschaft kündigen",

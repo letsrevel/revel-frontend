@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageData } from './$types';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
@@ -15,12 +15,11 @@
 	import { nestedEventReturnUrl, tierIdFromReturnUrl } from '$lib/utils/questionnaire-join';
 	import { isInstantJoinVerdict, joinsOnQuestionnaireApproval } from '$lib/utils/membership-flow';
 	import { getApplicationPendingMessage } from '$lib/utils/membership-eligibility';
-	import { createPollWhile } from '$lib/utils/poll-while.svelte';
 	import { joinEligibilityQueryOptions } from '$lib/queries/join-eligibility';
 	import { createApplyMutation } from '$lib/components/organization/membership/apply-mutation.svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import { ArrowLeft, Check, CheckCircle2, Clock, Loader2, RefreshCw } from '@lucide/svelte';
+	import { ArrowLeft, Check, CheckCircle2, Loader2 } from '@lucide/svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { toast } from 'svelte-sonner';
 	import MarkdownContent from '$lib/components/common/MarkdownContent.svelte';
@@ -94,11 +93,6 @@
 	// Set once the questionnaire is submitted and no review is pending — the user can
 	// carry on joining right away, so we confirm inline instead of redirecting.
 	let autoAccepted = $state(false);
-	// Set after a submit that an evaluation will judge, on a tier that this
-	// questionnaire joins at once (BE #1834): the page waits here for the verdict.
-	let awaitingJoin = $state(false);
-	// When the waiting began: a verdict fetched before it predates the submission.
-	let waitingSince = 0;
 
 	const submitMutation = createMutation(() => ({
 		mutationFn: async (submission: QuestionnaireSubmissionSchema): Promise<SubmitResult> => {
@@ -149,14 +143,9 @@
 				return;
 			}
 
-			if (joinsHere) {
-				// The evaluation may join the person (an automatic grade takes seconds,
-				// a staff review days). Stay here, say so and watch the verdict.
-				waitingSince = Date.now();
-				awaitingJoin = true;
-				return;
-			}
-
+			// A pending submit always goes back to where the applicant came from: a
+			// staff review can take days. When the approval joins at once (BE #1834),
+			// the toast says so, and the membership page's CTA watches the verdict.
 			toast.info(
 				joinsHere
 					? m['membershipQuestionnairePage.pendingJoinsToast']()
@@ -222,40 +211,9 @@
 			organizationSlug: data.organization.slug,
 			tierId: askTier?.id ?? null,
 			accessToken,
-			enabled: (autoAccepted || awaitingJoin) && !!askTier
+			enabled: autoAccepted && !!askTier
 		})
 	);
-	// The backend joined the person when an evaluation of this questionnaire was
-	// approved. Only the waiting path can say so: a submit that needs no evaluation
-	// (`autoAccepted`) creates none, so the backend never joins anyone there.
-	//
-	// The wait ends only on a join. Any other outcome (a refusal, an approval the
-	// backend did not turn into a join, an earlier gate) is left to the membership
-	// page, which the back button reaches: this page polls for a bounded window
-	// and then offers "Check again". A verdict fetched before the wait began
-	// predates the submission and is ignored.
-	const nowMember = $derived(
-		awaitingJoin &&
-			verdictQuery.data?.next_step === 'already_member' &&
-			verdictQuery.dataUpdatedAt >= waitingSince
-	);
-	const poll = createPollWhile(
-		() => awaitingJoin && !nowMember,
-		() => void verdictQuery.refetch()
-	);
-
-	function checkAgain(): void {
-		void verdictQuery.refetch();
-		poll.restart();
-	}
-
-	// Refresh the server-rendered membership state once, when the join lands.
-	let refreshedForMember = false;
-	$effect(() => {
-		if (!nowMember || refreshedForMember) return;
-		refreshedForMember = true;
-		void invalidateAll();
-	});
 	// Only a settled instant verdict turns the link into a Join button. While it
 	// loads, or when it fails, the plain "Continue joining" link stays.
 	const canJoinHere = $derived(
@@ -289,20 +247,6 @@
 		});
 	});
 
-	let joinEl = $state<HTMLElement | null>(null);
-	// The submit form is replaced by the waiting panel, and that panel by the
-	// member panel: park focus on the new heading each time.
-	$effect(() => {
-		if (!awaitingJoin) return;
-		void nowMember;
-		void tick().then(() => {
-			const heading = joinEl?.querySelector('h2');
-			if (!heading) return;
-			heading.setAttribute('tabindex', '-1');
-			heading.focus();
-		});
-	});
-
 	function goBackToOrg(): void {
 		// Cancel is a generic action: with a returnUrl the applicant came via the
 		// membership page, so go back there (keeping the returnUrl).
@@ -314,21 +258,6 @@
 		}
 	}
 </script>
-
-{#snippet backAction()}
-	{#if eventReturnUrl}
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- sanitized same-origin path -->
-		<Button href={eventReturnUrl}>{m['membershipTiers.backToEvent']()}</Button>
-	{:else if returnUrl}
-		<!-- The membership page the applicant came from, tier anchor and returnUrl kept. -->
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- built from resolve() -->
-		<Button href={membershipHref}>{m['membershipPlans.viewMembership']()}</Button>
-	{:else}
-		<Button href={resolve('/(public)/org/[slug]', { slug: data.organization.slug })}>
-			{m['membershipQuestionnairePage.backToOrg']({ orgName: data.organization.name })}
-		</Button>
-	{/if}
-{/snippet}
 
 <svelte:head>
 	<title>{m['membershipQuestionnairePage.title']()} — {data.organization.name}</title>
@@ -478,46 +407,6 @@
 									{apply.errorMessage}
 								</p>
 							{/if}
-						{/snippet}
-					</EmptyState>
-				{/if}
-			</div>
-		{:else if awaitingJoin}
-			<div role="status" bind:this={joinEl}>
-				{#if nowMember}
-					<EmptyState
-						level={2}
-						tone="success"
-						icon={Check}
-						title={m['membershipQuestionnairePage.nowMemberTitle']({
-							orgName: data.organization.name
-						})}
-						body={m['membershipQuestionnairePage.nowMemberBody']({
-							orgName: data.organization.name
-						})}
-					>
-						{#snippet action()}
-							{@render backAction()}
-						{/snippet}
-					</EmptyState>
-				{:else}
-					<EmptyState
-						level={2}
-						tone="info"
-						icon={Clock}
-						title={m['membershipQuestionnairePage.pendingJoinsTitle']()}
-						body={m['membershipQuestionnairePage.pendingJoinsBody']({
-							orgName: data.organization.name
-						})}
-					>
-						{#snippet action()}
-							{#if poll.stopped}
-								<Button variant="outline" onclick={checkAgain}>
-									<RefreshCw class="h-4 w-4" aria-hidden="true" />
-									{m['membershipEligibility.checkAgain']()}
-								</Button>
-							{/if}
-							{@render backAction()}
 						{/snippet}
 					</EmptyState>
 				{/if}

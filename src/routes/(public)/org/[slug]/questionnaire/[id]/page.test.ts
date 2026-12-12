@@ -490,82 +490,21 @@ describe('Membership questionnaire fill page', () => {
 			expect(invalidateAllMock).not.toHaveBeenCalled();
 		});
 
-		describe('pending submit on a tier this questionnaire joins', () => {
-			const WAITING = {
-				data: { allowed: false, next_step: 'wait_for_questionnaire_evaluation' },
-				error: undefined
-			};
+		it('goes back with the joins-on-approval toast after a pending submit on a tier the approval joins', async () => {
+			// A staff review can take days: the applicant returns to the membership
+			// page, whose CTA watches the verdict; the toast says the approval joins.
+			submitMock.mockResolvedValue(submissionResponse(true));
+			renderPage('/org/acme/membership#tier-t1', [INSTANT_TIER]);
+			await submit();
 
-			beforeEach(() => {
-				vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
-				invalidateAllMock.mockReset();
-			});
-			afterEach(() => {
-				vi.useRealTimers();
-			});
-
-			it('waits on the page, polls the verdict, and says so once the user is a member', async () => {
-				eligibilityMock.mockResolvedValue(WAITING);
-				submitMock.mockResolvedValue(submissionResponse(true));
-				renderPage('', [INSTANT_TIER]);
-				await submit();
-
-				const waiting = await screen.findByRole('heading', {
-					name: 'Your answers are being reviewed'
-				});
-				await waitFor(() => expect(waiting).toHaveFocus());
-				expect(toastInfo).not.toHaveBeenCalled();
-				expect(gotoMock).not.toHaveBeenCalled();
-				expect(screen.queryByRole('form')).toBeNull();
-				await waitFor(() => expect(eligibilityMock).toHaveBeenCalledTimes(1));
-
-				await vi.advanceTimersByTimeAsync(10_000);
-				expect(eligibilityMock).toHaveBeenCalledTimes(2);
-				expect(invalidateAllMock).not.toHaveBeenCalled();
-
-				eligibilityMock.mockResolvedValue(MEMBER_VERDICT);
-				await vi.advanceTimersByTimeAsync(10_000);
-				const member = await screen.findByRole('heading', { name: "You're now a member of Acme" });
-				await waitFor(() => expect(member).toHaveFocus());
-				await waitFor(() => expect(invalidateAllMock).toHaveBeenCalledTimes(1));
-				const calls = eligibilityMock.mock.calls.length;
-				await vi.advanceTimersByTimeAsync(30_000);
-				expect(eligibilityMock).toHaveBeenCalledTimes(calls);
-				expect(invalidateAllMock).toHaveBeenCalledTimes(1);
-				expect(
-					screen.queryByRole('heading', { name: 'Your answers are being reviewed' })
-				).toBeNull();
-			});
-
-			it('keeps the way back to the membership page the applicant came from', async () => {
-				eligibilityMock.mockResolvedValue(WAITING);
-				submitMock.mockResolvedValue(submissionResponse(true));
-				renderPage('/org/acme/membership#tier-t1', [INSTANT_TIER]);
-				await submit();
-				await screen.findByRole('heading', { name: 'Your answers are being reviewed' });
-				expect(
-					screen.getByRole('link', { name: m['membershipPlans.viewMembership']() })
-				).toHaveAttribute('href', '/org/acme/membership#tier-t1');
-			});
-
-			it('offers Check again after the window and keeps it mounted when pressed', async () => {
-				eligibilityMock.mockResolvedValue(WAITING);
-				submitMock.mockResolvedValue(submissionResponse(true));
-				renderPage('', [INSTANT_TIER]);
-				await submit();
-				await screen.findByRole('heading', { name: 'Your answers are being reviewed' });
-				expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
-
-				await vi.advanceTimersByTimeAsync(5 * 60_000);
-				const button = await screen.findByRole('button', { name: 'Check again' });
-				const before = eligibilityMock.mock.calls.length;
-				button.focus();
-				button.click();
-				await vi.advanceTimersByTimeAsync(0);
-				expect(eligibilityMock.mock.calls.length).toBe(before + 1);
-				expect(screen.getByRole('button', { name: 'Check again' })).toBe(button);
-				expect(button).toHaveFocus();
-			});
+			await waitFor(() =>
+				expect(toastInfo).toHaveBeenCalledWith(m['membershipQuestionnairePage.pendingJoinsToast']())
+			);
+			await waitFor(() =>
+				expect(gotoMock).toHaveBeenCalledWith('/org/acme/membership#tier-t1', {
+					invalidateAll: true
+				})
+			);
 		});
 
 		it('uses the joins-on-approval toast and bounces for a pending submit when the tier is not joined here', async () => {
@@ -577,7 +516,6 @@ describe('Membership questionnaire fill page', () => {
 			await waitFor(() => expect(toastInfo).toHaveBeenCalledTimes(1));
 			expect(toastInfo.mock.calls[0][0]).toMatch(/evaluated/);
 			await waitFor(() => expect(gotoMock).toHaveBeenCalledTimes(1));
-			expect(screen.queryByRole('heading', { name: 'Your answers are being reviewed' })).toBeNull();
 		});
 
 		it('keeps the plain pending toast when the tier is gated by another questionnaire', async () => {
