@@ -41,7 +41,7 @@ import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 //     toasts "Questionnaire submitted …" and returns to the org page either
 //     way. The panel is reachable only for `requires_evaluation: false`, which
 //     is why its copy is neutral about WHO evaluates (#697). The modes diverge
-//     on what the org page says NEXT — join vs. still waiting.
+//     on what the org page says NEXT — member vs. still waiting.
 //   * since be#1843 clearing the gate joins the applicant at once when the org
 //     has one fixed tier, no plan and no approval step (the E2E org), so test 1
 //     asserts an active membership, not a "Join" button.
