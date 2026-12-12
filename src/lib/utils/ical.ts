@@ -104,7 +104,7 @@ export function generateICalFile(event: ICalEvent, eventId?: string): string {
 
 	if (event.description) {
 		lines.push(
-			`DESCRIPTION:${escapeICalText(markdownToPlainText(event.description, undefined, { keepNewlines: true }))}`
+			`DESCRIPTION:${escapeICalText(markdownToPlainText(event.description, undefined, { keepNewlines: true, keepLinks: true }))}`
 		);
 	}
 

@@ -128,7 +128,7 @@ function flattenTables(text: string): string {
 export function markdownToPlainText(
 	markdown: string | null | undefined,
 	maxLength?: number,
-	options: { keepNewlines?: boolean } = {}
+	options: { keepNewlines?: boolean; keepLinks?: boolean } = {}
 ): string {
 	if (!markdown) return '';
 	let text = markdown.replace(/\r\n?/g, '\n');
@@ -151,7 +151,11 @@ export function markdownToPlainText(
 	);
 	// Images: keep alt text. Links: keep link text. Reference-style definitions: drop.
 	text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
-	text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+	text = text.replace(/\[([^\]]+)\]\(([^)]*)\)/g, (_m, label: string, dest: string) => {
+		// `keepLinks` keeps the destination, so a calendar entry still carries the meeting URL.
+		const url = dest.trim().split(/\s+/)[0]?.replace(/^<|>$/g, '') ?? '';
+		return options.keepLinks && url ? `${label} (${url})` : label;
+	});
 	text = text.replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1');
 	text = text.replace(/^ {0,3}\[[^\]]+\]:\s*\S.*$/gm, '');
 	// Comments, and tags that span lines, go first: a line-start `>` that closes such a tag is not a quote.

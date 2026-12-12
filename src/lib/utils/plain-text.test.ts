@@ -193,6 +193,14 @@ describe('markdownToPlainText keepNewlines', () => {
 		);
 	});
 
+	it('keeps link destinations only with keepLinks', () => {
+		const md = 'Meet [on Zoom](https://x.test/m "t")';
+		expect(markdownToPlainText(md)).toBe('Meet on Zoom');
+		expect(markdownToPlainText(md, undefined, { keepLinks: true })).toBe(
+			'Meet on Zoom (https://x.test/m)'
+		);
+	});
+
 	it('still collapses to one line by default', () => {
 		expect(markdownToPlainText('a\n\nb')).toBe('a b');
 	});

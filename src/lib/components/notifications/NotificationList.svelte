@@ -220,7 +220,7 @@
 	{/if}
 
 	<!-- Notifications list -->
-	<div class={cn('flex-1', 'scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent')}>
+	<div class="flex-1">
 		{#if isLoading}
 			<!-- Skeleton loaders -->
 			<div class="space-y-3" role="status" aria-label={m['notificationList.loading']()}>
