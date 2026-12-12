@@ -75,6 +75,7 @@ export const load: PageServerLoad = async ({ params, locals, fetch, url }) => {
 					? [
 							{
 								id: tier.id,
+								questionnaire_id: tier.questionnaire_id ?? null,
 								requires_approval: tier.requires_approval,
 								has_plans: tier.plans.length > 0
 							}
