@@ -290,18 +290,28 @@
 		poll.restart();
 	}
 
-	// The verdict is asked only when the server-rendered page says "not a member"
-	// (`hasServerVerdict` is false), so a `member` verdict always means that page
-	// is stale: an approved questionnaire joined the user (BE #1834), before or
-	// after this CTA first asked. Refresh it once per organization and tier: the
-	// org page reuses this component across organizations, and the once-only
-	// guard must not carry over to the next one.
-	let refreshedFor: string | null = null;
+	// A verdict that turns `already_member` after this CTA showed a non-member one
+	// (an approved questionnaire joined the user, BE #1834): refresh the
+	// server-rendered membership state once. A first verdict that is already
+	// member is not proof of a stale page: `TierCard` asks for every tier, also
+	// for users who are members of another tier, and the server may count a
+	// membership state (e.g. paused) differently from the join gate. Both records are
+	// keyed by organization and tier: the org page reuses this component across
+	// organizations, and the guard must not carry over to the next one.
+	// Plain records, not reactive: the effect reads and writes them, and a
+	// reactive write would re-run it.
+	const sawNonMember: Record<string, true> = {};
+	const refreshed: Record<string, true> = {};
 	$effect(() => {
-		if (ctaKind !== 'member') return;
 		const key = `${organizationSlug}:${tierId ?? ''}`;
-		if (refreshedFor === key) return;
-		refreshedFor = key;
+		const kind = ctaKind;
+		if (!kind) return;
+		if (kind !== 'member') {
+			sawNonMember[key] = true;
+			return;
+		}
+		if (!sawNonMember[key] || refreshed[key]) return;
+		refreshed[key] = true;
 		void invalidateAll();
 	});
 

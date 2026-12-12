@@ -938,21 +938,26 @@ describe('MembershipCta', () => {
 			expect(invalidateAll).toHaveBeenCalledTimes(1);
 		});
 
-		it('refreshes the page data once when the first verdict is already member', async () => {
-			// The verdict is asked only when the server page said "not a member", so a
-			// first `member` verdict means the join landed before this CTA asked.
+		it('does not refresh the page data when the first verdict is already member', async () => {
+			// A tier card asks also for a member of another tier: a first `member`
+			// verdict is not proof that the server-rendered page is stale.
 			mockEligibility(makeEligibility({ allowed: false, next_step: 'already_member' }));
 			renderTierCta();
-			await waitFor(() => expect(invalidateAll).toHaveBeenCalledTimes(1));
+			expect(await screen.findByRole('status')).toHaveTextContent(/member/i);
 			await queryClient.invalidateQueries({ queryKey: ['org', 'acme', 'join-eligibility'] });
 			await vi.advanceTimersByTimeAsync(30_000);
-			expect(invalidateAll).toHaveBeenCalledTimes(1);
+			expect(invalidateAll).not.toHaveBeenCalled();
 		});
 
 		it('refreshes again for another organization in the same component', async () => {
-			mockEligibility(makeEligibility({ allowed: false, next_step: 'already_member' }));
+			mockEligibility(waiting());
 			const view = renderTierCta();
+			await screen.findByText(m['membershipEligibility.questionnaireUnderReview']());
+			mockEligibility(makeEligibility({ allowed: false, next_step: 'already_member' }));
+			await vi.advanceTimersByTimeAsync(10_000);
 			await waitFor(() => expect(invalidateAll).toHaveBeenCalledTimes(1));
+
+			mockEligibility(waiting());
 			await view.rerender({
 				client: queryClient,
 				component: MembershipCta,
@@ -964,6 +969,10 @@ describe('MembershipCta', () => {
 					tierName: 'Gold'
 				}
 			});
+			await screen.findByText(m['membershipEligibility.questionnaireUnderReview']());
+			expect(invalidateAll).toHaveBeenCalledTimes(1);
+			mockEligibility(makeEligibility({ allowed: false, next_step: 'already_member' }));
+			await vi.advanceTimersByTimeAsync(10_000);
 			await waitFor(() => expect(invalidateAll).toHaveBeenCalledTimes(2));
 		});
 	});
