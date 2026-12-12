@@ -26,7 +26,8 @@ vi.mock('$lib/api/generated/sdk.gen', () => ({
 }));
 
 const gotoMock = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ goto: gotoMock, invalidateAll: vi.fn() }));
+const invalidateAllMock = vi.hoisted(() => vi.fn());
+vi.mock('$app/navigation', () => ({ goto: gotoMock, invalidateAll: invalidateAllMock }));
 
 const pageUrl = vi.hoisted(() => ({ search: '' }));
 vi.mock('$app/state', () => ({
@@ -103,6 +104,7 @@ describe('Membership questionnaire fill page', () => {
 		toastSuccess.mockReset();
 		toastError.mockReset();
 		gotoMock.mockReset();
+		invalidateAllMock.mockReset();
 		applyMock.mockReset();
 		eligibilityMock.mockReset();
 		queryClient = new QueryClient({
@@ -422,16 +424,17 @@ describe('Membership questionnaire fill page', () => {
 			expect(link).toHaveAttribute('href', '/org/acme/membership#tier-t2');
 			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
 			// The verdict is asked (the backend may have joined the user); it grants no join button.
-			expect(applyMock).not.toHaveBeenCalled();
+			await waitFor(() => expect(eligibilityMock).toHaveBeenCalled());
+			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
 		});
 
 		it('keeps "Continue joining" for a tier with plans', async () => {
 			await acceptAndFindJoin('/org/acme/membership#tier-t3', [PAID_TIER]);
 
 			expect(await screen.findByRole('link', { name: 'Continue joining' })).toBeInTheDocument();
-			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
 			// The verdict is asked (the backend may have joined the user); it grants no join button.
-			expect(applyMock).not.toHaveBeenCalled();
+			await waitFor(() => expect(eligibilityMock).toHaveBeenCalled());
+			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
 		});
 
 		it('ignores a hint that is not an org tier, and never applies', async () => {
@@ -472,32 +475,97 @@ describe('Membership questionnaire fill page', () => {
 			error: undefined
 		};
 
-		it('says the user is now a member, with no join step, when the verdict is already_member', async () => {
+		it('does not claim a join when a submit that needs no evaluation meets an already_member verdict', async () => {
+			// `requires_evaluation: false` creates no evaluation, so the backend never
+			// joins anyone here: the verdict can only mean they were members before.
 			eligibilityMock.mockResolvedValue(MEMBER_VERDICT);
 			submitMock.mockResolvedValue(submissionResponse(false));
-			// No tier hint: the org lists one tier, so that tier is the one asked about.
 			renderPage('', [INSTANT_TIER]);
 			await submit();
 
-			expect(
-				await screen.findByRole('heading', { name: "You're now a member of Acme" })
-			).toBeVisible();
-			expect(eligibilityMock).toHaveBeenCalledTimes(1);
-			expect(screen.queryByRole('link', { name: 'Continue joining' })).toBeNull();
-			expect(screen.queryByRole('button', { name: /Join Acme now/ })).toBeNull();
-			expect(screen.queryByText('Questionnaire approved')).toBeNull();
-			expect(screen.getAllByRole('link', { name: /back to acme/i }).length).toBeGreaterThan(0);
+			expect(await screen.findByText('Questionnaire approved')).toBeInTheDocument();
+			await waitFor(() => expect(eligibilityMock).toHaveBeenCalled());
+			expect(screen.queryByRole('heading', { name: "You're now a member of Acme" })).toBeNull();
+			expect(invalidateAllMock).not.toHaveBeenCalled();
 		});
 
-		it('uses the joins-on-approval toast for a pending submit on that tier', async () => {
+		describe('pending submit on a tier this questionnaire joins', () => {
+			const WAITING = {
+				data: { allowed: false, next_step: 'wait_for_questionnaire_evaluation' },
+				error: undefined
+			};
+
+			beforeEach(() => {
+				vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+				invalidateAllMock.mockReset();
+			});
+			afterEach(() => {
+				vi.useRealTimers();
+			});
+
+			it('waits on the page, polls the verdict, and says so once the user is a member', async () => {
+				eligibilityMock.mockResolvedValue(WAITING);
+				submitMock.mockResolvedValue(submissionResponse(true));
+				renderPage('', [INSTANT_TIER]);
+				await submit();
+
+				const waiting = await screen.findByRole('heading', {
+					name: 'Your answers are being reviewed'
+				});
+				await waitFor(() => expect(waiting).toHaveFocus());
+				expect(toastInfo).not.toHaveBeenCalled();
+				expect(gotoMock).not.toHaveBeenCalled();
+				expect(screen.queryByRole('form')).toBeNull();
+				await waitFor(() => expect(eligibilityMock).toHaveBeenCalledTimes(1));
+
+				await vi.advanceTimersByTimeAsync(10_000);
+				expect(eligibilityMock).toHaveBeenCalledTimes(2);
+				expect(invalidateAllMock).not.toHaveBeenCalled();
+
+				eligibilityMock.mockResolvedValue(MEMBER_VERDICT);
+				await vi.advanceTimersByTimeAsync(10_000);
+				const member = await screen.findByRole('heading', { name: "You're now a member of Acme" });
+				await waitFor(() => expect(member).toHaveFocus());
+				await waitFor(() => expect(invalidateAllMock).toHaveBeenCalledTimes(1));
+				const calls = eligibilityMock.mock.calls.length;
+				await vi.advanceTimersByTimeAsync(30_000);
+				expect(eligibilityMock).toHaveBeenCalledTimes(calls);
+				expect(invalidateAllMock).toHaveBeenCalledTimes(1);
+				expect(
+					screen.queryByRole('heading', { name: 'Your answers are being reviewed' })
+				).toBeNull();
+			});
+
+			it('offers Check again after the window and keeps it mounted when pressed', async () => {
+				eligibilityMock.mockResolvedValue(WAITING);
+				submitMock.mockResolvedValue(submissionResponse(true));
+				renderPage('', [INSTANT_TIER]);
+				await submit();
+				await screen.findByRole('heading', { name: 'Your answers are being reviewed' });
+				expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
+
+				await vi.advanceTimersByTimeAsync(5 * 60_000);
+				const button = await screen.findByRole('button', { name: 'Check again' });
+				const before = eligibilityMock.mock.calls.length;
+				button.focus();
+				button.click();
+				await vi.advanceTimersByTimeAsync(0);
+				expect(eligibilityMock.mock.calls.length).toBe(before + 1);
+				expect(screen.getByRole('button', { name: 'Check again' })).toBe(button);
+				expect(button).toHaveFocus();
+			});
+		});
+
+		it('uses the joins-on-approval toast and bounces for a pending submit when the tier is not joined here', async () => {
+			// A tier with plans is never joined by an approval: today's behaviour stays.
 			submitMock.mockResolvedValue(submissionResponse(true));
-			renderPage('/org/acme/membership#tier-t1', [INSTANT_TIER]);
+			renderPage('/org/acme/membership#tier-t3', [{ ...PAID_TIER, questionnaire_id: 'q-1' }]);
 			await submit();
 
 			await waitFor(() => expect(toastInfo).toHaveBeenCalledTimes(1));
-			expect(toastInfo).toHaveBeenCalledWith(
-				'Thanks! Once your answers are accepted, you become a member.'
-			);
+			expect(toastInfo.mock.calls[0][0]).toMatch(/evaluated/);
+			await waitFor(() => expect(gotoMock).toHaveBeenCalledTimes(1));
+			expect(screen.queryByRole('heading', { name: 'Your answers are being reviewed' })).toBeNull();
 		});
 
 		it('keeps the plain pending toast when the tier is gated by another questionnaire', async () => {

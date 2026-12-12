@@ -897,14 +897,15 @@ describe('MembershipCta', () => {
 			expect(calls()).toBe(stopped);
 
 			// fireEvent-free click: user-event would wait on real timers.
+			button.focus();
 			button.click();
 			await vi.advanceTimersByTimeAsync(0);
 			expect(calls()).toBe(stopped + 1);
-			await waitFor(() =>
-				expect(
-					screen.queryByRole('button', { name: m['membershipEligibility.checkAgain']() })
-				).toBeNull()
-			);
+			// The pressed button stays mounted and focused (WCAG 2.4.3).
+			const again = screen.getByRole('button', { name: m['membershipEligibility.checkAgain']() });
+			expect(again).toBe(button);
+			expect(document.body.contains(again)).toBe(true);
+			expect(again).toHaveFocus();
 			await vi.advanceTimersByTimeAsync(10_000);
 			expect(calls()).toBe(stopped + 2);
 		});

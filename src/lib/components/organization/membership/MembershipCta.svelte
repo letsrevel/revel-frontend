@@ -13,6 +13,7 @@
 	} from '$lib/utils/membership-eligibility';
 	import RetryCountdown from '$lib/components/events/RetryCountdown.svelte';
 	import { isInstantJoinVerdict } from '$lib/utils/membership-flow';
+	import { createPollWhile } from '$lib/utils/poll-while.svelte';
 	import ApplyDialog from './ApplyDialog.svelte';
 	import MembershipProfileStep from './MembershipProfileStep.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -274,35 +275,19 @@
 	// #1450: while "questionnaire under review" is on screen, ask again every 10 s
 	// so an approval shows without a reload. Scoped to this CTA (cleared when the
 	// state leaves the screen), paused in a hidden tab, and capped at 5 minutes;
-	// after that a "Check again" button takes over.
-	const POLL_INTERVAL_MS = 10_000;
-	const POLL_WINDOW_MS = 5 * 60_000;
+	// after that a "Check again" button takes over. The button stays mounted
+	// (`stopped`) while polling restarts, so the focus the user put on it is kept.
 	const waitingForEvaluation = $derived(
 		ctaKind === 'waiting' && eligibility?.next_step === 'wait_for_questionnaire_evaluation'
 	);
-	let pollExpired = $state(false);
-	let pollRestarts = $state(0);
-
-	$effect(() => {
-		if (!waitingForEvaluation) return;
-		void pollRestarts;
-		pollExpired = false;
-		const startedAt = Date.now();
-		const timer = setInterval(() => {
-			if (Date.now() - startedAt >= POLL_WINDOW_MS) {
-				clearInterval(timer);
-				pollExpired = true;
-				return;
-			}
-			if (document.hidden) return;
-			void eligibilityQuery.refetch();
-		}, POLL_INTERVAL_MS);
-		return () => clearInterval(timer);
-	});
+	const poll = createPollWhile(
+		() => waitingForEvaluation,
+		() => void eligibilityQuery.refetch()
+	);
 
 	function checkAgain(): void {
 		void eligibilityQuery.refetch();
-		pollRestarts += 1;
+		poll.restart();
 	}
 
 	// A verdict that turns `already_member` after this CTA showed a non-member one
@@ -526,7 +511,7 @@
 					{m['membershipEligibility.trackApplication']()}
 				</a>
 			{/if}
-			{#if waitingForEvaluation && pollExpired}
+			{#if waitingForEvaluation && poll.stopped}
 				<Button variant="outline" size="sm" onclick={checkAgain}>
 					<RefreshCw class="h-4 w-4" aria-hidden="true" />
 					{m['membershipEligibility.checkAgain']()}
