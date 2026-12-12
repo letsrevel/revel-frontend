@@ -786,6 +786,8 @@ describe('ApplyDialog', () => {
 			expect(screen.queryByRole('alert')).toBeNull();
 			expect(screen.queryByLabelText(/message \(optional\)/i)).toBeNull();
 			expect(screen.queryByRole('button', { name: m['membershipApply.submit']() })).toBeNull();
+			// Focus lands on the step's own heading, not the dialog's Apply title.
+			await waitFor(() => expect(within(step).getByRole('heading')).toHaveFocus());
 		});
 	});
 

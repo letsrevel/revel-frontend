@@ -761,6 +761,8 @@ describe('SubscribeDialog', () => {
 			expect(href).toContain('/account/profile');
 			expect(href).toContain('gate=membership_profile');
 			expect(href).toContain(encodeURIComponent('/org/test-org/membership'));
+			// Back to the plan's own tier on the grid, not the top of the page.
+			expect(new URL(href, 'http://x').searchParams.get('redirect')).toMatch(/#tier-tier-1$/);
 			expect(screen.queryByRole('alert')).toBeNull();
 			expect(screen.queryByRole('button', { name: /continue to payment/i })).toBeNull();
 			await waitFor(() => expect(within(step).getByRole('heading')).toHaveFocus());

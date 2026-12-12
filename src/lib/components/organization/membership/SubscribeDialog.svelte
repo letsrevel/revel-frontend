@@ -98,7 +98,10 @@
 	// the dialog shows the shared step instead of the alert and the button.
 	let profileBlock = $state<MembershipProfileBlock | null>(null);
 	const profileReturnPath = $derived(
-		membershipReturnPath(resolve('/(public)/org/[slug]/membership', { slug: organizationSlug }))
+		membershipReturnPath(
+			resolve('/(public)/org/[slug]/membership', { slug: organizationSlug }),
+			plan.tier_id
+		)
 	);
 	// Set on success and never cleared: the browser is on its way to Stripe, so
 	// the CTA must stay in its loading state until the page is replaced.

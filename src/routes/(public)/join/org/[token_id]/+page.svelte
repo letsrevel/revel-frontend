@@ -37,18 +37,22 @@
 
 	// The organization asks for a complete profile before the join (#1455). Kept
 	// out of the error path: it is a next step, not a failure, so no error toast.
-	let profileBlock = $state<MembershipProfileBlock | null>(null);
+	// Kept with the token it answers: SvelteKit reuses this page when another
+	// invitation is opened with `goto`, and that one must start clean.
+	let refusal = $state<{ token: string; block: MembershipProfileBlock } | null>(null);
+	const profileBlock = $derived(refusal?.token === tokenId ? refusal.block : null);
 
 	// Claim mutation
 	const claimMutation = createMutation(() => ({
 		mutationFn: async () => {
+			const claimed = tokenId;
 			const response = await organizationClaimInvitation({
-				path: { token: tokenId },
+				path: { token: claimed },
 				headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}
 			});
 
 			if (isMembershipProfileBlock(response.error)) {
-				profileBlock = response.error;
+				refusal = { token: claimed, block: response.error };
 				return null;
 			}
 
@@ -85,7 +89,7 @@
 			return;
 		}
 
-		profileBlock = null;
+		refusal = null;
 		claimMutation.mutate();
 	}
 

@@ -127,7 +127,7 @@
 	// form, which would drop focus out of the dialog: park it on the new heading.
 	let titleEl = $state<HTMLElement | null>(null);
 	$effect(() => {
-		if (!showOutcome && !profileBlock) return;
+		if (!showOutcome) return;
 		void tick().then(() => titleEl?.focus());
 	});
 
@@ -227,6 +227,7 @@
 				{organizationName}
 				missingFields={profileBlock.missing_profile_fields}
 				returnPath={profileReturnPath}
+				autofocus
 			/>
 
 			<DialogFooter>

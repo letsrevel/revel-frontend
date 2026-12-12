@@ -29,14 +29,18 @@ const token = {
 	max_uses: 1
 };
 
-function renderPage(): void {
-	render(QueryClientTestWrapper, {
-		props: {
-			client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-			component: JoinOrgPage,
-			componentProps: { data: { token, rejection: null, tokenId: 'tok/1' } }
-		}
-	});
+const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+function pageProps(t: typeof token): Record<string, unknown> {
+	return {
+		client,
+		component: JoinOrgPage,
+		componentProps: { data: { token: t, rejection: null, tokenId: t.id } }
+	};
+}
+
+function renderPage(): ReturnType<typeof render> {
+	return render(QueryClientTestWrapper, { props: pageProps(token) });
 }
 
 describe('join/org page, complete-profile refusal (#1455)', () => {
@@ -67,6 +71,27 @@ describe('join/org page, complete-profile refusal (#1455)', () => {
 		expect(toastError).not.toHaveBeenCalled();
 		expect(screen.queryByRole('button', { name: /^claim/i })).not.toBeInTheDocument();
 		await waitFor(() => expect(within(step).getByRole('heading')).toHaveFocus());
+	});
+
+	it('drops the refusal when another invitation opens on the same page', async () => {
+		claim.mockResolvedValue({
+			response: { ok: false },
+			error: {
+				allowed: false,
+				next_step: 'complete_profile',
+				reason_code: 'requires_full_profile',
+				missing_profile_fields: ['pronouns']
+			}
+		});
+		const view = renderPage();
+		await userEvent.click(screen.getByRole('button', { name: /^claim/i }));
+		await screen.findByTestId('membership-profile-step');
+
+		await view.rerender(
+			pageProps({ ...token, id: 'tok/2', organization_name: 'Verein Y', organization_slug: 'y' })
+		);
+		await waitFor(() => expect(screen.queryByTestId('membership-profile-step')).toBeNull());
+		expect(screen.getByRole('button', { name: /^claim/i })).toBeInTheDocument();
 	});
 
 	it('a plain 400 still toasts the error and keeps the button', async () => {

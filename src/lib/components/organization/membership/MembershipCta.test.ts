@@ -938,12 +938,33 @@ describe('MembershipCta', () => {
 			expect(invalidateAll).toHaveBeenCalledTimes(1);
 		});
 
-		it('does not refresh the page data when the first verdict is already member', async () => {
+		it('refreshes the page data once when the first verdict is already member', async () => {
+			// The verdict is asked only when the server page said "not a member", so a
+			// first `member` verdict means the join landed before this CTA asked.
 			mockEligibility(makeEligibility({ allowed: false, next_step: 'already_member' }));
 			renderTierCta();
-			await screen.findByRole('status');
+			await waitFor(() => expect(invalidateAll).toHaveBeenCalledTimes(1));
+			await queryClient.invalidateQueries({ queryKey: ['org', 'acme', 'join-eligibility'] });
 			await vi.advanceTimersByTimeAsync(30_000);
-			expect(invalidateAll).not.toHaveBeenCalled();
+			expect(invalidateAll).toHaveBeenCalledTimes(1);
+		});
+
+		it('refreshes again for another organization in the same component', async () => {
+			mockEligibility(makeEligibility({ allowed: false, next_step: 'already_member' }));
+			const view = renderTierCta();
+			await waitFor(() => expect(invalidateAll).toHaveBeenCalledTimes(1));
+			await view.rerender({
+				client: queryClient,
+				component: MembershipCta,
+				componentProps: {
+					organizationSlug: 'other',
+					organizationName: 'Other',
+					isAuthenticated: true,
+					tierId: 'tier-gold',
+					tierName: 'Gold'
+				}
+			});
+			await waitFor(() => expect(invalidateAll).toHaveBeenCalledTimes(2));
 		});
 	});
 });

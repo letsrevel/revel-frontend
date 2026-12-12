@@ -290,19 +290,19 @@
 		poll.restart();
 	}
 
-	// A verdict that turns `already_member` after this CTA showed a non-member one
-	// (an approved questionnaire joined the user): refresh the server-rendered
-	// membership state once. Never when the first verdict seen is already member.
-	let sawNonMember = false;
-	let refreshedForMember = false;
+	// The verdict is asked only when the server-rendered page says "not a member"
+	// (`hasServerVerdict` is false), so a `member` verdict always means that page
+	// is stale: an approved questionnaire joined the user (BE #1834), before or
+	// after this CTA first asked. Refresh it once per organization and tier: the
+	// org page reuses this component across organizations, and the once-only
+	// guard must not carry over to the next one.
+	let refreshedFor: string | null = null;
 	$effect(() => {
-		if (!ctaKind) return;
-		if (ctaKind !== 'member') {
-			sawNonMember = true;
-		} else if (sawNonMember && !refreshedForMember) {
-			refreshedForMember = true;
-			void invalidateAll();
-		}
+		if (ctaKind !== 'member') return;
+		const key = `${organizationSlug}:${tierId ?? ''}`;
+		if (refreshedFor === key) return;
+		refreshedFor = key;
+		void invalidateAll();
 	});
 
 	let applyOpen = $state(false);

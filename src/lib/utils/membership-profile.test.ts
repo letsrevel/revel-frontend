@@ -20,6 +20,14 @@ describe('isMembershipProfileBlock', () => {
 		expect(isMembershipProfileBlock({ next_step: 'complete_profile' })).toBe(false);
 		expect(isMembershipProfileBlock(null)).toBe(false);
 		expect(isMembershipProfileBlock('complete_profile')).toBe(false);
+		// The field list is rendered as labels: a list of non-strings is not one.
+		expect(
+			isMembershipProfileBlock({
+				allowed: false,
+				next_step: 'complete_profile',
+				missing_profile_fields: [1, { x: 1 }]
+			})
+		).toBe(false);
 	});
 });
 

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { MembershipEligibilitySchema } from '$lib/api/generated/types.gen';
 import { safeReturnUrl } from '$lib/utils/safe-redirect';
 
@@ -20,10 +21,15 @@ export type MembershipProfileBlock = MembershipEligibilitySchema & {
  * The 400 bodies of `/apply`, `/subscribe` and the invite-link claim are unions
  * (a verdict or a flat `{detail}`/`{message}`), so the input is `unknown`.
  */
+const profileBlockShape = z.object({
+	allowed: z.boolean(),
+	next_step: z.literal('complete_profile'),
+	// Rendered as a list of labels: anything but strings is not a usable list.
+	missing_profile_fields: z.array(z.string()).nullish()
+});
+
 export function isMembershipProfileBlock(body: unknown): body is MembershipProfileBlock {
-	if (!body || typeof body !== 'object') return false;
-	const verdict = body as Partial<MembershipEligibilitySchema>;
-	return typeof verdict.allowed === 'boolean' && verdict.next_step === 'complete_profile';
+	return profileBlockShape.safeParse(body).success;
 }
 
 /**

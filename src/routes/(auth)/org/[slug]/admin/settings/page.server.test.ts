@@ -164,7 +164,7 @@ describe('settings action: membership_payment_instructions', () => {
 describe('settings action: requires_full_profile', () => {
 	const update = vi.mocked(organizationadmincoreUpdateOrganization);
 
-	async function submit(fields: Record<string, string>) {
+	async function submit(fields: Record<string, string>): Promise<unknown> {
 		const fd = new FormData();
 		for (const [k, v] of Object.entries(fields)) fd.set(k, v);
 		const arg = {
@@ -180,7 +180,8 @@ describe('settings action: requires_full_profile', () => {
 		update.mockResolvedValue({ data: { slug: 'acme' }, error: undefined } as never);
 	});
 
-	const sentBody = () => update.mock.calls[0][0].body as Record<string, unknown>;
+	const sentBody = (): Record<string, unknown> =>
+		update.mock.calls[0][0].body as Record<string, unknown>;
 
 	it('sends true when the box is checked', async () => {
 		await submit({ requires_full_profile_present: '1', requires_full_profile: 'true' });
