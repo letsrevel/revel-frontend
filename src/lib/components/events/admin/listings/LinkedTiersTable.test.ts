@@ -67,7 +67,7 @@ function renderTable(
 			}
 		}
 	});
-	return { onChanged };
+	return { onChanged, client };
 }
 
 describe('LinkedTiersTable', () => {
@@ -112,6 +112,17 @@ describe('LinkedTiersTable', () => {
 			)
 		);
 		await waitFor(() => expect(onChanged).toHaveBeenCalled());
+	});
+
+	it('registers pause/resume under the listing-op key so Publish waits for it', async () => {
+		const user = userEvent.setup();
+		const { client } = renderTable([tierLink()]);
+		await user.click(screen.getByRole('button', { name: 'Pause General on Eventbrite' }));
+		await waitFor(() => expect(client.getMutationCache().getAll()).toHaveLength(1));
+		expect(client.getMutationCache().getAll()[0].options.mutationKey).toEqual([
+			'listing-op',
+			'event-1'
+		]);
 	});
 
 	it('pauses every ticket with no body from the header action', async () => {

@@ -399,6 +399,7 @@
 		"typeInvitationReceived": "Invitation received",
 		"typeInvitationRequestCreated": "Invitation request",
 		"typeMembershipGranted": "Membership granted",
+		"typeMembershipJoined": "Membership joined",
 		"typeMembershipPromoted": "Membership promoted",
 		"typeMembershipRemoved": "Membership removed",
 		"typeMembershipCardUpdated": "Membership card updated",

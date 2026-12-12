@@ -60,6 +60,7 @@
 	// "pending". The response carries the refreshed link, but the tab's
 	// re-fetch is what re-renders every card, so only `failed` is read here.
 	const toggle = createMutation(() => ({
+		mutationKey: ['listing-op', eventId],
 		mutationFn: async (input: { tierId: string | null; paused: boolean }) => {
 			busyTier = input.tierId ?? 'all';
 			const call = input.paused ? eventintegrationsPause : eventintegrationsResume;

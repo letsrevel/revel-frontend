@@ -184,3 +184,24 @@ describe('markdownToPlainText: inline tags that span lines', () => {
 		expect(markdownToPlainText('a<div\n>x</div>y')).toBe('a x y');
 	});
 });
+
+describe('markdownToPlainText keepNewlines', () => {
+	it('keeps line breaks and drops the markdown', () => {
+		const md = '# Title\n\nLine **one**\nLine [two](https://x.test)\n\n\n\nEnd';
+		expect(markdownToPlainText(md, undefined, { keepNewlines: true })).toBe(
+			'Title\n\nLine one\nLine two\n\nEnd'
+		);
+	});
+
+	it('keeps link destinations only with keepLinks', () => {
+		const md = 'Meet [on Zoom](https://x.test/m "t")';
+		expect(markdownToPlainText(md)).toBe('Meet on Zoom');
+		expect(markdownToPlainText(md, undefined, { keepLinks: true })).toBe(
+			'Meet on Zoom (https://x.test/m)'
+		);
+	});
+
+	it('still collapses to one line by default', () => {
+		expect(markdownToPlainText('a\n\nb')).toBe('a b');
+	});
+});

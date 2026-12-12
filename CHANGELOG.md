@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- German: "Stadtort" is now "Standort" in the city filter text. (#1433)
+- Calendar week view: a long event title stays inside its card. (#1433)
+- Notifications dropdown: the last entry is no longer cut off. (#1433)
+- Calendar export: the event description is plain text with line breaks, and keeps link addresses. (#1435)
+- Pausing or resuming a linked ticket now holds the Publish button until it finishes. (#1465)
+- Notification "Membership joined" has its own label in all languages. (#1465)
+
 ## [2.51.0] - 2026-12-12
 
 ### Added
