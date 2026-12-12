@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.51.0] - 2026-12-12
+
 ### Added
 - Organization settings have a "Require a complete profile to join" option, off by default. (#1455)
 - When an organization asks for a complete profile, the join, apply, subscribe and invite-link steps show the missing profile details and a link to the profile page, which brings you back afterwards. (#1455)
