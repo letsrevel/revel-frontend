@@ -4,6 +4,7 @@
 	import { page } from '$app/stores';
 	import { brandName } from '$lib/seo/tenant';
 	import { goto } from '$app/navigation';
+	import { safeReturnUrl } from '$lib/utils/safe-redirect';
 	import type { PageData } from './$types';
 	import {
 		NotificationPreferencesForm,
@@ -76,7 +77,7 @@
 					toast.success(m['settings.savedRedirecting']());
 					setTimeout(() => {
 						// eslint-disable-next-line svelte/no-navigation-without-resolve -- post-auth return path read from the ?redirect query param; app-relative, not a static route id
-						goto(redirectUrl);
+						goto(safeReturnUrl(redirectUrl, '/'));
 					}, 1000);
 				} else {
 					toast.success(m['accountSettingsPage.general.updateSuccess']());

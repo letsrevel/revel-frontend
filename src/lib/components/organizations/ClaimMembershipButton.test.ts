@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { OrganizationTokenSchema } from '$lib/api/generated/types.gen';
@@ -44,6 +44,7 @@ describe('ClaimMembershipButton, complete-profile refusal (#1455)', () => {
 		expect(href).toContain(`redirect=${encodeURIComponent(window.location.pathname)}`);
 		expect(toastError).not.toHaveBeenCalled();
 		expect(screen.queryByRole('button')).not.toBeInTheDocument();
+		await waitFor(() => expect(within(step).getByRole('heading')).toHaveFocus());
 	});
 
 	it('a plain 400 still toasts the backend message', async () => {

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
@@ -66,6 +66,7 @@ describe('join/org page, complete-profile refusal (#1455)', () => {
 		expect(href).toContain(`redirect=${encodeURIComponent('/join/org/tok/1')}`);
 		expect(toastError).not.toHaveBeenCalled();
 		expect(screen.queryByRole('button', { name: /^claim/i })).not.toBeInTheDocument();
+		await waitFor(() => expect(within(step).getByRole('heading')).toHaveFocus());
 	});
 
 	it('a plain 400 still toasts the error and keeps the button', async () => {

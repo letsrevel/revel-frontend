@@ -362,6 +362,7 @@
 				{organizationName}
 				missingFields={profileBlock.missing_profile_fields}
 				returnPath={profileReturnPath}
+				autofocus
 			/>
 		{:else}
 			<div class="space-y-4">

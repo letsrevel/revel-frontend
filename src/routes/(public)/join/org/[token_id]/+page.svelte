@@ -274,6 +274,7 @@
 							missingFields={profileBlock.missing_profile_fields}
 							returnPath={`/join/org/${tokenId}`}
 							headingLevel={2}
+							autofocus
 						/>
 					{:else}
 						<Button

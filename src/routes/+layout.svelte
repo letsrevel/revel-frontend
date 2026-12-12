@@ -20,7 +20,7 @@
 	import MaintenanceBanner from '$lib/components/common/MaintenanceBanner.svelte';
 	import type { LayoutData } from './$types';
 	import * as m from '$lib/paraglide/messages.js';
-	import { membershipProfileHref } from '$lib/utils/membership-profile';
+	import { showClaimFlashToasts } from '$lib/utils/claim-flash-toasts';
 	import type { ClaimResult } from '$lib/server/token-claim';
 
 	interface Props {
@@ -260,29 +260,7 @@
 				const jsonString = new TextDecoder().decode(bytes);
 				const claims = JSON.parse(jsonString) as ClaimResult[];
 
-				// Show toast for each successful claim
-				for (const claim of claims) {
-					if (
-						!claim.success &&
-						claim.type === 'organization' &&
-						claim.reason === 'complete_profile'
-					) {
-						toast.warning(m['common.claimProfileRequired_organization'](), {
-							duration: 15000,
-							action: {
-								label: m['membershipProfile.cta'](),
-								// eslint-disable-next-line svelte/no-navigation-without-resolve -- membershipProfileHref() builds a fixed internal path
-								onClick: () => goto(membershipProfileHref(null))
-							}
-						});
-					} else if (claim.success && claim.name) {
-						if (claim.type === 'organization') {
-							toast.success(m['common.claimSuccess_organization']({ name: claim.name }));
-						} else if (claim.type === 'event') {
-							toast.success(m['common.claimSuccess_event']({ name: claim.name }));
-						}
-					}
-				}
+				showClaimFlashToasts(claims, { toast, goto });
 
 				// Delete the cookie after reading
 				document.cookie = 'claim_flash=; path=/; max-age=0';

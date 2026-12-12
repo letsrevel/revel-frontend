@@ -80,7 +80,8 @@
 	// link) also send `redirect`, but the event does not require a full profile there.
 	const gate = $derived($page.url.searchParams.get('gate'));
 	// The org gate (`membership_profile`) asks for the same full profile, with org wording.
-	const fromOrgGate = $derived(!!redirectUrl && gate === MEMBERSHIP_PROFILE_GATE);
+	// No redirect needed: the claim-flash toast opens the page without one.
+	const fromOrgGate = $derived(gate === MEMBERSHIP_PROFILE_GATE);
 	const fromProfileGate = $derived(fromOrgGate || (!!redirectUrl && gate === 'complete_profile'));
 	const features = $derived($page.data.features);
 	/*
@@ -169,15 +170,17 @@
 		class="mb-8"
 	/>
 
-	{#if redirectUrl}
+	{#if redirectUrl || fromOrgGate}
 		<!-- Composited tint mirrors ToneTile's audited info pair; body copy stays on --foreground. -->
 		<div class="mb-6 rounded-md border border-info/30 bg-info/10 p-4">
-			<p class="text-sm text-foreground">
-				<Info class="mr-2 inline-block h-4 w-4 text-info" aria-hidden="true" />
-				{m['profile.completeToReturn']()}
-			</p>
+			{#if redirectUrl}
+				<p class="text-sm text-foreground">
+					<Info class="mr-2 inline-block h-4 w-4 text-info" aria-hidden="true" />
+					{m['profile.completeToReturn']()}
+				</p>
+			{/if}
 			{#if fromProfileGate}
-				<p class="mt-2 text-sm text-foreground">
+				<p class={['text-sm text-foreground', redirectUrl && 'mt-2']}>
 					{fromOrgGate ? m['profile.photoWhyCompleteOrg']() : m['profile.photoWhyComplete']()}
 				</p>
 			{/if}

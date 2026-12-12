@@ -763,6 +763,7 @@ describe('SubscribeDialog', () => {
 			expect(href).toContain(encodeURIComponent('/org/test-org/membership'));
 			expect(screen.queryByRole('alert')).toBeNull();
 			expect(screen.queryByRole('button', { name: /continue to payment/i })).toBeNull();
+			await waitFor(() => expect(within(step).getByRole('heading')).toHaveFocus());
 			expect(invalidate).toHaveBeenCalledWith({
 				queryKey: ['org', 'test-org', 'join-eligibility']
 			});

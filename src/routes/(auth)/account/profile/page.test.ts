@@ -145,6 +145,14 @@ describe('profile page org gate (#1455)', () => {
 		expect(screen.queryByText(m['profile.photoHint']())).not.toBeInTheDocument();
 	});
 
+	it('shows the org wording without a redirect, and no return sentence', () => {
+		setUrl('http://localhost/account/profile?gate=membership_profile');
+		render(Page, { props: { data: dataWithPronouns(''), form: null } });
+		expect(screen.getByText(m['profile.photoWhyCompleteOrg']())).toBeInTheDocument();
+		expect(screen.getByText(m['profile.photoHintOrg']())).toBeInTheDocument();
+		expect(screen.queryByText(m['profile.completeToReturn']())).not.toBeInTheDocument();
+	});
+
 	it('keeps the event wording for the event gate', () => {
 		setUrl('http://localhost/account/profile?redirect=%2Fevents%2Fx&gate=complete_profile');
 		render(Page, { props: { data: dataWithPronouns(''), form: null } });

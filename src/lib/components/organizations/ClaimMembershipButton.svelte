@@ -98,6 +98,7 @@
 		missingFields={profileBlock.missing_profile_fields}
 		returnPath={window.location.pathname + window.location.search}
 		headingLevel={3}
+		autofocus
 		class="w-full max-w-md"
 	/>
 {:else if grantsMembership}
