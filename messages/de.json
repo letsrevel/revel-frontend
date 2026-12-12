@@ -8126,8 +8126,7 @@
 		"nowMemberBody": "Deine Antworten wurden angenommen und du bist {orgName} beigetreten. Du musst nichts weiter tun.",
 		"pendingJoinsToast": "Danke! Sobald deine Antworten angenommen sind, bist du Mitglied.",
 		"pendingJoinsTitle": "Deine Antworten werden geprüft",
-		"pendingJoinsBody": "Sobald deine Antworten angenommen sind, bist du Mitglied bei {orgName}. Diese Seite aktualisiert sich einige Minuten lang von selbst.",
-		"reviewDoneTitle": "Deine Antworten wurden geprüft"
+		"pendingJoinsBody": "Sobald deine Antworten angenommen sind, bist du Mitglied bei {orgName}. Diese Seite aktualisiert sich einige Minuten lang von selbst."
 	},
 	"cancelSub": {
 		"title": "Mitgliedschaft kündigen",

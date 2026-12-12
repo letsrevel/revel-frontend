@@ -1,5 +1,5 @@
 import * as m from '$lib/paraglide/messages.js';
-import { render, within, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
@@ -532,82 +532,6 @@ describe('Membership questionnaire fill page', () => {
 				await vi.advanceTimersByTimeAsync(30_000);
 				expect(eligibilityMock).toHaveBeenCalledTimes(calls);
 				expect(invalidateAllMock).toHaveBeenCalledTimes(1);
-				expect(
-					screen.queryByRole('heading', { name: 'Your answers are being reviewed' })
-				).toBeNull();
-			});
-
-			async function waitThenAnswer(next: Record<string, unknown>) {
-				eligibilityMock.mockResolvedValue(WAITING);
-				submitMock.mockResolvedValue(submissionResponse(true));
-				renderPage('', [INSTANT_TIER]);
-				await submit();
-				await screen.findByRole('heading', { name: 'Your answers are being reviewed' });
-				await waitFor(() => expect(eligibilityMock).toHaveBeenCalledTimes(1));
-				eligibilityMock.mockResolvedValue({ data: { allowed: false, ...next }, error: undefined });
-				await vi.advanceTimersByTimeAsync(10_000);
-			}
-
-			it('stops waiting and says the verdict when the review ends in a cooldown', async () => {
-				await waitThenAnswer({
-					reason_code: 'membership_questionnaire_retake_cooldown',
-					next_step: 'wait_to_retake_questionnaire'
-				});
-				const done = await screen.findByRole('heading', { name: 'Your answers were reviewed' });
-				await waitFor(() => expect(done).toHaveFocus());
-				expect(
-					screen.getByText(
-						m['membershipEligibility.reason.membership_questionnaire_retake_cooldown']()
-					)
-				).toBeInTheDocument();
-				const calls = eligibilityMock.mock.calls.length;
-				await vi.advanceTimersByTimeAsync(30_000);
-				expect(eligibilityMock).toHaveBeenCalledTimes(calls);
-				expect(invalidateAllMock).not.toHaveBeenCalled();
-			});
-
-			it('ends the wait on a fresh submit_questionnaire (refused, retake allowed at once)', async () => {
-				await waitThenAnswer({
-					reason_code: 'membership_questionnaire_missing',
-					next_step: 'submit_questionnaire'
-				});
-				await screen.findByRole('heading', { name: 'Your answers were reviewed' });
-				expect(
-					screen.getByText(m['membershipEligibility.reason.membership_questionnaire_missing']())
-				).toBeInTheDocument();
-			});
-
-			it('shows the profile step when an earlier gate asks for a complete profile', async () => {
-				await waitThenAnswer({
-					reason_code: 'requires_full_profile',
-					next_step: 'complete_profile',
-					missing_profile_fields: ['pronouns']
-				});
-				const step = await screen.findByTestId('membership-profile-step');
-				expect(within(step).getByRole('link')).toHaveAttribute(
-					'href',
-					expect.stringContaining('gate=membership_profile')
-				);
-				expect(screen.queryByRole('heading', { name: 'Your answers were reviewed' })).toBeNull();
-				const calls = eligibilityMock.mock.calls.length;
-				await vi.advanceTimersByTimeAsync(30_000);
-				expect(eligibilityMock).toHaveBeenCalledTimes(calls);
-			});
-
-			it('keeps the settled panel when the verdict is fetched again later', async () => {
-				await waitThenAnswer({
-					reason_code: 'membership_questionnaire_retake_cooldown',
-					next_step: 'wait_to_retake_questionnaire'
-				});
-				await screen.findByRole('heading', { name: 'Your answers were reviewed' });
-				const calls = eligibilityMock.mock.calls.length;
-				eligibilityMock.mockResolvedValue(WAITING);
-				await queryClient.invalidateQueries({ queryKey: ['org', 'acme', 'join-eligibility'] });
-				await waitFor(() => expect(eligibilityMock.mock.calls.length).toBeGreaterThan(calls));
-				await vi.advanceTimersByTimeAsync(0);
-				expect(
-					screen.getByRole('heading', { name: 'Your answers were reviewed' })
-				).toBeInTheDocument();
 				expect(
 					screen.queryByRole('heading', { name: 'Your answers are being reviewed' })
 				).toBeNull();

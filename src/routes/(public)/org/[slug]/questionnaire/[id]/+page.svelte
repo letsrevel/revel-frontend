@@ -5,10 +5,7 @@
 	import { tick } from 'svelte';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { memembershipquestionnaireSubmitMembershipQuestionnaire } from '$lib/api';
-	import type {
-		MembershipEligibilitySchema,
-		QuestionnaireSubmissionSchema
-	} from '$lib/api/generated/types.gen';
+	import type { QuestionnaireSubmissionSchema } from '$lib/api/generated/types.gen';
 	import { withReturnUrl } from '$lib/utils/safe-redirect';
 	import {
 		isEventReturnUrl,
@@ -17,24 +14,13 @@
 	} from '$lib/utils/internal-return-url';
 	import { nestedEventReturnUrl, tierIdFromReturnUrl } from '$lib/utils/questionnaire-join';
 	import { isInstantJoinVerdict, joinsOnQuestionnaireApproval } from '$lib/utils/membership-flow';
-	import {
-		getApplicationPendingMessage,
-		getMembershipStatusMessage
-	} from '$lib/utils/membership-eligibility';
+	import { getApplicationPendingMessage } from '$lib/utils/membership-eligibility';
 	import { createPollWhile } from '$lib/utils/poll-while.svelte';
 	import { joinEligibilityQueryOptions } from '$lib/queries/join-eligibility';
 	import { createApplyMutation } from '$lib/components/organization/membership/apply-mutation.svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import {
-		ArrowLeft,
-		Check,
-		CheckCircle2,
-		ClipboardList,
-		Clock,
-		Loader2,
-		RefreshCw
-	} from '@lucide/svelte';
+	import { ArrowLeft, Check, CheckCircle2, Clock, Loader2, RefreshCw } from '@lucide/svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { toast } from 'svelte-sonner';
 	import MarkdownContent from '$lib/components/common/MarkdownContent.svelte';
@@ -113,14 +99,6 @@
 	let awaitingJoin = $state(false);
 	// When the waiting began: a verdict fetched before it predates the submission.
 	let waitingSince = 0;
-	/**
-	 * The first fresh verdict that is no longer "under evaluation", latched so a
-	 * later refetch cannot flip the panel back. Any such verdict ends the wait:
-	 * a join, a refusal (a cooldown, or `submit_questionnaire` when a retake is
-	 * allowed at once), or an earlier gate such as `complete_profile`, which
-	 * hides the evaluation from this page for as long as it blocks.
-	 */
-	let settled = $state<MembershipEligibilitySchema | null>(null);
 
 	const submitMutation = createMutation(() => ({
 		mutationFn: async (submission: QuestionnaireSubmissionSchema): Promise<SubmitResult> => {
@@ -250,17 +228,19 @@
 	// The backend joined the person when an evaluation of this questionnaire was
 	// approved. Only the waiting path can say so: a submit that needs no evaluation
 	// (`autoAccepted`) creates none, so the backend never joins anyone there.
-	$effect(() => {
-		if (!awaitingJoin || settled) return;
-		const verdict = verdictQuery.data;
-		if (!verdict || verdictQuery.dataUpdatedAt < waitingSince) return;
-		if (verdict.next_step === 'wait_for_questionnaire_evaluation') return;
-		settled = verdict;
-	});
-	const nowMember = $derived(settled?.next_step === 'already_member');
-	const needsProfile = $derived(settled?.next_step === 'complete_profile');
+	//
+	// The wait ends only on a join. Any other outcome (a refusal, an approval the
+	// backend did not turn into a join, an earlier gate) is left to the membership
+	// page, which the back button reaches: this page polls for a bounded window
+	// and then offers "Check again". A verdict fetched before the wait began
+	// predates the submission and is ignored.
+	const nowMember = $derived(
+		awaitingJoin &&
+			verdictQuery.data?.next_step === 'already_member' &&
+			verdictQuery.dataUpdatedAt >= waitingSince
+	);
 	const poll = createPollWhile(
-		() => awaitingJoin && !settled,
+		() => awaitingJoin && !nowMember,
 		() => void verdictQuery.refetch()
 	);
 
@@ -315,7 +295,6 @@
 	$effect(() => {
 		if (!awaitingJoin) return;
 		void nowMember;
-		void settled;
 		void tick().then(() => {
 			const heading = joinEl?.querySelector('h2');
 			if (!heading) return;
@@ -516,25 +495,6 @@
 						body={m['membershipQuestionnairePage.nowMemberBody']({
 							orgName: data.organization.name
 						})}
-					>
-						{#snippet action()}
-							{@render backAction()}
-						{/snippet}
-					</EmptyState>
-				{:else if needsProfile && settled}
-					<MembershipProfileStep
-						organizationName={data.organization.name}
-						missingFields={settled.missing_profile_fields}
-						returnPath={membershipHref}
-						headingLevel={2}
-					/>
-				{:else if settled}
-					<EmptyState
-						level={2}
-						tone="neutral"
-						icon={ClipboardList}
-						title={m['membershipQuestionnairePage.reviewDoneTitle']()}
-						body={getMembershipStatusMessage(settled)}
 					>
 						{#snippet action()}
 							{@render backAction()}
