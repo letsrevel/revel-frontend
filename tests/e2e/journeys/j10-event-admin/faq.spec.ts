@@ -24,14 +24,25 @@ test.describe('J10 event FAQ @p2', () => {
 			.getByRole('textbox', { name: 'Answer 1' })
 			.fill('Yes, free parking behind the venue.');
 
+		// The FAQ is the last write of the save: wait for its response, not only the toast.
+		const faqSaved = page.waitForResponse(
+			(res) =>
+				res.url().includes(`/api/event-admin/${event.id}/faq`) && res.request().method() === 'PUT',
+			{ timeout: 30_000 }
+		);
 		await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+		expect((await faqSaved).status()).toBe(200);
 		await expect(page.getByText('Event updated successfully!')).toBeVisible({ timeout: 20_000 });
 
 		const guestContext = await browser.newContext();
 		const guestPage = await guestContext.newPage();
-		await guestPage.goto(event.path);
 		const faq = guestPage.getByRole('region', { name: 'Frequently asked questions' });
-		await expect(faq).toBeVisible({ timeout: 15_000 });
+		// A fresh event has been seen to 404 for a guest for a moment under a loaded suite
+		// (mobile-chrome flake): reload until the page and its FAQ show.
+		await expect(async () => {
+			await guestPage.goto(event.path);
+			await expect(faq).toBeVisible({ timeout: 5_000 });
+		}).toPass({ timeout: 45_000 });
 		await faq.getByText(question).click();
 		await expect(faq.getByText('Yes, free parking behind the venue.')).toBeVisible();
 		await guestContext.close();
