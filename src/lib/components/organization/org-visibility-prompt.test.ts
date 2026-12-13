@@ -1,0 +1,171 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import OrgVisibilityPromptHarness from './OrgVisibilityPromptHarness.test.svelte';
+import {
+	OrgVisibilityCancelled,
+	OrgVisibilityRequiredError,
+	throwIfOrgVisibilityRequired,
+	withOrgVisibility,
+	type OrgVisibilityPrompt
+} from './org-visibility-prompt.svelte';
+
+function mount(): OrgVisibilityPrompt {
+	let prompt: OrgVisibilityPrompt | undefined;
+	render(OrgVisibilityPromptHarness, {
+		props: {
+			onReady: (p: OrgVisibilityPrompt) => {
+				prompt = p;
+			}
+		}
+	});
+	if (!prompt) throw new Error('prompt not created');
+	return prompt;
+}
+
+const TOO_LOW = { code: 'org_visibility_too_low', required_min: 'unlisted' };
+
+describe('createOrgVisibilityPrompt', () => {
+	it('resolves with the chosen value and closes', async () => {
+		const prompt = mount();
+		const answer = prompt.ask({ requiredMin: 'unlisted' });
+		await waitFor(() => expect(prompt.open).toBe(true));
+		expect(prompt.choices).toEqual(['unlisted', 'public']);
+		expect(prompt.requiredMin).toBe('unlisted');
+		prompt.choose('public');
+		await expect(answer).resolves.toBe('public');
+		expect(prompt.open).toBe(false);
+	});
+
+	it('resolves null on cancel', async () => {
+		const prompt = mount();
+		const answer = prompt.ask({ requiredMin: 'members-only' });
+		prompt.cancel();
+		await expect(answer).resolves.toBeNull();
+	});
+
+	it('settles the first ask as null when a second one supersedes it', async () => {
+		const prompt = mount();
+		const first = prompt.ask({ requiredMin: 'unlisted' });
+		const second = prompt.ask({ requiredMin: 'members-only', allowed: ['public'] });
+		await expect(first).resolves.toBeNull();
+		expect(prompt.open).toBe(true);
+		expect(prompt.choices).toEqual(['public']);
+		prompt.choose('public');
+		await expect(second).resolves.toBe('public');
+	});
+});
+
+describe('withOrgVisibility', () => {
+	const required = () => new OrgVisibilityRequiredError({ requiredMin: 'unlisted' });
+
+	it('calls send once when nothing fails', async () => {
+		const send = vi.fn().mockResolvedValue('ok');
+		const ask = vi.fn();
+		await expect(withOrgVisibility(send, { ask })).resolves.toBe('ok');
+		expect(send).toHaveBeenCalledOnce();
+		expect(send).toHaveBeenCalledWith(undefined);
+		expect(ask).not.toHaveBeenCalled();
+	});
+
+	it('asks, then retries with the choice', async () => {
+		const send = vi.fn().mockRejectedValueOnce(required()).mockResolvedValueOnce('done');
+		const ask = vi.fn().mockResolvedValue('public');
+		await expect(withOrgVisibility(send, { ask })).resolves.toBe('done');
+		expect(ask).toHaveBeenCalledWith({ requiredMin: 'unlisted', allowed: undefined });
+		expect(send).toHaveBeenCalledTimes(2);
+		expect(send).toHaveBeenLastCalledWith('public');
+	});
+
+	it('throws OrgVisibilityCancelled after one send when cancelled', async () => {
+		const send = vi.fn().mockRejectedValue(required());
+		const ask = vi.fn().mockResolvedValue(null);
+		await expect(withOrgVisibility(send, { ask })).rejects.toBeInstanceOf(OrgVisibilityCancelled);
+		expect(send).toHaveBeenCalledOnce();
+	});
+
+	it('rethrows unrelated errors without asking', async () => {
+		const boom = new Error('boom');
+		const ask = vi.fn();
+		await expect(withOrgVisibility(() => Promise.reject(boom), { ask })).rejects.toBe(boom);
+		expect(ask).not.toHaveBeenCalled();
+	});
+
+	it('does not ask twice when the retry fails again', async () => {
+		const again = required();
+		const send = vi.fn().mockRejectedValueOnce(required()).mockRejectedValueOnce(again);
+		const ask = vi.fn().mockResolvedValue('public');
+		await expect(withOrgVisibility(send, { ask })).rejects.toBe(again);
+		expect(ask).toHaveBeenCalledOnce();
+		expect(send).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe('throwIfOrgVisibilityRequired', () => {
+	it('throws for the too-low body, carrying it', () => {
+		try {
+			throwIfOrgVisibilityRequired(TOO_LOW);
+			expect.unreachable();
+		} catch (err) {
+			expect(err).toBeInstanceOf(OrgVisibilityRequiredError);
+			expect(err instanceof OrgVisibilityRequiredError && err.body.requiredMin).toBe('unlisted');
+		}
+	});
+
+	it('returns for any other error', () => {
+		expect(() => throwIfOrgVisibilityRequired({ detail: 'nope' })).not.toThrow();
+		expect(() => throwIfOrgVisibilityRequired(undefined)).not.toThrow();
+	});
+});
+
+describe('OrgVisibilityPublishDialog', () => {
+	it('renders one radio per choice, first preselected, and confirms the picked one', async () => {
+		const user = userEvent.setup();
+		const prompt = mount();
+		const answer = prompt.ask({ requiredMin: 'members-only' });
+
+		const dialog = await screen.findByRole('dialog', { name: 'Make your organization visible' });
+		expect(dialog).toBeInTheDocument();
+		const radios = screen.getAllByRole('radio');
+		expect(radios).toHaveLength(2);
+		expect(screen.getByRole('radio', { name: /Members only/ })).toBeChecked();
+		expect(screen.getByRole('group', { name: 'Organization visibility' })).toBeInTheDocument();
+
+		await user.click(screen.getByRole('radio', { name: /Public/ }));
+		await user.click(screen.getByRole('button', { name: 'Publish' }));
+		await expect(answer).resolves.toBe('public');
+	});
+
+	it('supports keyboard selection with the arrow keys', async () => {
+		const user = userEvent.setup();
+		const prompt = mount();
+		const answer = prompt.ask({ requiredMin: 'unlisted' });
+		const first = await screen.findByRole('radio', { name: /Unlisted/ });
+		first.focus();
+		await user.keyboard('{ArrowDown}');
+		expect(screen.getByRole('radio', { name: /Public/ })).toBeChecked();
+		await user.click(screen.getByRole('button', { name: 'Publish' }));
+		await expect(answer).resolves.toBe('public');
+	});
+
+	it('offers only public when public is the minimum', async () => {
+		const prompt = mount();
+		void prompt.ask({ requiredMin: 'public' });
+		await screen.findByRole('dialog');
+		expect(screen.getAllByRole('radio')).toHaveLength(1);
+	});
+
+	it('returns null on Cancel and on Escape', async () => {
+		const user = userEvent.setup();
+		const prompt = mount();
+		const first = prompt.ask({ requiredMin: 'unlisted' });
+		await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+		await expect(first).resolves.toBeNull();
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+		const second = prompt.ask({ requiredMin: 'unlisted' });
+		await screen.findByRole('dialog');
+		await user.keyboard('{Escape}');
+		await expect(second).resolves.toBeNull();
+	});
+});

@@ -1,0 +1,92 @@
+/**
+ * Parsers for the backend's organization-visibility refusals (issue #1470).
+ *
+ * Two 409 bodies exist:
+ *
+ * - `org_visibility_too_low`: publishing an event (or widening a live event's
+ *   visibility) needs a more open organization. Carries `required_min` and an
+ *   optional `allowed` list of values the client may retry with.
+ * - `org_visibility_below_live_events`: lowering the organization's visibility
+ *   would hide live events. Carries `required_min` and `blocking_events`.
+ *
+ * Both guards are real predicates over `unknown`: no casts, no `any`.
+ */
+
+/**
+ * Organization visibility values (`private` is never valid for organizations).
+ * Local until the API client is regenerated; then replace it with the generated
+ * enum type.
+ */
+export type OrgVisibility = 'public' | 'unlisted' | 'members-only' | 'staff-only';
+
+/** From the most restrictive to the most open. */
+const ORDER: readonly OrgVisibility[] = ['staff-only', 'members-only', 'unlisted', 'public'];
+
+export function isOrgVisibility(value: unknown): value is OrgVisibility {
+	return typeof value === 'string' && ORDER.some((v) => v === value);
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+	return value && typeof value === 'object' && !Array.isArray(value)
+		? Object.fromEntries(Object.entries(value))
+		: null;
+}
+
+function optionalDetail(body: Record<string, unknown>): { detail?: string } {
+	return typeof body.detail === 'string' && body.detail.trim() !== ''
+		? { detail: body.detail }
+		: {};
+}
+
+export interface OrgVisibilityTooLow {
+	requiredMin: OrgVisibility;
+	current?: OrgVisibility;
+	allowed?: OrgVisibility[];
+	detail?: string;
+}
+
+export function parseOrgVisibilityTooLow(err: unknown): OrgVisibilityTooLow | null {
+	const body = asRecord(err);
+	if (!body || body.code !== 'org_visibility_too_low') return null;
+	if (!isOrgVisibility(body.required_min)) return null;
+
+	const result: OrgVisibilityTooLow = { requiredMin: body.required_min, ...optionalDetail(body) };
+	if (isOrgVisibility(body.current)) result.current = body.current;
+	if (Array.isArray(body.allowed)) {
+		const allowed = body.allowed.filter(isOrgVisibility);
+		if (allowed.length > 0) result.allowed = allowed;
+	}
+	return result;
+}
+
+export interface OrgVisibilityBelowLiveEvents {
+	requiredMin: OrgVisibility;
+	blockingEvents: number;
+	detail?: string;
+}
+
+export function parseOrgVisibilityBelowLiveEvents(
+	err: unknown
+): OrgVisibilityBelowLiveEvents | null {
+	const body = asRecord(err);
+	if (!body || body.code !== 'org_visibility_below_live_events') return null;
+	if (!isOrgVisibility(body.required_min)) return null;
+	const count = body.blocking_events;
+	if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) return null;
+	return { requiredMin: body.required_min, blockingEvents: count, ...optionalDetail(body) };
+}
+
+/**
+ * The visibilities the organizer may pick from, most restrictive first.
+ * Uses the backend's `allowed` list when it sends one; otherwise the minimum
+ * plus `public`.
+ */
+export function orgVisibilityChoices(
+	requiredMin: OrgVisibility,
+	allowed?: OrgVisibility[]
+): OrgVisibility[] {
+	if (allowed && allowed.length > 0) {
+		return ORDER.filter((v) => allowed.includes(v));
+	}
+	return requiredMin === 'public' ? ['public'] : [requiredMin, 'public'];
+}

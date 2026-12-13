@@ -1,5 +1,20 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"orgVisibilityPrompt": {
+		"title": "Make your organization visible",
+		"body": "The event page links to your organization page. Your organization must be at least as visible as the event. Pick how visible it becomes.",
+		"groupLabel": "Organization visibility",
+		"optionPublicLabel": "Public",
+		"optionPublicHelp": "Listed and searchable by everyone.",
+		"optionUnlistedLabel": "Unlisted",
+		"optionUnlistedHelp": "Reachable with a link, not listed in search.",
+		"optionMembersOnlyLabel": "Members only",
+		"optionMembersOnlyHelp": "Visible to members only.",
+		"optionStaffOnlyLabel": "Staff only",
+		"optionStaffOnlyHelp": "Visible to staff only.",
+		"confirm": "Publish",
+		"cancel": "Cancel"
+	},
 	"eventSchedule": {
 		"title": "Schedule",
 		"description": "What's happening and when",
