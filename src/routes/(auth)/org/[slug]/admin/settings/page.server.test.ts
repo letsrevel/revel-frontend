@@ -198,3 +198,50 @@ describe('settings action: requires_full_profile', () => {
 		expect(sentBody()).not.toHaveProperty('requires_full_profile');
 	});
 });
+
+describe('settings action: lowering visibility below live events (#1470)', () => {
+	const update = vi.mocked(organizationadmincoreUpdateOrganization);
+
+	async function submit(): Promise<unknown> {
+		const fd = new FormData();
+		fd.set('visibility', 'staff-only');
+		const arg = {
+			request: { formData: async () => fd },
+			params: { slug: 'acme' },
+			cookies: { get: () => 'tok' }
+		};
+		return (actions.default as unknown as (a: typeof arg) => Promise<unknown>)(arg);
+	}
+
+	const refusal = (count: number) => ({
+		code: 'org_visibility_below_live_events',
+		required_min: 'unlisted',
+		blocking_events: count,
+		detail: 'raw backend text'
+	});
+
+	beforeEach(() => update.mockReset());
+
+	it('returns a 409 with the singular copy on the visibility field', async () => {
+		update.mockResolvedValue({ data: undefined, error: refusal(1) } as never);
+		const result = (await submit()) as { status: number; data: { errors: { visibility: string } } };
+		expect(result.status).toBe(409);
+		expect(result.data.errors.visibility).toBe(
+			'1 published event needs this organization to be at least Unlisted. Choose Unlisted or a more visible option, or make those events less visible first.'
+		);
+	});
+
+	it('uses the plural copy for several events', async () => {
+		update.mockResolvedValue({ data: undefined, error: refusal(3) } as never);
+		const result = (await submit()) as { status: number; data: { errors: { visibility: string } } };
+		expect(result.data.errors.visibility).toMatch(/^3 published events need this organization/);
+	});
+
+	it('keeps the generic mapping for other errors', async () => {
+		update.mockResolvedValue({ data: undefined, error: { detail: 'Nope' } } as never);
+		const result = (await submit()) as { status: number; data: { errors: Record<string, string> } };
+		expect(result.status).toBe(500);
+		expect(result.data.errors).toHaveProperty('form');
+		expect(result.data.errors).not.toHaveProperty('visibility');
+	});
+});

@@ -33,6 +33,14 @@
 		Edit
 	} from '@lucide/svelte';
 	import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
+	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
+	import {
+		createOrgVisibilityPrompt,
+		OrgVisibilityCancelled,
+		throwIfOrgVisibilityRequired,
+		withOrgVisibility
+	} from '$lib/components/organization/org-visibility-prompt.svelte';
+	import { orgVisibilityStatusBody } from '$lib/utils/org-visibility-error';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import SectionHeader from '$lib/components/common/SectionHeader.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
@@ -43,6 +51,8 @@
 	const accessToken = $derived(authStore.accessToken);
 	const queryClient = useQueryClient();
 
+	const orgVisibilityPrompt = createOrgVisibilityPrompt();
+
 	// Update event status mutation
 	const updateStatusMutation = createMutation(() => ({
 		mutationFn: async ({
@@ -52,24 +62,28 @@
 			eventId: string;
 			status: 'draft' | 'open' | 'closed' | 'cancelled';
 		}) => {
-			const response = await eventadmincoreUpdateEventStatus({
-				path: { event_id: eventId, status },
-				headers: {
-					Authorization: `Bearer ${accessToken}`
+			return withOrgVisibility(async (orgVisibility) => {
+				const response = await eventadmincoreUpdateEventStatus({
+					path: { event_id: eventId, status },
+					body: orgVisibilityStatusBody(orgVisibility),
+					headers: {
+						Authorization: `Bearer ${accessToken}`
+					}
+				});
+
+				if (response.error) {
+					throwIfOrgVisibilityRequired(response.error);
+					const errorDetail =
+						extractApiErrorDetail(response.error) ?? m['eventEditPage.error_updateStatusFailed']();
+					throw new Error(errorDetail);
 				}
-			});
 
-			if (response.error) {
-				const errorDetail =
-					extractApiErrorDetail(response.error) ?? m['eventEditPage.error_updateStatusFailed']();
-				throw new Error(errorDetail);
-			}
+				if (!response.data) {
+					throw new Error(m['eventEditPage.error_updateStatusFailed']());
+				}
 
-			if (!response.data) {
-				throw new Error(m['eventEditPage.error_updateStatusFailed']());
-			}
-
-			return response.data;
+				return response.data;
+			}, orgVisibilityPrompt);
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ['events'] });
@@ -77,6 +91,7 @@
 			window.location.reload();
 		},
 		onError: (error: Error) => {
+			if (error instanceof OrgVisibilityCancelled) return;
 			alert(m['eventEditPage.updateStatusAlert']({ message: error.message }));
 		}
 	}));
@@ -535,3 +550,4 @@
 {/if}
 
 <ConfirmDialog {...confirmation.dialogProps} />
+<OrgVisibilityPublishDialog prompt={orgVisibilityPrompt} />

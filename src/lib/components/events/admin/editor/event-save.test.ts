@@ -66,6 +66,7 @@ function makeCtx(): EventSaveContext {
 		existingEvent: { id: 'event-1' } as EventDetailSchema,
 		organization: { id: 'org-1', slug: 'acme' } as OrganizationRetrieveSchema,
 		queryClient: new QueryClient(),
+		orgVisibilityPrompt: { ask: vi.fn().mockResolvedValue(null) },
 		captureBaseline: vi.fn(),
 		handleTabChange: vi.fn(),
 		onImageStepSaved: (step, sent) => {
@@ -521,5 +522,58 @@ describe('event save: FAQ', () => {
 		const ctx = makeCtx();
 		await mountSave(ctx).handleSave(false);
 		expect(ctx.errorMessage).toBe('Too many entries.');
+	});
+});
+
+describe('event save: organization visibility prompt (#1470)', () => {
+	const tooLow = () => ({
+		data: undefined,
+		error: { code: 'org_visibility_too_low', required_min: 'unlisted', detail: 'Org too hidden' },
+		response: new Response(null, { status: 409 })
+	});
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		associations.saveResourceAssociations.mockResolvedValue(undefined);
+		associations.saveTagAssociations.mockResolvedValue([]);
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue({ data: {}, error: undefined });
+	});
+
+	it('retries the update with the chosen visibility and carries on saving', async () => {
+		sdk.eventadmincoreUpdateEvent
+			.mockResolvedValueOnce(tooLow())
+			.mockResolvedValueOnce({ data: { id: 'event-1' }, error: undefined });
+		const ctx = makeCtx();
+		const ask = vi.fn().mockResolvedValue('public');
+		(ctx as { orgVisibilityPrompt: unknown }).orgVisibilityPrompt = { ask };
+		await mountSave(ctx).handleSave(false);
+
+		expect(ask).toHaveBeenCalledWith({ requiredMin: 'unlisted', allowed: undefined });
+		expect(sdk.eventadmincoreUpdateEvent).toHaveBeenCalledTimes(2);
+		expect(sdk.eventadmincoreUpdateEvent.mock.calls[0][0].body).not.toHaveProperty(
+			'org_visibility'
+		);
+		expect(sdk.eventadmincoreUpdateEvent.mock.calls[1][0].body).toMatchObject({
+			org_visibility: 'public'
+		});
+		expect(ctx.errorMessage).toBeNull();
+		expect(sdk.eventadmincoreUpdateEventSchedule).toHaveBeenCalled();
+		expect(ctx.captureBaseline).toHaveBeenCalled();
+	});
+
+	it('stops quietly when the organizer cancels the prompt', async () => {
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(tooLow());
+		const ctx = makeCtx();
+		await mountSave(ctx).handleSave(false);
+
+		expect(sdk.eventadmincoreUpdateEvent).toHaveBeenCalledTimes(1);
+		expect(ctx.errorMessage).toBeNull();
+		expect(ctx.isSaving).toBe(false);
+		expect(ctx.captureBaseline).not.toHaveBeenCalled();
+		expect(associations.saveResourceAssociations).not.toHaveBeenCalled();
+		expect(associations.saveTagAssociations).not.toHaveBeenCalled();
+		expect(sdk.eventadmincoreUpdateEventSchedule).not.toHaveBeenCalled();
+		expect(sdk.eventadmincoreUpdateEventFaq).not.toHaveBeenCalled();
+		expect(toast.success).not.toHaveBeenCalled();
 	});
 });

@@ -1,3 +1,5 @@
+import type { EventStatusUpdatePayload } from '$lib/api/generated/types.gen';
+
 /**
  * Parsers for the backend's organization-visibility refusals (issue #1470).
  *
@@ -89,4 +91,36 @@ export function orgVisibilityChoices(
 		return ORDER.filter((v) => allowed.includes(v));
 	}
 	return requiredMin === 'public' ? ['public'] : [requiredMin, 'public'];
+}
+
+/**
+ * Request-body fragment carrying the organizer's visibility choice on a retry.
+ * Empty on the first attempt.
+ *
+ * TODO(#1470 regen): the generated request types have no `org_visibility` field
+ * yet. Call sites spread this into their body object (`{ ...orgVisibilityBody(v) }`),
+ * which the compiler accepts because spread members skip excess-property checks.
+ * After the API client is regenerated, set the typed field directly and delete this.
+ * For the status endpoint use `orgVisibilityStatusBody` (weak-type check rejects the spread).
+ */
+export function orgVisibilityBody(
+	orgVisibility?: OrgVisibility
+): { org_visibility: OrgVisibility } | Record<string, never> {
+	return orgVisibility ? { org_visibility: orgVisibility } : {};
+}
+
+/**
+ * Body of the status endpoint on a visibility retry. Its payload type has only
+ * optional fields, so TypeScript rejects `{ org_visibility }` (weak-type check)
+ * even through a spread.
+ *
+ * TODO(#1470 regen): the single cast below goes away once `org_visibility` is in
+ * `EventStatusUpdatePayload`.
+ */
+export function orgVisibilityStatusBody(
+	orgVisibility?: OrgVisibility
+): EventStatusUpdatePayload | undefined {
+	return orgVisibility
+		? ({ org_visibility: orgVisibility } as unknown as EventStatusUpdatePayload)
+		: undefined;
 }

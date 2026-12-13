@@ -10,6 +10,14 @@
 	import type { EventInListSchema } from '$lib/api/generated/types.gen';
 	import { invalidateSeries } from '$lib/queries/event-series';
 	import { formatEventDate } from '$lib/utils/date';
+	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
+	import {
+		createOrgVisibilityPrompt,
+		OrgVisibilityCancelled,
+		throwIfOrgVisibilityRequired,
+		withOrgVisibility
+	} from '$lib/components/organization/org-visibility-prompt.svelte';
+	import { orgVisibilityStatusBody } from '$lib/utils/org-visibility-error';
 
 	interface Props {
 		open: boolean;
@@ -43,19 +51,26 @@
 		}
 	});
 
+	const orgVisibilityPrompt = createOrgVisibilityPrompt();
+
 	const publishMutation = createMutation(() => ({
 		mutationFn: async () => {
 			if (!accessToken) throw new Error(m['eventEditPage.error_notAuthenticated']());
 			if (!event) throw new Error(m['eventEditPage.error_noEventSelected']());
-			const response = await eventadmincoreUpdateEventStatus({
-				path: { event_id: event.id, status: 'open' },
-				headers: { Authorization: `Bearer ${accessToken}` }
-			});
-			if (response.error) {
-				const payload = response.error as Record<string, unknown>;
-				throw new Error(extractErrorMessage(payload));
-			}
-			return response.data;
+			const eventId = event.id;
+			return withOrgVisibility(async (orgVisibility) => {
+				const response = await eventadmincoreUpdateEventStatus({
+					path: { event_id: eventId, status: 'open' },
+					body: orgVisibilityStatusBody(orgVisibility),
+					headers: { Authorization: `Bearer ${accessToken}` }
+				});
+				if (response.error) {
+					throwIfOrgVisibilityRequired(response.error);
+					const payload = response.error as Record<string, unknown>;
+					throw new Error(extractErrorMessage(payload));
+				}
+				return response.data;
+			}, orgVisibilityPrompt);
 		},
 		onSuccess: async () => {
 			// Full series invalidation refreshes the upcoming list (status flip
@@ -67,6 +82,8 @@
 			onClose();
 		},
 		onError: (err: Error) => {
+			// The organizer dismissed the visibility prompt: stay open and idle.
+			if (err instanceof OrgVisibilityCancelled) return;
 			errorBanner = err.message || m['recurringEvents.publishOccurrenceDialog.errorToast']();
 			toast.error(errorBanner);
 		}
@@ -169,3 +186,6 @@
 		</div>
 	</DialogContent>
 </Dialog>
+
+<!-- Portals mount in open order, so this dialog stacks above the one above. -->
+<OrgVisibilityPublishDialog prompt={orgVisibilityPrompt} />

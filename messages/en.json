@@ -15,6 +15,18 @@
 		"confirm": "Publish",
 		"cancel": "Cancel"
 	},
+	"orgSettingsVisibility": {
+		"belowLiveEvents": [
+			{
+				"declarations": ["input count", "local countPlural = count: plural"],
+				"selectors": ["countPlural"],
+				"match": {
+					"countPlural=one": "{count} published event needs this organization to be at least {minimum}. Choose {minimum} or a more visible option, or make those events less visible first.",
+					"countPlural=*": "{count} published events need this organization to be at least {minimum}. Choose {minimum} or a more visible option, or make those events less visible first."
+				}
+			}
+		]
+	},
 	"eventSchedule": {
 		"title": "Schedule",
 		"description": "What's happening and when",

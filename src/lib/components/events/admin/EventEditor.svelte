@@ -6,6 +6,8 @@
 		questionnaireListOrgQuestionnaires
 	} from '$lib/api/generated/sdk.gen';
 	import { toDateTimeLocal } from '$lib/utils/datetime';
+	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
+	import { createOrgVisibilityPrompt } from '$lib/components/organization/org-visibility-prompt.svelte';
 	import { createEventSave } from './editor/event-save.svelte';
 	import type {
 		EventDetailSchema,
@@ -58,8 +60,7 @@
 		/** Owner-only actions on the Listings tab (connecting a platform) link to Integrations. */
 		isOwner?: boolean;
 		canUseVereinPreset?: boolean;
-		/** Optional `start` datetime to seed the form with (create mode only), from the
-		 *  ExdatesChipList "Create one-off event" action (`?start=<ISO>`). */
+		/** Create mode: `start` to seed the form with, from the ExdatesChipList action (`?start=<ISO>`). */
 		initialStart?: string | null;
 		/** Optional event-series id to pre-select (create mode only), same chip action. */
 		initialEventSeriesId?: string | null;
@@ -89,16 +90,16 @@
 	}: Props = $props();
 
 	const queryClient = useQueryClient();
+	const orgVisibilityPrompt = createOrgVisibilityPrompt();
 
 	let eventId = $state<string | null>(existingEvent?.id || null);
 	let isSaving = $state(false);
 	let errorMessage = $state<string | null>(null);
-	// Sent as `If-Match` on saves (#1400). Seeded ONCE, like the form: a page-data refetch must
-	// not replace it, because the form keeps the old values and a newer ETag with old values
-	// would bring back the lost update. Only this editor's own write responses change it.
+	// Sent as `If-Match` on saves (#1400). Seeded ONCE, like the form: a refetched newer ETag
+	// with the old form values would bring back the lost update. Only own writes change it.
 	// svelte-ignore state_referenced_locally
 	let etag = $state<string | null>(initialEtag);
-	// The backend refused a save: the event changed elsewhere since the editor loaded it.
+	// The backend refused a save: the event changed elsewhere (412).
 	let conflict = $state(false);
 	// An inline slug change (and its ETag check) is running: Save waits for it.
 	let slugSaving = $state(false);
@@ -107,7 +108,7 @@
 	let assignedQuestionnaires = $state<OrganizationQuestionnaireInListSchema[]>([]);
 	let initialTags = $state<string[]>(existingEvent?.tags || []);
 
-	// Form data state (must be declared before derived state that references it)
+	// Form data (declared before the derived state that reads it)
 	let formData = $state<EditorFormData>({
 		id: existingEvent?.id,
 		seats_held: existingEvent?.seats_held ?? 0,
@@ -322,6 +323,7 @@
 	// --- Save flow (create / update) ---
 
 	const { handleSave, handleCreateEvent } = createEventSave({
+		orgVisibilityPrompt,
 		get formData() {
 			return formData;
 		},
@@ -744,4 +746,5 @@
 			publishing={publishing || listingBusy}
 		/>
 	{/if}
+	<OrgVisibilityPublishDialog prompt={orgVisibilityPrompt} />
 </div>
