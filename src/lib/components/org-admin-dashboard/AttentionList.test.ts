@@ -45,7 +45,7 @@ describe('AttentionList setting warnings (A1, A4)', () => {
 		render(AttentionList, {
 			props: { ...base, orgVisibility: 'private', warningCounts: counts }
 		});
-		expect(screen.getByText(/This organization is not public/)).toBeInTheDocument();
+		expect(screen.getByText(/need this organization to be at least unlisted/)).toBeInTheDocument();
 		expect(screen.getByText(/Upcoming events that visitors can see: 4\./)).toBeInTheDocument();
 		expect(screen.queryByText(/series/)).not.toBeInTheDocument();
 		const link = screen.getByRole('link', { name: /Open settings/ });
@@ -69,7 +69,9 @@ describe('AttentionList setting warnings (A1, A4)', () => {
 		['no events', { orgVisibility: 'private', warningCounts: { ...counts, publicEventCount: 0 } }]
 	])('hides A1 for %s', (_n, extra) => {
 		render(AttentionList, { props: { ...base, ...extra } });
-		expect(screen.queryByText(/This organization is not public/)).not.toBeInTheDocument();
+		expect(
+			screen.queryByText(/need this organization to be at least unlisted/)
+		).not.toBeInTheDocument();
 	});
 
 	it('shows A4 only when requests are accepted and the org is restricted', () => {

@@ -144,7 +144,7 @@ describe('org admin dashboard: hidden-org attention items', () => {
 
 	it('shows neither item when the load returned no counts and requests are off', () => {
 		setup(null, false, { warningCounts: null });
-		expect(screen.queryByText(/This organization is not public/)).toBeNull();
+		expect(screen.queryByText(/need this organization to be at least unlisted/)).toBeNull();
 		expect(screen.queryByText('Membership requests are not reachable')).toBeNull();
 	});
 });

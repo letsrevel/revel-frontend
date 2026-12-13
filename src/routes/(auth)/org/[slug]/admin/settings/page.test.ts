@@ -90,7 +90,7 @@ describe('org settings: warnings', () => {
 	it('shows A1 as a Warn with the count while the visibility is restricted', () => {
 		setup({});
 		const list = screen.getByTestId('org-visibility-warnings');
-		expect(within(list).getByText('Visitors see events of a hidden organization')).toBeTruthy();
+		expect(within(list).getByText('Upcoming events need a more visible organization')).toBeTruthy();
 		expect(list.textContent).toContain('Upcoming events that visitors can see: 3.');
 		expect(list.querySelector('[data-tone="warning"]')).not.toBeNull();
 		// Warn is never dismissible.
@@ -103,9 +103,9 @@ describe('org settings: warnings', () => {
 		const list = screen.getByTestId('org-visibility-warnings');
 		const select = screen.getByLabelText('Visibility');
 		await user.selectOptions(select, 'public');
-		expect(within(list).queryByText('Visitors see events of a hidden organization')).toBeNull();
+		expect(within(list).queryByText('Upcoming events need a more visible organization')).toBeNull();
 		await user.selectOptions(select, 'staff-only');
-		expect(within(list).getByText('Visitors see events of a hidden organization')).toBeTruthy();
+		expect(within(list).getByText('Upcoming events need a more visible organization')).toBeTruthy();
 	});
 
 	it('shows no A1 when the counts failed to load', () => {
@@ -117,7 +117,7 @@ describe('org settings: warnings', () => {
 	it('still fires for a private organization (not in the select)', () => {
 		setup({ org: { visibility: 'private' } });
 		const list = screen.getByTestId('org-visibility-warnings');
-		expect(within(list).getByText('Visitors see events of a hidden organization')).toBeTruthy();
+		expect(within(list).getByText('Upcoming events need a more visible organization')).toBeTruthy();
 	});
 
 	it('shows A5 (Info, dismissible) for an active custom domain on a restricted org', () => {
