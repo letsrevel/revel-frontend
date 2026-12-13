@@ -338,4 +338,39 @@ describe('EventEditor: resource hydration (#1470)', () => {
 			authStore.resetForSwap();
 		}
 	});
+	it('keeps the newest questionnaire list when replies arrive out of order', async () => {
+		authStore.setAccessToken('token-1');
+		const deferred = () => {
+			let resolve!: (v: unknown) => void;
+			const promise = new Promise((r) => (resolve = r));
+			return { promise, resolve };
+		};
+		const older = deferred();
+		const newer = deferred();
+		sdk.questionnaireListOrgQuestionnaires
+			.mockResolvedValueOnce({ data: { results: [{ id: 'q0' }] } })
+			.mockReturnValueOnce(older.promise)
+			.mockReturnValueOnce(newer.promise);
+		try {
+			render(QueryClientTestWrapper, {
+				props: {
+					client: new QueryClient(),
+					component: EventEditorReloadHarness,
+					componentProps: { event, organization }
+				}
+			});
+			const list = () => screen.getByTestId('stub-questionnaires').textContent;
+			await waitFor(() => expect(list()).toBe('q0'));
+			await fireEvent.click(screen.getByRole('button', { name: 'reload-data' }));
+			await fireEvent.click(screen.getByRole('button', { name: 'reload-data' }));
+			await waitFor(() => expect(sdk.questionnaireListOrgQuestionnaires).toHaveBeenCalledTimes(3));
+			newer.resolve({ data: { results: [{ id: 'new' }] } });
+			await waitFor(() => expect(list()).toBe('new'));
+			older.resolve({ data: { results: [{ id: 'old' }] } });
+			await new Promise((r) => setTimeout(r, 20));
+			expect(list()).toBe('new');
+		} finally {
+			authStore.resetForSwap();
+		}
+	});
 });

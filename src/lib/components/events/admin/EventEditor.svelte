@@ -224,11 +224,13 @@
 	});
 	$effect(() => {
 		if (!existingEvent?.id || !hasToken) return;
+		let superseded = false; // a newer reload started: drop this reply
 		questionnaireListOrgQuestionnaires({
 			query: { organization_id: organization.id, event_id: existingEvent.id }
 		}).then((response) => {
-			if (response.data?.results) assignedQuestionnaires = response.data.results;
+			if (!superseded && response.data?.results) assignedQuestionnaires = response.data.results;
 		});
+		return () => (superseded = true);
 	});
 
 	// Location selection state
