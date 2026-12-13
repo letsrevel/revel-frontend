@@ -55,15 +55,13 @@ export async function generateSeriesEvents(args: {
 	const headers = bearer(args.accessToken);
 	const fallback = m['recurringEvents.generateNow.errorToast']();
 	return withOrgVisibility(async (orgVisibility) => {
-		const fields = {
+		const fields: GenerateSeriesEventsSchema = {
 			...(args.until.trim() ? { until: args.until } : {}),
 			...orgVisibilityBody(orgVisibility)
 		};
-		// TODO(#1470 regen): `org_visibility` is not in GenerateSeriesEventsSchema yet (all-optional
-		// type rejects the extra key); set the typed field and drop the cast after regen.
 		const response = await organizationadminrecurringeventsGenerateEvents({
 			path: { slug: args.slug, series_id: args.seriesId },
-			body: Object.keys(fields).length > 0 ? (fields as GenerateSeriesEventsSchema) : null,
+			body: Object.keys(fields).length > 0 ? fields : null,
 			headers
 		});
 		if (response.error) {

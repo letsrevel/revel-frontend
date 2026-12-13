@@ -123,7 +123,6 @@ function createUpdateEventMutation(ctx: EventSaveContext) {
 			return withOrgVisibility(async (orgVisibility) => {
 				const response = await eventadmincoreUpdateEvent({
 					path: { event_id: id },
-					// TODO(#1470 regen): `org_visibility` is not in EventEditSchema yet.
 					body: { ...(data as EventEditSchema), ...orgVisibilityBody(orgVisibility) },
 					headers: ifMatchHeaders(ctx.etag)
 				});

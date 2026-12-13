@@ -1,4 +1,4 @@
-import type { EventStatusUpdatePayload } from '$lib/api/generated/types.gen';
+import type { EventStatusUpdatePayload, Visibility } from '$lib/api/generated/types.gen';
 
 /**
  * Parsers for the backend's organization-visibility refusals (issue #1470).
@@ -19,11 +19,10 @@ import type { EventStatusUpdatePayload } from '$lib/api/generated/types.gen';
  */
 
 /**
- * Organization visibility values (`private` is never valid for organizations).
- * Local until the API client is regenerated; then replace it with the generated
- * enum type.
+ * Organization visibility values: the generated `Visibility` enum without
+ * `private`, which is never valid for organizations (backend #1882).
  */
-export type OrgVisibility = 'public' | 'unlisted' | 'members-only' | 'staff-only';
+export type OrgVisibility = Exclude<Visibility, 'private'>;
 
 /** From the most restrictive to the most open. */
 const ORDER: readonly OrgVisibility[] = ['staff-only', 'members-only', 'unlisted', 'public'];
@@ -110,13 +109,8 @@ export function orgVisibilityChoices(
 
 /**
  * Request-body fragment carrying the organizer's visibility choice on a retry.
- * Empty on the first attempt.
- *
- * TODO(#1470 regen): the generated request types have no `org_visibility` field
- * yet. Call sites spread this into their body object (`{ ...orgVisibilityBody(v) }`),
- * which the compiler accepts because spread members skip excess-property checks.
- * After the API client is regenerated, set the typed field directly and delete this.
- * For the status endpoint use `orgVisibilityStatusBody` (weak-type check rejects the spread).
+ * Empty on the first attempt, so the first request is exactly what it was before.
+ * Spread it into the body: `{ ...body, ...orgVisibilityBody(v) }`.
  */
 export function orgVisibilityBody(
 	orgVisibility?: OrgVisibility
@@ -124,18 +118,9 @@ export function orgVisibilityBody(
 	return orgVisibility ? { org_visibility: orgVisibility } : {};
 }
 
-/**
- * Body of the status endpoint on a visibility retry. Its payload type has only
- * optional fields, so TypeScript rejects `{ org_visibility }` (weak-type check)
- * even through a spread.
- *
- * TODO(#1470 regen): the single cast below goes away once `org_visibility` is in
- * `EventStatusUpdatePayload`.
- */
+/** Body of the status endpoint: none on the first attempt, the choice on a retry. */
 export function orgVisibilityStatusBody(
 	orgVisibility?: OrgVisibility
 ): EventStatusUpdatePayload | undefined {
-	return orgVisibility
-		? ({ org_visibility: orgVisibility } as unknown as EventStatusUpdatePayload)
-		: undefined;
+	return orgVisibility ? { org_visibility: orgVisibility } : undefined;
 }
