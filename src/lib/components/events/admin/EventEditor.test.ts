@@ -7,6 +7,7 @@ import type { EventDetailSchema, OrganizationRetrieveSchema } from '$lib/api/gen
 import EventEditor from './EventEditor.svelte';
 import { authStore } from '$lib/stores/auth.svelte';
 import EventEditorReloadHarness from './EventEditorReloadHarness.test.svelte';
+import { saveResourceAssociations } from './event-associations';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 const sdk = vi.hoisted(() => ({
@@ -382,6 +383,47 @@ describe('EventEditor: resource hydration (#1470)', () => {
 			await fireEvent.click(screen.getByRole('button', { name: 'reload-data' }));
 			await waitFor(() => expect(screen.getByTestId('stub-resources')).toHaveTextContent('r1,r2'));
 			expect(screen.getAllByText('Unsaved changes').length).toBeGreaterThan(0);
+		} finally {
+			authStore.resetForSwap();
+		}
+	});
+
+	it('drops a resource reply that lands during a save and loads again after it', async () => {
+		authStore.setAccessToken('token-1');
+		let resolveRetry!: (v: unknown) => void;
+		sdk.eventpublicdetailsListResources
+			.mockResolvedValueOnce({ data: undefined, error: { detail: 'unavailable' } })
+			.mockReturnValueOnce(new Promise((r) => (resolveRetry = r)))
+			.mockResolvedValue({ data: { results: [{ id: 'r1' }, { id: 'r2' }] } });
+		sdk.eventadmincoreUpdateEvent.mockImplementation(async () => {
+			// The slow retry answers while the save runs: it must not change the saved state.
+			resolveRetry({ data: { results: [{ id: 'r1' }] } });
+			await new Promise((r) => setTimeout(r, 20));
+			return saved('"v2"');
+		});
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(saved('"v3"', {}));
+		sdk.eventadmincoreUpdateEventFaq.mockResolvedValue(saved('"v3f"', {}));
+		try {
+			render(QueryClientTestWrapper, {
+				props: {
+					client: new QueryClient(),
+					component: EventEditorReloadHarness,
+					componentProps: { event, organization }
+				}
+			});
+			await waitFor(() => expect(sdk.eventpublicdetailsListResources).toHaveBeenCalledTimes(1));
+			await fireEvent.click(screen.getByRole('button', { name: 'Add resource r2' }));
+			await fireEvent.click(screen.getByRole('button', { name: 'reload-data' }));
+			await waitFor(() => expect(sdk.eventpublicdetailsListResources).toHaveBeenCalledTimes(2));
+			await clickSave();
+			await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+			// No server id the user did not remove is unlinked.
+			expect(vi.mocked(saveResourceAssociations).mock.calls[0][0]).toMatchObject({
+				selectedResourceIds: ['r2'],
+				initialResourceIds: []
+			});
+			await waitFor(() => expect(screen.getByTestId('stub-resources')).toHaveTextContent('r1,r2'));
+			expect(screen.queryAllByText('Unsaved changes')).toHaveLength(0);
 		} finally {
 			authStore.resetForSwap();
 		}

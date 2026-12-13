@@ -208,13 +208,13 @@
 		}
 	});
 
-	// Resources load after a token exists (cold hydration got 401s), until loaded once per event
-	// id; a failed load retries on a reload, and picks made before it stay unsaved (merged).
+	// Resources load after a token exists (cold hydration got 401s), until loaded once per event id.
+	// A failed load retries on a reload (picks stay unsaved); a save drops it and it loads after.
 	const hasToken = $derived(!!authStore.accessToken);
 	let resourcesLoadedFor = $state<string | null>(null);
 	$effect(() => {
 		const id = existingEvent?.id;
-		if (!id || !hasToken || resourcesLoadedFor === id) return;
+		if (!id || !hasToken || isSaving || resourcesLoadedFor === id) return;
 		let superseded = false; // a newer reload started: drop this reply
 		eventpublicdetailsListResources({ path: { event_id: id } }).then((response) => {
 			if (superseded || !response.data?.results) return;
