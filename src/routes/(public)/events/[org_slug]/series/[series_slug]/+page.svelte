@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import FaqSection from '$lib/components/faq/FaqSection.svelte';
 	import { page } from '$app/state';
 	import type { PageData } from './$types';
 	import { Calendar, ArrowLeft, ArrowDownUp, Settings } from '@lucide/svelte';
@@ -306,6 +307,8 @@
 							<MarkdownContent content={series.description} class="prose-slate" />
 						</section>
 					{/if}
+
+					<FaqSection groups={[{ key: 'series', entries: series.faq ?? [] }]} />
 
 					<!-- Season Passes Section -->
 					{#if seriesPasses.length > 0}

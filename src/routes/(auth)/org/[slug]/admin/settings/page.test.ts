@@ -15,6 +15,19 @@ vi.mock('$app/navigation', () => ({
 	invalidateAll: vi.fn().mockResolvedValue(undefined)
 }));
 vi.mock('$lib/api/generated', () => ({}));
+const faqByOrg = vi.hoisted(
+	() =>
+		({
+			'org-a': [{ question: 'Alpha?', answer: 'A' }],
+			'org-b': [{ question: 'Beta?', answer: 'B' }]
+		}) as Record<string, { question: string; answer: string }[]>
+);
+vi.mock('$lib/components/faq/org-faq-api', () => ({
+	orgFaqApi: (slug: string) => ({
+		save: vi.fn(),
+		reload: vi.fn().mockResolvedValue({ entries: faqByOrg[slug] ?? [], etag: null })
+	})
+}));
 
 const COUNTS = { publicEventCount: 3, inSeriesCount: 0, partial: false };
 
@@ -38,6 +51,7 @@ function makeOrg(over: Record<string, unknown> = {}) {
 
 function setup(over: {
 	isOwner?: boolean;
+	canEditOrganization?: boolean;
 	org?: Record<string, unknown>;
 	warningCounts?: unknown;
 	questionnaires?: unknown[];
@@ -49,6 +63,7 @@ function setup(over: {
 			componentProps: {
 				data: {
 					isOwner: over.isOwner ?? false,
+					canEditOrganization: over.canEditOrganization ?? false,
 					organization: makeOrg(over.org),
 					membershipQuestionnaires: over.questionnaires ?? [],
 					warningCounts: over.warningCounts === undefined ? COUNTS : over.warningCounts,
@@ -198,5 +213,43 @@ describe('org settings: require complete profile', () => {
 		setup({ org: { requires_full_profile: true } });
 		const box = screen.getByRole('checkbox', { name: label });
 		expect((box as HTMLInputElement).checked).toBe(true);
+	});
+});
+
+describe('org settings: FAQ editor', () => {
+	it('is absent without the edit_organization permission', () => {
+		setup({ canEditOrganization: false });
+		expect(screen.queryByRole('button', { name: 'Save FAQ' })).toBeNull();
+	});
+
+	it('is present with the edit_organization permission', () => {
+		setup({ canEditOrganization: true });
+		expect(screen.getByRole('button', { name: 'Save FAQ' })).toBeInTheDocument();
+	});
+
+	it('remounts the FAQ editor when the organization changes (no stale entries)', async () => {
+		const dataFor = (slug: string, question: string) => ({
+			isOwner: false,
+			canEditOrganization: true,
+			organization: makeOrg({ slug, faq: [{ question, answer: 'x' }] }),
+			membershipQuestionnaires: [],
+			warningCounts: COUNTS,
+			continueSetupHref: null
+		});
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const { rerender } = render(QueryClientTestWrapper, {
+			props: {
+				client,
+				component: Page,
+				componentProps: { data: dataFor('org-a', 'Alpha?'), form: null }
+			}
+		});
+		expect(screen.getByLabelText(/^Question 1/, { selector: 'input' })).toHaveValue('Alpha?');
+		await rerender({
+			client,
+			component: Page,
+			componentProps: { data: dataFor('org-b', 'Beta?'), form: null }
+		});
+		expect(screen.getByLabelText(/^Question 1/, { selector: 'input' })).toHaveValue('Beta?');
 	});
 });

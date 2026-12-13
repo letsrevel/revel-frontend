@@ -272,6 +272,9 @@ COMPOSITED_PAIRS = [
     ("foreground", 1, "destructive", 0.10, "card", 4.5, BOTH, "DietarySummary restriction cell"),
     ("foreground", 1, "highlight", 0.10, "card", 4.5, BOTH, "DietarySummary / EventActionSidebar note"),
     # Offline-membership flow (PR #1247): payment-instruction boxes and the amount warning.
+    ("foreground", 1, "muted", 0.30, "card", 4.5, BOTH, "FaqEditor entry row"),
+    ("muted-foreground", 1, "muted", 0.30, "card", 4.5, BOTH, "FaqEditor entry row"),
+    ("destructive-text", 1, "muted", 0.30, "card", 4.5, BOTH, "FaqEditor entry row errors"),
     ("foreground", 1, "muted", 0.40, "card", 4.5, BOTH, "MembershipCard payment instructions box"),
     ("foreground", 1, "muted", 0.40, "background", 4.5, BOTH, "SubscribeDialog instruction boxes (dialog surface)"),
     ("foreground", 1, "highlight", 0.10, "background", 4.5, BOTH, "RecordPaymentModal amount/currency warning (dialog surface)"),

@@ -12,6 +12,7 @@ const sdk = vi.hoisted(() => ({
 	questionnaireListOrgQuestionnaires: vi.fn(),
 	eventadmincoreUpdateEvent: vi.fn(),
 	eventadmincoreUpdateEventSchedule: vi.fn(),
+	eventadmincoreUpdateEventFaq: vi.fn(),
 	eventadmincoreUploadLogo: vi.fn(),
 	eventadmincoreUploadCoverArt: vi.fn(),
 	eventadmincoreDeleteLogo: vi.fn(),
@@ -136,6 +137,7 @@ describe('EventEditor: saving with the ETag (#1400)', () => {
 		sdk.questionnaireListOrgQuestionnaires.mockResolvedValue({ data: { results: [] } });
 		sdk.eventadmincoreUpdateEvent.mockResolvedValue(saved('"v2"'));
 		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(saved('"v3"', {}));
+		sdk.eventadmincoreUpdateEventFaq.mockResolvedValue(saved('"v3f"', {}));
 		sdk.eventadmincoreUploadLogo.mockResolvedValue(saved('"v4"'));
 	});
 
@@ -208,6 +210,7 @@ describe('EventEditor: the saved baseline is what was sent (#1400)', () => {
 		sdk.questionnaireListOrgQuestionnaires.mockResolvedValue({ data: { results: [] } });
 		sdk.eventadmincoreUpdateEvent.mockResolvedValue(saved('"v2"'));
 		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(saved('"v3"', {}));
+		sdk.eventadmincoreUpdateEventFaq.mockResolvedValue(saved('"v3f"', {}));
 		sdk.eventadmincoreUploadLogo.mockResolvedValue(saved('"v4"'));
 		sdk.eventadmincoreDeleteLogo.mockResolvedValue(saved('"v4"'));
 	});
@@ -261,6 +264,7 @@ describe('EventEditor: inline slug change and Save (#1400)', () => {
 		sdk.questionnaireListOrgQuestionnaires.mockResolvedValue({ data: { results: [] } });
 		sdk.eventadmincoreUpdateEvent.mockResolvedValue(saved('"v2"'));
 		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(saved('"v3"', {}));
+		sdk.eventadmincoreUpdateEventFaq.mockResolvedValue(saved('"v3f"', {}));
 	});
 
 	it('passes the held ETag to the sections and shows the notice on a slug conflict', async () => {

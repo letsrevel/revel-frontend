@@ -2366,7 +2366,9 @@
 		"staleBody": "Recarga la página para ver la última versión y, después, vuelve a hacer tus cambios.",
 		"staleKeepHint": "Copia primero lo que quieras conservar: al recargar se descartan tus cambios sin guardar.",
 		"staleReload": "Recargar",
-		"saveTagsFailed": "No se pudieron guardar las etiquetas. Inténtalo de nuevo."
+		"saveTagsFailed": "No se pudieron guardar las etiquetas. Inténtalo de nuevo.",
+		"sectionFaq": "Preguntas frecuentes",
+		"subtitleFaq": "Preguntas y respuestas que se muestran en la página del evento."
 	},
 	"eventsAdminPage": {
 		"title": "Eventos - Revel",
@@ -12686,5 +12688,39 @@
 		"title": "Completa tu perfil para unirte a {orgName}",
 		"body": "{orgName} pide un perfil completo a quienes se unen. Añade lo siguiente a tu perfil y vuelve para unirte:",
 		"cta": "Completar mi perfil"
+	},
+	"faq": {
+		"publicHeading": "Preguntas frecuentes",
+		"seriesGroupHeading": "Sobre esta serie",
+		"orgGroupHeading": "Preguntas generales",
+		"admin": {
+			"title": "Preguntas frecuentes",
+			"description": "Responde las preguntas que más te hacen. Las respuestas admiten Markdown.",
+			"emptyTitle": "Aún no hay preguntas",
+			"empty": "Añade una pregunta y su respuesta. Se muestran en la página pública en este orden.",
+			"entryNumber": "Pregunta {number}",
+			"question": "Pregunta",
+			"questionPlaceholder": "¿Hay aparcamiento cerca?",
+			"answer": "Respuesta",
+			"answerPlaceholder": "Sí, hay un aparcamiento público a 200 m de la entrada.",
+			"questionRequired": "Escribe una pregunta o elimina esta entrada.",
+			"answerRequired": "Escribe una respuesta o elimina esta entrada.",
+			"tooLong": "Este texto es demasiado largo.",
+			"add": "Añadir pregunta",
+			"limitReached": "Puedes añadir hasta {max} preguntas.",
+			"count": "{count} de {max} preguntas",
+			"charCount": "{count} / {max} caracteres",
+			"moveUp": "Subir la pregunta {number}",
+			"moveDown": "Bajar la pregunta {number}",
+			"remove": "Eliminar la pregunta {number}",
+			"incompleteError": "Completa o elimina las entradas sin terminar de las preguntas frecuentes y guarda de nuevo.",
+			"saveError": "No se pudieron guardar las preguntas frecuentes.",
+			"save": "Guardar preguntas frecuentes",
+			"saving": "Guardando…",
+			"saved": "Preguntas frecuentes guardadas.",
+			"conflict": "Esta página ha cambiado en otro lugar desde que la abriste. Recarga para obtener la última versión. Tus cambios se quedan aquí hasta que recargues.",
+			"reload": "Recargar",
+			"loadFailed": "No se pudieron cargar las preguntas frecuentes. Inténtalo de nuevo antes de editarlas."
+		}
 	}
 }

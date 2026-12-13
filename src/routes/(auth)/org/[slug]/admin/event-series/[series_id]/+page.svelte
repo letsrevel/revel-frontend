@@ -31,6 +31,8 @@
 	import CancelDriftedOccurrencesDialog from '$lib/components/event-series/admin/CancelDriftedOccurrencesDialog.svelte';
 	import PublishOccurrenceDialog from '$lib/components/event-series/admin/PublishOccurrenceDialog.svelte';
 	import SeriesPassesTab from '$lib/components/series-passes/admin/SeriesPassesTab.svelte';
+	import FaqScopeEditor from '$lib/components/faq/FaqScopeEditor.svelte';
+	import { seriesFaqApi } from '$lib/components/faq/series-faq-api';
 
 	const { data }: { data: PageData } = $props();
 
@@ -85,7 +87,8 @@
 
 	// Past occurrences load lazily once the user switches tabs — cheap to skip on
 	// first paint, and historically long. `enabled` is the only gate.
-	let activeTab = $state<'upcoming' | 'past' | 'passes'>('upcoming');
+	let activeTab = $state<'upcoming' | 'past' | 'passes' | 'faq'>('upcoming');
+	const faqApi = $derived(seriesFaqApi(data.seriesId, () => authStore.accessToken));
 
 	const pastQuery = createQuery<EventInListSchema[]>(() => ({
 		queryKey: seriesQueryKeys.occurrences(data.seriesId, { past: true }),
@@ -141,6 +144,8 @@
 	// the union and gates every header-action + row-action + drift-banner
 	// entry point on this dashboard.
 	const canEdit = $derived($page.data.canManageRecurring === true);
+	// The FAQ endpoint needs edit_event_series (create_event is not enough).
+	const canEditFaq = $derived($page.data.canEditEventSeries === true);
 
 	// Series-settings dialog. Auto-opens when the dashboard is loaded with
 	// `?settings=open` (the 301 redirect from the retired `/edit` route sets this
@@ -330,6 +335,17 @@
 			>
 				{m['seriesPassAdmin.tabLabel']()}
 			</button>
+			<button
+				type="button"
+				onclick={() => (activeTab = 'faq')}
+				class="border-b-2 px-1 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 {activeTab ===
+				'faq'
+					? 'border-primary text-primary'
+					: 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'}"
+				aria-current={activeTab === 'faq' ? 'page' : undefined}
+			>
+				{m['faq.admin.title']()}
+			</button>
 		</nav>
 	</div>
 
@@ -371,7 +387,7 @@
 				</ul>
 			{/if}
 		</section>
-	{:else}
+	{:else if activeTab === 'past'}
 		<section aria-labelledby="past-heading">
 			<h2 id="past-heading" class="sr-only">{m['recurringEvents.dashboard.pastHeading']()}</h2>
 			{#if pastQuery.isLoading}
@@ -402,6 +418,21 @@
 			{/if}
 		</section>
 	{/if}
+
+	<!-- Kept mounted (hidden) so unsaved edits and the saved state survive a tab switch. -->
+	<div hidden={activeTab !== 'faq'} data-testid="series-faq-panel">
+		{#key data.seriesId}
+			<FaqScopeEditor
+				initialEntries={data.faq ?? []}
+				initialEtag={data.faqEtag}
+				loadFailed={data.faq === null}
+				save={faqApi.save}
+				reload={faqApi.reload}
+				idPrefix="series-faq"
+				disabled={!canEditFaq}
+			/>
+		{/key}
+	</div>
 
 	<!-- Cancelled dates (exdates) -->
 	{#if exdates.length > 0}

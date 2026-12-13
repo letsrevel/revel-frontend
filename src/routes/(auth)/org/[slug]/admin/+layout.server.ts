@@ -2,6 +2,7 @@ import * as m from '$lib/paraglide/messages.js';
 import { error } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 import { organizationadmincoreGetOrganization, permissionMyPermissions } from '$lib/api';
+import { readEtag } from '$lib/components/events/admin/editor/etag';
 import { log } from '$lib/server/logger';
 
 export const load: LayoutServerLoad = async ({ locals, params, fetch, cookies }) => {
@@ -54,14 +55,17 @@ export const load: LayoutServerLoad = async ({ locals, params, fetch, cookies })
 		// Each flag mirrors a backend OrganizationPermission guard.
 		let canCreateEvent = false;
 		let canEditEventSeries = false;
+		let canEditOrganization = false;
 
 		if (isOwner) {
 			// Owners have all permissions.
 			canCreateEvent = true;
 			canEditEventSeries = true;
+			canEditOrganization = true;
 		} else if (isStaff && typeof orgPermissions === 'object') {
 			canCreateEvent = orgPermissions.default?.create_event === true;
 			canEditEventSeries = orgPermissions.default?.edit_event_series === true;
+			canEditOrganization = orgPermissions.default?.edit_organization === true;
 		}
 
 		// Recurring-events admin endpoints accept either `create_event` OR
@@ -75,10 +79,13 @@ export const load: LayoutServerLoad = async ({ locals, params, fetch, cookies })
 
 		return {
 			organization,
+			// ETag of the organization read; the FAQ editor on the settings page sends it as If-Match.
+			organizationEtag: readEtag(orgResponse),
 			isOwner,
 			isStaff,
 			canCreateEvent,
 			canEditEventSeries,
+			canEditOrganization,
 			canManageRecurring,
 			permissions,
 			// Persisted by the sidebar toggle; read server-side so SSR renders the

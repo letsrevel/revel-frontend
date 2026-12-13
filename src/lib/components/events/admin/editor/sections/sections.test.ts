@@ -200,7 +200,7 @@ describe('AccessSection admin warnings', () => {
 });
 
 describe('buildEditorSections', () => {
-	it('lists the seven sections in page order', () => {
+	it('lists the eight sections in page order', () => {
 		expect(buildEditorSections({}).map((s) => s.id)).toEqual([
 			'section-basics',
 			'section-when',
@@ -208,16 +208,19 @@ describe('buildEditorSections', () => {
 			'section-access',
 			'section-attendance',
 			'section-page',
+			'section-faq',
 			'section-extras'
 		]);
 	});
 
 	it('maps errors to the section that owns the field', () => {
-		const byId = (errors: Record<string, string>, sched = false) =>
-			Object.fromEntries(buildEditorSections(errors, sched).map((s) => [s.id, !!s.hasError]));
+		const byId = (errors: Record<string, string>, sched = false, faq = false) =>
+			Object.fromEntries(buildEditorSections(errors, sched, faq).map((s) => [s.id, !!s.hasError]));
 		expect(byId({ name: 'x' })['section-basics']).toBe(true);
 		expect(byId({ end: 'x' })['section-when']).toBe(true);
 		expect(byId({}, true)['section-when']).toBe(true);
+		expect(byId({}, false, true)['section-faq']).toBe(true);
+		expect(byId({}, true)['section-faq']).toBe(false);
 		expect(byId({ city_id: 'x' })['section-where']).toBe(true);
 		expect(byId({ city_id: 'x' })['section-basics']).toBe(false);
 	});

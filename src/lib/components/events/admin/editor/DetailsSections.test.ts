@@ -1,3 +1,4 @@
+import { FaqDraft } from '$lib/components/faq/faq-draft.svelte';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, it, expect, vi } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
@@ -45,6 +46,7 @@ function renderSections(acceptRequests: boolean, extra: Record<string, unknown> 
 				selectedResourceIds: [],
 				onResourcesChange: vi.fn(),
 				scheduleRows: [],
+				faq: new FaqDraft([]),
 				disabled: false,
 				...extra
 			}

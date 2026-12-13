@@ -2366,7 +2366,9 @@
 		"staleBody": "Reload the page to see the latest version, then make your changes again.",
 		"staleKeepHint": "Copy anything you want to keep first: reloading discards your unsaved edits.",
 		"staleReload": "Reload",
-		"saveTagsFailed": "Failed to save the tags. Please try again."
+		"saveTagsFailed": "Failed to save the tags. Please try again.",
+		"sectionFaq": "FAQ",
+		"subtitleFaq": "Questions and answers shown on the event page."
 	},
 	"eventsAdminPage": {
 		"title": "Events - Revel",
@@ -12686,5 +12688,39 @@
 		"title": "Complete your profile to join {orgName}",
 		"body": "{orgName} asks for a complete profile from people who join. Add the following to your profile, then come back to join:",
 		"cta": "Complete your profile"
+	},
+	"faq": {
+		"publicHeading": "Frequently asked questions",
+		"seriesGroupHeading": "About this series",
+		"orgGroupHeading": "General questions",
+		"admin": {
+			"title": "FAQ",
+			"description": "Answer the questions people ask most. Answers support Markdown.",
+			"emptyTitle": "No questions yet",
+			"empty": "Add a question and its answer. They show on the public page in this order.",
+			"entryNumber": "Question {number}",
+			"question": "Question",
+			"questionPlaceholder": "Is there parking nearby?",
+			"answer": "Answer",
+			"answerPlaceholder": "Yes, there is a public car park 200 m from the entrance.",
+			"questionRequired": "Write a question, or remove this entry.",
+			"answerRequired": "Write an answer, or remove this entry.",
+			"tooLong": "This text is too long.",
+			"add": "Add question",
+			"limitReached": "You can add up to {max} questions.",
+			"count": "{count} of {max} questions",
+			"charCount": "{count} / {max} characters",
+			"moveUp": "Move question {number} up",
+			"moveDown": "Move question {number} down",
+			"remove": "Remove question {number}",
+			"incompleteError": "Complete or remove the unfinished FAQ entries, then save again.",
+			"saveError": "The FAQ could not be saved.",
+			"save": "Save FAQ",
+			"saving": "Saving…",
+			"saved": "FAQ saved.",
+			"conflict": "This page changed somewhere else since you opened it. Reload to get the latest version. Your edits stay here until you reload.",
+			"reload": "Reload",
+			"loadFailed": "The FAQ could not be loaded. Try again before you edit it."
+		}
 	}
 }

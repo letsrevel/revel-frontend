@@ -2159,7 +2159,9 @@
 		"staleBody": "Recharge la page pour voir la dernière version, puis refais tes modifications.",
 		"staleKeepHint": "Copie d'abord ce que tu veux garder : le rechargement supprime tes modifications non enregistrées.",
 		"staleReload": "Recharger",
-		"saveTagsFailed": "Échec de l'enregistrement des tags. Réessaie."
+		"saveTagsFailed": "Échec de l'enregistrement des tags. Réessaie.",
+		"sectionFaq": "FAQ",
+		"subtitleFaq": "Questions et réponses affichées sur la page de l'événement."
 	},
 	"eventsAdminPage": {
 		"title": "Événements - Revel",
@@ -12688,5 +12690,39 @@
 		"title": "Complète ton profil pour rejoindre {orgName}",
 		"body": "{orgName} demande un profil complet aux personnes qui la rejoignent. Ajoute ces éléments à ton profil, puis reviens pour la rejoindre :",
 		"cta": "Compléter mon profil"
+	},
+	"faq": {
+		"publicHeading": "Questions fréquentes",
+		"seriesGroupHeading": "À propos de cette série",
+		"orgGroupHeading": "Questions générales",
+		"admin": {
+			"title": "FAQ",
+			"description": "Répondez aux questions les plus posées. Les réponses acceptent le Markdown.",
+			"emptyTitle": "Aucune question pour l'instant",
+			"empty": "Ajoutez une question et sa réponse. Elles s'affichent sur la page publique dans cet ordre.",
+			"entryNumber": "Question {number}",
+			"question": "Question",
+			"questionPlaceholder": "Y a-t-il un parking à proximité ?",
+			"answer": "Réponse",
+			"answerPlaceholder": "Oui, il y a un parking public à 200 m de l'entrée.",
+			"questionRequired": "Écrivez une question, ou supprimez cette entrée.",
+			"answerRequired": "Écrivez une réponse, ou supprimez cette entrée.",
+			"tooLong": "Ce texte est trop long.",
+			"add": "Ajouter une question",
+			"limitReached": "Vous pouvez ajouter jusqu'à {max} questions.",
+			"count": "{count} sur {max} questions",
+			"charCount": "{count} / {max} caractères",
+			"moveUp": "Monter la question {number}",
+			"moveDown": "Descendre la question {number}",
+			"remove": "Supprimer la question {number}",
+			"incompleteError": "Complétez ou supprimez les entrées de FAQ inachevées, puis enregistrez à nouveau.",
+			"saveError": "La FAQ n'a pas pu être enregistrée.",
+			"save": "Enregistrer la FAQ",
+			"saving": "Enregistrement…",
+			"saved": "FAQ enregistrée.",
+			"conflict": "Cette page a été modifiée ailleurs depuis que vous l'avez ouverte. Rechargez pour obtenir la dernière version. Vos modifications restent ici jusqu'au rechargement.",
+			"reload": "Recharger",
+			"loadFailed": "La FAQ n'a pas pu être chargée. Réessaie avant de la modifier."
+		}
 	}
 }

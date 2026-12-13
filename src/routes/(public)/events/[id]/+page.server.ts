@@ -16,6 +16,7 @@ import {
 	eventpublicdiscoveryGetEventTokenDetails,
 	userpreferencesGetGeneralPreferences
 } from '$lib/api';
+import { startEventParentFaqs } from '$lib/server/faq';
 import type { PageServerLoad } from './$types';
 import type { UserEventStatus } from '$lib/utils/eligibility';
 import type {
@@ -88,6 +89,9 @@ export const load: PageServerLoad = async ({
 		if (locals.tenant) {
 			redirect(303, `/events/${event.organization.slug}/${event.slug}${url.search}`);
 		}
+
+		// Series and organization FAQs run in parallel with the loads below.
+		const parentFaqs = startEventParentFaqs({ fetch, headers, event });
 
 		// Compute SEO and soft-404 for past/cancelled events
 		const lang = resolveLang(request);
@@ -289,6 +293,8 @@ export const load: PageServerLoad = async ({
 			isStaff,
 			eventTokenDetails,
 			userVisibility,
+			seriesFaq: await parentFaqs.seriesFaq,
+			organizationFaq: await parentFaqs.organizationFaq,
 			turnstileSiteKey: await turnstileSiteKeyPromise,
 			// Explicitly pass authentication state to the page. The token
 			// itself is NOT shipped — the client reads it from authStore to

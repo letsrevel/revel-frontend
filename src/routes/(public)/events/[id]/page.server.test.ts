@@ -8,7 +8,12 @@ vi.mock('$lib/api', () => ({
 	eventpublicdetailsListResources: vi.fn(),
 	eventpublicticketsListTiers: vi.fn(),
 	eventpublicdiscoveryGetEventTokenDetails: vi.fn(),
-	userpreferencesGetGeneralPreferences: vi.fn()
+	userpreferencesGetGeneralPreferences: vi.fn(),
+	eventseriesGetEventSeries: vi.fn(async () => ({ data: { faq: [] }, response: { status: 200 } })),
+	organizationGetOrganization: vi.fn(async () => ({
+		data: { faq: [{ question: 'Q?', answer: 'A' }] },
+		response: { status: 200 }
+	}))
 }));
 vi.mock('$lib/server/logger', () => ({
 	log: { warning: vi.fn(), error: vi.fn(), debug: vi.fn(), info: vi.fn() }
@@ -22,7 +27,9 @@ import {
 	eventpublicdetailsGetEvent,
 	eventpublicdetailsListResources,
 	eventpublicticketsListTiers,
-	eventpublicdiscoveryGetEventTokenDetails
+	eventpublicdiscoveryGetEventTokenDetails,
+	eventseriesGetEventSeries,
+	organizationGetOrganization
 } from '$lib/api';
 import { load } from './+page.server';
 
@@ -205,6 +212,41 @@ describe('event [id] loader — tenant host', () => {
 
 // Live auth can drop to guest in place after an authenticated SSR, so the site
 // key is returned regardless of who loaded the page.
+describe('event [id] loader — parent FAQ', () => {
+	it('returns the organization FAQ and an empty series FAQ without a series', async () => {
+		getEvent.mockResolvedValue(ok(EVENT) as never);
+		const data = (await load(loadEvent())) as { seriesFaq: unknown[]; organizationFaq: unknown[] };
+		expect(data.seriesFaq).toEqual([]);
+		expect(data.organizationFaq).toEqual([{ question: 'Q?', answer: 'A' }]);
+	});
+
+	it('returns the series FAQ of an event in a series', async () => {
+		getEvent.mockResolvedValue(ok({ ...EVENT, event_series: { id: 'series-9' } }) as never);
+		const seriesFaq = [{ question: 'S?', answer: 'series' }];
+		vi.mocked(eventseriesGetEventSeries).mockResolvedValueOnce({
+			data: { faq: seriesFaq },
+			response: { status: 200 }
+		} as never);
+		const data = (await load(loadEvent())) as { seriesFaq: unknown[] };
+		expect(data.seriesFaq).toEqual(seriesFaq);
+		expect(eventseriesGetEventSeries).toHaveBeenCalledWith(
+			expect.objectContaining({ path: { series_id: 'series-9' } })
+		);
+	});
+
+	it('still loads, with empty FAQs, when the organization call fails and the series is private', async () => {
+		getEvent.mockResolvedValue(ok({ ...EVENT, event_series: { id: 'series-9' } }) as never);
+		vi.mocked(organizationGetOrganization).mockRejectedValueOnce(new Error('network'));
+		vi.mocked(eventseriesGetEventSeries).mockResolvedValueOnce({
+			data: undefined,
+			response: { status: 403 }
+		} as never);
+		const data = (await load(loadEvent())) as { seriesFaq: unknown[]; organizationFaq: unknown[] };
+		expect(data.seriesFaq).toEqual([]);
+		expect(data.organizationFaq).toEqual([]);
+	});
+});
+
 describe('event [id] loader — Turnstile site key', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();

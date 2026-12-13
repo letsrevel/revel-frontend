@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- FAQ for events, event series and organizations: organizers add questions and Markdown answers, and change their order with Move up and Move down. Visitors see them as expandable questions on the public pages. The event page also shows the series FAQ and the organization's "General questions". (#1434)
+
 ### Fixed
 - German: "Stadtort" is now "Standort" in the city filter text. (#1433)
 - Calendar week view: a long event title stays inside its card. (#1433)

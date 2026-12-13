@@ -13,6 +13,8 @@
 	import PotluckSection from '$lib/components/events/PotluckSection.svelte';
 	import DietarySummary from '$lib/components/events/DietarySummary.svelte';
 	import EventResources from '$lib/components/events/EventResources.svelte';
+	import * as m from '$lib/paraglide/messages.js';
+	import FaqSection from '$lib/components/faq/FaqSection.svelte';
 	import EventSchedule from '$lib/components/events/EventSchedule.svelte';
 	import EventAnnouncements from '$lib/components/announcements/EventAnnouncements.svelte';
 	import EventGuestSignInPrompt from '$lib/components/events/EventGuestSignInPrompt.svelte';
@@ -534,6 +536,14 @@
 						eventStart={event.start}
 						timezone={event.timezone}
 						place={event.city?.name}
+					/>
+
+					<FaqSection
+						groups={[
+							{ key: 'event', entries: data.event.faq ?? [] },
+							{ key: 'series', heading: m['faq.seriesGroupHeading'](), entries: data.seriesFaq },
+							{ key: 'org', heading: m['faq.orgGroupHeading'](), entries: data.organizationFaq }
+						]}
 					/>
 
 					<!-- Resources Section -->

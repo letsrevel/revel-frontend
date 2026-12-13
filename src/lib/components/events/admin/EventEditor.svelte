@@ -18,6 +18,7 @@
 	import { goto } from '$app/navigation';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import DetailsSections from './editor/DetailsSections.svelte';
+	import { FaqDraft } from '$lib/components/faq/faq-draft.svelte';
 	import type { EditorFormData, EditorMode, EditorUpdate, ImageUpdate } from './editor/types';
 	import {
 		sessionsToRows,
@@ -163,6 +164,7 @@
 	);
 	const scheduleSessions = $derived(rowsToSessions(scheduleRows, formData.start || ''));
 	const scheduleValid = $derived(scheduleRowsValid(scheduleRows));
+	const faq = new FaqDraft(existingEvent?.faq);
 
 	// A listing push, publish or sync is running (ListingCard keys them). Publishing navigates
 	// away and would drop that operation's error, so the Listings tab holds Publish meanwhile.
@@ -267,6 +269,7 @@
 		return {
 			formData: $state.snapshot(formData),
 			scheduleRows: $state.snapshot(scheduleRows),
+			faqRows: faq.snapshot(),
 			resourceIds: [...selectedResourceIds],
 			logoFile,
 			coverArtFile,
@@ -287,7 +290,11 @@
 	// save) marks Date & time.
 	let scheduleAttempted = $state(false);
 	const sections = $derived(
-		buildEditorSections(validationErrors, scheduleAttempted && !scheduleValid)
+		buildEditorSections(
+			validationErrors,
+			scheduleAttempted && !scheduleValid,
+			faq.attempted && !faq.valid
+		)
 	);
 	const TAB_LABELS = () => ({
 		details: m['eventEditor.tabDetails'](),
@@ -342,6 +349,7 @@
 		set validationErrors(v) {
 			validationErrors = v;
 		},
+		faq,
 		get scheduleAttempted() {
 			return scheduleAttempted;
 		},
@@ -528,6 +536,7 @@
 		onResourcesChange={(ids) => (selectedResourceIds = ids)}
 		onResourceCreated={handleResourceCreated}
 		bind:scheduleRows
+		{faq}
 		disabled={isSaving || slugSaving}
 		status={existingEvent?.status}
 		onEtag={(next) => (etag = next)}
