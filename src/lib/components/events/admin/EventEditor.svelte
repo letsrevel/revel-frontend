@@ -46,6 +46,7 @@
 	import EditorTabList from './editor/EditorTabList.svelte';
 	import NextStepCard from './editor/NextStepCard.svelte';
 	import type { NavTab } from './editor/EditorSectionNav.svelte';
+	import { mergeLoadedResources } from './editor/resource-merge';
 
 	interface Props {
 		organization: OrganizationRetrieveSchema;
@@ -207,8 +208,8 @@
 		}
 	});
 
-	// Resources load after a token exists (cold hydration got 401s) and only until they loaded
-	// once for this event id: a later reload or token refresh keeps unsaved picks, a failed load retries.
+	// Resources load after a token exists (cold hydration got 401s), until loaded once per event
+	// id; a failed load retries on a reload, and picks made before it stay unsaved (merged).
 	const hasToken = $derived(!!authStore.accessToken);
 	let resourcesLoadedFor = $state<string | null>(null);
 	$effect(() => {
@@ -218,10 +219,11 @@
 		eventpublicdetailsListResources({ path: { event_id: id } }).then((response) => {
 			if (superseded || !response.data?.results) return;
 			const ids = response.data.results.map((r) => r.id).filter((x): x is string => x != null);
-			selectedResourceIds = ids;
-			initialResourceIds = [...ids];
-			// Not a user edit: fold it into the baseline so it never reads as unsaved changes.
-			if (baseline) baseline = { ...baseline, resourceIds: [...ids] };
+			const m = mergeLoadedResources(ids, initialResourceIds, selectedResourceIds);
+			selectedResourceIds = m.selected;
+			initialResourceIds = m.saved;
+			// The server list is not a user edit: it joins the baseline, the user's picks do not.
+			if (baseline) baseline = { ...baseline, resourceIds: [...m.saved] };
 			resourcesLoadedFor = id;
 		});
 		return () => (superseded = true);

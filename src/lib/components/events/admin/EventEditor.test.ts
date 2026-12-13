@@ -364,6 +364,29 @@ describe('EventEditor: resource hydration (#1470)', () => {
 		}
 	});
 
+	it('keeps a pick made after a failed load as unsaved when the retry loads', async () => {
+		authStore.setAccessToken('token-1');
+		sdk.eventpublicdetailsListResources
+			.mockResolvedValueOnce({ data: undefined, error: { detail: 'unavailable' } })
+			.mockResolvedValue({ data: { results: [{ id: 'r1' }] } });
+		try {
+			render(QueryClientTestWrapper, {
+				props: {
+					client: new QueryClient(),
+					component: EventEditorReloadHarness,
+					componentProps: { event, organization }
+				}
+			});
+			await waitFor(() => expect(sdk.eventpublicdetailsListResources).toHaveBeenCalledTimes(1));
+			await fireEvent.click(screen.getByRole('button', { name: 'Add resource r2' }));
+			await fireEvent.click(screen.getByRole('button', { name: 'reload-data' }));
+			await waitFor(() => expect(screen.getByTestId('stub-resources')).toHaveTextContent('r1,r2'));
+			expect(screen.getAllByText('Unsaved changes').length).toBeGreaterThan(0);
+		} finally {
+			authStore.resetForSwap();
+		}
+	});
+
 	it('keeps the newest questionnaire list when replies arrive out of order', async () => {
 		authStore.setAccessToken('token-1');
 		const deferred = () => {

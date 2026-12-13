@@ -11,6 +11,7 @@
 		disabled?: boolean;
 		onUpdate?: (data: Record<string, unknown>) => void;
 		onResourcesChange?: (ids: string[]) => void;
+		selectedResourceIds?: string[];
 		questionnaires?: Array<{ id?: string | null }>;
 	}
 	const {
@@ -22,6 +23,7 @@
 		disabled,
 		onUpdate,
 		onResourcesChange,
+		selectedResourceIds,
 		questionnaires
 	}: Props = $props();
 </script>
@@ -52,3 +54,7 @@
 	Flag logo delete
 </button>
 <button type="button" onclick={() => onResourcesChange?.(['r1'])}>Select resource</button>
+<button type="button" onclick={() => onResourcesChange?.([...(selectedResourceIds ?? []), 'r2'])}>
+	Add resource r2
+</button>
+<output data-testid="stub-resources">{(selectedResourceIds ?? []).join(',')}</output>
