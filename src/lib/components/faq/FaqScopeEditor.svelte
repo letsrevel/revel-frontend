@@ -56,16 +56,17 @@
 	// An unfinished row counts as a change too, so Save can show what is missing.
 	const changed = $derived(!sameEntries(faq.entries, baseline) || !faq.valid);
 
-	// A save that starts before the mount reload resolves must not be overwritten by it.
-	let saveRuns = 0;
+	// A save or an explicit Reload that starts before the mount reload resolves must not be
+	// overwritten by it: the mount result is then older than the state they set.
+	let writes = 0;
 
 	// The props can be stale (a remount after a save, a client-side return to the page).
 	onMount(() => {
-		const runsAtMount = saveRuns;
+		const writesAtMount = writes;
 		void (async () => {
 			try {
 				const fresh = await reload();
-				if (!fresh) return;
+				if (!fresh || writes !== writesAtMount) return;
 				if (unloaded) {
 					faq.reset(fresh.entries);
 					baseline = fresh.entries;
@@ -78,7 +79,7 @@
 					baseline,
 					draft: faq.entries,
 					draftPristine: faq.valid && faq.rows.length === baseline.length,
-					saveRan: saveRuns !== runsAtMount || busy
+					saveRan: busy
 				});
 				if (decision === 'reset') {
 					faq.reset(fresh.entries);
@@ -102,7 +103,7 @@
 			return;
 		}
 		busy = true;
-		saveRuns++;
+		writes++;
 		try {
 			const sent = faq.entries;
 			const outcome = await saveWithConflictRetry({ entries: sent, etag, baseline, save, reload });
@@ -128,6 +129,7 @@
 	async function handleReload(): Promise<void> {
 		if (busy) return;
 		busy = true;
+		writes++;
 		try {
 			const fresh = await reload();
 			faq.reset(fresh.entries);

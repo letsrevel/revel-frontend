@@ -228,6 +228,21 @@ describe('FaqScopeEditor', () => {
 			expect(screen.getByRole('button', { name: 'Save FAQ' })).toBeDisabled();
 		});
 
+		it('ignores a mount reload that resolves after a newer Reload', async () => {
+			const user = userEvent.setup();
+			let resolveMount: ((v: { entries: typeof server; etag: string }) => void) | undefined;
+			const reload = vi
+				.fn()
+				.mockImplementationOnce(() => new Promise((r) => (resolveMount = r)))
+				.mockResolvedValue({ entries: [{ question: 'Newer?', answer: 'Yes' }], etag: '"v5"' });
+			mountFailed(reload);
+			await user.click(screen.getByRole('button', { name: 'Reload' }));
+			await waitFor(() => expect(screen.getByLabelText(/^Question 1/)).toHaveValue('Newer?'));
+			resolveMount?.({ entries: [{ question: 'Older?', answer: 'Yes' }], etag: '"v4"' });
+			await new Promise((r) => setTimeout(r, 0));
+			expect(screen.getByLabelText(/^Question 1/)).toHaveValue('Newer?');
+		});
+
 		it('clears the failed state when the mount reload succeeds', async () => {
 			const reload = vi.fn().mockResolvedValue({ entries: server, etag: '"v4"' });
 			mountFailed(reload);
