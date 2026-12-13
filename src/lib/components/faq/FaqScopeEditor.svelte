@@ -137,8 +137,9 @@
 			errorMessage = null;
 			unloaded = false;
 		} catch {
-			// While unloaded, the load alert stays and shows the failure.
-			if (!unloaded) errorMessage = m['faq.admin.saveError']();
+			// While unloaded the static alert stays; a toast tells the user this retry failed too.
+			if (unloaded) toast.error(m['faq.admin.loadFailed']());
+			else errorMessage = m['faq.admin.saveError']();
 		} finally {
 			busy = false;
 		}

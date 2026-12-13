@@ -216,6 +216,18 @@ describe('FaqScopeEditor', () => {
 			expect(screen.getByLabelText(/^Question 1/)).toBeEnabled();
 		});
 
+		it('tells the user when a Retry fails again', async () => {
+			const user = userEvent.setup();
+			const reload = vi.fn().mockRejectedValue(new Error('down'));
+			mountFailed(reload);
+			await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+			await user.click(screen.getByRole('button', { name: 'Reload' }));
+			await waitFor(() =>
+				expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('could not be loaded'))
+			);
+			expect(screen.getByRole('button', { name: 'Save FAQ' })).toBeDisabled();
+		});
+
 		it('clears the failed state when the mount reload succeeds', async () => {
 			const reload = vi.fn().mockResolvedValue({ entries: server, etag: '"v4"' });
 			mountFailed(reload);
