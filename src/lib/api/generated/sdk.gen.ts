@@ -7109,6 +7109,10 @@ export const eventadmincoreUpdateEvent = <ThrowOnError extends boolean = false>(
  *
  * The slug must be unique within the organization and must be a valid slug format
  * (lowercase letters, numbers, and hyphens only).
+ *
+ * An optional ``If-Match`` header holds the ``ETag`` of the last read. If the event changed since, the
+ * route returns 412 with code ``precondition_failed`` and writes nothing. Without the header, there is
+ * no check. The response carries the new ``ETag``.
  */
 export const eventadmincoreEditSlug = <ThrowOnError extends boolean = false>(options: Options<EventadmincoreEditSlugData, ThrowOnError>): RequestResult<EventadmincoreEditSlugResponses, EventadmincoreEditSlugErrors, ThrowOnError> => (options.client ?? client).patch<EventadmincoreEditSlugResponses, EventadmincoreEditSlugErrors, ThrowOnError>({
     security: [{
@@ -7131,6 +7135,7 @@ export const eventadmincoreEditSlug = <ThrowOnError extends boolean = false>(opt
  *
  * Full-array replace: the supplied ``sessions`` list becomes the new schedule,
  * in the given order. Times are relative offsets (minutes) from the event start.
+ * ``sessions`` is required: a body without it returns 422. Send ``[]`` to clear the schedule.
  *
  * An optional ``If-Match`` header holds the ``ETag`` of the last read. If the event changed since, the
  * route returns 412 with code ``precondition_failed`` and writes nothing. Without the header, there is
@@ -7256,6 +7261,10 @@ export const eventadmincoreCancellationRefundPreview = <ThrowOnError extends boo
  * Upload Logo
  *
  * Upload logo to event.
+ *
+ * An optional ``If-Match`` header holds the ``ETag`` of the last read. If the event changed since, the
+ * route returns 412 with code ``precondition_failed`` and writes nothing. Without the header, there is
+ * no check. The response carries the new ``ETag``.
  */
 export const eventadmincoreUploadLogo = <ThrowOnError extends boolean = false>(options: Options<EventadmincoreUploadLogoData, ThrowOnError>): RequestResult<EventadmincoreUploadLogoResponses, EventadmincoreUploadLogoErrors, ThrowOnError> => (options.client ?? client).post<EventadmincoreUploadLogoResponses, EventadmincoreUploadLogoErrors, ThrowOnError>({
     ...formDataBodySerializer,
@@ -7276,6 +7285,10 @@ export const eventadmincoreUploadLogo = <ThrowOnError extends boolean = false>(o
  * Upload Cover Art
  *
  * Upload cover art to event.
+ *
+ * An optional ``If-Match`` header holds the ``ETag`` of the last read. If the event changed since, the
+ * route returns 412 with code ``precondition_failed`` and writes nothing. Without the header, there is
+ * no check. The response carries the new ``ETag``.
  */
 export const eventadmincoreUploadCoverArt = <ThrowOnError extends boolean = false>(options: Options<EventadmincoreUploadCoverArtData, ThrowOnError>): RequestResult<EventadmincoreUploadCoverArtResponses, EventadmincoreUploadCoverArtErrors, ThrowOnError> => (options.client ?? client).post<EventadmincoreUploadCoverArtResponses, EventadmincoreUploadCoverArtErrors, ThrowOnError>({
     ...formDataBodySerializer,
@@ -7296,6 +7309,10 @@ export const eventadmincoreUploadCoverArt = <ThrowOnError extends boolean = fals
  * Delete Logo
  *
  * Delete logo and its derivatives from event.
+ *
+ * An optional ``If-Match`` header holds the ``ETag`` of the last read. If the event changed since, the
+ * route returns 412 with code ``precondition_failed`` and writes nothing. Without the header, there is
+ * no check. The 204 response carries the new ``ETag`` header.
  */
 export const eventadmincoreDeleteLogo = <ThrowOnError extends boolean = false>(options: Options<EventadmincoreDeleteLogoData, ThrowOnError>): RequestResult<EventadmincoreDeleteLogoResponses, EventadmincoreDeleteLogoErrors, ThrowOnError> => (options.client ?? client).delete<EventadmincoreDeleteLogoResponses, EventadmincoreDeleteLogoErrors, ThrowOnError>({
     security: [{
@@ -7311,6 +7328,10 @@ export const eventadmincoreDeleteLogo = <ThrowOnError extends boolean = false>(o
  * Delete Cover Art
  *
  * Delete cover art and its derivatives from event.
+ *
+ * An optional ``If-Match`` header holds the ``ETag`` of the last read. If the event changed since, the
+ * route returns 412 with code ``precondition_failed`` and writes nothing. Without the header, there is
+ * no check. The 204 response carries the new ``ETag`` header.
  */
 export const eventadmincoreDeleteCoverArt = <ThrowOnError extends boolean = false>(options: Options<EventadmincoreDeleteCoverArtData, ThrowOnError>): RequestResult<EventadmincoreDeleteCoverArtResponses, EventadmincoreDeleteCoverArtErrors, ThrowOnError> => (options.client ?? client).delete<EventadmincoreDeleteCoverArtResponses, EventadmincoreDeleteCoverArtErrors, ThrowOnError>({
     security: [{
