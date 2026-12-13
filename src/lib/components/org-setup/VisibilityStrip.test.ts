@@ -126,6 +126,18 @@ describe('VisibilityStrip', () => {
 		expect(screen.getByRole('alert').textContent).toContain("Couldn't update visibility");
 	});
 
+	it('a network failure shows the localized generic error, not the raw exception text', async () => {
+		vi.mocked(organizationadmincoreUpdateOrganization).mockRejectedValue(
+			new TypeError('Failed to fetch')
+		);
+		const user = userEvent.setup();
+		setup('private');
+		await user.click(screen.getByRole('button', { name: 'Make page public' }));
+		const alert = await screen.findByRole('alert');
+		await waitFor(() => expect(alert.textContent).toContain("Couldn't update visibility"));
+		expect(alert.textContent).not.toContain('Failed to fetch');
+	});
+
 	it('undo sends the previous visibility', async () => {
 		vi.mocked(organizationadmincoreUpdateOrganization).mockResolvedValue({ data: {} } as never);
 		const user = userEvent.setup();

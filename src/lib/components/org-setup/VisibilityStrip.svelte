@@ -34,6 +34,12 @@
 	/** Visible link text: the URL without its protocol. */
 	const displayUrl = $derived(publicUrl.replace(/^https?:\/\//, ''));
 
+	/** A refusal the mutation already put into words; anything else (network) gets the generic copy. */
+	class VisibilityRefused extends Error {}
+	function refusalText(err: unknown): string {
+		return err instanceof VisibilityRefused ? err.message : m['orgSetup.visibility.error']();
+	}
+
 	const update = createMutation(() => ({
 		mutationFn: async (next: Visibility) => {
 			// Body carries `visibility` ONLY: the backend applies exclude_unset.
@@ -45,7 +51,7 @@
 			if (res.error) {
 				// Lowering visibility would hide live events (#1470): same copy as org settings.
 				const blocked = parseOrgVisibilityBelowLiveEvents(res.error);
-				throw new Error(
+				throw new VisibilityRefused(
 					blocked ? orgVisibilityBelowLiveEventsMessage(blocked) : m['orgSetup.visibility.error']()
 				);
 			}
@@ -59,7 +65,7 @@
 		try {
 			await update.mutateAsync('public');
 		} catch (err) {
-			errorMessage = err instanceof Error ? err.message : m['orgSetup.visibility.error']();
+			errorMessage = refusalText(err);
 			return;
 		}
 		flippedFrom = previous;
@@ -76,7 +82,7 @@
 		try {
 			await update.mutateAsync(target);
 		} catch (err) {
-			errorMessage = err instanceof Error ? err.message : m['orgSetup.visibility.error']();
+			errorMessage = refusalText(err);
 			return;
 		}
 		flippedFrom = null;
