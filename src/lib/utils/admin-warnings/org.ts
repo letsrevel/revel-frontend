@@ -30,8 +30,11 @@ export interface OrgPublicEventsInput {
  * public, unlisted or invite-only events. Since backend #1882 an organization must be at
  * least unlisted while such events are live: the backend refuses a lowering of the
  * visibility (settings form) and only older data can still be in this
- * state (dashboard). The copy states that rule. The series sentence is true
- * before and after the backend series-visibility release.
+ * state (dashboard). The copy states that rule.
+ * Scope: A1 covers the events that need an unlisted organization. A staff-only
+ * target with live members-only events is not warned here; the backend refuses
+ * that save and the settings field shows its below-live-events copy.
+ * The series sentence is true before and after the backend series-visibility release.
  */
 export function orgHiddenWithPublicEvents(input: OrgPublicEventsInput): AdminWarning | null {
 	if (!isOrgRestricted(input.orgVisibility) || !(input.publicEventCount > 0)) return null;
