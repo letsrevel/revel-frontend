@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.52.0] - 2026-12-13
+
 ### Added
 - FAQ for events, event series and organizations: organizers add questions and Markdown answers, and change their order with Move up and Move down. Visitors see them as expandable questions on the public pages. The event page also shows the series FAQ and the organization's "General questions". (#1434)
 
