@@ -13,7 +13,10 @@
 		"optionStaffOnlyLabel": "Équipe uniquement",
 		"optionStaffOnlyHelp": "Visible uniquement par l'équipe.",
 		"confirm": "Continuer",
-		"cancel": "Annuler"
+		"cancel": "Annuler",
+		"informTitle": "Ton organisation n'est pas assez visible",
+		"informBody": "Seul un admin de l'organisation peut changer sa visibilité. Demande à un admin de la régler au moins sur « {minimum} », puis publie à nouveau.",
+		"close": "Fermer"
 	},
 	"orgSettingsVisibility": {
 		"belowLiveEvents": [

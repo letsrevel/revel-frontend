@@ -7,6 +7,8 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { Button } from '$lib/components/ui/button';
 	import { organizationadmincoreUpdateOrganization } from '$lib/api/generated/sdk.gen';
+	import { parseOrgVisibilityBelowLiveEvents } from '$lib/utils/org-visibility-error';
+	import { orgVisibilityBelowLiveEventsMessage } from '$lib/utils/org-visibility-copy';
 	import { isPageHidden } from '$lib/utils/org-setup-progress';
 	import type { Visibility } from '$lib/api/generated/types.gen';
 
@@ -40,7 +42,13 @@
 				headers: { Authorization: `Bearer ${accessToken}` },
 				body: { visibility: next }
 			});
-			if (res.error) throw new Error(m['orgSetup.visibility.error']());
+			if (res.error) {
+				// Lowering visibility would hide live events (#1470): same copy as org settings.
+				const blocked = parseOrgVisibilityBelowLiveEvents(res.error);
+				throw new Error(
+					blocked ? orgVisibilityBelowLiveEventsMessage(blocked) : m['orgSetup.visibility.error']()
+				);
+			}
 			return next;
 		}
 	}));
@@ -50,8 +58,8 @@
 		const previous = visibility;
 		try {
 			await update.mutateAsync('public');
-		} catch {
-			errorMessage = m['orgSetup.visibility.error']();
+		} catch (err) {
+			errorMessage = err instanceof Error ? err.message : m['orgSetup.visibility.error']();
 			return;
 		}
 		flippedFrom = previous;
@@ -67,8 +75,8 @@
 		errorMessage = null;
 		try {
 			await update.mutateAsync(target);
-		} catch {
-			errorMessage = m['orgSetup.visibility.error']();
+		} catch (err) {
+			errorMessage = err instanceof Error ? err.message : m['orgSetup.visibility.error']();
 			return;
 		}
 		flippedFrom = null;

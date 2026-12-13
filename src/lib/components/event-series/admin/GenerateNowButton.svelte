@@ -6,13 +6,18 @@
 	import { Loader2, RefreshCw } from '@lucide/svelte';
 	import DateTimePicker from '$lib/components/forms/DateTimePicker.svelte';
 	import { toast } from 'svelte-sonner';
-	import { organizationadminrecurringeventsGenerateEvents } from '$lib/api/generated/sdk.gen';
 	import type {
 		EventDetailSchema,
 		EventSeriesRecurrenceDetailSchema
 	} from '$lib/api/generated/types.gen';
 	import { invalidateSeries } from '$lib/queries/event-series';
 	import { formatEventDate } from '$lib/utils/date';
+	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
+	import {
+		createOrgVisibilityPrompt,
+		OrgVisibilityCancelled
+	} from '$lib/components/organization/org-visibility-prompt.svelte';
+	import { generateSeriesEvents } from './series-requests';
 
 	interface Props {
 		open: boolean;
@@ -55,21 +60,17 @@
 		return formatEventDate(latest);
 	}
 
+	const orgVisibilityPrompt = createOrgVisibilityPrompt();
+
 	const generateMutation = createMutation(() => ({
-		mutationFn: async (): Promise<EventDetailSchema[]> => {
-			if (!accessToken) throw new Error(m['eventEditPage.error_notAuthenticated']());
-			const body = untilLocal.trim() ? { until: untilLocal } : null;
-			const response = await organizationadminrecurringeventsGenerateEvents({
-				path: { slug: organizationSlug, series_id: series.id },
-				body,
-				headers: { Authorization: `Bearer ${accessToken}` }
-			});
-			if (response.error) {
-				const payload = response.error as Record<string, unknown>;
-				throw new Error(extractErrorMessage(payload));
-			}
-			return response.data ?? [];
-		},
+		mutationFn: (): Promise<EventDetailSchema[]> =>
+			generateSeriesEvents({
+				slug: organizationSlug,
+				seriesId: series.id,
+				until: untilLocal,
+				accessToken,
+				prompt: orgVisibilityPrompt
+			}),
 		onSuccess: async (events: EventDetailSchema[]) => {
 			// Always invalidate — even a zero-event response means the backend
 			// touched the horizon cursor or confirmed the series is full, and
@@ -94,20 +95,12 @@
 			onClose();
 		},
 		onError: (err: Error) => {
+			// The organizer dismissed the visibility prompt: stay open and idle.
+			if (err instanceof OrgVisibilityCancelled) return;
 			errorBanner = err.message || m['recurringEvents.generateNow.errorToast']();
 			toast.error(errorBanner);
 		}
 	}));
-
-	function extractErrorMessage(payload: Record<string, unknown>): string {
-		if (typeof payload.detail === 'string') return payload.detail;
-		if (payload.errors && typeof payload.errors === 'object' && !Array.isArray(payload.errors)) {
-			const first = Object.values(payload.errors as Record<string, unknown>)[0];
-			if (typeof first === 'string') return first;
-			if (Array.isArray(first) && typeof first[0] === 'string') return first[0];
-		}
-		return m['recurringEvents.generateNow.errorToast']();
-	}
 
 	function handleSubmit(): void {
 		errorBanner = null;
@@ -185,3 +178,6 @@
 		</div>
 	</DialogContent>
 </Dialog>
+
+<!-- Portals mount in open order, so this dialog stacks above the one above. -->
+<OrgVisibilityPublishDialog prompt={orgVisibilityPrompt} />

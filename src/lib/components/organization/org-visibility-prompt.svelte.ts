@@ -1,5 +1,6 @@
 import { onDestroy } from 'svelte';
 import {
+	isOrgVisibilityChangeNotPermitted,
 	orgVisibilityChoices,
 	parseOrgVisibilityTooLow,
 	type OrgVisibility,
@@ -11,12 +12,19 @@ export interface OrgVisibilityAskRequest {
 	allowed?: OrgVisibility[];
 }
 
+export interface OrgVisibilityInformRequest {
+	requiredMin: OrgVisibility;
+}
+
 /** The controller returned by `createOrgVisibilityPrompt`. */
 export interface OrgVisibilityPrompt {
 	ask(request: OrgVisibilityAskRequest): Promise<OrgVisibility | null>;
+	/** Information mode: the user cannot change the organization. Resolves on close. */
+	inform(request: OrgVisibilityInformRequest): Promise<void>;
 	choose(value: OrgVisibility): void;
 	cancel(): void;
 	readonly open: boolean;
+	readonly mode: 'choose' | 'inform';
 	readonly choices: OrgVisibility[];
 	readonly requiredMin: OrgVisibility;
 }
@@ -27,11 +35,13 @@ export interface OrgVisibilityPrompt {
  * `<OrgVisibilityPublishDialog {prompt} />`.
  *
  * - `ask()` resolves with the chosen visibility, or `null` on cancel.
+ * - `inform()` shows the same dialog without choices and resolves when it closes.
  * - A second `ask()` while one is pending settles the first as `null`.
  * - Unmounting the owner settles a pending ask as `null`.
  */
 export function createOrgVisibilityPrompt(): OrgVisibilityPrompt {
 	let open = $state(false);
+	let mode = $state<'choose' | 'inform'>('choose');
 	let requiredMin = $state<OrgVisibility>('unlisted');
 	let choices = $state<OrgVisibility[]>([]);
 	let resolver: ((value: OrgVisibility | null) => void) | null = null;
@@ -45,6 +55,7 @@ export function createOrgVisibilityPrompt(): OrgVisibilityPrompt {
 
 	function ask(request: OrgVisibilityAskRequest): Promise<OrgVisibility | null> {
 		settle(null);
+		mode = 'choose';
 		requiredMin = request.requiredMin;
 		choices = orgVisibilityChoices(request.requiredMin, request.allowed);
 		open = true;
@@ -53,14 +64,29 @@ export function createOrgVisibilityPrompt(): OrgVisibilityPrompt {
 		});
 	}
 
+	async function inform(request: OrgVisibilityInformRequest): Promise<void> {
+		settle(null);
+		mode = 'inform';
+		requiredMin = request.requiredMin;
+		choices = [];
+		open = true;
+		await new Promise<OrgVisibility | null>((resolve) => {
+			resolver = resolve;
+		});
+	}
+
 	onDestroy(() => settle(null));
 
 	return {
 		ask,
+		inform,
 		choose: (value) => settle(value),
 		cancel: () => settle(null),
 		get open() {
 			return open;
+		},
+		get mode() {
+			return mode;
 		},
 		get choices() {
 			return choices;
@@ -89,21 +115,38 @@ export class OrgVisibilityRequiredError extends Error {
 	}
 }
 
+/** Thrown by a `send` callback when the backend answered `org_visibility_change_not_permitted`. */
+export class OrgVisibilityNotPermittedError extends Error {
+	constructor() {
+		super('The user may not change the organization visibility');
+		this.name = 'OrgVisibilityNotPermittedError';
+	}
+}
+
 /**
  * Call first in the error branch of a `send` callback: throws
  * `OrgVisibilityRequiredError` when `error` is the `org_visibility_too_low`
- * body, and returns otherwise so the caller handles other errors as usual.
+ * body, `OrgVisibilityNotPermittedError` for the 403 code, and returns otherwise
+ * so the caller handles other errors as usual.
  */
 export function throwIfOrgVisibilityRequired(error: unknown): void {
 	const body = parseOrgVisibilityTooLow(error);
 	if (body) throw new OrgVisibilityRequiredError(body);
+	if (isOrgVisibilityChangeNotPermitted(error)) throw new OrgVisibilityNotPermittedError();
 }
 
 /**
- * Runs `send()`. If it throws `OrgVisibilityRequiredError`, asks the prompt and
- * retries `send(choice)` once. Cancel throws `OrgVisibilityCancelled`. Every
- * other error, including a second `OrgVisibilityRequiredError` on the retry, is
- * rethrown unchanged.
+ * Runs `send()`. If it throws `OrgVisibilityRequiredError`:
+ *
+ * - when the user may change the organization, asks the prompt and retries
+ *   `send(choice)` once. Cancel throws `OrgVisibilityCancelled`.
+ * - when `canChangeOrg` is false, shows the information dialog and throws
+ *   `OrgVisibilityCancelled` without a second send.
+ *
+ * If the retry fails with `OrgVisibilityNotPermittedError`, the information
+ * dialog shows and `OrgVisibilityCancelled` is thrown. Every other error,
+ * including a second `OrgVisibilityRequiredError` on the retry, is rethrown
+ * unchanged.
  *
  * Contract: `send` must call `throwIfOrgVisibilityRequired(response.error)`
  * before its own error handling, and pass `orgVisibility` as the request's
@@ -111,17 +154,25 @@ export function throwIfOrgVisibilityRequired(error: unknown): void {
  */
 export async function withOrgVisibility<T>(
 	send: (orgVisibility?: OrgVisibility) => Promise<T>,
-	prompt: Pick<OrgVisibilityPrompt, 'ask'>
+	prompt: Pick<OrgVisibilityPrompt, 'ask' | 'inform'>
 ): Promise<T> {
 	try {
 		return await send(undefined);
 	} catch (err) {
 		if (!(err instanceof OrgVisibilityRequiredError)) throw err;
-		const choice = await prompt.ask({
-			requiredMin: err.body.requiredMin,
-			allowed: err.body.allowed
-		});
+		const { requiredMin, allowed, canChangeOrg } = err.body;
+		if (!canChangeOrg) {
+			await prompt.inform({ requiredMin });
+			throw new OrgVisibilityCancelled();
+		}
+		const choice = await prompt.ask({ requiredMin, allowed });
 		if (choice === null) throw new OrgVisibilityCancelled();
-		return send(choice);
+		try {
+			return await send(choice);
+		} catch (retryErr) {
+			if (!(retryErr instanceof OrgVisibilityNotPermittedError)) throw retryErr;
+			await prompt.inform({ requiredMin });
+			throw new OrgVisibilityCancelled();
+		}
 	}
 }

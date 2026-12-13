@@ -75,4 +75,23 @@ describe('PublishOccurrenceDialog: organization visibility (#1470)', () => {
 		expect(screen.queryByTestId('publish-occurrence-error')).toBeNull();
 		expect(onClose).not.toHaveBeenCalled();
 	});
+
+	it('shows who can change the organization, with no choices and no retry, when the user lacks permission', async () => {
+		sdk.eventadmincoreUpdateEventStatus.mockResolvedValue({
+			data: undefined,
+			error: { ...TOO_LOW.error, can_change_org: false }
+		});
+		const onClose = mount();
+		const user = userEvent.setup();
+
+		await user.click(screen.getByTestId('publish-occurrence-confirm'));
+		await screen.findByTestId('org-visibility-close');
+		expect(screen.queryAllByRole('radio')).toHaveLength(0);
+		await user.click(screen.getByTestId('org-visibility-close'));
+
+		await waitFor(() => expect(screen.queryByTestId('org-visibility-close')).toBeNull());
+		expect(sdk.eventadmincoreUpdateEventStatus).toHaveBeenCalledTimes(1);
+		expect(screen.queryByTestId('publish-occurrence-error')).toBeNull();
+		expect(onClose).not.toHaveBeenCalled();
+	});
 });

@@ -11,24 +11,14 @@ import type {
 	OrganizationQuestionnaireInListSchema,
 	Visibility
 } from '$lib/api/generated/types.gen';
-import {
-	parseOrgVisibilityBelowLiveEvents,
-	type OrgVisibility
-} from '$lib/utils/org-visibility-error';
+import { parseOrgVisibilityBelowLiveEvents } from '$lib/utils/org-visibility-error';
+import { orgVisibilityBelowLiveEventsMessage } from '$lib/utils/org-visibility-copy';
 import { extractErrorMessage } from '$lib/utils/errors';
 import { log } from '$lib/server/logger';
 import { resolve } from '$app/paths';
 import { loadSetupCounts } from '$lib/server/org-setup';
 import { loadOrgWarningCounts } from '$lib/server/org-warning-counts';
 import { buildSetupProgress } from '$lib/utils/org-setup-progress';
-
-/** Short, localized names of the visibility levels (the prompt dialog's labels). */
-const MINIMUM_LABELS: Record<OrgVisibility, () => string> = {
-	public: () => m['orgVisibilityPrompt.optionPublicLabel'](),
-	unlisted: () => m['orgVisibilityPrompt.optionUnlistedLabel'](),
-	'members-only': () => m['orgVisibilityPrompt.optionMembersOnlyLabel'](),
-	'staff-only': () => m['orgVisibilityPrompt.optionStaffOnlyLabel']()
-};
 
 /**
  * Load organization data for the settings page
@@ -253,12 +243,7 @@ export const actions: Actions = {
 				const blocked = parseOrgVisibilityBelowLiveEvents(apiError);
 				if (blocked) {
 					return fail(409, {
-						errors: {
-							visibility: m['orgSettingsVisibility.belowLiveEvents']({
-								count: blocked.blockingEvents,
-								minimum: MINIMUM_LABELS[blocked.requiredMin]()
-							})
-						}
+						errors: { visibility: orgVisibilityBelowLiveEventsMessage(blocked) }
 					});
 				}
 

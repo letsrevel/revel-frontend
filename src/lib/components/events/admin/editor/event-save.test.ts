@@ -66,7 +66,10 @@ function makeCtx(): EventSaveContext {
 		existingEvent: { id: 'event-1' } as EventDetailSchema,
 		organization: { id: 'org-1', slug: 'acme' } as OrganizationRetrieveSchema,
 		queryClient: new QueryClient(),
-		orgVisibilityPrompt: { ask: vi.fn().mockResolvedValue(null) },
+		orgVisibilityPrompt: {
+			ask: vi.fn().mockResolvedValue(null),
+			inform: vi.fn().mockResolvedValue(undefined)
+		},
 		captureBaseline: vi.fn(),
 		handleTabChange: vi.fn(),
 		onImageStepSaved: (step, sent) => {
@@ -545,7 +548,10 @@ describe('event save: organization visibility prompt (#1470)', () => {
 			.mockResolvedValueOnce({ data: { id: 'event-1' }, error: undefined });
 		const ctx = makeCtx();
 		const ask = vi.fn().mockResolvedValue('public');
-		(ctx as { orgVisibilityPrompt: unknown }).orgVisibilityPrompt = { ask };
+		(ctx as { orgVisibilityPrompt: unknown }).orgVisibilityPrompt = {
+			ask,
+			inform: vi.fn().mockResolvedValue(undefined)
+		};
 		await mountSave(ctx).handleSave(false);
 
 		expect(ask).toHaveBeenCalledWith({ requiredMin: 'unlisted', allowed: undefined });

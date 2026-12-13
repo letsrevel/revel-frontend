@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
 	isOrgVisibility,
+	isOrgVisibilityChangeNotPermitted,
 	orgVisibilityChoices,
 	parseOrgVisibilityBelowLiveEvents,
 	parseOrgVisibilityTooLow
@@ -30,6 +31,7 @@ describe('parseOrgVisibilityTooLow', () => {
 			requiredMin: 'members-only',
 			current: 'staff-only',
 			allowed: ['members-only', 'public'],
+			canChangeOrg: true,
 			detail: 'Too low'
 		});
 	});
@@ -37,7 +39,14 @@ describe('parseOrgVisibilityTooLow', () => {
 	it('parses a minimal body', () => {
 		expect(
 			parseOrgVisibilityTooLow({ code: 'org_visibility_too_low', required_min: 'unlisted' })
-		).toEqual({ requiredMin: 'unlisted' });
+		).toEqual({ requiredMin: 'unlisted', canChangeOrg: true });
+	});
+
+	it('reads can_change_org: only an explicit false disables it', () => {
+		const base = { code: 'org_visibility_too_low', required_min: 'unlisted' };
+		expect(parseOrgVisibilityTooLow({ ...base, can_change_org: false })?.canChangeOrg).toBe(false);
+		expect(parseOrgVisibilityTooLow({ ...base, can_change_org: true })?.canChangeOrg).toBe(true);
+		expect(parseOrgVisibilityTooLow({ ...base, can_change_org: 'no' })?.canChangeOrg).toBe(true);
 	});
 
 	it('rejects a wrong code, and a missing or invalid required_min', () => {
@@ -118,5 +127,16 @@ describe('orgVisibilityChoices', () => {
 
 	it('ignores an empty allowed list', () => {
 		expect(orgVisibilityChoices('unlisted', [])).toEqual(['unlisted', 'public']);
+	});
+});
+
+describe('isOrgVisibilityChangeNotPermitted', () => {
+	it('matches the 403 code only', () => {
+		expect(isOrgVisibilityChangeNotPermitted({ code: 'org_visibility_change_not_permitted' })).toBe(
+			true
+		);
+		expect(isOrgVisibilityChangeNotPermitted({ code: 'org_visibility_too_low' })).toBe(false);
+		expect(isOrgVisibilityChangeNotPermitted(null)).toBe(false);
+		expect(isOrgVisibilityChangeNotPermitted('x')).toBe(false);
 	});
 });

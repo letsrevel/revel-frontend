@@ -74,7 +74,7 @@ export interface EventSaveContext {
 	readonly organization: OrganizationRetrieveSchema;
 	readonly queryClient: QueryClient;
 	/** Asks the organizer to pick a more visible organization when the update needs it (#1470). */
-	readonly orgVisibilityPrompt: Pick<OrgVisibilityPrompt, 'ask'>;
+	readonly orgVisibilityPrompt: Pick<OrgVisibilityPrompt, 'ask' | 'inform'>;
 	/**
 	 * One image step succeeded: forget its pending file or delete flag so a retry never repeats it.
 	 * `sent` is the file that was uploaded. Clear the slot only while it still holds that file:

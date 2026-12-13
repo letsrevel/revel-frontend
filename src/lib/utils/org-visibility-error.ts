@@ -3,15 +3,19 @@ import type { EventStatusUpdatePayload } from '$lib/api/generated/types.gen';
 /**
  * Parsers for the backend's organization-visibility refusals (issue #1470).
  *
- * Two 409 bodies exist:
+ * Three error bodies exist:
  *
- * - `org_visibility_too_low`: publishing an event (or widening a live event's
- *   visibility) needs a more open organization. Carries `required_min` and an
- *   optional `allowed` list of values the client may retry with.
- * - `org_visibility_below_live_events`: lowering the organization's visibility
- *   would hide live events. Carries `required_min` and `blocking_events`.
+ * - `org_visibility_too_low` (HTTP 409): publishing an event (or widening a live
+ *   event's visibility) needs a more open organization. Carries `required_min`,
+ *   an optional `allowed` list of values the client may retry with, and an
+ *   optional `can_change_org` flag (absent means true).
+ * - `org_visibility_below_live_events` (a 4xx; the status is not relied on):
+ *   lowering the organization's visibility would hide live events. Carries
+ *   `required_min` and `blocking_events`.
+ * - `org_visibility_change_not_permitted` (HTTP 403): the client sent
+ *   `org_visibility` but the user may not change the organization.
  *
- * Both guards are real predicates over `unknown`: no casts, no `any`.
+ * All guards are real predicates over `unknown`: no casts, no `any`.
  */
 
 /**
@@ -44,6 +48,8 @@ export interface OrgVisibilityTooLow {
 	requiredMin: OrgVisibility;
 	current?: OrgVisibility;
 	allowed?: OrgVisibility[];
+	/** False when the user lacks permission to change the organization. */
+	canChangeOrg: boolean;
 	detail?: string;
 }
 
@@ -52,13 +58,22 @@ export function parseOrgVisibilityTooLow(err: unknown): OrgVisibilityTooLow | nu
 	if (!body || body.code !== 'org_visibility_too_low') return null;
 	if (!isOrgVisibility(body.required_min)) return null;
 
-	const result: OrgVisibilityTooLow = { requiredMin: body.required_min, ...optionalDetail(body) };
+	const result: OrgVisibilityTooLow = {
+		requiredMin: body.required_min,
+		canChangeOrg: body.can_change_org !== false,
+		...optionalDetail(body)
+	};
 	if (isOrgVisibility(body.current)) result.current = body.current;
 	if (Array.isArray(body.allowed)) {
 		const allowed = body.allowed.filter(isOrgVisibility);
 		if (allowed.length > 0) result.allowed = allowed;
 	}
 	return result;
+}
+
+/** True for the 403 body sent when a user without permission sends `org_visibility`. */
+export function isOrgVisibilityChangeNotPermitted(err: unknown): boolean {
+	return asRecord(err)?.code === 'org_visibility_change_not_permitted';
 }
 
 export interface OrgVisibilityBelowLiveEvents {

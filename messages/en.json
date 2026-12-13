@@ -13,7 +13,10 @@
 		"optionStaffOnlyLabel": "Staff only",
 		"optionStaffOnlyHelp": "Visible to staff only.",
 		"confirm": "Continue",
-		"cancel": "Cancel"
+		"cancel": "Cancel",
+		"informTitle": "Your organization is not visible enough",
+		"informBody": "Only an organization admin can change the organization's visibility. Ask an admin to make it at least {minimum}, then publish again.",
+		"close": "Close"
 	},
 	"orgSettingsVisibility": {
 		"belowLiveEvents": [

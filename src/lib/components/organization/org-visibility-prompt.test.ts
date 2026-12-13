@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import OrgVisibilityPromptHarness from './OrgVisibilityPromptHarness.test.svelte';
 import {
 	OrgVisibilityCancelled,
+	OrgVisibilityNotPermittedError,
 	OrgVisibilityRequiredError,
 	throwIfOrgVisibilityRequired,
 	withOrgVisibility,
@@ -57,12 +58,14 @@ describe('createOrgVisibilityPrompt', () => {
 });
 
 describe('withOrgVisibility', () => {
-	const required = () => new OrgVisibilityRequiredError({ requiredMin: 'unlisted' });
+	const required = () =>
+		new OrgVisibilityRequiredError({ requiredMin: 'unlisted', canChangeOrg: true });
+	const inform = vi.fn().mockResolvedValue(undefined);
 
 	it('calls send once when nothing fails', async () => {
 		const send = vi.fn().mockResolvedValue('ok');
 		const ask = vi.fn();
-		await expect(withOrgVisibility(send, { ask })).resolves.toBe('ok');
+		await expect(withOrgVisibility(send, { ask, inform })).resolves.toBe('ok');
 		expect(send).toHaveBeenCalledOnce();
 		expect(send).toHaveBeenCalledWith(undefined);
 		expect(ask).not.toHaveBeenCalled();
@@ -71,7 +74,7 @@ describe('withOrgVisibility', () => {
 	it('asks, then retries with the choice', async () => {
 		const send = vi.fn().mockRejectedValueOnce(required()).mockResolvedValueOnce('done');
 		const ask = vi.fn().mockResolvedValue('public');
-		await expect(withOrgVisibility(send, { ask })).resolves.toBe('done');
+		await expect(withOrgVisibility(send, { ask, inform })).resolves.toBe('done');
 		expect(ask).toHaveBeenCalledWith({ requiredMin: 'unlisted', allowed: undefined });
 		expect(send).toHaveBeenCalledTimes(2);
 		expect(send).toHaveBeenLastCalledWith('public');
@@ -80,22 +83,53 @@ describe('withOrgVisibility', () => {
 	it('throws OrgVisibilityCancelled after one send when cancelled', async () => {
 		const send = vi.fn().mockRejectedValue(required());
 		const ask = vi.fn().mockResolvedValue(null);
-		await expect(withOrgVisibility(send, { ask })).rejects.toBeInstanceOf(OrgVisibilityCancelled);
+		await expect(withOrgVisibility(send, { ask, inform })).rejects.toBeInstanceOf(
+			OrgVisibilityCancelled
+		);
 		expect(send).toHaveBeenCalledOnce();
 	});
 
 	it('rethrows unrelated errors without asking', async () => {
 		const boom = new Error('boom');
 		const ask = vi.fn();
-		await expect(withOrgVisibility(() => Promise.reject(boom), { ask })).rejects.toBe(boom);
+		await expect(withOrgVisibility(() => Promise.reject(boom), { ask, inform })).rejects.toBe(boom);
 		expect(ask).not.toHaveBeenCalled();
+	});
+
+	it('shows the information dialog, not the choices, when the user cannot change the org', async () => {
+		const send = vi
+			.fn()
+			.mockRejectedValue(
+				new OrgVisibilityRequiredError({ requiredMin: 'members-only', canChangeOrg: false })
+			);
+		const ask = vi.fn();
+		await expect(withOrgVisibility(send, { ask, inform })).rejects.toBeInstanceOf(
+			OrgVisibilityCancelled
+		);
+		expect(ask).not.toHaveBeenCalled();
+		expect(inform).toHaveBeenCalledWith({ requiredMin: 'members-only' });
+		expect(send).toHaveBeenCalledOnce();
+	});
+
+	it('informs with the original minimum when the retry is refused with the 403', async () => {
+		const send = vi
+			.fn()
+			.mockRejectedValueOnce(required())
+			.mockRejectedValueOnce(new OrgVisibilityNotPermittedError());
+		const ask = vi.fn().mockResolvedValue('public');
+		await expect(withOrgVisibility(send, { ask, inform })).rejects.toBeInstanceOf(
+			OrgVisibilityCancelled
+		);
+		expect(send).toHaveBeenCalledTimes(2);
+		expect(ask).toHaveBeenCalledOnce();
+		expect(inform).toHaveBeenCalledWith({ requiredMin: 'unlisted' });
 	});
 
 	it('does not ask twice when the retry fails again', async () => {
 		const again = required();
 		const send = vi.fn().mockRejectedValueOnce(required()).mockRejectedValueOnce(again);
 		const ask = vi.fn().mockResolvedValue('public');
-		await expect(withOrgVisibility(send, { ask })).rejects.toBe(again);
+		await expect(withOrgVisibility(send, { ask, inform })).rejects.toBe(again);
 		expect(ask).toHaveBeenCalledOnce();
 		expect(send).toHaveBeenCalledTimes(2);
 	});
@@ -112,9 +146,45 @@ describe('throwIfOrgVisibilityRequired', () => {
 		}
 	});
 
+	it('throws the not-permitted error for the 403 code', () => {
+		expect(() =>
+			throwIfOrgVisibilityRequired({ code: 'org_visibility_change_not_permitted' })
+		).toThrow(OrgVisibilityNotPermittedError);
+	});
+
 	it('returns for any other error', () => {
 		expect(() => throwIfOrgVisibilityRequired({ detail: 'nope' })).not.toThrow();
 		expect(() => throwIfOrgVisibilityRequired(undefined)).not.toThrow();
+	});
+});
+
+describe('OrgVisibilityPublishDialog information mode', () => {
+	it('shows the message and one focused Close button, no radios', async () => {
+		const user = userEvent.setup();
+		const prompt = mount();
+		const done = prompt.inform({ requiredMin: 'members-only' });
+		const dialog = await screen.findByRole('dialog', {
+			name: 'Your organization is not visible enough'
+		});
+		expect(dialog).toHaveTextContent(
+			"Only an organization admin can change the organization's visibility. Ask an admin to make it at least Members only, then publish again."
+		);
+		expect(screen.queryAllByRole('radio')).toHaveLength(0);
+		expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+		const close = screen.getByTestId('org-visibility-close');
+		await waitFor(() => expect(close).toHaveFocus());
+		await user.click(close);
+		await expect(done).resolves.toBeUndefined();
+		expect(prompt.open).toBe(false);
+	});
+
+	it('resolves on Escape', async () => {
+		const user = userEvent.setup();
+		const prompt = mount();
+		const done = prompt.inform({ requiredMin: 'unlisted' });
+		await screen.findByRole('dialog');
+		await user.keyboard('{Escape}');
+		await expect(done).resolves.toBeUndefined();
 	});
 });
 
