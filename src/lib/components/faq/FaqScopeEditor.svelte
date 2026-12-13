@@ -25,9 +25,19 @@
 		/** Prefix for element ids, so the editor can share a page with other forms. */
 		idPrefix: string;
 		disabled?: boolean;
+		/** The server read of the FAQ failed, so initialEntries and initialEtag are not real. */
+		loadFailed?: boolean;
 	}
 
-	const { initialEntries, initialEtag, save, reload, idPrefix, disabled = false }: Props = $props();
+	const {
+		initialEntries,
+		initialEtag,
+		save,
+		reload,
+		idPrefix,
+		disabled = false,
+		loadFailed = false
+	}: Props = $props();
 
 	// Seeded once: later edits live in the draft, and a save or a reload replaces the baseline.
 	/* svelte-ignore state_referenced_locally */
@@ -36,6 +46,9 @@
 	let baseline = $state<FaqEntry[]>(initialEntries);
 	/* svelte-ignore state_referenced_locally */
 	let etag = $state<string | null>(initialEtag);
+	// While true, the stored FAQ is unknown: editing and saving would replace it blind.
+	/* svelte-ignore state_referenced_locally */
+	let unloaded = $state(loadFailed);
 	let busy = $state(false);
 	let conflict = $state(false);
 	let errorMessage = $state<string | null>(null);
@@ -53,6 +66,13 @@
 			try {
 				const fresh = await reload();
 				if (!fresh) return;
+				if (unloaded) {
+					faq.reset(fresh.entries);
+					baseline = fresh.entries;
+					etag = fresh.etag;
+					unloaded = false;
+					return;
+				}
 				const decision = decideMountReload({
 					server: fresh.entries,
 					baseline,
@@ -74,7 +94,7 @@
 	});
 
 	async function handleSave(): Promise<void> {
-		if (busy || disabled) return;
+		if (busy || disabled || unloaded) return;
 		errorMessage = null;
 		if (!faq.valid) {
 			faq.attempted = true;
@@ -115,8 +135,10 @@
 			etag = fresh.etag;
 			conflict = false;
 			errorMessage = null;
+			unloaded = false;
 		} catch {
-			errorMessage = m['faq.admin.saveError']();
+			// While unloaded, the load alert stays and shows the failure.
+			if (!unloaded) errorMessage = m['faq.admin.saveError']();
 		} finally {
 			busy = false;
 		}
@@ -128,10 +150,25 @@
 		bind:rows={faq.rows}
 		attempted={faq.attempted}
 		{idPrefix}
-		disabled={disabled || busy}
+		disabled={disabled || busy || unloaded}
 	/>
 
 	<div class="mt-6 space-y-3">
+		{#if unloaded}
+			<Alert variant="warning" data-testid="{idPrefix}-load-failed">
+				<p class="text-sm">{m['faq.admin.loadFailed']()}</p>
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					class="mt-3"
+					disabled={busy}
+					onclick={handleReload}
+				>
+					{m['faq.admin.reload']()}
+				</Button>
+			</Alert>
+		{/if}
 		{#if conflict}
 			<Alert variant="warning" data-testid="{idPrefix}-conflict">
 				<p class="text-sm">{m['faq.admin.conflict']()}</p>
@@ -153,7 +190,7 @@
 		<Button
 			type="button"
 			id="{idPrefix}-save"
-			disabled={disabled || busy || !changed}
+			disabled={disabled || busy || unloaded || !changed}
 			onclick={handleSave}
 		>
 			{busy ? m['faq.admin.saving']() : m['faq.admin.save']()}

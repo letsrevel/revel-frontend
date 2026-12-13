@@ -12719,7 +12719,8 @@
 			"saving": "Speichern…",
 			"saved": "FAQ gespeichert.",
 			"conflict": "Diese Seite wurde seit dem Öffnen an anderer Stelle geändert. Lade neu, um die neueste Version zu erhalten. Deine Änderungen bleiben hier, bis du neu lädst.",
-			"reload": "Neu laden"
+			"reload": "Neu laden",
+			"loadFailed": "Die FAQ konnten nicht geladen werden. Versuche es erneut, bevor du sie bearbeitest."
 		}
 	}
 }

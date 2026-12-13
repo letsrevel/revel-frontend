@@ -77,4 +77,24 @@ describe('startEventParentFaqs', () => {
 		expect(await out.seriesFaq).toEqual([]);
 		expect(getSeries).not.toHaveBeenCalled();
 	});
+
+	it('gives [] when a parent read stalls past the deadline', async () => {
+		warning.mockClear();
+		// A call that never settles on its own and only ends when its signal aborts.
+		const stalls = (opts: { signal?: AbortSignal }) =>
+			new Promise((_, reject) => {
+				opts.signal?.addEventListener('abort', () => reject(opts.signal?.reason));
+			});
+		getSeries.mockReset().mockImplementation(stalls);
+		getOrg.mockReset().mockImplementation(stalls);
+		const out = startEventParentFaqs({
+			fetch: globalThis.fetch,
+			headers,
+			event: { event_series: { id: 's-1' }, organization: { slug: 'acme' } },
+			timeoutMs: 20
+		});
+		expect(await out.seriesFaq).toEqual([]);
+		expect(await out.organizationFaq).toEqual([]);
+		expect(getSeries.mock.calls[0][0].signal).toBeInstanceOf(AbortSignal);
+	});
 });

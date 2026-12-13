@@ -35,7 +35,10 @@ const faqBySeries = vi.hoisted(
 vi.mock('$lib/components/faq/series-faq-api', () => ({
 	seriesFaqApi: (id: string) => ({
 		save: vi.fn(),
-		reload: vi.fn().mockResolvedValue({ entries: faqBySeries[id] ?? [], etag: null })
+		reload:
+			id === 's-fail'
+				? vi.fn().mockRejectedValue(new Error('down'))
+				: vi.fn().mockResolvedValue({ entries: faqBySeries[id] ?? [], etag: null })
 	})
 }));
 vi.mock('$lib/components/series-passes/admin/SeriesPassesTab.svelte', async () => ({
@@ -76,6 +79,44 @@ function setup(perms: { canManageRecurring: boolean; canEditEventSeries: boolean
 }
 
 describe('series admin page: FAQ tab', () => {
+	it('does not render the past-occurrences section on the FAQ tab', async () => {
+		const user = userEvent.setup();
+		setup({ canManageRecurring: true, canEditEventSeries: true });
+		await user.click(screen.getByRole('button', { name: 'FAQ' }));
+		expect(document.getElementById('past-heading')).toBeNull();
+		await user.click(screen.getByRole('button', { name: /Past/ }));
+		expect(document.getElementById('past-heading')).not.toBeNull();
+	});
+
+	it('blocks the FAQ editor when the server FAQ read failed', async () => {
+		const user = userEvent.setup();
+		pageData.value = {
+			organization: { slug: 'acme', visibility: 'public', is_stripe_connected: false },
+			canManageRecurring: true,
+			canEditEventSeries: true
+		};
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+				component: Page,
+				componentProps: {
+					data: {
+						seriesId: 's-fail',
+						series: { ...SERIES, id: 's-fail' },
+						drift: { stale_occurrences: [] },
+						upcoming: [],
+						faq: null,
+						faqEtag: null
+					}
+				}
+			}
+		});
+		// The mount reload of this series fails too, so the editor stays blocked.
+		await user.click(screen.getByRole('button', { name: 'FAQ' }));
+		expect(screen.getByTestId('series-faq-load-failed')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Save FAQ' })).toBeDisabled();
+	});
+
 	it('gates the FAQ editor on edit_event_series, not on the recurring union', () => {
 		setup({ canManageRecurring: true, canEditEventSeries: false });
 		expect(screen.getByLabelText(/^Question 1/, { selector: 'input' })).toBeDisabled();

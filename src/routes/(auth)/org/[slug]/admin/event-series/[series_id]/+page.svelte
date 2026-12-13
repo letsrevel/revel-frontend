@@ -387,7 +387,7 @@
 				</ul>
 			{/if}
 		</section>
-	{:else}
+	{:else if activeTab === 'past'}
 		<section aria-labelledby="past-heading">
 			<h2 id="past-heading" class="sr-only">{m['recurringEvents.dashboard.pastHeading']()}</h2>
 			{#if pastQuery.isLoading}
@@ -423,8 +423,9 @@
 	<div hidden={activeTab !== 'faq'} data-testid="series-faq-panel">
 		{#key data.seriesId}
 			<FaqScopeEditor
-				initialEntries={data.faq}
+				initialEntries={data.faq ?? []}
 				initialEtag={data.faqEtag}
+				loadFailed={data.faq === null}
 				save={faqApi.save}
 				reload={faqApi.reload}
 				idPrefix="series-faq"

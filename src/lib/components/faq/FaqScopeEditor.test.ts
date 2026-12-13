@@ -175,4 +175,53 @@ describe('FaqScopeEditor', () => {
 			expect(screen.getByLabelText(/^Answer 1/)).toHaveTextContent('Cleaned answer')
 		);
 	});
+
+	describe('when the initial load failed', () => {
+		const server = [{ question: 'Stored?', answer: 'Yes' }];
+		function mountFailed(reload: ReturnType<typeof vi.fn>, save = vi.fn()) {
+			return render(FaqScopeEditor, {
+				props: {
+					initialEntries: [],
+					initialEtag: null,
+					loadFailed: true,
+					save,
+					reload,
+					idPrefix: 'org-faq'
+				}
+			});
+		}
+
+		it('blocks editing and saving, and shows an alert, while the mount reload fails', async () => {
+			const reload = vi.fn().mockRejectedValue(new Error('down'));
+			const save = vi.fn();
+			mountFailed(reload, save);
+			await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+			const alert = screen.getByRole('alert');
+			expect(alert).toHaveTextContent('The FAQ could not be loaded.');
+			expect(screen.getByRole('button', { name: 'Save FAQ' })).toBeDisabled();
+			expect(screen.getByRole('button', { name: 'Add question' })).toBeDisabled();
+		});
+
+		it('Retry loads the stored FAQ and enables editing', async () => {
+			const user = userEvent.setup();
+			const reload = vi
+				.fn()
+				.mockRejectedValueOnce(new Error('down'))
+				.mockResolvedValue({ entries: server, etag: '"v4"' });
+			mountFailed(reload);
+			await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+			await user.click(screen.getByRole('button', { name: 'Reload' }));
+			await waitFor(() => expect(screen.getByLabelText(/^Question 1/)).toHaveValue('Stored?'));
+			expect(screen.queryByRole('alert')).toBeNull();
+			expect(screen.getByLabelText(/^Question 1/)).toBeEnabled();
+		});
+
+		it('clears the failed state when the mount reload succeeds', async () => {
+			const reload = vi.fn().mockResolvedValue({ entries: server, etag: '"v4"' });
+			mountFailed(reload);
+			await waitFor(() => expect(screen.getByLabelText(/^Question 1/)).toHaveValue('Stored?'));
+			expect(screen.queryByRole('alert')).toBeNull();
+			expect(screen.getByLabelText(/^Question 1/)).toBeEnabled();
+		});
+	});
 });

@@ -12721,7 +12721,8 @@
 			"saving": "Enregistrement…",
 			"saved": "FAQ enregistrée.",
 			"conflict": "Cette page a été modifiée ailleurs depuis que vous l'avez ouverte. Rechargez pour obtenir la dernière version. Vos modifications restent ici jusqu'au rechargement.",
-			"reload": "Recharger"
+			"reload": "Recharger",
+			"loadFailed": "La FAQ n'a pas pu être chargée. Réessaie avant de la modifier."
 		}
 	}
 }

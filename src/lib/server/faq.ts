@@ -1,6 +1,7 @@
 import type { FaqEntry } from '$lib/api/generated/types.gen';
 import { eventseriesGetEventSeries, organizationGetOrganization } from '$lib/api';
 import { log } from '$lib/server/logger';
+import { ADVISORY_REQUEST_TIMEOUT_MS } from '$lib/server/advisory';
 
 interface ScopeResult {
 	data?: { faq?: FaqEntry[] | null } | null;
@@ -40,16 +41,30 @@ export function startEventParentFaqs(args: {
 	fetch: SdkOptions['fetch'];
 	headers: SdkOptions['headers'];
 	event: { event_series?: { id: string } | null; organization: { slug: string } };
+	/** Deadline for both reads. A stalled parent read gives [] when it passes. */
+	timeoutMs?: number;
 }): { seriesFaq: Promise<FaqEntry[]>; organizationFaq: Promise<FaqEntry[]> } {
-	const { fetch, headers, event } = args;
+	const { fetch, headers, event, timeoutMs = ADVISORY_REQUEST_TIMEOUT_MS } = args;
+	// The FAQ of a parent scope is advisory: a stalled read must not hold the event page.
+	const signal = AbortSignal.timeout(timeoutMs);
 	const seriesFaq = event.event_series
 		? loadScopeFaq(
-				eventseriesGetEventSeries({ fetch, path: { series_id: event.event_series.id }, headers }),
+				eventseriesGetEventSeries({
+					fetch,
+					path: { series_id: event.event_series.id },
+					headers,
+					signal
+				}),
 				'series'
 			)
 		: Promise.resolve([]);
 	const organizationFaq = loadScopeFaq(
-		organizationGetOrganization({ fetch, path: { slug: event.organization.slug }, headers }),
+		organizationGetOrganization({
+			fetch,
+			path: { slug: event.organization.slug },
+			headers,
+			signal
+		}),
 		'organization'
 	);
 	return { seriesFaq, organizationFaq };

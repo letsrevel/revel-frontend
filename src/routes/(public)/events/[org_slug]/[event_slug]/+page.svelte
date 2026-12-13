@@ -540,7 +540,7 @@
 
 					<FaqSection
 						groups={[
-							{ key: 'event', entries: event.faq ?? [] },
+							{ key: 'event', entries: data.event.faq ?? [] },
 							{ key: 'series', heading: m['faq.seriesGroupHeading'](), entries: data.seriesFaq },
 							{ key: 'org', heading: m['faq.orgGroupHeading'](), entries: data.organizationFaq }
 						]}

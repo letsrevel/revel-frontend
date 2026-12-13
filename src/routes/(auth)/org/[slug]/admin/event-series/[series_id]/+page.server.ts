@@ -112,8 +112,9 @@ export const load: PageServerLoad = async ({ parent, params, locals, fetch }) =>
 		log.warning('series_upcoming_response_error');
 	}
 
-	// The FAQ is non-fatal too: without it the FAQ tab starts empty and without an ETag.
-	let faq: FaqEntry[] = [];
+	// The FAQ is non-fatal too. On a failed read `faq` stays null: the editor then blocks
+	// editing, so it cannot replace the stored FAQ without an ETag.
+	let faq: FaqEntry[] | null = null;
 	let faqEtag: string | null = null;
 	if (faqResult.status === 'fulfilled' && !faqResult.value.error && faqResult.value.data) {
 		faq = faqResult.value.data.faq ?? [];

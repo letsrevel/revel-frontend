@@ -281,7 +281,7 @@
 				/>
 			</div>
 
-			<FaqSection class="mb-12" groups={[{ key: 'org', entries: organization.faq ?? [] }]} />
+			<FaqSection class="mb-12" groups={[{ key: 'org', entries: data.organization.faq ?? [] }]} />
 
 			<!-- Membership entry point.
 

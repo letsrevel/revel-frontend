@@ -12719,7 +12719,8 @@
 			"saving": "Guardando…",
 			"saved": "Preguntas frecuentes guardadas.",
 			"conflict": "Esta página ha cambiado en otro lugar desde que la abriste. Recarga para obtener la última versión. Tus cambios se quedan aquí hasta que recargues.",
-			"reload": "Recargar"
+			"reload": "Recargar",
+			"loadFailed": "No se pudieron cargar las preguntas frecuentes. Inténtalo de nuevo antes de editarlas."
 		}
 	}
 }

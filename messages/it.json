@@ -12729,7 +12729,8 @@
 			"saving": "Salvataggio…",
 			"saved": "FAQ salvate.",
 			"conflict": "Questa pagina è stata modificata altrove da quando l'hai aperta. Ricarica per ottenere l'ultima versione. Le tue modifiche restano qui finché non ricarichi.",
-			"reload": "Ricarica"
+			"reload": "Ricarica",
+			"loadFailed": "Impossibile caricare le FAQ. Riprova prima di modificarle."
 		}
 	}
 }
