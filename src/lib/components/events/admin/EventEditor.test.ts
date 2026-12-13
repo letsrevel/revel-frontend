@@ -311,7 +311,7 @@ describe('EventEditor: resource hydration (#1470)', () => {
 		sdk.questionnaireListOrgQuestionnaires.mockResolvedValue({ data: { results: [] } });
 	});
 
-	it('loads resources once per event id, not again for a reloaded event or a new token', async () => {
+	it('loads resources once per event id; a data reload refreshes only the questionnaires', async () => {
 		authStore.setAccessToken('token-1');
 		try {
 			render(QueryClientTestWrapper, {
@@ -322,15 +322,18 @@ describe('EventEditor: resource hydration (#1470)', () => {
 				}
 			});
 			await waitFor(() => expect(sdk.eventpublicdetailsListResources).toHaveBeenCalledTimes(1));
+			expect(sdk.questionnaireListOrgQuestionnaires).toHaveBeenCalledTimes(1);
 
-			// A data reload (e.g. after the organization was widened) hands over a new
-			// event object with the same id, and the token refreshes: neither may reload
-			// the resources, which would replace unsaved resource picks.
-			await fireEvent.click(screen.getByRole('button', { name: 'reload-event' }));
+			// A data reload (e.g. after the organization was widened) hands over new event and
+			// organization objects with the same ids: unsaved resource picks must survive it,
+			// while the server-saved questionnaire list follows the reload.
+			await fireEvent.click(screen.getByRole('button', { name: 'reload-data' }));
+			await waitFor(() => expect(sdk.questionnaireListOrgQuestionnaires).toHaveBeenCalledTimes(2));
+			// A token refresh reloads neither.
 			authStore.setAccessToken('token-2');
 			await new Promise((r) => setTimeout(r, 20));
 			expect(sdk.eventpublicdetailsListResources).toHaveBeenCalledTimes(1);
-			expect(sdk.questionnaireListOrgQuestionnaires).toHaveBeenCalledTimes(1);
+			expect(sdk.questionnaireListOrgQuestionnaires).toHaveBeenCalledTimes(2);
 		} finally {
 			authStore.resetForSwap();
 		}

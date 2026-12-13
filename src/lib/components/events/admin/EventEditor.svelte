@@ -207,36 +207,28 @@
 		}
 	});
 
-	// Load resources/questionnaires once per event id, after a token exists (cold hydration
-	// got 401s). Derived keys: a reloaded event or a token refresh must not wipe unsaved picks.
+	// Resources load once per event id after a token exists (cold hydration got 401s), so a
+	// data reload or a token refresh keeps unsaved picks. Questionnaires follow every reload.
 	const existingEventId = $derived(existingEvent?.id);
 	const hasToken = $derived(!!authStore.accessToken);
 	$effect(() => {
-		if (existingEventId && hasToken) {
-			eventpublicdetailsListResources({ path: { event_id: existingEventId } }).then((response) => {
-				if (response.data?.results) {
-					const resourceIds = response.data.results
-						.map((resource) => resource.id)
-						.filter((id): id is string => id != null);
-					selectedResourceIds = resourceIds;
-					initialResourceIds = [...resourceIds];
-					// The async resource load is not a user edit: fold it into the
-					// baseline so it never reads as unsaved changes.
-					if (baseline) baseline = { ...baseline, resourceIds: [...resourceIds] };
-				}
-			});
-
-			questionnaireListOrgQuestionnaires({
-				query: {
-					organization_id: organization.id,
-					event_id: existingEventId
-				}
-			}).then((response) => {
-				if (response.data?.results) {
-					assignedQuestionnaires = response.data.results;
-				}
-			});
-		}
+		if (!existingEventId || !hasToken) return;
+		eventpublicdetailsListResources({ path: { event_id: existingEventId } }).then((response) => {
+			if (!response.data?.results) return;
+			const ids = response.data.results.map((r) => r.id).filter((id): id is string => id != null);
+			selectedResourceIds = ids;
+			initialResourceIds = [...ids];
+			// Not a user edit: fold it into the baseline so it never reads as unsaved changes.
+			if (baseline) baseline = { ...baseline, resourceIds: [...ids] };
+		});
+	});
+	$effect(() => {
+		if (!existingEvent?.id || !hasToken) return;
+		questionnaireListOrgQuestionnaires({
+			query: { organization_id: organization.id, event_id: existingEvent.id }
+		}).then((response) => {
+			if (response.data?.results) assignedQuestionnaires = response.data.results;
+		});
 	});
 
 	// Location selection state

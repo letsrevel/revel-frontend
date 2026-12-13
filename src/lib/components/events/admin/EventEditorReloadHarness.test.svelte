@@ -2,13 +2,18 @@
 	import type { EventDetailSchema, OrganizationRetrieveSchema } from '$lib/api/generated/types.gen';
 	import EventEditor from './EventEditor.svelte';
 
-	// Test-only: swaps in a new event object with the same id, like a data reload.
+	// Test-only: a data reload hands over new event and organization objects with the same ids.
 	const {
 		event,
 		organization
 	}: { event: EventDetailSchema; organization: OrganizationRetrieveSchema } = $props();
-	let current = $state(event);
+	let currentEvent = $state(event);
+	let currentOrg = $state(organization);
+	function reload(): void {
+		currentEvent = { ...currentEvent };
+		currentOrg = { ...currentOrg };
+	}
 </script>
 
-<button type="button" onclick={() => (current = { ...current })}>reload-event</button>
-<EventEditor {organization} existingEvent={current} previewHref="/e" />
+<button type="button" onclick={reload}>reload-data</button>
+<EventEditor organization={currentOrg} existingEvent={currentEvent} previewHref="/e" />
