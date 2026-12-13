@@ -126,6 +126,18 @@ describe('VisibilityStrip', () => {
 		expect(screen.getByRole('alert').textContent).toContain("Couldn't update visibility");
 	});
 
+	it('a network failure shows the localized generic error, not the raw exception text', async () => {
+		vi.mocked(organizationadmincoreUpdateOrganization).mockRejectedValue(
+			new TypeError('Failed to fetch')
+		);
+		const user = userEvent.setup();
+		setup('private');
+		await user.click(screen.getByRole('button', { name: 'Make page public' }));
+		const alert = await screen.findByRole('alert');
+		await waitFor(() => expect(alert.textContent).toContain("Couldn't update visibility"));
+		expect(alert.textContent).not.toContain('Failed to fetch');
+	});
+
 	it('undo sends the previous visibility', async () => {
 		vi.mocked(organizationadmincoreUpdateOrganization).mockResolvedValue({ data: {} } as never);
 		const user = userEvent.setup();
@@ -138,5 +150,26 @@ describe('VisibilityStrip', () => {
 			visibility: 'private'
 		});
 		await waitFor(() => expect(screen.getByRole('status').textContent?.trim()).toBe(''));
+	});
+
+	it('undo that would hide live events shows the org settings copy, not the generic error', async () => {
+		vi.mocked(organizationadmincoreUpdateOrganization)
+			.mockResolvedValueOnce({ data: {} } as never)
+			.mockResolvedValueOnce({
+				error: {
+					code: 'org_visibility_below_live_events',
+					required_min: 'unlisted',
+					blocking_events: 3
+				}
+			} as never);
+		const user = userEvent.setup();
+		setup('private');
+		await user.click(screen.getByRole('button', { name: 'Make page public' }));
+		await user.click(await screen.findByRole('button', { name: 'Undo' }));
+		const alert = await screen.findByRole('alert');
+		expect(alert.textContent).toBe(
+			'3 published events need this organization to be at least Unlisted. Choose Unlisted or a more visible option, or make those events less visible first.'
+		);
+		expect(alert.textContent).not.toContain("Couldn't update visibility");
 	});
 });

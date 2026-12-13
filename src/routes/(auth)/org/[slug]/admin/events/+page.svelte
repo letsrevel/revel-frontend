@@ -7,10 +7,7 @@
 	import { resolve } from '$app/paths';
 	import type { PageData } from './$types';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
-	import {
-		eventadmincoreUpdateEventStatus,
-		eventadmincoreDeleteEvent
-	} from '$lib/api/generated/sdk.gen';
+	import { eventadmincoreDeleteEvent } from '$lib/api/generated/sdk.gen';
 	import type { EventInListSchema } from '$lib/api/generated/types.gen';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { formatEventDate, formatEventDateRange } from '$lib/utils/date';
@@ -33,6 +30,9 @@
 		Edit
 	} from '@lucide/svelte';
 	import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
+	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
+	import { createOrgVisibilityPrompt } from '$lib/components/organization/org-visibility-prompt.svelte';
+	import { isSilentStatusError, sendEventStatus } from '$lib/components/events/admin/event-status';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import SectionHeader from '$lib/components/common/SectionHeader.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
@@ -43,6 +43,8 @@
 	const accessToken = $derived(authStore.accessToken);
 	const queryClient = useQueryClient();
 
+	const orgVisibilityPrompt = createOrgVisibilityPrompt();
+
 	// Update event status mutation
 	const updateStatusMutation = createMutation(() => ({
 		mutationFn: async ({
@@ -52,24 +54,7 @@
 			eventId: string;
 			status: 'draft' | 'open' | 'closed' | 'cancelled';
 		}) => {
-			const response = await eventadmincoreUpdateEventStatus({
-				path: { event_id: eventId, status },
-				headers: {
-					Authorization: `Bearer ${accessToken}`
-				}
-			});
-
-			if (response.error) {
-				const errorDetail =
-					extractApiErrorDetail(response.error) ?? m['eventEditPage.error_updateStatusFailed']();
-				throw new Error(errorDetail);
-			}
-
-			if (!response.data) {
-				throw new Error(m['eventEditPage.error_updateStatusFailed']());
-			}
-
-			return response.data;
+			return sendEventStatus({ eventId, status, accessToken, prompt: orgVisibilityPrompt });
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ['events'] });
@@ -77,6 +62,7 @@
 			window.location.reload();
 		},
 		onError: (error: Error) => {
+			if (isSilentStatusError(error)) return;
 			alert(m['eventEditPage.updateStatusAlert']({ message: error.message }));
 		}
 	}));
@@ -535,3 +521,4 @@
 {/if}
 
 <ConfirmDialog {...confirmation.dialogProps} />
+<OrgVisibilityPublishDialog prompt={orgVisibilityPrompt} />

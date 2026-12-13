@@ -1,5 +1,35 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"orgVisibilityPrompt": {
+		"title": "Haz visible tu organización",
+		"body": "La página del evento enlaza a la página de tu organización. Tu organización debe ser al menos tan visible como el evento. Elige cuánta visibilidad tendrá.",
+		"groupLabel": "Visibilidad de la organización",
+		"optionPublicLabel": "Público",
+		"optionPublicHelp": "Listada y buscable por todo el mundo.",
+		"optionUnlistedLabel": "No listado",
+		"optionUnlistedHelp": "Accesible con un enlace, pero no aparece en la búsqueda.",
+		"optionMembersOnlyLabel": "Solo miembros",
+		"optionMembersOnlyHelp": "Visible solo para los miembros.",
+		"optionStaffOnlyLabel": "Solo staff",
+		"optionStaffOnlyHelp": "Visible solo para el staff.",
+		"confirm": "Continuar",
+		"cancel": "Cancelar",
+		"informTitle": "Tu organización no es lo bastante visible",
+		"informBody": "Solo un admin de la organización puede cambiar su visibilidad. Pide a un admin que la ponga al menos en «{minimum}» y vuelve a intentarlo.",
+		"close": "Cerrar"
+	},
+	"orgSettingsVisibility": {
+		"belowLiveEvents": [
+			{
+				"declarations": ["input count", "local countPlural = count: plural"],
+				"selectors": ["countPlural"],
+				"match": {
+					"countPlural=one": "{count} evento publicado necesita que esta organización sea al menos {minimum}. Elige {minimum} o una opción más visible, o haz antes menos visible ese evento.",
+					"countPlural=*": "{count} eventos publicados necesitan que esta organización sea al menos {minimum}. Elige {minimum} o una opción más visible, o haz antes menos visibles esos eventos."
+				}
+			}
+		]
+	},
 	"eventSchedule": {
 		"title": "Programa",
 		"description": "Qué pasa y cuándo",
@@ -12158,10 +12188,10 @@
 		"fixEditTier": "Editar tipo de entrada",
 		"listLabelNamed": "Avisos de configuración: {name}",
 		"eventC3aMessagePartial": "Los tipos de entrada ofrecen al menos {tickets} entradas, pero el evento admite {capacity} personas. Algunos tipos no pueden agotarse. Reduce las cantidades de los tipos o aumenta el aforo.",
-		"orgA1Title": "Los visitantes ven eventos de una organización oculta",
-		"orgA1Message": "Esta organización no es pública, pero algunos de sus próximos eventos sí lo son. Los visitantes pueden abrir esos eventos. La página de la organización, \"Seguir\" y \"Hazte miembro\" les muestran \"no encontrado\".",
-		"orgA1Count": "Próximos eventos que los visitantes pueden ver: {count}.",
-		"orgA1CountPartial": "Próximos eventos que los visitantes pueden ver: al menos {count}.",
+		"orgA1Title": "Los próximos eventos necesitan una organización más visible",
+		"orgA1Message": "Los próximos eventos públicos, no listados y solo por invitación necesitan que la organización sea al menos no listada. Mientras esté oculta, los visitantes y las personas invitadas que abren esos eventos ven \"no encontrado\" en la página de la organización, en \"Seguir\" y en \"Hazte miembro\". No puedes hacer la organización menos visible mientras estos eventos estén activos. Haz la organización no listada o pública. Para hacerla solo para miembros, haz primero esos eventos solo para miembros o solo para el equipo. Para hacerla solo para el equipo, hazlos primero solo para el equipo.",
+		"orgA1Count": "Próximos eventos que necesitan esto: {count}.",
+		"orgA1CountPartial": "Próximos eventos que necesitan esto: al menos {count}.",
 		"orgA1Series": "Algunos de estos eventos están en una serie. Los visitantes pueden abrir la página de la serie desde uno de esos eventos, pero la serie no aparece en las listas ni en la búsqueda, y sus abonos siguen ocultos.",
 		"orgA4Title": "Las solicitudes de membresía no son accesibles",
 		"orgA4Message": "La organización acepta solicitudes de membresía, pero no es pública. La mayoría de la gente no puede abrir la página de la organización, así que no puede enviar una solicitud. Solo las personas con un enlace de invitación pueden unirse. Haz pública la organización o márcala como no listada, o desactiva las solicitudes.",

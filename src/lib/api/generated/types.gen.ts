@@ -5142,6 +5142,33 @@ export type RevenueReportCadence = 'none' | 'quarterly' | 'monthly';
 export type SmallBusinessScheme = 'none' | 'de_19' | 'at_6_1_27';
 
 /**
+ * OrgVisibilityBelowLiveEventsSchema
+ *
+ * 409 body: the org cannot be less visible than its live, not-yet-ended events need.
+ */
+export type OrgVisibilityBelowLiveEventsSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    code: OrgVisibilityErrorCode;
+    required_min: Visibility;
+    /**
+     * Blocking Events
+     */
+    blocking_events: number;
+};
+
+/**
+ * OrgVisibilityErrorCode
+ *
+ * Stable ``code`` of a refused change that conflicts with the org-visibility rule (#1882).
+ *
+ * The frontend branches on it; the translated ``detail`` must never be matched on.
+ */
+export type OrgVisibilityErrorCode = 'org_visibility_too_low' | 'org_visibility_below_live_events' | 'org_visibility_change_not_permitted';
+
+/**
  * OrganizationEditSchema
  *
  * Schema for editing an existing organization.
@@ -5649,6 +5676,29 @@ export type EventScheduleSession = {
 };
 
 /**
+ * OrgVisibilityTooLowSchema
+ *
+ * 409 body: the event needs a more visible org. Retry the same request with ``org_visibility`` in ``allowed``.
+ */
+export type OrgVisibilityTooLowSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    code: OrgVisibilityErrorCode;
+    required_min: Visibility;
+    current: Visibility;
+    /**
+     * Allowed
+     */
+    allowed: Array<Visibility>;
+    /**
+     * Can Change Org
+     */
+    can_change_org: boolean;
+};
+
+/**
  * EventCreateSchema
  */
 export type EventCreateSchema = {
@@ -5678,6 +5728,10 @@ export type EventCreateSchema = {
     description?: string | null;
     event_type?: EventType | null;
     visibility?: Visibility | null;
+    /**
+     * After a 409 org_visibility_too_low: one of `allowed`; raises the organization.
+     */
+    org_visibility?: Visibility | null;
     /**
      * Invitation Message
      *
@@ -8745,6 +8799,10 @@ export type TemplateEditSchema = {
     event_type?: EventType | null;
     visibility?: Visibility | null;
     /**
+     * After a 409 org_visibility_too_low: one of `allowed`; raises the organization.
+     */
+    org_visibility?: Visibility | null;
+    /**
      * Invitation Message
      *
      * Invitation message
@@ -8886,6 +8944,10 @@ export type GenerateSeriesEventsSchema = {
      * Until
      */
     until?: string | null;
+    /**
+     * After a 409 org_visibility_too_low: one of `allowed`; raises the organization.
+     */
+    org_visibility?: Visibility | null;
 };
 
 /**
@@ -14469,6 +14531,10 @@ export type EventEditSchema = {
     event_type?: EventType | null;
     visibility?: Visibility | null;
     /**
+     * After a 409 org_visibility_too_low: one of `allowed`; raises the organization.
+     */
+    org_visibility?: Visibility | null;
+    /**
      * Invitation Message
      *
      * Invitation message
@@ -14589,12 +14655,14 @@ export type EventEditSlugSchema = {
  * EventScheduleUpdateSchema
  *
  * Full-array replace payload for an event's schedule.
+ *
+ * ``sessions`` is required, so a body that forgets it is a 422, not an empty list. Send ``[]`` to clear.
  */
 export type EventScheduleUpdateSchema = {
     /**
      * Sessions
      */
-    sessions?: Array<EventScheduleSession>;
+    sessions: Array<EventScheduleSession>;
 };
 
 /**
@@ -14634,6 +14702,10 @@ export type EventStatusUpdatePayload = {
      * Only valid when the target status is 'cancelled': cancel every ticket and refund online payments in the background. Irreversible.
      */
     refund_tickets?: boolean;
+    /**
+     * After a 409 org_visibility_too_low: one of `allowed`; raises the organization.
+     */
+    org_visibility?: Visibility | null;
 };
 
 /**
@@ -24819,6 +24891,10 @@ export type OrganizationadmincoreUpdateOrganizationErrors = {
      */
     403: ErrorDetail;
     /**
+     * Conflict
+     */
+    409: OrgVisibilityBelowLiveEventsSchema;
+    /**
      * Unprocessable Content
      */
     422: RequestValidationError;
@@ -24856,6 +24932,10 @@ export type OrganizationadmincoreUpdateOrganizationProfileErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: OrgVisibilityBelowLiveEventsSchema;
     /**
      * Unprocessable Content
      */
@@ -25413,6 +25493,10 @@ export type OrganizationadmincoreCreateEventErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: OrgVisibilityTooLowSchema;
     /**
      * Unprocessable Content
      */
@@ -28826,6 +28910,12 @@ export type OrganizationadminrecurringeventsCreateRecurringEventErrors = {
      */
     403: ErrorDetail;
     /**
+     * Response
+     *
+     * Conflict
+     */
+    409: OrgVisibilityTooLowSchema | ErrorDetail;
+    /**
      * Unprocessable Content
      */
     422: RequestValidationError;
@@ -28880,6 +28970,10 @@ export type OrganizationadminrecurringeventsUpdateTemplateErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: OrgVisibilityTooLowSchema;
     /**
      * Unprocessable Content
      */
@@ -29010,6 +29104,12 @@ export type OrganizationadminrecurringeventsGenerateEventsErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Response
+     *
+     * Conflict
+     */
+    409: OrgVisibilityTooLowSchema | ErrorDetail;
     /**
      * Unprocessable Content
      */
@@ -35688,6 +35788,10 @@ export type EventadmincoreUpdateEventErrors = {
      */
     403: ErrorDetail;
     /**
+     * Conflict
+     */
+    409: OrgVisibilityTooLowSchema;
+    /**
      * Precondition Failed
      */
     412: PreconditionFailedSchema;
@@ -35710,6 +35814,12 @@ export type EventadmincoreUpdateEventResponse = EventadmincoreUpdateEventRespons
 
 export type EventadmincoreEditSlugData = {
     body: EventEditSlugSchema;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'If-Match'?: string | null;
+    };
     path: {
         /**
          * Event Id
@@ -35735,6 +35845,10 @@ export type EventadmincoreEditSlugErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Precondition Failed
+     */
+    412: PreconditionFailedSchema;
     /**
      * Unprocessable Content
      */
@@ -35878,6 +35992,10 @@ export type EventadmincoreDuplicateEventErrors = {
      */
     403: ErrorDetail;
     /**
+     * Conflict
+     */
+    409: ErrorDetail;
+    /**
      * Unprocessable Content
      */
     422: RequestValidationError;
@@ -35926,9 +36044,11 @@ export type EventadmincoreUpdateEventStatusErrors = {
      */
     403: ErrorDetail;
     /**
+     * Response
+     *
      * Conflict
      */
-    409: ErrorDetail;
+    409: OrgVisibilityTooLowSchema | ErrorDetail;
     /**
      * Unprocessable Content
      */
@@ -35994,6 +36114,12 @@ export type EventadmincoreUploadLogoData = {
          */
         logo: Blob | File;
     };
+    headers?: {
+        /**
+         * If-Match
+         */
+        'If-Match'?: string | null;
+    };
     path: {
         /**
          * Event Id
@@ -36013,6 +36139,10 @@ export type EventadmincoreUploadLogoErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Precondition Failed
+     */
+    412: PreconditionFailedSchema;
     /**
      * Unprocessable Content
      */
@@ -36040,6 +36170,12 @@ export type EventadmincoreUploadCoverArtData = {
          */
         cover_art: Blob | File;
     };
+    headers?: {
+        /**
+         * If-Match
+         */
+        'If-Match'?: string | null;
+    };
     path: {
         /**
          * Event Id
@@ -36060,6 +36196,10 @@ export type EventadmincoreUploadCoverArtErrors = {
      */
     403: ErrorDetail;
     /**
+     * Precondition Failed
+     */
+    412: PreconditionFailedSchema;
+    /**
      * Unprocessable Content
      */
     422: RequestValidationError;
@@ -36078,6 +36218,12 @@ export type EventadmincoreUploadCoverArtResponse = EventadmincoreUploadCoverArtR
 
 export type EventadmincoreDeleteLogoData = {
     body?: never;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'If-Match'?: string | null;
+    };
     path: {
         /**
          * Event Id
@@ -36098,6 +36244,10 @@ export type EventadmincoreDeleteLogoErrors = {
      */
     403: ErrorDetail;
     /**
+     * Precondition Failed
+     */
+    412: PreconditionFailedSchema;
+    /**
      * Unprocessable Content
      */
     422: RequestValidationError;
@@ -36116,6 +36266,12 @@ export type EventadmincoreDeleteLogoResponse = EventadmincoreDeleteLogoResponses
 
 export type EventadmincoreDeleteCoverArtData = {
     body?: never;
+    headers?: {
+        /**
+         * If-Match
+         */
+        'If-Match'?: string | null;
+    };
     path: {
         /**
          * Event Id
@@ -36135,6 +36291,10 @@ export type EventadmincoreDeleteCoverArtErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Precondition Failed
+     */
+    412: PreconditionFailedSchema;
     /**
      * Unprocessable Content
      */

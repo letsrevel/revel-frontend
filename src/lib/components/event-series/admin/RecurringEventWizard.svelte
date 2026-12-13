@@ -26,7 +26,12 @@
 	} from '$lib/utils/recurrence';
 	import { numericField } from '$lib/utils/numeric-input.svelte';
 	import { scrollToFirstInvalid } from '$lib/utils/scroll';
-	import { organizationadminrecurringeventsCreateRecurringEvent } from '$lib/api/generated/sdk.gen';
+	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
+	import {
+		createOrgVisibilityPrompt,
+		OrgVisibilityCancelled
+	} from '$lib/components/organization/org-visibility-prompt.svelte';
+	import { createRecurringSeries } from './series-requests';
 	import type {
 		EventCreateSchema,
 		CitySchema,
@@ -324,12 +329,13 @@
 
 	// --- Submit ----------------------------------------------------------------
 
-	type CreateResponse = Awaited<
-		ReturnType<typeof organizationadminrecurringeventsCreateRecurringEvent>
-	>['data'];
+	type CreateResponse = Awaited<ReturnType<typeof createRecurringSeries>>;
+
+	const orgVisibilityPrompt = createOrgVisibilityPrompt();
+	let orgChanged = false;
 
 	const createMutation_ = createMutation(() => ({
-		mutationFn: async (): Promise<NonNullable<CreateResponse>> => {
+		mutationFn: async (): Promise<CreateResponse> => {
 			// These are all guaranteed present by validateStepEvent/validateRecurrence;
 			// failing here means the caller misordered operations.
 			const name = formData.name?.trim();
@@ -363,25 +369,20 @@
 				}
 			};
 
-			const response = await organizationadminrecurringeventsCreateRecurringEvent({
-				path: { slug: organization.slug },
-				body
+			return createRecurringSeries({
+				slug: organization.slug,
+				body,
+				prompt: orgVisibilityPrompt,
+				onOrgChanged: () => (orgChanged = true),
+				toError: (payload) => {
+					const errorPayload = payload as Record<string, unknown>;
+					const err = new Error(extractErrorMessage(errorPayload)) as Error & {
+						fieldErrors?: Record<string, string>;
+					};
+					err.fieldErrors = extractFieldErrors(errorPayload);
+					return err;
+				}
 			});
-
-			if (response.error) {
-				const errorPayload = response.error as Record<string, unknown>;
-				const err = new Error(extractErrorMessage(errorPayload)) as Error & {
-					fieldErrors?: Record<string, string>;
-				};
-				err.fieldErrors = extractFieldErrors(errorPayload);
-				throw err;
-			}
-
-			if (!response.data) {
-				throw new Error(m['recurringEvents.error.422Generic']());
-			}
-
-			return response.data;
 		},
 		onSuccess: (data) => {
 			toast.success(m['recurringEvents.wizard.createdToast']({ seriesName: seriesName.trim() }));
@@ -389,10 +390,14 @@
 				resolve('/(auth)/org/[slug]/admin/event-series/[series_id]', {
 					slug: organization.slug,
 					series_id: data.id
-				})
+				}),
+				// A widened organization makes the admin layout data stale: reload it with the navigation.
+				{ invalidateAll: orgChanged }
 			);
 		},
 		onError: (error: Error & { fieldErrors?: Record<string, string> }) => {
+			// The organizer dismissed the visibility prompt: stay on the form, silently.
+			if (error instanceof OrgVisibilityCancelled) return;
 			if (error.fieldErrors && Object.keys(error.fieldErrors).length > 0) {
 				// Split field errors into step A (event) vs step B (recurrence)
 				const evErrors: Record<string, string> = {};
@@ -724,3 +729,5 @@
 		</div>
 	{/if}
 </div>
+
+<OrgVisibilityPublishDialog prompt={orgVisibilityPrompt} />

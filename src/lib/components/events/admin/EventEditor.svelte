@@ -6,6 +6,8 @@
 		questionnaireListOrgQuestionnaires
 	} from '$lib/api/generated/sdk.gen';
 	import { toDateTimeLocal } from '$lib/utils/datetime';
+	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
+	import { createOrgVisibilityPrompt } from '$lib/components/organization/org-visibility-prompt.svelte';
 	import { createEventSave } from './editor/event-save.svelte';
 	import type {
 		EventDetailSchema,
@@ -44,6 +46,7 @@
 	import EditorTabList from './editor/EditorTabList.svelte';
 	import NextStepCard from './editor/NextStepCard.svelte';
 	import type { NavTab } from './editor/EditorSectionNav.svelte';
+	import { mergeLoadedResources } from './editor/resource-merge';
 
 	interface Props {
 		organization: OrganizationRetrieveSchema;
@@ -58,8 +61,7 @@
 		/** Owner-only actions on the Listings tab (connecting a platform) link to Integrations. */
 		isOwner?: boolean;
 		canUseVereinPreset?: boolean;
-		/** Optional `start` datetime to seed the form with (create mode only), from the
-		 *  ExdatesChipList "Create one-off event" action (`?start=<ISO>`). */
+		/** Create mode: `start` to seed the form with, from the ExdatesChipList action (`?start=<ISO>`). */
 		initialStart?: string | null;
 		/** Optional event-series id to pre-select (create mode only), same chip action. */
 		initialEventSeriesId?: string | null;
@@ -89,16 +91,16 @@
 	}: Props = $props();
 
 	const queryClient = useQueryClient();
+	const orgVisibilityPrompt = createOrgVisibilityPrompt();
 
 	let eventId = $state<string | null>(existingEvent?.id || null);
 	let isSaving = $state(false);
 	let errorMessage = $state<string | null>(null);
-	// Sent as `If-Match` on saves (#1400). Seeded ONCE, like the form: a page-data refetch must
-	// not replace it, because the form keeps the old values and a newer ETag with old values
-	// would bring back the lost update. Only this editor's own write responses change it.
+	// Sent as `If-Match` on saves (#1400). Seeded ONCE, like the form: a refetched newer ETag
+	// with the old form values would bring back the lost update. Only own writes change it.
 	// svelte-ignore state_referenced_locally
 	let etag = $state<string | null>(initialEtag);
-	// The backend refused a save: the event changed elsewhere since the editor loaded it.
+	// The backend refused a save: the event changed elsewhere (412).
 	let conflict = $state(false);
 	// An inline slug change (and its ETag check) is running: Save waits for it.
 	let slugSaving = $state(false);
@@ -107,7 +109,7 @@
 	let assignedQuestionnaires = $state<OrganizationQuestionnaireInListSchema[]>([]);
 	let initialTags = $state<string[]>(existingEvent?.tags || []);
 
-	// Form data state (must be declared before derived state that references it)
+	// Form data (declared before the derived state that reads it)
 	let formData = $state<EditorFormData>({
 		id: existingEvent?.id,
 		seats_held: existingEvent?.seats_held ?? 0,
@@ -206,36 +208,35 @@
 		}
 	});
 
-	// Fetch resources and questionnaires for existing events. Gated on the access
-	// token (cold hydration got 401s before the refresh landed); re-runs once it does.
+	// Resources load after a token exists (cold hydration got 401s), until loaded once per event id.
+	// A failed load retries on a reload (picks stay unsaved); a save drops it and it loads after.
+	const hasToken = $derived(!!authStore.accessToken);
+	let resourcesLoadedFor = $state<string | null>(null);
 	$effect(() => {
-		if (existingEvent?.id && authStore.accessToken) {
-			eventpublicdetailsListResources({
-				path: { event_id: existingEvent.id }
-			}).then((response) => {
-				if (response.data?.results) {
-					const resourceIds = response.data.results
-						.map((resource) => resource.id)
-						.filter((id): id is string => id != null);
-					selectedResourceIds = resourceIds;
-					initialResourceIds = [...resourceIds];
-					// The async resource load is not a user edit: fold it into the
-					// baseline so it never reads as unsaved changes.
-					if (baseline) baseline = { ...baseline, resourceIds: [...resourceIds] };
-				}
-			});
-
-			questionnaireListOrgQuestionnaires({
-				query: {
-					organization_id: organization.id,
-					event_id: existingEvent.id
-				}
-			}).then((response) => {
-				if (response.data?.results) {
-					assignedQuestionnaires = response.data.results;
-				}
-			});
-		}
+		const id = existingEvent?.id;
+		if (!id || !hasToken || isSaving || resourcesLoadedFor === id) return;
+		let superseded = false; // a newer reload started: drop this reply
+		eventpublicdetailsListResources({ path: { event_id: id } }).then((response) => {
+			if (superseded || !response.data?.results) return;
+			const ids = response.data.results.map((r) => r.id).filter((x): x is string => x != null);
+			const m = mergeLoadedResources(ids, initialResourceIds, selectedResourceIds);
+			selectedResourceIds = m.selected;
+			initialResourceIds = m.saved;
+			// The server list is not a user edit: it joins the baseline, the user's picks do not.
+			if (baseline) baseline = { ...baseline, resourceIds: [...m.saved] };
+			resourcesLoadedFor = id;
+		});
+		return () => (superseded = true);
+	});
+	$effect(() => {
+		if (!existingEvent?.id || !hasToken) return;
+		let superseded = false; // a newer reload started: drop this reply
+		questionnaireListOrgQuestionnaires({
+			query: { organization_id: organization.id, event_id: existingEvent.id }
+		}).then((response) => {
+			if (!superseded && response.data?.results) assignedQuestionnaires = response.data.results;
+		});
+		return () => (superseded = true);
 	});
 
 	// Location selection state
@@ -322,6 +323,7 @@
 	// --- Save flow (create / update) ---
 
 	const { handleSave, handleCreateEvent } = createEventSave({
+		orgVisibilityPrompt,
 		get formData() {
 			return formData;
 		},
@@ -744,4 +746,5 @@
 			publishing={publishing || listingBusy}
 		/>
 	{/if}
+	<OrgVisibilityPublishDialog prompt={orgVisibilityPrompt} />
 </div>

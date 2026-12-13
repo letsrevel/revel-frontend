@@ -26,6 +26,7 @@
 	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import AdminWarningList from '$lib/components/admin-warnings/AdminWarningList.svelte';
+	import OrgVisibilityField from '$lib/components/organization/OrgVisibilityField.svelte';
 	import { orgSettingsWarnings } from '$lib/utils/admin-warnings/org';
 
 	interface Props {
@@ -112,12 +113,19 @@
 	const contactEmailVerified = $derived(data.organization.contact_email_verified === true);
 	const canEnableContact = $derived(contactEmailVerified);
 
+	// The server refused a lower visibility because live events need this one (#1470).
+	const visibilityError = $derived(
+		form?.errors && 'visibility' in form.errors ? form.errors.visibility : undefined
+	);
+
 	// Show toast notification on form errors
 	$effect(() => {
 		if (form?.errors && 'form' in form.errors) {
 			toast.error(m['orgSettingsPage.toast_saveFailed'](), {
 				description: form.errors.form
 			});
+		} else if (visibilityError) {
+			toast.error(m['orgSettingsPage.toast_saveFailed'](), { description: visibilityError });
 		}
 	});
 
@@ -356,45 +364,12 @@
 			</div>
 
 			<!-- Visibility -->
-			<div>
-				<label for="visibility" class="block text-sm font-medium">
-					{m['orgAdmin.settings.profile.visibilityLabel']()}
-				</label>
-				<select
-					id="visibility"
-					name="visibility"
-					bind:value={visibility}
-					class="mt-1 flex w-full rounded-md border-2 border-input bg-background px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-				>
-					<option value="public">{m['orgAdmin.settings.profile.visibilityPublic']()}</option>
-					<option value="unlisted">{m['orgAdmin.settings.profile.visibilityUnlisted']()}</option>
-					<option value="members-only">
-						{m['orgAdmin.settings.profile.visibilityMembersOnly']()}
-					</option>
-					<option value="staff-only">{m['orgAdmin.settings.profile.visibilityStaffOnly']()}</option>
-				</select>
-				<p class="mt-1 text-xs text-muted-foreground">
-					{#if visibility === 'public'}
-						{m['orgAdmin.settings.profile.visibilityPublicHelp']()}
-					{:else if visibility === 'unlisted'}
-						{m['orgAdmin.settings.profile.visibilityUnlistedHelp']()}
-					{:else if visibility === 'members-only'}
-						{m['orgAdmin.settings.profile.visibilityMembersOnlyHelp']()}
-					{:else if visibility === 'staff-only'}
-						{m['orgAdmin.settings.profile.visibilityStaffOnlyHelp']()}
-					{/if}
-				</p>
-				<AdminWarningList
-					warnings={warnings.visibility}
-					entityId={data.organization.id}
-					fallbackFocusId="visibility"
-					label={m['adminWarnings.listLabelNamed']({
-						name: m['orgAdmin.settings.profile.visibilityLabel']()
-					})}
-					testId="org-visibility-warnings"
-					class="mt-2"
-				/>
-			</div>
+			<OrgVisibilityField
+				bind:value={visibility}
+				warnings={warnings.visibility}
+				organizationId={data.organization.id}
+				error={visibilityError}
+			/>
 
 			<!-- Tags -->
 			<OrgTagManager

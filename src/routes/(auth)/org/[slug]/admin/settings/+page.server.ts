@@ -11,6 +11,8 @@ import type {
 	OrganizationQuestionnaireInListSchema,
 	Visibility
 } from '$lib/api/generated/types.gen';
+import { parseOrgVisibilityBelowLiveEvents } from '$lib/utils/org-visibility-error';
+import { orgVisibilityBelowLiveEventsMessage } from '$lib/utils/org-visibility-copy';
 import { extractErrorMessage } from '$lib/utils/errors';
 import { log } from '$lib/server/logger';
 import { resolve } from '$app/paths';
@@ -237,6 +239,14 @@ export const actions: Actions = {
 			});
 
 			if (apiError || !data) {
+				// Lowering visibility would hide live events (#1470): show it on the field.
+				const blocked = parseOrgVisibilityBelowLiveEvents(apiError);
+				if (blocked) {
+					return fail(409, {
+						errors: { visibility: orgVisibilityBelowLiveEventsMessage(blocked) }
+					});
+				}
+
 				// Extract user-friendly error message from API error
 				const errorMessage = extractErrorMessage(
 					apiError,

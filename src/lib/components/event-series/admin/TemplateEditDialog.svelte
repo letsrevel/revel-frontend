@@ -8,10 +8,7 @@
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { AlertTriangle, FileText, Loader2 } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
-	import {
-		organizationadminrecurringeventsGetSeriesTemplateEvent,
-		organizationadminrecurringeventsUpdateTemplate
-	} from '$lib/api/generated/sdk.gen';
+	import { organizationadminrecurringeventsGetSeriesTemplateEvent } from '$lib/api/generated/sdk.gen';
 	import type {
 		EventDetailSchema,
 		EventSeriesRecurrenceDetailSchema,
@@ -22,6 +19,13 @@
 	} from '$lib/api/generated/types.gen';
 	import { invalidateSeries } from '$lib/queries/event-series';
 	import { formatEventDate } from '$lib/utils/date';
+	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
+	import {
+		createOrgVisibilityPrompt,
+		invalidateOrgAdmin,
+		OrgVisibilityCancelled
+	} from '$lib/components/organization/org-visibility-prompt.svelte';
+	import { updateSeriesTemplate } from './series-requests';
 	import TemplateLockedFields from './TemplateLockedFields.svelte';
 	import EventVisibilityFields from '$lib/components/events/admin/EventVisibilityFields.svelte';
 	import {
@@ -236,21 +240,20 @@
 
 	// --- Mutation ---
 
+	const orgVisibilityPrompt = createOrgVisibilityPrompt();
+	let orgChanged = false;
+
 	const updateMutation = createMutation(() => ({
-		mutationFn: async () => {
-			if (!accessToken) throw new Error(m['eventEditPage.error_notAuthenticated']());
-			const response = await organizationadminrecurringeventsUpdateTemplate({
-				path: { slug: organizationSlug, series_id: series.id },
-				query: { propagate: propagateScope },
-				body: diff,
-				headers: { Authorization: `Bearer ${accessToken}` }
-			});
-			if (response.error) {
-				const payload = response.error as Record<string, unknown>;
-				throw new Error(extractErrorMessage(payload));
-			}
-			return response.data;
-		},
+		mutationFn: () =>
+			updateSeriesTemplate({
+				slug: organizationSlug,
+				seriesId: series.id,
+				propagate: propagateScope,
+				diff,
+				accessToken,
+				prompt: orgVisibilityPrompt,
+				onOrgChanged: () => (orgChanged = true)
+			}),
 		onSuccess: async () => {
 			await invalidateSeries(queryClient, organizationSlug, series.id);
 			await queryClient.invalidateQueries({
@@ -258,22 +261,18 @@
 			});
 			toast.success(m['recurringEvents.templateDialog.savedToast']());
 			onClose();
+			if (orgChanged) {
+				orgChanged = false;
+				invalidateOrgAdmin();
+			}
 		},
 		onError: (err: Error) => {
+			// The organizer dismissed the visibility prompt: stay open and idle.
+			if (err instanceof OrgVisibilityCancelled) return;
 			errorBanner = err.message || m['recurringEvents.templateDialog.errorToast']();
 			toast.error(errorBanner);
 		}
 	}));
-
-	function extractErrorMessage(payload: Record<string, unknown>): string {
-		if (typeof payload.detail === 'string') return payload.detail;
-		if (payload.errors && typeof payload.errors === 'object' && !Array.isArray(payload.errors)) {
-			const first = Object.values(payload.errors as Record<string, unknown>)[0];
-			if (typeof first === 'string') return first;
-			if (Array.isArray(first) && typeof first[0] === 'string') return first[0];
-		}
-		return m['recurringEvents.templateDialog.errorToast']();
-	}
 
 	// --- Handlers ---
 
@@ -746,3 +745,6 @@
 		{/if}
 	</DialogContent>
 </Dialog>
+
+<!-- Portals mount in open order, so this dialog stacks above the one above. -->
+<OrgVisibilityPublishDialog prompt={orgVisibilityPrompt} />

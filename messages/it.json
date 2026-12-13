@@ -1,5 +1,35 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"orgVisibilityPrompt": {
+		"title": "Rendi visibile la tua organizzazione",
+		"body": "La pagina dell'evento rimanda alla pagina della tua organizzazione. La tua organizzazione deve essere visibile almeno quanto l'evento. Scegli quanto deve essere visibile.",
+		"groupLabel": "Visibilità dell'organizzazione",
+		"optionPublicLabel": "Pubblico",
+		"optionPublicHelp": "Elencata e cercabile da tutti.",
+		"optionUnlistedLabel": "Non in elenco",
+		"optionUnlistedHelp": "Raggiungibile con un link, ma non elencata nella ricerca.",
+		"optionMembersOnlyLabel": "Solo Membri",
+		"optionMembersOnlyHelp": "Visibile solo ai membri.",
+		"optionStaffOnlyLabel": "Solo Staff",
+		"optionStaffOnlyHelp": "Visibile solo allo staff.",
+		"confirm": "Continua",
+		"cancel": "Annulla",
+		"informTitle": "La tua organizzazione non è abbastanza visibile",
+		"informBody": "Solo un admin dell'organizzazione può cambiarne la visibilità. Chiedi a un admin di impostarla almeno su {minimum}, poi riprova.",
+		"close": "Chiudi"
+	},
+	"orgSettingsVisibility": {
+		"belowLiveEvents": [
+			{
+				"declarations": ["input count", "local countPlural = count: plural"],
+				"selectors": ["countPlural"],
+				"match": {
+					"countPlural=one": "{count} evento pubblicato richiede che questa organizzazione sia almeno {minimum}. Scegli {minimum} o un'opzione più visibile, oppure rendi prima meno visibile questo evento.",
+					"countPlural=*": "{count} eventi pubblicati richiedono che questa organizzazione sia almeno {minimum}. Scegli {minimum} o un'opzione più visibile, oppure rendi prima meno visibili questi eventi."
+				}
+			}
+		]
+	},
 	"eventSchedule": {
 		"title": "Programma",
 		"description": "Cosa succede e quando",
@@ -12158,10 +12188,10 @@
 		"fixEditTier": "Modifica livello",
 		"listLabelNamed": "Avvisi sulle impostazioni: {name}",
 		"eventC3aMessagePartial": "I livelli offrono almeno {tickets} biglietti, ma l'evento ospita {capacity} persone. Alcuni livelli non possono esaurirsi. Riduci le quantità dei livelli o aumenta la capienza.",
-		"orgA1Title": "Chi visita vede gli eventi di un'organizzazione nascosta",
-		"orgA1Message": "Questa organizzazione non è pubblica, ma alcuni dei suoi prossimi eventi lo sono. Chi visita può aprire questi eventi. La pagina dell'organizzazione, \"Segui\" e \"Diventa membro\" mostrano \"non trovato\".",
-		"orgA1Count": "Prossimi eventi visibili a chi visita: {count}.",
-		"orgA1CountPartial": "Prossimi eventi visibili a chi visita: almeno {count}.",
+		"orgA1Title": "I prossimi eventi richiedono un'organizzazione più visibile",
+		"orgA1Message": "I prossimi eventi pubblici, non in elenco e solo su invito richiedono che l'organizzazione sia almeno non in elenco. Finché è nascosta, chi visita e chi è invitato e apre questi eventi vede \"non trovato\" nella pagina dell'organizzazione, in \"Segui\" e in \"Diventa membro\". Non puoi rendere l'organizzazione meno visibile finché questi eventi sono attivi. Rendi l'organizzazione non in elenco o pubblica. Per renderla solo per i membri, rendi prima questi eventi solo per i membri o solo per lo staff. Per renderla solo per lo staff, rendili prima solo per lo staff.",
+		"orgA1Count": "Prossimi eventi che richiedono questo: {count}.",
+		"orgA1CountPartial": "Prossimi eventi che richiedono questo: almeno {count}.",
 		"orgA1Series": "Alcuni di questi eventi fanno parte di una serie. Chi visita può aprire la pagina della serie da uno di questi eventi, ma la serie non compare negli elenchi né nella ricerca e i suoi abbonamenti restano nascosti.",
 		"orgA4Title": "Le richieste di iscrizione non sono raggiungibili",
 		"orgA4Message": "L'organizzazione accetta richieste di iscrizione, ma non è pubblica. La maggior parte delle persone non può aprire la pagina dell'organizzazione e quindi non può inviare una richiesta. Solo chi ha un link di invito può unirsi. Rendi l'organizzazione pubblica o non in elenco, oppure disattiva le richieste.",

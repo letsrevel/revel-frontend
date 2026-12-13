@@ -1,5 +1,35 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"orgVisibilityPrompt": {
+		"title": "Torna a tua organização visível",
+		"body": "A página do evento liga à página da tua organização. A tua organização tem de ser pelo menos tão visível como o evento. Escolhe o nível de visibilidade.",
+		"groupLabel": "Visibilidade da organização",
+		"optionPublicLabel": "Público",
+		"optionPublicHelp": "Listada e pesquisável por todos.",
+		"optionUnlistedLabel": "Não listado",
+		"optionUnlistedHelp": "Acessível com um link, mas não aparece na pesquisa.",
+		"optionMembersOnlyLabel": "Apenas membros",
+		"optionMembersOnlyHelp": "Visível apenas para os membros.",
+		"optionStaffOnlyLabel": "Apenas staff",
+		"optionStaffOnlyHelp": "Visível apenas para o staff.",
+		"confirm": "Continuar",
+		"cancel": "Cancelar",
+		"informTitle": "A tua organização não é suficientemente visível",
+		"informBody": "Só um admin da organização pode alterar a sua visibilidade. Pede a um admin que a defina pelo menos como {minimum} e tenta de novo.",
+		"close": "Fechar"
+	},
+	"orgSettingsVisibility": {
+		"belowLiveEvents": [
+			{
+				"declarations": ["input count", "local countPlural = count: plural"],
+				"selectors": ["countPlural"],
+				"match": {
+					"countPlural=one": "{count} evento publicado precisa que esta organização seja pelo menos {minimum}. Escolhe {minimum} ou uma opção mais visível, ou torna antes menos visível esse evento.",
+					"countPlural=*": "{count} eventos publicados precisam que esta organização seja pelo menos {minimum}. Escolhe {minimum} ou uma opção mais visível, ou torna antes menos visíveis esses eventos."
+				}
+			}
+		]
+	},
 	"eventSchedule": {
 		"title": "Programa",
 		"description": "O que vai acontecer e quando",
@@ -12158,10 +12188,10 @@
 		"fixEditTier": "Editar tipo de bilhete",
 		"listLabelNamed": "Avisos de definições: {name}",
 		"eventC3aMessagePartial": "Os tipos de bilhete oferecem pelo menos {tickets} bilhetes, mas o evento comporta {capacity} pessoas. Alguns tipos não podem esgotar. Reduz as quantidades dos tipos ou aumenta a capacidade.",
-		"orgA1Title": "Os visitantes veem eventos de uma organização oculta",
-		"orgA1Message": "Esta organização não é pública, mas alguns dos seus próximos eventos são. Os visitantes podem abrir esses eventos. A página da organização, \"Seguir\" e \"Torna-te membro\" mostram-lhes \"não encontrado\".",
-		"orgA1Count": "Próximos eventos que os visitantes podem ver: {count}.",
-		"orgA1CountPartial": "Próximos eventos que os visitantes podem ver: pelo menos {count}.",
+		"orgA1Title": "Os próximos eventos precisam de uma organização mais visível",
+		"orgA1Message": "Os próximos eventos públicos, não listados e só por convite precisam que a organização seja pelo menos não listada. Enquanto estiver oculta, os visitantes e as pessoas convidadas que abrem esses eventos veem \"não encontrado\" na página da organização, em \"Seguir\" e em \"Torna-te membro\". Não podes tornar a organização menos visível enquanto estes eventos estiverem ativos. Torna a organização não listada ou pública. Para a tornar só para membros, torna primeiro esses eventos só para membros ou só para a equipa. Para a tornar só para a equipa, torna-os primeiro só para a equipa.",
+		"orgA1Count": "Próximos eventos que precisam disto: {count}.",
+		"orgA1CountPartial": "Próximos eventos que precisam disto: pelo menos {count}.",
 		"orgA1Series": "Alguns destes eventos estão numa série. Os visitantes podem abrir a página da série a partir de um destes eventos, mas a série não aparece nas listas nem na pesquisa, e os seus passes ficam escondidos.",
 		"orgA4Title": "Os pedidos de adesão não estão acessíveis",
 		"orgA4Message": "A organização aceita pedidos de adesão, mas não é pública. A maioria das pessoas não consegue abrir a página da organização, por isso não pode enviar um pedido. Só quem tem um link de convite pode aderir. Torna a organização pública ou não listada, ou desativa os pedidos.",

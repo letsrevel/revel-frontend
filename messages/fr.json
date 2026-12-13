@@ -1,5 +1,35 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"orgVisibilityPrompt": {
+		"title": "Rends ton organisation visible",
+		"body": "La page de l'événement renvoie vers la page de ton organisation. Ton organisation doit être au moins aussi visible que l'événement. Choisis son niveau de visibilité.",
+		"groupLabel": "Visibilité de l'organisation",
+		"optionPublicLabel": "Public",
+		"optionPublicHelp": "Répertoriée et trouvable par tout le monde.",
+		"optionUnlistedLabel": "Non répertorié",
+		"optionUnlistedHelp": "Accessible avec un lien, mais non répertorié dans la recherche.",
+		"optionMembersOnlyLabel": "Membres uniquement",
+		"optionMembersOnlyHelp": "Visible uniquement par les membres.",
+		"optionStaffOnlyLabel": "Équipe uniquement",
+		"optionStaffOnlyHelp": "Visible uniquement par l'équipe.",
+		"confirm": "Continuer",
+		"cancel": "Annuler",
+		"informTitle": "Ton organisation n'est pas assez visible",
+		"informBody": "Seul un admin de l'organisation peut changer sa visibilité. Demande à un admin de la régler au moins sur « {minimum} », puis réessaie.",
+		"close": "Fermer"
+	},
+	"orgSettingsVisibility": {
+		"belowLiveEvents": [
+			{
+				"declarations": ["input count", "local countPlural = count: plural"],
+				"selectors": ["countPlural"],
+				"match": {
+					"countPlural=one": "{count} événement publié exige que cette organisation soit au moins {minimum}. Choisis {minimum} ou une option plus visible, ou rends d'abord cet événement moins visible.",
+					"countPlural=*": "{count} événements publiés exigent que cette organisation soit au moins {minimum}. Choisis {minimum} ou une option plus visible, ou rends d'abord ces événements moins visibles."
+				}
+			}
+		]
+	},
 	"SFwESEssentialsStep": {
 		"clearDescriptiveName": "Choisis un nom clair et descriptif pour ton événement",
 		"whereWillThisEventTakePlace": "Où cet événement aura-t-il lieu ?",
@@ -12158,10 +12188,10 @@
 		"fixEditTier": "Modifier la catégorie",
 		"listLabelNamed": "Avertissements sur les paramètres : {name}",
 		"eventC3aMessagePartial": "Les catégories proposent au moins {tickets} billets, mais l'événement accueille {capacity} personnes. Certaines catégories ne peuvent pas être complètes. Baisse les quantités des catégories ou augmente la capacité.",
-		"orgA1Title": "Les visiteurs voient les événements d'une organisation masquée",
-		"orgA1Message": "Cette organisation n'est pas publique, mais certains de ses prochains événements le sont. Les visiteurs peuvent ouvrir ces événements. La page de l'organisation, « Suivre » et « Devenir membre » leur affichent « introuvable ».",
-		"orgA1Count": "Prochains événements que les visiteurs peuvent voir : {count}.",
-		"orgA1CountPartial": "Prochains événements que les visiteurs peuvent voir : au moins {count}.",
+		"orgA1Title": "Les prochains événements demandent une organisation plus visible",
+		"orgA1Message": "Les prochains événements publics, non répertoriés et sur invitation demandent que l'organisation soit au moins non répertoriée. Tant qu'elle est masquée, les visiteurs et les personnes invitées qui ouvrent ces événements voient « introuvable » sur la page de l'organisation, dans « Suivre » et dans « Devenir membre ». Tu ne peux pas rendre l'organisation moins visible tant que ces événements sont en ligne. Rends l'organisation non répertoriée ou publique. Pour la réserver aux membres, réserve d'abord ces événements aux membres ou au staff. Pour la réserver au staff, réserve-les d'abord au staff.",
+		"orgA1Count": "Prochains événements qui demandent cela : {count}.",
+		"orgA1CountPartial": "Prochains événements qui demandent cela : au moins {count}.",
 		"orgA1Series": "Certains de ces événements font partie d'une série. Les visiteurs peuvent ouvrir la page de la série depuis un tel événement, mais la série n'apparaît pas dans les listes ni dans la recherche, et ses pass restent masqués.",
 		"orgA4Title": "Les demandes d'adhésion sont inaccessibles",
 		"orgA4Message": "L'organisation accepte les demandes d'adhésion, mais elle n'est pas publique. La plupart des gens ne peuvent pas ouvrir la page de l'organisation, donc ils ne peuvent pas envoyer de demande. Seules les personnes qui ont un lien d'invitation peuvent adhérer. Rends l'organisation publique ou non répertoriée, ou désactive les demandes.",

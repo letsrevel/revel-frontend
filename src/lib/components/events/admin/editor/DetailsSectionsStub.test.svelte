@@ -11,6 +11,8 @@
 		disabled?: boolean;
 		onUpdate?: (data: Record<string, unknown>) => void;
 		onResourcesChange?: (ids: string[]) => void;
+		selectedResourceIds?: string[];
+		questionnaires?: Array<{ id?: string | null }>;
 	}
 	const {
 		onEtag,
@@ -20,9 +22,15 @@
 		onSlugPendingChange,
 		disabled,
 		onUpdate,
-		onResourcesChange
+		onResourcesChange,
+		selectedResourceIds,
+		questionnaires
 	}: Props = $props();
 </script>
+
+<output data-testid="stub-questionnaires">
+	{(questionnaires ?? []).map((q) => q.id).join(',')}
+</output>
 
 <button type="button" onclick={() => onEtag?.('"v-slug"')}>Rename slug</button>
 <button
@@ -46,3 +54,7 @@
 	Flag logo delete
 </button>
 <button type="button" onclick={() => onResourcesChange?.(['r1'])}>Select resource</button>
+<button type="button" onclick={() => onResourcesChange?.([...(selectedResourceIds ?? []), 'r2'])}>
+	Add resource r2
+</button>
+<output data-testid="stub-resources">{(selectedResourceIds ?? []).join(',')}</output>

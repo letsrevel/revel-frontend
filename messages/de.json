@@ -1,5 +1,35 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"orgVisibilityPrompt": {
+		"title": "Sichtbarkeit deiner Organisation festlegen",
+		"body": "Die Veranstaltungsseite verlinkt auf die Seite deiner Organisation. Deine Organisation muss mindestens so sichtbar sein wie die Veranstaltung. Wähle, wie sichtbar sie wird.",
+		"groupLabel": "Sichtbarkeit der Organisation",
+		"optionPublicLabel": "Öffentlich",
+		"optionPublicHelp": "Für alle sichtbar und in der Suche auffindbar.",
+		"optionUnlistedLabel": "Nicht gelistet",
+		"optionUnlistedHelp": "Mit einem Link erreichbar, aber nicht in der Suche gelistet.",
+		"optionMembersOnlyLabel": "Nur Mitglieder",
+		"optionMembersOnlyHelp": "Nur für Mitglieder sichtbar.",
+		"optionStaffOnlyLabel": "Nur Team",
+		"optionStaffOnlyHelp": "Nur für das Team sichtbar.",
+		"confirm": "Weiter",
+		"cancel": "Abbrechen",
+		"informTitle": "Deine Organisation ist nicht sichtbar genug",
+		"informBody": "Nur ein Admin der Organisation kann deren Sichtbarkeit ändern. Bitte einen Admin, sie mindestens auf „{minimum}“ zu stellen, und versuche es dann erneut.",
+		"close": "Schließen"
+	},
+	"orgSettingsVisibility": {
+		"belowLiveEvents": [
+			{
+				"declarations": ["input count", "local countPlural = count: plural"],
+				"selectors": ["countPlural"],
+				"match": {
+					"countPlural=one": "Für {count} veröffentlichte Veranstaltung muss diese Organisation mindestens „{minimum}“ sein. Wähle „{minimum}“ oder eine sichtbarere Option, oder mache die Veranstaltung zuerst weniger sichtbar.",
+					"countPlural=*": "Für {count} veröffentlichte Veranstaltungen muss diese Organisation mindestens „{minimum}“ sein. Wähle „{minimum}“ oder eine sichtbarere Option, oder mache die Veranstaltungen zuerst weniger sichtbar."
+				}
+			}
+		]
+	},
 	"eventSchedule": {
 		"title": "Programm",
 		"description": "Was wann passiert",
@@ -12158,10 +12188,10 @@
 		"fixEditTier": "Ticketstufe bearbeiten",
 		"listLabelNamed": "Warnungen zu Einstellungen: {name}",
 		"eventC3aMessagePartial": "Die Ticketstufen bieten mindestens {tickets} Tickets, aber das Event fasst {capacity} Personen. Einige Stufen können nicht ausverkauft werden. Senke die Mengen der Stufen oder erhöhe die Kapazität.",
-		"orgA1Title": "Besucher*innen sehen Events einer versteckten Organisation",
-		"orgA1Message": "Diese Organisation ist nicht öffentlich, aber einige ihrer kommenden Events sind es. Besucher*innen können diese Events öffnen. Die Organisationsseite, „Folgen“ und „Mitglied werden“ zeigen ihnen „Nicht gefunden“ an.",
-		"orgA1Count": "Kommende Events, die Besucher*innen sehen können: {count}.",
-		"orgA1CountPartial": "Kommende Events, die Besucher*innen sehen können: mindestens {count}.",
+		"orgA1Title": "Kommende Events brauchen eine sichtbarere Organisation",
+		"orgA1Message": "Kommende öffentliche, nicht gelistete und nur per Einladung zugängliche Events brauchen eine Organisation, die mindestens nicht gelistet ist. Solange sie versteckt ist, sehen Besucher*innen und eingeladene Gäste, die diese Events öffnen, auf der Organisationsseite, bei „Folgen“ und bei „Mitglied werden“ „Nicht gefunden“. Solange diese Events live sind, kannst du die Organisation nicht weniger sichtbar machen. Mache die Organisation nicht gelistet oder öffentlich. Soll sie nur für Mitglieder sichtbar sein, mache diese Events zuerst nur für Mitglieder oder nur für Team sichtbar. Soll sie nur für Team sichtbar sein, mache sie zuerst nur für Team sichtbar.",
+		"orgA1Count": "Kommende Events, die das brauchen: {count}.",
+		"orgA1CountPartial": "Kommende Events, die das brauchen: mindestens {count}.",
 		"orgA1Series": "Einige dieser Events gehören zu einer Eventreihe. Besucher*innen können die Reihenseite von einem solchen Event aus öffnen, aber die Reihe erscheint nicht in Listen und in der Suche, und ihre Pässe bleiben versteckt.",
 		"orgA4Title": "Mitgliedschaftsanfragen sind nicht erreichbar",
 		"orgA4Message": "Die Organisation nimmt Mitgliedschaftsanfragen an, ist aber nicht öffentlich. Die meisten Besucher*innen können die Organisationsseite nicht öffnen und daher keine Anfrage senden. Nur Personen mit einem Einladungslink können beitreten. Mache die Organisation öffentlich oder nicht gelistet oder deaktiviere die Anfragen.",

@@ -26,9 +26,9 @@ describe('A1 orgHiddenWithPublicEvents', () => {
 		const w = orgHiddenWithPublicEvents(base);
 		expect(w?.id).toBe('A1');
 		expect(w?.level).toBe('warn');
-		expect(w?.title()).toBe('Visitors see events of a hidden organization');
+		expect(w?.title()).toBe('Upcoming events need a more visible organization');
 		expect(w?.message()).toContain('"not found"');
-		expect(w?.message()).toContain('Upcoming events that visitors can see: 3.');
+		expect(w?.message()).toContain('Upcoming events that need this: 3.');
 		expect(w?.message()).not.toContain('series');
 		expect(w?.fixTarget).toBeUndefined();
 	});
@@ -40,8 +40,8 @@ describe('A1 orgHiddenWithPublicEvents', () => {
 		// The server helper returns this shape when it sums the four count calls.
 		const w = orgHiddenWithPublicEvents({ ...base, publicEventCount: 10, inSeriesCount: 0 });
 		expect(w?.id).toBe('A1');
-		expect(w?.message()).toContain('Upcoming events that visitors can see: 10.');
-		expect(w?.message()).not.toContain('at least');
+		expect(w?.message()).toContain('Upcoming events that need this: 10.');
+		expect(w?.message()).not.toContain('can see: at least');
 		expect(w?.message()).not.toContain('series');
 	});
 	it('uses "at least" when the count is partial', () => {

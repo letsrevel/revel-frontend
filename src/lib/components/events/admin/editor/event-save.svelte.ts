@@ -18,6 +18,14 @@ import type {
 	OrganizationRetrieveSchema
 } from '$lib/api/generated/types.gen';
 import type { FaqDraft } from '$lib/components/faq/faq-draft.svelte';
+import {
+	OrgVisibilityCancelled,
+	invalidateOrgAdmin,
+	throwIfOrgVisibilityRequired,
+	withOrgVisibility,
+	type OrgVisibilityPrompt
+} from '$lib/components/organization/org-visibility-prompt.svelte';
+import { orgVisibilityBody } from '$lib/utils/org-visibility-error';
 import { toISOString } from '$lib/utils/datetime';
 import { scrollToFirstInvalid } from '$lib/utils/scroll';
 import { validateDetailsFields } from '../details-validation';
@@ -66,6 +74,8 @@ export interface EventSaveContext {
 	readonly existingEvent: EventDetailSchema | undefined;
 	readonly organization: OrganizationRetrieveSchema;
 	readonly queryClient: QueryClient;
+	/** Asks the organizer to pick a more visible organization when the update needs it (#1470). */
+	readonly orgVisibilityPrompt: Pick<OrgVisibilityPrompt, 'ask' | 'inform'>;
 	/**
 	 * One image step succeeded: forget its pending file or delete flag so a retry never repeats it.
 	 * `sent` is the file that was uploaded. Clear the slot only while it still holds that file:
@@ -108,25 +118,34 @@ function createCreateEventMutation(ctx: EventSaveContext) {
 	}));
 }
 
-function createUpdateEventMutation(ctx: EventSaveContext) {
+function createUpdateEventMutation(ctx: EventSaveContext, onOrgChanged: () => void) {
 	return createMutation(() => ({
 		mutationFn: async ({ id, data }: { id: string; data: Partial<EventEditSchema> }) => {
-			const response = await eventadmincoreUpdateEvent({
-				path: { event_id: id },
-				body: data as EventEditSchema,
-				headers: ifMatchHeaders(ctx.etag)
-			});
-			if (isPreconditionFailed(response)) throw new StaleEventError();
-			if (!response.data)
-				throw new SaveStepError(
-					refusalMessage(response.error, m['eventWizard.error_failedToUpdate']())
-				);
-			ctx.etag = readEtag(response);
-			return response.data;
+			return withOrgVisibility(
+				async (orgVisibility) => {
+					const response = await eventadmincoreUpdateEvent({
+						path: { event_id: id },
+						body: { ...(data as EventEditSchema), ...orgVisibilityBody(orgVisibility) },
+						headers: ifMatchHeaders(ctx.etag)
+					});
+					if (isPreconditionFailed(response)) throw new StaleEventError();
+					if (!response.data) {
+						throwIfOrgVisibilityRequired(response.error);
+						throw new SaveStepError(
+							refusalMessage(response.error, m['eventWizard.error_failedToUpdate']())
+						);
+					}
+					ctx.etag = readEtag(response);
+					return response.data;
+				},
+				ctx.orgVisibilityPrompt,
+				{ onOrgChanged }
+			);
 		},
 		onError: (error: Error) => {
 			// A stale event is not an error message: handleSave shows the conflict banner.
-			if (error instanceof StaleEventError) return;
+			// A dismissed visibility prompt is not an error either: the save just stops.
+			if (error instanceof StaleEventError || error instanceof OrgVisibilityCancelled) return;
 			ctx.errorMessage = error.message || m['eventWizard.error_failedToUpdate']();
 		}
 	}));
@@ -137,7 +156,13 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 	// --- Mutations ---
 
 	const createEventMutation = createCreateEventMutation(ctx);
-	const updateEventMutation = createUpdateEventMutation(ctx);
+	// A retry that widened the organization makes the admin layout data stale. Reloading it
+	// mid-save would rerun the edit page load (it awaits the layout), so record it and reload
+	// once handleSave ends, in its `finally`, so a later failed step still triggers it.
+	let orgChanged = false;
+	const updateEventMutation = createUpdateEventMutation(ctx, () => {
+		orgChanged = true;
+	});
 
 	// Image mutations (upload/delete logo & cover art) — shared factory
 	const { uploadLogoMutation, uploadCoverArtMutation, deleteLogoMutation, deleteCoverArtMutation } =
@@ -385,12 +410,24 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 			toast.success(m['eventWizard.eventUpdatedSuccess']());
 
 			if (andExit) {
-				goto(resolve('/(auth)/org/[slug]/admin/events', { slug: ctx.organization.slug }));
+				// A separate invalidate would replace the navigation token and abort this goto,
+				// so an org change rides on the navigation itself.
+				const invalidateAll = orgChanged;
+				orgChanged = false;
+				void goto(resolve('/(auth)/org/[slug]/admin/events', { slug: ctx.organization.slug }), {
+					invalidateAll
+				});
 			}
 		} catch (error) {
 			if (error instanceof StaleEventError) {
 				// Someone else saved first. Keep the organizer's edits and show the conflict banner.
 				ctx.conflict = true;
+				ctx.errorMessage = null;
+				return;
+			}
+			if (error instanceof OrgVisibilityCancelled) {
+				// The organizer dismissed the visibility prompt. Stop quietly: no banner,
+				// no later steps, and the form stays dirty (no baseline capture).
 				ctx.errorMessage = null;
 				return;
 			}
@@ -404,6 +441,10 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 					: m['eventWizard.error_failedToSaveDetails']();
 		} finally {
 			ctx.isSaving = false;
+			if (orgChanged) {
+				orgChanged = false;
+				invalidateOrgAdmin();
+			}
 		}
 	}
 

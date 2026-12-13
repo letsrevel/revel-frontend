@@ -7,6 +7,8 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { Button } from '$lib/components/ui/button';
 	import { organizationadmincoreUpdateOrganization } from '$lib/api/generated/sdk.gen';
+	import { parseOrgVisibilityBelowLiveEvents } from '$lib/utils/org-visibility-error';
+	import { orgVisibilityBelowLiveEventsMessage } from '$lib/utils/org-visibility-copy';
 	import { isPageHidden } from '$lib/utils/org-setup-progress';
 	import type { Visibility } from '$lib/api/generated/types.gen';
 
@@ -32,6 +34,12 @@
 	/** Visible link text: the URL without its protocol. */
 	const displayUrl = $derived(publicUrl.replace(/^https?:\/\//, ''));
 
+	/** A refusal the mutation already put into words; anything else (network) gets the generic copy. */
+	class VisibilityRefused extends Error {}
+	function refusalText(err: unknown): string {
+		return err instanceof VisibilityRefused ? err.message : m['orgSetup.visibility.error']();
+	}
+
 	const update = createMutation(() => ({
 		mutationFn: async (next: Visibility) => {
 			// Body carries `visibility` ONLY: the backend applies exclude_unset.
@@ -40,7 +48,13 @@
 				headers: { Authorization: `Bearer ${accessToken}` },
 				body: { visibility: next }
 			});
-			if (res.error) throw new Error(m['orgSetup.visibility.error']());
+			if (res.error) {
+				// Lowering visibility would hide live events (#1470): same copy as org settings.
+				const blocked = parseOrgVisibilityBelowLiveEvents(res.error);
+				throw new VisibilityRefused(
+					blocked ? orgVisibilityBelowLiveEventsMessage(blocked) : m['orgSetup.visibility.error']()
+				);
+			}
 			return next;
 		}
 	}));
@@ -50,8 +64,8 @@
 		const previous = visibility;
 		try {
 			await update.mutateAsync('public');
-		} catch {
-			errorMessage = m['orgSetup.visibility.error']();
+		} catch (err) {
+			errorMessage = refusalText(err);
 			return;
 		}
 		flippedFrom = previous;
@@ -67,8 +81,8 @@
 		errorMessage = null;
 		try {
 			await update.mutateAsync(target);
-		} catch {
-			errorMessage = m['orgSetup.visibility.error']();
+		} catch (err) {
+			errorMessage = refusalText(err);
 			return;
 		}
 		flippedFrom = null;
