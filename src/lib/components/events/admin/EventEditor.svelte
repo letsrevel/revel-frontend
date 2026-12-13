@@ -207,13 +207,13 @@
 		}
 	});
 
-	// Fetch resources and questionnaires for existing events. Gated on the access
-	// token (cold hydration got 401s before the refresh landed); re-runs once it does.
+	// Load resources/questionnaires once per event id, after a token exists (cold hydration
+	// got 401s). Derived keys: a reloaded event or a token refresh must not wipe unsaved picks.
+	const existingEventId = $derived(existingEvent?.id);
+	const hasToken = $derived(!!authStore.accessToken);
 	$effect(() => {
-		if (existingEvent?.id && authStore.accessToken) {
-			eventpublicdetailsListResources({
-				path: { event_id: existingEvent.id }
-			}).then((response) => {
+		if (existingEventId && hasToken) {
+			eventpublicdetailsListResources({ path: { event_id: existingEventId } }).then((response) => {
 				if (response.data?.results) {
 					const resourceIds = response.data.results
 						.map((resource) => resource.id)
@@ -229,7 +229,7 @@
 			questionnaireListOrgQuestionnaires({
 				query: {
 					organization_id: organization.id,
-					event_id: existingEvent.id
+					event_id: existingEventId
 				}
 			}).then((response) => {
 				if (response.data?.results) {

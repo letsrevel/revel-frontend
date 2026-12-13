@@ -5,6 +5,8 @@ import { MutationObserver, QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import type { EventDetailSchema, OrganizationRetrieveSchema } from '$lib/api/generated/types.gen';
 import EventEditor from './EventEditor.svelte';
+import { authStore } from '$lib/stores/auth.svelte';
+import EventEditorReloadHarness from './EventEditorReloadHarness.test.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 const sdk = vi.hoisted(() => ({
@@ -299,5 +301,38 @@ describe('EventEditor: inline slug change and Save (#1400)', () => {
 		);
 		release(saved('"v2"'));
 		await waitFor(() => expect(toast.success).toHaveBeenCalled());
+	});
+});
+
+describe('EventEditor: resource hydration (#1470)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		sdk.eventpublicdetailsListResources.mockResolvedValue({ data: { results: [] } });
+		sdk.questionnaireListOrgQuestionnaires.mockResolvedValue({ data: { results: [] } });
+	});
+
+	it('loads resources once per event id, not again for a reloaded event or a new token', async () => {
+		authStore.setAccessToken('token-1');
+		try {
+			render(QueryClientTestWrapper, {
+				props: {
+					client: new QueryClient(),
+					component: EventEditorReloadHarness,
+					componentProps: { event, organization }
+				}
+			});
+			await waitFor(() => expect(sdk.eventpublicdetailsListResources).toHaveBeenCalledTimes(1));
+
+			// A data reload (e.g. after the organization was widened) hands over a new
+			// event object with the same id, and the token refreshes: neither may reload
+			// the resources, which would replace unsaved resource picks.
+			await fireEvent.click(screen.getByRole('button', { name: 'reload-event' }));
+			authStore.setAccessToken('token-2');
+			await new Promise((r) => setTimeout(r, 20));
+			expect(sdk.eventpublicdetailsListResources).toHaveBeenCalledTimes(1);
+			expect(sdk.questionnaireListOrgQuestionnaires).toHaveBeenCalledTimes(1);
+		} finally {
+			authStore.resetForSwap();
+		}
 	});
 });
