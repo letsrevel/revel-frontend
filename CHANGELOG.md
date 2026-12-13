@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.53.0] - 2026-12-13
+
 ### Added
 - When an organization is less visible than an event needs, publishing now asks how visible the organization should become, and applies the choice with the publish. This covers the event editor, the events list, series occurrences, recurring series and template edits. Organizers without permission to change the organization see who can do it. Organization settings and the setup card explain the minimum when live events need a more visible organization. (#1470)
 
