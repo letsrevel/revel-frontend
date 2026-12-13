@@ -207,20 +207,24 @@
 		}
 	});
 
-	// Resources load once per event id after a token exists (cold hydration got 401s), so a
-	// data reload or a token refresh keeps unsaved picks. Questionnaires follow every reload.
-	const existingEventId = $derived(existingEvent?.id);
+	// Resources load after a token exists (cold hydration got 401s) and only until they loaded
+	// once for this event id: a later reload or token refresh keeps unsaved picks, a failed load retries.
 	const hasToken = $derived(!!authStore.accessToken);
+	let resourcesLoadedFor = $state<string | null>(null);
 	$effect(() => {
-		if (!existingEventId || !hasToken) return;
-		eventpublicdetailsListResources({ path: { event_id: existingEventId } }).then((response) => {
-			if (!response.data?.results) return;
-			const ids = response.data.results.map((r) => r.id).filter((id): id is string => id != null);
+		const id = existingEvent?.id;
+		if (!id || !hasToken || resourcesLoadedFor === id) return;
+		let superseded = false; // a newer reload started: drop this reply
+		eventpublicdetailsListResources({ path: { event_id: id } }).then((response) => {
+			if (superseded || !response.data?.results) return;
+			const ids = response.data.results.map((r) => r.id).filter((x): x is string => x != null);
 			selectedResourceIds = ids;
 			initialResourceIds = [...ids];
 			// Not a user edit: fold it into the baseline so it never reads as unsaved changes.
 			if (baseline) baseline = { ...baseline, resourceIds: [...ids] };
+			resourcesLoadedFor = id;
 		});
+		return () => (superseded = true);
 	});
 	$effect(() => {
 		if (!existingEvent?.id || !hasToken) return;

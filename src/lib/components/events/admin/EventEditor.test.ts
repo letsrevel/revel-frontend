@@ -338,6 +338,32 @@ describe('EventEditor: resource hydration (#1470)', () => {
 			authStore.resetForSwap();
 		}
 	});
+	it('retries a failed resource load on the next reload, then stops once it loaded', async () => {
+		authStore.setAccessToken('token-1');
+		sdk.eventpublicdetailsListResources
+			.mockResolvedValueOnce({ data: undefined, error: { detail: 'unavailable' } })
+			.mockResolvedValue({ data: { results: [{ id: 'r1' }] } });
+		try {
+			render(QueryClientTestWrapper, {
+				props: {
+					client: new QueryClient(),
+					component: EventEditorReloadHarness,
+					componentProps: { event, organization }
+				}
+			});
+			await waitFor(() => expect(sdk.eventpublicdetailsListResources).toHaveBeenCalledTimes(1));
+			const reload = () => fireEvent.click(screen.getByRole('button', { name: 'reload-data' }));
+			await reload();
+			await waitFor(() => expect(sdk.eventpublicdetailsListResources).toHaveBeenCalledTimes(2));
+			await new Promise((r) => setTimeout(r, 20));
+			await reload();
+			await new Promise((r) => setTimeout(r, 20));
+			expect(sdk.eventpublicdetailsListResources).toHaveBeenCalledTimes(2);
+		} finally {
+			authStore.resetForSwap();
+		}
+	});
+
 	it('keeps the newest questionnaire list when replies arrive out of order', async () => {
 		authStore.setAccessToken('token-1');
 		const deferred = () => {
