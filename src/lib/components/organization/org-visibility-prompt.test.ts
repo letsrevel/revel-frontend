@@ -1,6 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { invalidate } from '$app/navigation';
 import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
+import OrgVisibilityFocusHarness from './OrgVisibilityFocusHarness.test.svelte';
 import OrgVisibilityPromptHarness from './OrgVisibilityPromptHarness.test.svelte';
 import {
 	OrgVisibilityCancelled,
@@ -12,8 +14,12 @@ import {
 } from './org-visibility-prompt.svelte';
 
 function mount(): OrgVisibilityPrompt {
+	return mountWithUnmount().prompt;
+}
+
+function mountWithUnmount(): { prompt: OrgVisibilityPrompt; unmount: () => void } {
 	let prompt: OrgVisibilityPrompt | undefined;
-	render(OrgVisibilityPromptHarness, {
+	const { unmount } = render(OrgVisibilityPromptHarness, {
 		props: {
 			onReady: (p: OrgVisibilityPrompt) => {
 				prompt = p;
@@ -21,8 +27,10 @@ function mount(): OrgVisibilityPrompt {
 		}
 	});
 	if (!prompt) throw new Error('prompt not created');
-	return prompt;
+	return { prompt, unmount };
 }
+
+vi.mock('$app/navigation', () => ({ invalidate: vi.fn() }));
 
 const TOO_LOW = { code: 'org_visibility_too_low', required_min: 'unlisted' };
 
@@ -57,7 +65,25 @@ describe('createOrgVisibilityPrompt', () => {
 	});
 });
 
+describe('createOrgVisibilityPrompt after destroy', () => {
+	it('resolves ask with null and inform at once, so withOrgVisibility ends as cancelled', async () => {
+		const { prompt, unmount } = mountWithUnmount();
+		unmount();
+		await expect(prompt.ask({ requiredMin: 'unlisted' })).resolves.toBeNull();
+		await expect(prompt.inform({ requiredMin: 'unlisted' })).resolves.toBeUndefined();
+		expect(prompt.open).toBe(false);
+		const send = vi
+			.fn()
+			.mockRejectedValue(
+				new OrgVisibilityRequiredError({ requiredMin: 'unlisted', canChangeOrg: true })
+			);
+		await expect(withOrgVisibility(send, prompt)).rejects.toBeInstanceOf(OrgVisibilityCancelled);
+	});
+});
+
 describe('withOrgVisibility', () => {
+	beforeEach(() => vi.mocked(invalidate).mockClear());
+
 	const required = () =>
 		new OrgVisibilityRequiredError({ requiredMin: 'unlisted', canChangeOrg: true });
 	const inform = vi.fn().mockResolvedValue(undefined);
@@ -78,6 +104,45 @@ describe('withOrgVisibility', () => {
 		expect(ask).toHaveBeenCalledWith({ requiredMin: 'unlisted', allowed: undefined });
 		expect(send).toHaveBeenCalledTimes(2);
 		expect(send).toHaveBeenLastCalledWith('public');
+	});
+
+	it('reloads the admin layout after a retry with a choice succeeded', async () => {
+		const send = vi.fn().mockRejectedValueOnce(required()).mockResolvedValueOnce('done');
+		await withOrgVisibility(send, { ask: vi.fn().mockResolvedValue('public'), inform });
+		expect(invalidate).toHaveBeenCalledOnce();
+		expect(invalidate).toHaveBeenCalledWith('app:org-admin');
+	});
+
+	it('calls onOrgChanged instead of reloading when the caller passes it', async () => {
+		const send = vi.fn().mockRejectedValueOnce(required()).mockResolvedValueOnce('done');
+		const onOrgChanged = vi.fn();
+		await withOrgVisibility(
+			send,
+			{ ask: vi.fn().mockResolvedValue('public'), inform },
+			{ onOrgChanged }
+		);
+		expect(onOrgChanged).toHaveBeenCalledOnce();
+		expect(invalidate).not.toHaveBeenCalled();
+	});
+
+	it('does not reload on first-attempt success, cancel, or error', async () => {
+		await withOrgVisibility(vi.fn().mockResolvedValue('ok'), { ask: vi.fn(), inform });
+		await expect(
+			withOrgVisibility(vi.fn().mockRejectedValue(required()), {
+				ask: vi.fn().mockResolvedValue(null),
+				inform
+			})
+		).rejects.toBeInstanceOf(OrgVisibilityCancelled);
+		await expect(
+			withOrgVisibility(
+				vi.fn().mockRejectedValueOnce(required()).mockRejectedValueOnce(new Error('boom')),
+				{ ask: vi.fn().mockResolvedValue('public'), inform }
+			)
+		).rejects.toThrow('boom');
+		await expect(
+			withOrgVisibility(vi.fn().mockRejectedValue(new Error('boom')), { ask: vi.fn(), inform })
+		).rejects.toThrow('boom');
+		expect(invalidate).not.toHaveBeenCalled();
 	});
 
 	it('throws OrgVisibilityCancelled after one send when cancelled', async () => {
@@ -167,7 +232,7 @@ describe('OrgVisibilityPublishDialog information mode', () => {
 			name: 'Your organization is not visible enough'
 		});
 		expect(dialog).toHaveTextContent(
-			"Only an organization admin can change the organization's visibility. Ask an admin to make it at least Members only, then publish again."
+			"Only an organization admin can change the organization's visibility. Ask an admin to make it at least Members only, then try again."
 		);
 		expect(screen.queryAllByRole('radio')).toHaveLength(0);
 		expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
@@ -237,5 +302,48 @@ describe('OrgVisibilityPublishDialog', () => {
 		await screen.findByRole('dialog');
 		await user.keyboard('{Escape}');
 		await expect(second).resolves.toBeNull();
+	});
+});
+
+function mountFocusHarness(): OrgVisibilityPrompt {
+	let prompt: OrgVisibilityPrompt | undefined;
+	render(OrgVisibilityFocusHarness, {
+		props: {
+			onReady: (p: OrgVisibilityPrompt) => {
+				prompt = p;
+			}
+		}
+	});
+	if (!prompt) throw new Error('prompt not created');
+	return prompt;
+}
+
+describe('OrgVisibilityPublishDialog focus restore', () => {
+	it('returns focus to the element that had it when the prompt opened', async () => {
+		const user = userEvent.setup();
+		const prompt = mountFocusHarness();
+		const host = screen.getByTestId('host-button');
+		host.focus();
+		const answer = prompt.ask({ requiredMin: 'unlisted' });
+		await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+		await expect(answer).resolves.toBeNull();
+		await waitFor(() => expect(host).toHaveFocus());
+	});
+
+	it('waits while the opener is disabled, then focuses it', async () => {
+		const user = userEvent.setup();
+		const prompt = mountFocusHarness();
+		const host = screen.getByTestId('host-button') as HTMLButtonElement;
+		host.focus();
+		const answer = prompt.ask({ requiredMin: 'unlisted' });
+		const cancel = await screen.findByRole('button', { name: 'Cancel' });
+		// The host button is disabled while its mutation settles.
+		host.disabled = true;
+		await user.click(cancel);
+		await answer;
+		await new Promise((r) => setTimeout(r, 100));
+		expect(host).not.toHaveFocus();
+		host.disabled = false;
+		await waitFor(() => expect(host).toHaveFocus());
 	});
 });

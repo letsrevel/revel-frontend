@@ -15,7 +15,7 @@
 		"confirm": "Continuer",
 		"cancel": "Annuler",
 		"informTitle": "Ton organisation n'est pas assez visible",
-		"informBody": "Seul un admin de l'organisation peut changer sa visibilité. Demande à un admin de la régler au moins sur « {minimum} », puis publie à nouveau.",
+		"informBody": "Seul un admin de l'organisation peut changer sa visibilité. Demande à un admin de la régler au moins sur « {minimum} », puis réessaie.",
 		"close": "Fermer"
 	},
 	"orgSettingsVisibility": {

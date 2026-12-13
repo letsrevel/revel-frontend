@@ -15,7 +15,7 @@
 		"confirm": "Weiter",
 		"cancel": "Abbrechen",
 		"informTitle": "Deine Organisation ist nicht sichtbar genug",
-		"informBody": "Nur ein Admin der Organisation kann deren Sichtbarkeit ändern. Bitte einen Admin, sie mindestens auf „{minimum}“ zu stellen, und veröffentliche dann erneut.",
+		"informBody": "Nur ein Admin der Organisation kann deren Sichtbarkeit ändern. Bitte einen Admin, sie mindestens auf „{minimum}“ zu stellen, und versuche es dann erneut.",
 		"close": "Schließen"
 	},
 	"orgSettingsVisibility": {

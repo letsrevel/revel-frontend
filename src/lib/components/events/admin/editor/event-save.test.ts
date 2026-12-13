@@ -5,6 +5,7 @@ import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelt
 import type { EventDetailSchema, OrganizationRetrieveSchema } from '$lib/api/generated/types.gen';
 import EventSaveHarness from './EventSaveHarness.test.svelte';
 import { toast } from 'svelte-sonner';
+import { invalidate } from '$app/navigation';
 import { refusalMessage, type EventSave, type EventSaveContext } from './event-save.svelte';
 import type { EditorFormData } from './types';
 import { FaqDraft } from '$lib/components/faq/faq-draft.svelte';
@@ -25,7 +26,7 @@ const associations = vi.hoisted(() => ({
 	saveTagAssociations: vi.fn()
 }));
 vi.mock('../event-associations', () => associations);
-vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidate: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 beforeEach(() => {
@@ -567,7 +568,54 @@ describe('event save: organization visibility prompt (#1470)', () => {
 		expect(ctx.captureBaseline).toHaveBeenCalled();
 	});
 
+	it('reloads the organization once the save has finished, not during it', async () => {
+		let sawInvalidateDuringSave = true;
+		sdk.eventadmincoreUpdateEvent
+			.mockResolvedValueOnce(tooLow())
+			.mockResolvedValueOnce({ data: { id: 'event-1' }, error: undefined });
+		sdk.eventadmincoreUpdateEventSchedule.mockImplementation(async () => {
+			sawInvalidateDuringSave = vi.mocked(invalidate).mock.calls.length > 0;
+			return { data: {}, error: undefined };
+		});
+		const ctx = makeCtx();
+		(ctx as { orgVisibilityPrompt: unknown }).orgVisibilityPrompt = {
+			ask: vi.fn().mockResolvedValue('public'),
+			inform: vi.fn().mockResolvedValue(undefined)
+		};
+		await mountSave(ctx).handleSave(false);
+
+		expect(sawInvalidateDuringSave).toBe(false);
+		expect(invalidate).toHaveBeenCalledOnce();
+		expect(invalidate).toHaveBeenCalledWith('app:org-admin');
+	});
+
+	it('still reloads the organization when a later step fails', async () => {
+		sdk.eventadmincoreUpdateEvent
+			.mockResolvedValueOnce(tooLow())
+			.mockResolvedValueOnce({ data: { id: 'event-1' }, error: undefined });
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue({
+			data: undefined,
+			error: { detail: 'nope' }
+		});
+		const ctx = makeCtx();
+		(ctx as { orgVisibilityPrompt: unknown }).orgVisibilityPrompt = {
+			ask: vi.fn().mockResolvedValue('public'),
+			inform: vi.fn().mockResolvedValue(undefined)
+		};
+		await mountSave(ctx).handleSave(false);
+
+		expect(ctx.errorMessage).not.toBeNull();
+		expect(invalidate).toHaveBeenCalledOnce();
+	});
+
+	it('does not reload the organization when no choice was applied', async () => {
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue({ data: { id: 'event-1' }, error: undefined });
+		await mountSave(makeCtx()).handleSave(false);
+		expect(invalidate).not.toHaveBeenCalled();
+	});
+
 	it('stops quietly when the organizer cancels the prompt', async () => {
+		// (also: a cancel never reloads the organization)
 		sdk.eventadmincoreUpdateEvent.mockResolvedValue(tooLow());
 		const ctx = makeCtx();
 		await mountSave(ctx).handleSave(false);
@@ -581,5 +629,6 @@ describe('event save: organization visibility prompt (#1470)', () => {
 		expect(sdk.eventadmincoreUpdateEventSchedule).not.toHaveBeenCalled();
 		expect(sdk.eventadmincoreUpdateEventFaq).not.toHaveBeenCalled();
 		expect(toast.success).not.toHaveBeenCalled();
+		expect(invalidate).not.toHaveBeenCalled();
 	});
 });

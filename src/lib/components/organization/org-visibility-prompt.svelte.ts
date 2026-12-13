@@ -1,6 +1,8 @@
 import { onDestroy } from 'svelte';
+import { invalidate } from '$app/navigation';
 import {
 	isOrgVisibilityChangeNotPermitted,
+	ORG_ADMIN_DEPENDENCY,
 	orgVisibilityChoices,
 	parseOrgVisibilityTooLow,
 	type OrgVisibility,
@@ -37,7 +39,8 @@ export interface OrgVisibilityPrompt {
  * - `ask()` resolves with the chosen visibility, or `null` on cancel.
  * - `inform()` shows the same dialog without choices and resolves when it closes.
  * - A second `ask()` while one is pending settles the first as `null`.
- * - Unmounting the owner settles a pending ask as `null`.
+ * - Unmounting the owner settles a pending ask as `null`. After that, `ask()` resolves `null`
+ *   and `inform()` resolves at once, so a send that is still running ends as cancelled.
  */
 export function createOrgVisibilityPrompt(): OrgVisibilityPrompt {
 	let open = $state(false);
@@ -45,6 +48,7 @@ export function createOrgVisibilityPrompt(): OrgVisibilityPrompt {
 	let requiredMin = $state<OrgVisibility>('unlisted');
 	let choices = $state<OrgVisibility[]>([]);
 	let resolver: ((value: OrgVisibility | null) => void) | null = null;
+	let destroyed = false;
 
 	function settle(value: OrgVisibility | null): void {
 		const resolve = resolver;
@@ -54,6 +58,7 @@ export function createOrgVisibilityPrompt(): OrgVisibilityPrompt {
 	}
 
 	function ask(request: OrgVisibilityAskRequest): Promise<OrgVisibility | null> {
+		if (destroyed) return Promise.resolve(null);
 		settle(null);
 		mode = 'choose';
 		requiredMin = request.requiredMin;
@@ -65,6 +70,7 @@ export function createOrgVisibilityPrompt(): OrgVisibilityPrompt {
 	}
 
 	async function inform(request: OrgVisibilityInformRequest): Promise<void> {
+		if (destroyed) return;
 		settle(null);
 		mode = 'inform';
 		requiredMin = request.requiredMin;
@@ -75,7 +81,10 @@ export function createOrgVisibilityPrompt(): OrgVisibilityPrompt {
 		});
 	}
 
-	onDestroy(() => settle(null));
+	onDestroy(() => {
+		destroyed = true;
+		settle(null);
+	});
 
 	return {
 		ask,
@@ -135,6 +144,20 @@ export function throwIfOrgVisibilityRequired(error: unknown): void {
 	if (isOrgVisibilityChangeNotPermitted(error)) throw new OrgVisibilityNotPermittedError();
 }
 
+export interface WithOrgVisibilityOptions {
+	/**
+	 * Called once after a retry that sent an `org_visibility` choice succeeded. The default
+	 * reloads the admin layout data. A caller that must not reload mid-flow (the event
+	 * editor) passes its own and reloads later.
+	 */
+	onOrgChanged?: () => void;
+}
+
+/** Reloads the organization the admin layout loaded (settings page, dashboard strip, setup card). */
+export function invalidateOrgAdmin(): void {
+	void invalidate(ORG_ADMIN_DEPENDENCY);
+}
+
 /**
  * Runs `send()`. If it throws `OrgVisibilityRequiredError`:
  *
@@ -154,7 +177,8 @@ export function throwIfOrgVisibilityRequired(error: unknown): void {
  */
 export async function withOrgVisibility<T>(
 	send: (orgVisibility?: OrgVisibility) => Promise<T>,
-	prompt: Pick<OrgVisibilityPrompt, 'ask' | 'inform'>
+	prompt: Pick<OrgVisibilityPrompt, 'ask' | 'inform'>,
+	options: WithOrgVisibilityOptions = {}
 ): Promise<T> {
 	try {
 		return await send(undefined);
@@ -168,7 +192,10 @@ export async function withOrgVisibility<T>(
 		const choice = await prompt.ask({ requiredMin, allowed });
 		if (choice === null) throw new OrgVisibilityCancelled();
 		try {
-			return await send(choice);
+			const result = await send(choice);
+			// The retry widened the organization: the admin layout data is stale now.
+			(options.onOrgChanged ?? invalidateOrgAdmin)();
+			return result;
 		} catch (retryErr) {
 			if (!(retryErr instanceof OrgVisibilityNotPermittedError)) throw retryErr;
 			await prompt.inform({ requiredMin });

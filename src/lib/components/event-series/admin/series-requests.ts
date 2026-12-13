@@ -4,6 +4,8 @@ import {
 	organizationadminrecurringeventsUpdateTemplate
 } from '$lib/api/generated/sdk.gen';
 import type {
+	EventDetailSchema,
+	EventSeriesRecurrenceDetailSchema,
 	GenerateSeriesEventsSchema,
 	PropagateScope,
 	RecurringEventCreateSchema,
@@ -51,7 +53,7 @@ export async function generateSeriesEvents(args: {
 	until: string;
 	accessToken: string | null;
 	prompt: Prompt;
-}) {
+}): Promise<EventDetailSchema[]> {
 	const headers = bearer(args.accessToken);
 	const fallback = m['recurringEvents.generateNow.errorToast']();
 	return withOrgVisibility(async (orgVisibility) => {
@@ -79,7 +81,7 @@ export async function updateSeriesTemplate(args: {
 	diff: TemplateEditSchema;
 	accessToken: string | null;
 	prompt: Prompt;
-}) {
+}): Promise<EventSeriesRecurrenceDetailSchema> {
 	const headers = bearer(args.accessToken);
 	const fallback = m['recurringEvents.templateDialog.errorToast']();
 	return withOrgVisibility(async (orgVisibility) => {
@@ -107,7 +109,7 @@ export async function createRecurringSeries(args: {
 	body: RecurringEventCreateSchema;
 	prompt: Prompt;
 	toError: (payload: unknown) => Error;
-}) {
+}): Promise<EventSeriesRecurrenceDetailSchema> {
 	return withOrgVisibility(async (orgVisibility) => {
 		const response = await organizationadminrecurringeventsCreateRecurringEvent({
 			path: { slug: args.slug },

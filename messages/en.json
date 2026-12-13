@@ -15,7 +15,7 @@
 		"confirm": "Continue",
 		"cancel": "Cancel",
 		"informTitle": "Your organization is not visible enough",
-		"informBody": "Only an organization admin can change the organization's visibility. Ask an admin to make it at least {minimum}, then publish again.",
+		"informBody": "Only an organization admin can change the organization's visibility. Ask an admin to make it at least {minimum}, then try again.",
 		"close": "Close"
 	},
 	"orgSettingsVisibility": {

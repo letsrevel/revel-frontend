@@ -14,6 +14,8 @@ const getPermissions = vi.mocked(permissionMyPermissions);
 
 type LoadArg = Parameters<typeof load>[0];
 
+const depends = vi.fn();
+
 async function run(orgPermissions: unknown) {
 	getOrg.mockResolvedValue({
 		data: { id: 'org-1', slug: 'acme' },
@@ -26,7 +28,8 @@ async function run(orgPermissions: unknown) {
 		locals: { user: { accessToken: 'tok' } },
 		params: { slug: 'acme' },
 		fetch: vi.fn(),
-		cookies: { get: vi.fn() }
+		cookies: { get: vi.fn() },
+		depends
 	} as unknown as LoadArg;
 	return (await load(event)) as { canEditOrganization: boolean; canEditEventSeries: boolean };
 }
@@ -48,5 +51,13 @@ describe('org admin layout: canEditOrganization', () => {
 		const data = await run({ default: { edit_organization: false, edit_event_series: true } });
 		expect(data.canEditOrganization).toBe(false);
 		expect(data.canEditEventSeries).toBe(true);
+	});
+});
+
+describe('org admin layout: dependency key', () => {
+	it('declares app:org-admin so a visibility change can reload it', async () => {
+		depends.mockClear();
+		await run('owner');
+		expect(depends).toHaveBeenCalledWith('app:org-admin');
 	});
 });

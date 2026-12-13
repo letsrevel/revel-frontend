@@ -124,3 +124,6 @@ export function orgVisibilityStatusBody(
 ): EventStatusUpdatePayload | undefined {
 	return orgVisibility ? { org_visibility: orgVisibility } : undefined;
 }
+
+/** SvelteKit dependency key of the admin layout load (the organization the settings and dashboard show). */
+export const ORG_ADMIN_DEPENDENCY = 'app:org-admin';

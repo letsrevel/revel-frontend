@@ -1,4 +1,5 @@
 import * as m from '$lib/paraglide/messages.js';
+import type { EventDetailSchema } from '$lib/api/generated/types.gen';
 import { eventadmincoreUpdateEventStatus } from '$lib/api/generated/sdk.gen';
 import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
 import { orgVisibilityStatusBody } from '$lib/utils/org-visibility-error';
@@ -24,7 +25,7 @@ export async function sendEventStatus(args: {
 	status: EventStatusTarget;
 	accessToken: string | null;
 	prompt: Pick<OrgVisibilityPrompt, 'ask' | 'inform'>;
-}) {
+}): Promise<EventDetailSchema> {
 	const { eventId, status, accessToken, prompt } = args;
 	if (!accessToken) throw new Error(m['eventEditPage.error_notAuthenticated']());
 

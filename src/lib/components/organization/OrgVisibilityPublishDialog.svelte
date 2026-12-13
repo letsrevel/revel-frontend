@@ -21,6 +21,61 @@
 		'staff-only': () => m['orgVisibilityPrompt.optionStaffOnlyHelp']()
 	};
 
+	const FOCUSABLE =
+		'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+	const FOCUS_RETRY_FRAMES = 30;
+	const DIALOG_TESTID = 'org-visibility-dialog';
+
+	// The prompt opens in code, so the dialog has no trigger to give focus back to.
+	// Remember what had focus when it opened and restore it on close (WCAG 2.4.3).
+	let opener: Element | null = null;
+	$effect.pre(() => {
+		if (prompt.open && opener === null) opener = document.activeElement;
+	});
+
+	function usable(el: Element | null): el is HTMLElement {
+		return (
+			el instanceof HTMLElement &&
+			el !== document.body &&
+			el.isConnected &&
+			!(el as HTMLButtonElement).disabled
+		);
+	}
+
+	/** First focusable element in an open dialog other than this one (the host's own dialog). */
+	function fallbackTarget(): HTMLElement | null {
+		const hosts = document.querySelectorAll<HTMLElement>('[role="dialog"]');
+		for (const host of Array.from(hosts).reverse()) {
+			if (host.dataset.testid === DIALOG_TESTID) continue;
+			const target = host.querySelector<HTMLElement>(FOCUSABLE);
+			if (target) return target;
+		}
+		return null;
+	}
+
+	/**
+	 * The remembered element may be `disabled` for a moment while the host's mutation
+	 * settles, so retry for a few frames before falling back to the host dialog.
+	 */
+	function restoreFocus(target: Element | null, frame = 0): void {
+		if (usable(target)) {
+			target.focus();
+			return;
+		}
+		if (frame < FOCUS_RETRY_FRAMES && target?.isConnected) {
+			requestAnimationFrame(() => restoreFocus(target, frame + 1));
+			return;
+		}
+		fallbackTarget()?.focus();
+	}
+
+	function handleCloseAutoFocus(event: Event): void {
+		event.preventDefault();
+		const target = opener;
+		opener = null;
+		restoreFocus(target);
+	}
+
 	let picked = $state<OrgVisibility | null>(null);
 	// The first choice is preselected until the organizer picks another one.
 	const selected = $derived<OrgVisibility | undefined>(
@@ -46,7 +101,11 @@
 </script>
 
 <Dialog open={prompt.open} onOpenChange={handleOpenChange}>
-	<DialogContent class="max-h-[90vh] max-w-md overflow-y-auto" data-testid="org-visibility-dialog">
+	<DialogContent
+		class="max-h-[90vh] max-w-md overflow-y-auto"
+		data-testid={DIALOG_TESTID}
+		onCloseAutoFocus={handleCloseAutoFocus}
+	>
 		<DialogTitle class="text-lg font-bold text-foreground">
 			{informing ? m['orgVisibilityPrompt.informTitle']() : m['orgVisibilityPrompt.title']()}
 		</DialogTitle>

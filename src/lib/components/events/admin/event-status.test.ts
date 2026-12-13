@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
+import type { EventDetailSchema } from '$lib/api/generated/types.gen';
 
 vi.mock('$lib/api/generated/sdk.gen', () => ({ eventadmincoreUpdateEventStatus: vi.fn() }));
 import { eventadmincoreUpdateEventStatus } from '$lib/api/generated/sdk.gen';
@@ -8,7 +9,10 @@ import { isSilentStatusError, sendEventStatus } from './event-status';
 const send = vi.mocked(eventadmincoreUpdateEventStatus);
 const TOO_LOW = { code: 'org_visibility_too_low', required_min: 'unlisted' };
 
-function run(ask: (r: unknown) => Promise<unknown>, accessToken: string | null = 'tok') {
+function run(
+	ask: (r: unknown) => Promise<unknown>,
+	accessToken: string | null = 'tok'
+): { result: Promise<EventDetailSchema>; prompt: { ask: Mock; inform: Mock } } {
 	const prompt = { ask: vi.fn(ask), inform: vi.fn().mockResolvedValue(undefined) };
 	const result = sendEventStatus({
 		eventId: 'e1',

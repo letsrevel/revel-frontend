@@ -20,6 +20,7 @@ import type {
 import type { FaqDraft } from '$lib/components/faq/faq-draft.svelte';
 import {
 	OrgVisibilityCancelled,
+	invalidateOrgAdmin,
 	throwIfOrgVisibilityRequired,
 	withOrgVisibility,
 	type OrgVisibilityPrompt
@@ -117,25 +118,29 @@ function createCreateEventMutation(ctx: EventSaveContext) {
 	}));
 }
 
-function createUpdateEventMutation(ctx: EventSaveContext) {
+function createUpdateEventMutation(ctx: EventSaveContext, onOrgChanged: () => void) {
 	return createMutation(() => ({
 		mutationFn: async ({ id, data }: { id: string; data: Partial<EventEditSchema> }) => {
-			return withOrgVisibility(async (orgVisibility) => {
-				const response = await eventadmincoreUpdateEvent({
-					path: { event_id: id },
-					body: { ...(data as EventEditSchema), ...orgVisibilityBody(orgVisibility) },
-					headers: ifMatchHeaders(ctx.etag)
-				});
-				if (isPreconditionFailed(response)) throw new StaleEventError();
-				if (!response.data) {
-					throwIfOrgVisibilityRequired(response.error);
-					throw new SaveStepError(
-						refusalMessage(response.error, m['eventWizard.error_failedToUpdate']())
-					);
-				}
-				ctx.etag = readEtag(response);
-				return response.data;
-			}, ctx.orgVisibilityPrompt);
+			return withOrgVisibility(
+				async (orgVisibility) => {
+					const response = await eventadmincoreUpdateEvent({
+						path: { event_id: id },
+						body: { ...(data as EventEditSchema), ...orgVisibilityBody(orgVisibility) },
+						headers: ifMatchHeaders(ctx.etag)
+					});
+					if (isPreconditionFailed(response)) throw new StaleEventError();
+					if (!response.data) {
+						throwIfOrgVisibilityRequired(response.error);
+						throw new SaveStepError(
+							refusalMessage(response.error, m['eventWizard.error_failedToUpdate']())
+						);
+					}
+					ctx.etag = readEtag(response);
+					return response.data;
+				},
+				ctx.orgVisibilityPrompt,
+				{ onOrgChanged }
+			);
 		},
 		onError: (error: Error) => {
 			// A stale event is not an error message: handleSave shows the conflict banner.
@@ -151,7 +156,13 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 	// --- Mutations ---
 
 	const createEventMutation = createCreateEventMutation(ctx);
-	const updateEventMutation = createUpdateEventMutation(ctx);
+	// A retry that widened the organization makes the admin layout data stale. Reloading it
+	// mid-save would rerun the edit page load (it awaits the layout), so record it and reload
+	// once handleSave ends, in its `finally`, so a later failed step still triggers it.
+	let orgChanged = false;
+	const updateEventMutation = createUpdateEventMutation(ctx, () => {
+		orgChanged = true;
+	});
 
 	// Image mutations (upload/delete logo & cover art) — shared factory
 	const { uploadLogoMutation, uploadCoverArtMutation, deleteLogoMutation, deleteCoverArtMutation } =
@@ -424,6 +435,10 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 					: m['eventWizard.error_failedToSaveDetails']();
 		} finally {
 			ctx.isSaving = false;
+			if (orgChanged) {
+				orgChanged = false;
+				invalidateOrgAdmin();
+			}
 		}
 	}
 

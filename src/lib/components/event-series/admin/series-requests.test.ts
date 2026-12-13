@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 
 vi.mock('$lib/api/generated/sdk.gen', () => ({
 	organizationadminrecurringeventsCreateRecurringEvent: vi.fn(),
@@ -20,7 +20,10 @@ import {
 
 const TOO_LOW = { code: 'org_visibility_too_low', required_min: 'unlisted' };
 
-function makePrompt(choice: 'public' | null) {
+function makePrompt(choice: 'public' | null): {
+	ask: Mock;
+	inform: Mock;
+} {
 	return { ask: vi.fn().mockResolvedValue(choice), inform: vi.fn().mockResolvedValue(undefined) };
 }
 

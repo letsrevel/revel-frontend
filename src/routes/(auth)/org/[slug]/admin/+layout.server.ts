@@ -4,8 +4,11 @@ import type { LayoutServerLoad } from './$types';
 import { organizationadmincoreGetOrganization, permissionMyPermissions } from '$lib/api';
 import { readEtag } from '$lib/components/events/admin/editor/etag';
 import { log } from '$lib/server/logger';
+import { ORG_ADMIN_DEPENDENCY } from '$lib/utils/org-visibility-error';
 
-export const load: LayoutServerLoad = async ({ locals, params, fetch, cookies }) => {
+export const load: LayoutServerLoad = async ({ locals, params, fetch, cookies, depends }) => {
+	// A publish that widened the organization invalidates this key (see withOrgVisibility).
+	depends(ORG_ADMIN_DEPENDENCY);
 	const user = locals.user;
 
 	// Ensure user is authenticated
