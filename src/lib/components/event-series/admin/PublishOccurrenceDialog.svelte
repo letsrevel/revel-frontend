@@ -13,6 +13,7 @@
 	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
 	import {
 		createOrgVisibilityPrompt,
+		invalidateOrgAdmin,
 		OrgVisibilityCancelled,
 		throwIfOrgVisibilityRequired,
 		withOrgVisibility
@@ -53,24 +54,34 @@
 
 	const orgVisibilityPrompt = createOrgVisibilityPrompt();
 
+	let orgChanged = false;
+
 	const publishMutation = createMutation(() => ({
 		mutationFn: async () => {
 			if (!accessToken) throw new Error(m['eventEditPage.error_notAuthenticated']());
 			if (!event) throw new Error(m['eventEditPage.error_noEventSelected']());
 			const eventId = event.id;
-			return withOrgVisibility(async (orgVisibility) => {
-				const response = await eventadmincoreUpdateEventStatus({
-					path: { event_id: eventId, status: 'open' },
-					body: orgVisibilityStatusBody(orgVisibility),
-					headers: { Authorization: `Bearer ${accessToken}` }
-				});
-				if (response.error) {
-					throwIfOrgVisibilityRequired(response.error);
-					const payload = response.error as Record<string, unknown>;
-					throw new Error(extractErrorMessage(payload));
+			return withOrgVisibility(
+				async (orgVisibility) => {
+					const response = await eventadmincoreUpdateEventStatus({
+						path: { event_id: eventId, status: 'open' },
+						body: orgVisibilityStatusBody(orgVisibility),
+						headers: { Authorization: `Bearer ${accessToken}` }
+					});
+					if (response.error) {
+						throwIfOrgVisibilityRequired(response.error);
+						const payload = response.error as Record<string, unknown>;
+						throw new Error(extractErrorMessage(payload));
+					}
+					return response.data;
+				},
+				orgVisibilityPrompt,
+				{
+					onOrgChanged: () => {
+						orgChanged = true;
+					}
 				}
-				return response.data;
-			}, orgVisibilityPrompt);
+			);
 		},
 		onSuccess: async () => {
 			// Full series invalidation refreshes the upcoming list (status flip
@@ -80,6 +91,10 @@
 			await invalidateSeries(queryClient, organizationSlug, seriesId);
 			toast.success(m['recurringEvents.publishOccurrenceDialog.successToast']());
 			onClose();
+			if (orgChanged) {
+				orgChanged = false;
+				invalidateOrgAdmin();
+			}
 		},
 		onError: (err: Error) => {
 			// The organizer dismissed the visibility prompt: stay open and idle.

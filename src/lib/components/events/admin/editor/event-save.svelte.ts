@@ -410,7 +410,13 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 			toast.success(m['eventWizard.eventUpdatedSuccess']());
 
 			if (andExit) {
-				goto(resolve('/(auth)/org/[slug]/admin/events', { slug: ctx.organization.slug }));
+				// A separate invalidate would replace the navigation token and abort this goto,
+				// so an org change rides on the navigation itself.
+				const invalidateAll = orgChanged;
+				orgChanged = false;
+				void goto(resolve('/(auth)/org/[slug]/admin/events', { slug: ctx.organization.slug }), {
+					invalidateAll
+				});
 			}
 		} catch (error) {
 			if (error instanceof StaleEventError) {

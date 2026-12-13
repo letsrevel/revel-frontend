@@ -32,13 +32,14 @@ const sites = [
 		name: 'generate',
 		fn: vi.mocked(generate),
 		ok: [] as unknown[],
-		call: (prompt: ReturnType<typeof makePrompt>) =>
+		call: (prompt: ReturnType<typeof makePrompt>, onOrgChanged?: () => void) =>
 			generateSeriesEvents({
 				slug: 'acme',
 				seriesId: 's1',
 				until: '2030-01-01T00:00:00Z',
 				accessToken: 'tok',
-				prompt
+				prompt,
+				onOrgChanged
 			}),
 		body: (fn: { mock: { calls: unknown[][] } }, n: number) =>
 			(fn.mock.calls[n][0] as { body: unknown }).body,
@@ -48,14 +49,15 @@ const sites = [
 		name: 'template',
 		fn: vi.mocked(update),
 		ok: {},
-		call: (prompt: ReturnType<typeof makePrompt>) =>
+		call: (prompt: ReturnType<typeof makePrompt>, onOrgChanged?: () => void) =>
 			updateSeriesTemplate({
 				slug: 'acme',
 				seriesId: 's1',
 				propagate: 'future_unmodified',
 				diff: { name: 'New' },
 				accessToken: 'tok',
-				prompt
+				prompt,
+				onOrgChanged
 			}),
 		body: (fn: { mock: { calls: unknown[][] } }, n: number) =>
 			(fn.mock.calls[n][0] as { body: unknown }).body,
@@ -65,11 +67,12 @@ const sites = [
 		name: 'create',
 		fn: vi.mocked(create),
 		ok: { id: 'series-1' },
-		call: (prompt: ReturnType<typeof makePrompt>) =>
+		call: (prompt: ReturnType<typeof makePrompt>, onOrgChanged?: () => void) =>
 			createRecurringSeries({
 				slug: 'acme',
 				body: { series_name: 'Weekly', auto_publish: true, event: { name: 'Run' } } as never,
 				prompt,
+				onOrgChanged,
 				toError: (p) => new Error(seriesErrorMessage(p, 'fallback'))
 			}),
 		body: (fn: { mock: { calls: unknown[][] } }, n: number) =>
@@ -98,6 +101,20 @@ describe.each(sites)('$name request with the org visibility retry', (site) => {
 			'withChoice' in site ? site.withChoice : { ...site.firstBody, org_visibility: 'public' }
 		);
 		expect(prompt.ask).toHaveBeenCalledWith({ requiredMin: 'unlisted', allowed: undefined });
+	});
+
+	it('forwards onOrgChanged once, only after the retry with a choice succeeded', async () => {
+		site.fn
+			.mockResolvedValueOnce({ error: TOO_LOW } as never)
+			.mockResolvedValueOnce({ data: site.ok } as never);
+		const onOrgChanged = vi.fn();
+		await site.call(makePrompt('public'), onOrgChanged);
+		expect(onOrgChanged).toHaveBeenCalledOnce();
+
+		onOrgChanged.mockClear();
+		site.fn.mockResolvedValueOnce({ data: site.ok } as never);
+		await site.call(makePrompt('public'), onOrgChanged);
+		expect(onOrgChanged).not.toHaveBeenCalled();
 	});
 
 	it('throws OrgVisibilityCancelled after a single send when the prompt is dismissed', async () => {

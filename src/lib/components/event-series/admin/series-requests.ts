@@ -53,25 +53,31 @@ export async function generateSeriesEvents(args: {
 	until: string;
 	accessToken: string | null;
 	prompt: Prompt;
+	/** Called once when the retry widened the organization. The caller reloads the admin data. */
+	onOrgChanged?: () => void;
 }): Promise<EventDetailSchema[]> {
 	const headers = bearer(args.accessToken);
 	const fallback = m['recurringEvents.generateNow.errorToast']();
-	return withOrgVisibility(async (orgVisibility) => {
-		const fields: GenerateSeriesEventsSchema = {
-			...(args.until.trim() ? { until: args.until } : {}),
-			...orgVisibilityBody(orgVisibility)
-		};
-		const response = await organizationadminrecurringeventsGenerateEvents({
-			path: { slug: args.slug, series_id: args.seriesId },
-			body: Object.keys(fields).length > 0 ? fields : null,
-			headers
-		});
-		if (response.error) {
-			throwIfOrgVisibilityRequired(response.error);
-			throw new Error(seriesErrorMessage(response.error, fallback));
-		}
-		return response.data ?? [];
-	}, args.prompt);
+	return withOrgVisibility(
+		async (orgVisibility) => {
+			const fields: GenerateSeriesEventsSchema = {
+				...(args.until.trim() ? { until: args.until } : {}),
+				...orgVisibilityBody(orgVisibility)
+			};
+			const response = await organizationadminrecurringeventsGenerateEvents({
+				path: { slug: args.slug, series_id: args.seriesId },
+				body: Object.keys(fields).length > 0 ? fields : null,
+				headers
+			});
+			if (response.error) {
+				throwIfOrgVisibilityRequired(response.error);
+				throw new Error(seriesErrorMessage(response.error, fallback));
+			}
+			return response.data ?? [];
+		},
+		args.prompt,
+		{ onOrgChanged: args.onOrgChanged }
+	);
 }
 
 export async function updateSeriesTemplate(args: {
@@ -81,22 +87,28 @@ export async function updateSeriesTemplate(args: {
 	diff: TemplateEditSchema;
 	accessToken: string | null;
 	prompt: Prompt;
+	/** Called once when the retry widened the organization. The caller reloads the admin data. */
+	onOrgChanged?: () => void;
 }): Promise<EventSeriesRecurrenceDetailSchema> {
 	const headers = bearer(args.accessToken);
 	const fallback = m['recurringEvents.templateDialog.errorToast']();
-	return withOrgVisibility(async (orgVisibility) => {
-		const response = await organizationadminrecurringeventsUpdateTemplate({
-			path: { slug: args.slug, series_id: args.seriesId },
-			query: { propagate: args.propagate },
-			body: { ...args.diff, ...orgVisibilityBody(orgVisibility) },
-			headers
-		});
-		if (response.error) {
-			throwIfOrgVisibilityRequired(response.error);
-			throw new Error(seriesErrorMessage(response.error, fallback));
-		}
-		return response.data;
-	}, args.prompt);
+	return withOrgVisibility(
+		async (orgVisibility) => {
+			const response = await organizationadminrecurringeventsUpdateTemplate({
+				path: { slug: args.slug, series_id: args.seriesId },
+				query: { propagate: args.propagate },
+				body: { ...args.diff, ...orgVisibilityBody(orgVisibility) },
+				headers
+			});
+			if (response.error) {
+				throwIfOrgVisibilityRequired(response.error);
+				throw new Error(seriesErrorMessage(response.error, fallback));
+			}
+			return response.data;
+		},
+		args.prompt,
+		{ onOrgChanged: args.onOrgChanged }
+	);
 }
 
 /**
@@ -108,18 +120,24 @@ export async function createRecurringSeries(args: {
 	slug: string;
 	body: RecurringEventCreateSchema;
 	prompt: Prompt;
+	/** Called once when the retry widened the organization. The caller reloads the admin data. */
+	onOrgChanged?: () => void;
 	toError: (payload: unknown) => Error;
 }): Promise<EventSeriesRecurrenceDetailSchema> {
-	return withOrgVisibility(async (orgVisibility) => {
-		const response = await organizationadminrecurringeventsCreateRecurringEvent({
-			path: { slug: args.slug },
-			body: { ...args.body, event: { ...args.body.event, ...orgVisibilityBody(orgVisibility) } }
-		});
-		if (response.error) {
-			throwIfOrgVisibilityRequired(response.error);
-			throw args.toError(response.error);
-		}
-		if (!response.data) throw new Error(m['recurringEvents.error.422Generic']());
-		return response.data;
-	}, args.prompt);
+	return withOrgVisibility(
+		async (orgVisibility) => {
+			const response = await organizationadminrecurringeventsCreateRecurringEvent({
+				path: { slug: args.slug },
+				body: { ...args.body, event: { ...args.body.event, ...orgVisibilityBody(orgVisibility) } }
+			});
+			if (response.error) {
+				throwIfOrgVisibilityRequired(response.error);
+				throw args.toError(response.error);
+			}
+			if (!response.data) throw new Error(m['recurringEvents.error.422Generic']());
+			return response.data;
+		},
+		args.prompt,
+		{ onOrgChanged: args.onOrgChanged }
+	);
 }

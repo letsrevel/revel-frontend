@@ -15,6 +15,7 @@
 	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
 	import {
 		createOrgVisibilityPrompt,
+		invalidateOrgAdmin,
 		OrgVisibilityCancelled
 	} from '$lib/components/organization/org-visibility-prompt.svelte';
 	import { generateSeriesEvents } from './series-requests';
@@ -61,6 +62,7 @@
 	}
 
 	const orgVisibilityPrompt = createOrgVisibilityPrompt();
+	let orgChanged = false;
 
 	const generateMutation = createMutation(() => ({
 		mutationFn: (): Promise<EventDetailSchema[]> =>
@@ -69,7 +71,8 @@
 				seriesId: series.id,
 				until: untilLocal,
 				accessToken,
-				prompt: orgVisibilityPrompt
+				prompt: orgVisibilityPrompt,
+				onOrgChanged: () => (orgChanged = true)
 			}),
 		onSuccess: async (events: EventDetailSchema[]) => {
 			// Always invalidate — even a zero-event response means the backend
@@ -93,6 +96,10 @@
 				);
 			}
 			onClose();
+			if (orgChanged) {
+				orgChanged = false;
+				invalidateOrgAdmin();
+			}
 		},
 		onError: (err: Error) => {
 			// The organizer dismissed the visibility prompt: stay open and idle.

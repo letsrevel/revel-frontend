@@ -332,6 +332,7 @@
 	type CreateResponse = Awaited<ReturnType<typeof createRecurringSeries>>;
 
 	const orgVisibilityPrompt = createOrgVisibilityPrompt();
+	let orgChanged = false;
 
 	const createMutation_ = createMutation(() => ({
 		mutationFn: async (): Promise<CreateResponse> => {
@@ -372,6 +373,7 @@
 				slug: organization.slug,
 				body,
 				prompt: orgVisibilityPrompt,
+				onOrgChanged: () => (orgChanged = true),
 				toError: (payload) => {
 					const errorPayload = payload as Record<string, unknown>;
 					const err = new Error(extractErrorMessage(errorPayload)) as Error & {
@@ -388,7 +390,9 @@
 				resolve('/(auth)/org/[slug]/admin/event-series/[series_id]', {
 					slug: organization.slug,
 					series_id: data.id
-				})
+				}),
+				// A widened organization makes the admin layout data stale: reload it with the navigation.
+				{ invalidateAll: orgChanged }
 			);
 		},
 		onError: (error: Error & { fieldErrors?: Record<string, string> }) => {

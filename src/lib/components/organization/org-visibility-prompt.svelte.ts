@@ -147,13 +147,18 @@ export function throwIfOrgVisibilityRequired(error: unknown): void {
 export interface WithOrgVisibilityOptions {
 	/**
 	 * Called once after a retry that sent an `org_visibility` choice succeeded. The default
-	 * reloads the admin layout data. A caller that must not reload mid-flow (the event
-	 * editor) passes its own and reloads later.
+	 * is a no-op: `withOrgVisibility` never reloads data itself, because it runs before the
+	 * caller's own success handling (reload, navigation, closing a dialog). A caller records
+	 * the change here and calls `invalidateOrgAdmin()` (or navigates with `invalidateAll`)
+	 * after its own success handling. A caller that reloads the window needs no callback.
 	 */
 	onOrgChanged?: () => void;
 }
 
-/** Reloads the organization the admin layout loaded (settings page, dashboard strip, setup card). */
+/**
+ * Reloads the organization the admin layout loaded (settings page, dashboard strip, setup card).
+ * Call it after the caller's own success handling, never from inside a navigation it starts.
+ */
 export function invalidateOrgAdmin(): void {
 	void invalidate(ORG_ADMIN_DEPENDENCY);
 }
@@ -193,8 +198,8 @@ export async function withOrgVisibility<T>(
 		if (choice === null) throw new OrgVisibilityCancelled();
 		try {
 			const result = await send(choice);
-			// The retry widened the organization: the admin layout data is stale now.
-			(options.onOrgChanged ?? invalidateOrgAdmin)();
+			// The retry widened the organization: tell the caller. It decides when to reload.
+			options.onOrgChanged?.();
 			return result;
 		} catch (retryErr) {
 			if (!(retryErr instanceof OrgVisibilityNotPermittedError)) throw retryErr;

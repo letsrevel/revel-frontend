@@ -106,14 +106,13 @@ describe('withOrgVisibility', () => {
 		expect(send).toHaveBeenLastCalledWith('public');
 	});
 
-	it('reloads the admin layout after a retry with a choice succeeded', async () => {
+	it('never invalidates by itself, even after a retry with a choice succeeded', async () => {
 		const send = vi.fn().mockRejectedValueOnce(required()).mockResolvedValueOnce('done');
 		await withOrgVisibility(send, { ask: vi.fn().mockResolvedValue('public'), inform });
-		expect(invalidate).toHaveBeenCalledOnce();
-		expect(invalidate).toHaveBeenCalledWith('app:org-admin');
+		expect(invalidate).not.toHaveBeenCalled();
 	});
 
-	it('calls onOrgChanged instead of reloading when the caller passes it', async () => {
+	it('calls onOrgChanged exactly once after a retry with a choice succeeded', async () => {
 		const send = vi.fn().mockRejectedValueOnce(required()).mockResolvedValueOnce('done');
 		const onOrgChanged = vi.fn();
 		await withOrgVisibility(
@@ -125,23 +124,35 @@ describe('withOrgVisibility', () => {
 		expect(invalidate).not.toHaveBeenCalled();
 	});
 
-	it('does not reload on first-attempt success, cancel, or error', async () => {
-		await withOrgVisibility(vi.fn().mockResolvedValue('ok'), { ask: vi.fn(), inform });
+	it('does not call onOrgChanged on first-attempt success, cancel, or error', async () => {
+		const onOrgChanged = vi.fn();
+		await withOrgVisibility(
+			vi.fn().mockResolvedValue('ok'),
+			{ ask: vi.fn(), inform },
+			{ onOrgChanged }
+		);
 		await expect(
-			withOrgVisibility(vi.fn().mockRejectedValue(required()), {
-				ask: vi.fn().mockResolvedValue(null),
-				inform
-			})
+			withOrgVisibility(
+				vi.fn().mockRejectedValue(required()),
+				{ ask: vi.fn().mockResolvedValue(null), inform },
+				{ onOrgChanged }
+			)
 		).rejects.toBeInstanceOf(OrgVisibilityCancelled);
 		await expect(
 			withOrgVisibility(
 				vi.fn().mockRejectedValueOnce(required()).mockRejectedValueOnce(new Error('boom')),
-				{ ask: vi.fn().mockResolvedValue('public'), inform }
+				{ ask: vi.fn().mockResolvedValue('public'), inform },
+				{ onOrgChanged }
 			)
 		).rejects.toThrow('boom');
 		await expect(
-			withOrgVisibility(vi.fn().mockRejectedValue(new Error('boom')), { ask: vi.fn(), inform })
+			withOrgVisibility(
+				vi.fn().mockRejectedValue(new Error('boom')),
+				{ ask: vi.fn(), inform },
+				{ onOrgChanged }
+			)
 		).rejects.toThrow('boom');
+		expect(onOrgChanged).not.toHaveBeenCalled();
 		expect(invalidate).not.toHaveBeenCalled();
 	});
 

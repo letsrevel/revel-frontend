@@ -22,6 +22,7 @@
 	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
 	import {
 		createOrgVisibilityPrompt,
+		invalidateOrgAdmin,
 		OrgVisibilityCancelled
 	} from '$lib/components/organization/org-visibility-prompt.svelte';
 	import { updateSeriesTemplate } from './series-requests';
@@ -240,6 +241,7 @@
 	// --- Mutation ---
 
 	const orgVisibilityPrompt = createOrgVisibilityPrompt();
+	let orgChanged = false;
 
 	const updateMutation = createMutation(() => ({
 		mutationFn: () =>
@@ -249,7 +251,8 @@
 				propagate: propagateScope,
 				diff,
 				accessToken,
-				prompt: orgVisibilityPrompt
+				prompt: orgVisibilityPrompt,
+				onOrgChanged: () => (orgChanged = true)
 			}),
 		onSuccess: async () => {
 			await invalidateSeries(queryClient, organizationSlug, series.id);
@@ -258,6 +261,10 @@
 			});
 			toast.success(m['recurringEvents.templateDialog.savedToast']());
 			onClose();
+			if (orgChanged) {
+				orgChanged = false;
+				invalidateOrgAdmin();
+			}
 		},
 		onError: (err: Error) => {
 			// The organizer dismissed the visibility prompt: stay open and idle.

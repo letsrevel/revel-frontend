@@ -5,7 +5,7 @@ import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelt
 import type { EventDetailSchema, OrganizationRetrieveSchema } from '$lib/api/generated/types.gen';
 import EventSaveHarness from './EventSaveHarness.test.svelte';
 import { toast } from 'svelte-sonner';
-import { invalidate } from '$app/navigation';
+import { goto, invalidate } from '$app/navigation';
 import { refusalMessage, type EventSave, type EventSaveContext } from './event-save.svelte';
 import type { EditorFormData } from './types';
 import { FaqDraft } from '$lib/components/faq/faq-draft.svelte';
@@ -606,6 +606,32 @@ describe('event save: organization visibility prompt (#1470)', () => {
 
 		expect(ctx.errorMessage).not.toBeNull();
 		expect(invalidate).toHaveBeenCalledOnce();
+	});
+
+	it('save and exit after an org change navigates with invalidateAll and never invalidates', async () => {
+		sdk.eventadmincoreUpdateEvent
+			.mockResolvedValueOnce(tooLow())
+			.mockResolvedValueOnce({ data: { id: 'event-1' }, error: undefined });
+		const ctx = makeCtx();
+		(ctx as { orgVisibilityPrompt: unknown }).orgVisibilityPrompt = {
+			ask: vi.fn().mockResolvedValue('public'),
+			inform: vi.fn().mockResolvedValue(undefined)
+		};
+		await mountSave(ctx).handleSave(true);
+
+		expect(goto).toHaveBeenCalledOnce();
+		expect(vi.mocked(goto).mock.calls[0][1]).toMatchObject({ invalidateAll: true });
+		// A separate invalidate would replace the navigation token and abort the goto.
+		expect(invalidate).not.toHaveBeenCalled();
+	});
+
+	it('save and exit without an org change navigates without invalidateAll', async () => {
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue({ data: { id: 'event-1' }, error: undefined });
+		await mountSave(makeCtx()).handleSave(true);
+
+		expect(goto).toHaveBeenCalledOnce();
+		expect(vi.mocked(goto).mock.calls[0][1]).toMatchObject({ invalidateAll: false });
+		expect(invalidate).not.toHaveBeenCalled();
 	});
 
 	it('does not reload the organization when no choice was applied', async () => {

@@ -3,12 +3,14 @@ import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
+import { invalidate } from '$app/navigation';
 import PublishOccurrenceDialog from './PublishOccurrenceDialog.svelte';
 import type { EventInListSchema } from '$lib/api/generated/types.gen';
 
 const sdk = vi.hoisted(() => ({ eventadmincoreUpdateEventStatus: vi.fn() }));
 vi.mock('$lib/api/generated/sdk.gen', () => sdk);
 vi.mock('$lib/queries/event-series', () => ({ invalidateSeries: vi.fn() }));
+vi.mock('$app/navigation', () => ({ invalidate: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const TOO_LOW = {
@@ -56,6 +58,20 @@ describe('PublishOccurrenceDialog: organization visibility (#1470)', () => {
 			org_visibility: 'public'
 		});
 		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		// The organization was widened: the admin layout reloads once, after the dialog closed.
+		await waitFor(() => expect(invalidate).toHaveBeenCalledOnce());
+		expect(invalidate).toHaveBeenCalledWith('app:org-admin');
+	});
+
+	it('does not reload the admin layout when the publish needed no choice', async () => {
+		sdk.eventadmincoreUpdateEventStatus.mockResolvedValue({
+			data: { id: 'ev-1' },
+			error: undefined
+		});
+		const onClose = mount();
+		await userEvent.setup().click(screen.getByTestId('publish-occurrence-confirm'));
+		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		expect(invalidate).not.toHaveBeenCalled();
 	});
 
 	it('stays open and idle, with no error banner, when the prompt is cancelled', async () => {

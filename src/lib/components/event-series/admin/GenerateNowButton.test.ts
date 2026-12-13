@@ -3,12 +3,14 @@ import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
+import { invalidate } from '$app/navigation';
 import GenerateNowButton from './GenerateNowButton.svelte';
 import type { EventSeriesRecurrenceDetailSchema } from '$lib/api/generated/types.gen';
 
 const sdk = vi.hoisted(() => ({ organizationadminrecurringeventsGenerateEvents: vi.fn() }));
 vi.mock('$lib/api/generated/sdk.gen', () => sdk);
 vi.mock('$lib/queries/event-series', () => ({ invalidateSeries: vi.fn() }));
+vi.mock('$app/navigation', () => ({ invalidate: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const TOO_LOW = {
@@ -48,6 +50,16 @@ describe('GenerateNowButton: organization visibility (#1470)', () => {
 		await waitFor(() => expect(generate).toHaveBeenCalledTimes(2));
 		expect(generate.mock.calls[1][0].body).toEqual({ org_visibility: 'public' });
 		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		await waitFor(() => expect(invalidate).toHaveBeenCalledOnce());
+		expect(invalidate).toHaveBeenCalledWith('app:org-admin');
+	});
+
+	it('does not reload the admin layout when no choice was needed', async () => {
+		generate.mockResolvedValue({ data: [], error: undefined });
+		const onClose = mount();
+		await userEvent.setup().click(screen.getByTestId('generate-now-submit'));
+		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		expect(invalidate).not.toHaveBeenCalled();
 	});
 
 	it('stays open with no error banner when the prompt is cancelled', async () => {
