@@ -12,7 +12,7 @@
 		"optionMembersOnlyHelp": "Visible to members only.",
 		"optionStaffOnlyLabel": "Staff only",
 		"optionStaffOnlyHelp": "Visible to staff only.",
-		"confirm": "Publish",
+		"confirm": "Continue",
 		"cancel": "Cancel"
 	},
 	"orgSettingsVisibility": {

@@ -132,7 +132,7 @@ describe('OrgVisibilityPublishDialog', () => {
 		expect(screen.getByRole('group', { name: 'Organization visibility' })).toBeInTheDocument();
 
 		await user.click(screen.getByRole('radio', { name: /Public/ }));
-		await user.click(screen.getByRole('button', { name: 'Publish' }));
+		await user.click(screen.getByRole('button', { name: 'Continue' }));
 		await expect(answer).resolves.toBe('public');
 	});
 
@@ -144,7 +144,7 @@ describe('OrgVisibilityPublishDialog', () => {
 		first.focus();
 		await user.keyboard('{ArrowDown}');
 		expect(screen.getByRole('radio', { name: /Public/ })).toBeChecked();
-		await user.click(screen.getByRole('button', { name: 'Publish' }));
+		await user.click(screen.getByRole('button', { name: 'Continue' }));
 		await expect(answer).resolves.toBe('public');
 	});
 

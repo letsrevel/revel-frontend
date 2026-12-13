@@ -1,5 +1,32 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"orgVisibilityPrompt": {
+		"title": "Sichtbarkeit deiner Organisation festlegen",
+		"body": "Die Veranstaltungsseite verlinkt auf die Seite deiner Organisation. Deine Organisation muss mindestens so sichtbar sein wie die Veranstaltung. Wähle, wie sichtbar sie wird.",
+		"groupLabel": "Sichtbarkeit der Organisation",
+		"optionPublicLabel": "Öffentlich",
+		"optionPublicHelp": "Für alle sichtbar und in der Suche auffindbar.",
+		"optionUnlistedLabel": "Nicht gelistet",
+		"optionUnlistedHelp": "Mit einem Link erreichbar, aber nicht in der Suche gelistet.",
+		"optionMembersOnlyLabel": "Nur Mitglieder",
+		"optionMembersOnlyHelp": "Nur für Mitglieder sichtbar.",
+		"optionStaffOnlyLabel": "Nur Team",
+		"optionStaffOnlyHelp": "Nur für das Team sichtbar.",
+		"confirm": "Weiter",
+		"cancel": "Abbrechen"
+	},
+	"orgSettingsVisibility": {
+		"belowLiveEvents": [
+			{
+				"declarations": ["input count", "local countPlural = count: plural"],
+				"selectors": ["countPlural"],
+				"match": {
+					"countPlural=one": "Für {count} veröffentlichte Veranstaltung muss diese Organisation mindestens „{minimum}“ sein. Wähle „{minimum}“ oder eine sichtbarere Option, oder mache die Veranstaltung zuerst weniger sichtbar.",
+					"countPlural=*": "Für {count} veröffentlichte Veranstaltungen muss diese Organisation mindestens „{minimum}“ sein. Wähle „{minimum}“ oder eine sichtbarere Option, oder mache die Veranstaltungen zuerst weniger sichtbar."
+				}
+			}
+		]
+	},
 	"eventSchedule": {
 		"title": "Programm",
 		"description": "Was wann passiert",

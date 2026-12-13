@@ -1,5 +1,32 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"orgVisibilityPrompt": {
+		"title": "Rends ton organisation visible",
+		"body": "La page de l'événement renvoie vers la page de ton organisation. Ton organisation doit être au moins aussi visible que l'événement. Choisis son niveau de visibilité.",
+		"groupLabel": "Visibilité de l'organisation",
+		"optionPublicLabel": "Public",
+		"optionPublicHelp": "Répertoriée et trouvable par tout le monde.",
+		"optionUnlistedLabel": "Non répertorié",
+		"optionUnlistedHelp": "Accessible avec un lien, mais non répertorié dans la recherche.",
+		"optionMembersOnlyLabel": "Membres uniquement",
+		"optionMembersOnlyHelp": "Visible uniquement par les membres.",
+		"optionStaffOnlyLabel": "Équipe uniquement",
+		"optionStaffOnlyHelp": "Visible uniquement par l'équipe.",
+		"confirm": "Continuer",
+		"cancel": "Annuler"
+	},
+	"orgSettingsVisibility": {
+		"belowLiveEvents": [
+			{
+				"declarations": ["input count", "local countPlural = count: plural"],
+				"selectors": ["countPlural"],
+				"match": {
+					"countPlural=one": "{count} événement publié exige que cette organisation soit au moins {minimum}. Choisis {minimum} ou une option plus visible, ou rends d'abord cet événement moins visible.",
+					"countPlural=*": "{count} événements publiés exigent que cette organisation soit au moins {minimum}. Choisis {minimum} ou une option plus visible, ou rends d'abord ces événements moins visibles."
+				}
+			}
+		]
+	},
 	"SFwESEssentialsStep": {
 		"clearDescriptiveName": "Choisis un nom clair et descriptif pour ton événement",
 		"whereWillThisEventTakePlace": "Où cet événement aura-t-il lieu ?",
