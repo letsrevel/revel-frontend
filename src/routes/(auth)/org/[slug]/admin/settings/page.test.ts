@@ -91,7 +91,7 @@ describe('org settings: warnings', () => {
 		setup({});
 		const list = screen.getByTestId('org-visibility-warnings');
 		expect(within(list).getByText('Upcoming events need a more visible organization')).toBeTruthy();
-		expect(list.textContent).toContain('Upcoming events that visitors can see: 3.');
+		expect(list.textContent).toContain('Upcoming events that need this: 3.');
 		expect(list.querySelector('[data-tone="warning"]')).not.toBeNull();
 		// Warn is never dismissible.
 		expect(within(list).queryByRole('button', { name: /dismiss/i })).toBeNull();

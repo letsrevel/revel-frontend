@@ -135,7 +135,7 @@ describe('org admin dashboard: hidden-org attention items', () => {
 			setup(null, false, {
 				warningCounts: { publicEventCount: 2, inSeriesCount: 0, partial: false }
 			});
-			expect(screen.getByText(/Upcoming events that visitors can see: 2\./)).toBeTruthy();
+			expect(screen.getByText(/Upcoming events that need this: 2\./)).toBeTruthy();
 			expect(screen.getByText('Membership requests are not reachable')).toBeTruthy();
 		} finally {
 			delete organization.accept_membership_requests;

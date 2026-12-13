@@ -17,7 +17,7 @@ export function isOrgRestricted(visibility: string | null | undefined): boolean 
 
 export interface OrgPublicEventsInput {
 	orgVisibility: string | null | undefined;
-	/** Upcoming events that visitors can see (public or unlisted, open or closed). */
+	/** Upcoming events that need the organization to be unlisted (public, unlisted or private, open or closed). */
 	publicEventCount: number;
 	/** How many of those events are in a series. */
 	inSeriesCount: number;
@@ -27,9 +27,9 @@ export interface OrgPublicEventsInput {
 
 /**
  * A1 (merged with the old A2): a restricted organization still has upcoming
- * events that visitors can see. Since backend #1882 an organization must be at
- * least unlisted while such events are live: the backend refuses to save the
- * lower visibility (settings form) and only older data can still be in this
+ * public, unlisted or invite-only events. Since backend #1882 an organization must be at
+ * least unlisted while such events are live: the backend refuses a lowering of the
+ * visibility (settings form) and only older data can still be in this
  * state (dashboard). The copy states that rule. The series sentence is true
  * before and after the backend series-visibility release.
  */

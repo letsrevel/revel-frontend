@@ -46,7 +46,7 @@ describe('AttentionList setting warnings (A1, A4)', () => {
 			props: { ...base, orgVisibility: 'private', warningCounts: counts }
 		});
 		expect(screen.getByText(/need this organization to be at least unlisted/)).toBeInTheDocument();
-		expect(screen.getByText(/Upcoming events that visitors can see: 4\./)).toBeInTheDocument();
+		expect(screen.getByText(/Upcoming events that need this: 4\./)).toBeInTheDocument();
 		expect(screen.queryByText(/series/)).not.toBeInTheDocument();
 		const link = screen.getByRole('link', { name: /Open settings/ });
 		expect(link.getAttribute('href')).toBe('/org/club/admin/settings#visibility');

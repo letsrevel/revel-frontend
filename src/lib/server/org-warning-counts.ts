@@ -1,6 +1,6 @@
 /**
- * Counts for the org visibility warning (A1, #1314): how many upcoming events a
- * visitor can still see although the organization is hidden.
+ * Counts for the org visibility warning (A1, #1314): how many upcoming public, unlisted or
+ * invite-only events exist although the organization is hidden.
  *
  * Imports the SDK from the `$lib/api/generated` barrel on purpose. The settings
  * route tests mock `$lib/api/generated`; the overview route tests mock
@@ -12,7 +12,7 @@ import { log } from '$lib/server/logger';
 import { ADVISORY_REQUEST_TIMEOUT_MS } from '$lib/server/advisory';
 
 export interface OrgWarningCounts {
-	/** Upcoming rows with visibility public|unlisted and status open|closed. */
+	/** Upcoming rows with visibility public|unlisted|private and status open|closed. */
 	publicEventCount: number;
 	/** How many of those rows are in a series. */
 	inSeriesCount: number;
@@ -26,21 +26,23 @@ export interface LoadOrgWarningCountsOptions {
 	fetch: typeof fetch;
 }
 
-type PublicVisibility = 'public' | 'unlisted';
+type CountedVisibility = 'public' | 'unlisted' | 'private';
 type VisibleStatus = 'open' | 'closed';
 
-const COUNT_FILTERS: ReadonlyArray<{ visibility: PublicVisibility; status: VisibleStatus }> = [
+const COUNT_FILTERS: ReadonlyArray<{ visibility: CountedVisibility; status: VisibleStatus }> = [
 	{ visibility: 'public', status: 'open' },
 	{ visibility: 'public', status: 'closed' },
 	{ visibility: 'unlisted', status: 'open' },
-	{ visibility: 'unlisted', status: 'closed' }
+	{ visibility: 'unlisted', status: 'closed' },
+	{ visibility: 'private', status: 'open' },
+	{ visibility: 'private', status: 'closed' }
 ];
 
 /**
  * One list call (upcoming only, the default). Returns `null` on any failure (fail open).
  *
- * The page has 100 rows in event order. When none of them is visitor-visible but
- * a next page exists, visible events may sit later, so four `page_size: 1` calls
+ * The page has 100 rows in event order. When none of them is counted but
+ * a next page exists, counted events may sit later, so six `page_size: 1` calls
  * count them (the endpoint takes one visibility and one status per call). One
  * shared deadline covers every call.
  */
@@ -64,7 +66,7 @@ export async function loadOrgWarningCounts(
 		}
 		const rows = res.data.results.filter(
 			(e) =>
-				(e.visibility === 'public' || e.visibility === 'unlisted') &&
+				(e.visibility === 'public' || e.visibility === 'unlisted' || e.visibility === 'private') &&
 				(e.status === 'open' || e.status === 'closed')
 		);
 		if (rows.length === 0 && res.data.next != null) {
@@ -85,7 +87,7 @@ export async function loadOrgWarningCounts(
 	}
 }
 
-/** Sum of four exact counts, or `null` when any call fails (never a partial sum). */
+/** Sum of six exact counts, or `null` when any call fails (never a partial sum). */
 async function countVisibleEvents(args: {
 	orgId: string;
 	headers: { Authorization: string };
