@@ -8,7 +8,11 @@ vi.mock('./logger', () => ({
 	log: { debug: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() }
 }));
 
-import { throwIfTransientUpstream, throwIfUpstreamFailed } from './upstream';
+import {
+	throwIfTransientUpstream,
+	throwIfUnexpectedClientError,
+	throwIfUpstreamFailed
+} from './upstream';
 import { log } from './logger';
 
 function statusThrownFor(response: Response | undefined): number | null {
@@ -110,5 +114,45 @@ describe('throwIfUpstreamFailed', () => {
 
 		statusThrownForResult(result);
 		expect(JSON.stringify(vi.mocked(log.warning).mock.calls)).not.toContain('secret-token');
+	});
+});
+
+describe('throwIfUnexpectedClientError', () => {
+	const run = (status: number | undefined, forbidden?: string) => {
+		try {
+			throwIfUnexpectedClientError(
+				'evt',
+				status === undefined ? undefined : new Response(null, { status }),
+				'generic',
+				{ slug: 's' },
+				forbidden
+			);
+			return null;
+		} catch (err) {
+			if (isHttpError(err)) return { status: err.status, message: err.body.message };
+			throw err;
+		}
+	};
+
+	it.each([400, 401, 422])(
+		'throws the same %i with the generic message and logs the status',
+		(status) => {
+			vi.mocked(log.warning).mockClear();
+			expect(run(status)).toEqual({ status, message: 'generic' });
+			expect(log.warning).toHaveBeenCalledWith('evt', { slug: 's', upstream_status: status });
+		}
+	);
+
+	it('uses the forbidden message for a 403 when given', () => {
+		expect(run(403, 'nope')).toEqual({ status: 403, message: 'nope' });
+		expect(run(403)).toEqual({ status: 403, message: 'generic' });
+	});
+
+	it.each([200, 404, 410, 429, 500, 503])('returns normally for %i', (status) => {
+		expect(run(status)).toBeNull();
+	});
+
+	it('returns normally with no response', () => {
+		expect(run(undefined)).toBeNull();
 	});
 });

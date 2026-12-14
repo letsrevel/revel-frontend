@@ -51,3 +51,34 @@ describe('loadOrgPage indexability', () => {
 		expect(data.seo).toEqual({ indexable: true });
 	});
 });
+
+describe('loadOrgPage upstream status mapping', () => {
+	beforeEach(() => api.org.mockReset());
+
+	const statusFor = async (status: number) => {
+		api.org.mockResolvedValue({ data: undefined, response: new Response(null, { status }) });
+		try {
+			await loadOrgPage(
+				{
+					locals: { user: null, tenant: null },
+					fetch: vi.fn(),
+					url: new URL('https://x.example/org/acme'),
+					request: new Request('https://x.example/org/acme'),
+					setHeaders: vi.fn()
+				} as unknown as Parameters<typeof loadOrgPage>[0],
+				'acme'
+			);
+		} catch (err) {
+			return (err as { status: number; body: { message: string } }).status;
+		}
+		return null;
+	};
+
+	it.each([400, 401, 403])('keeps an upstream %i as that status, not 404', async (status) => {
+		expect(await statusFor(status)).toBe(status);
+	});
+
+	it.each([404, 410])('keeps %i unchanged', async (status) => {
+		expect(await statusFor(status)).toBe(status);
+	});
+});
