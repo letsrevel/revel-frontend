@@ -12759,13 +12759,8 @@
 			"admitsPeople": "One ticket admits {size} people",
 			"groupsLeft": [
 				{
-					"declarations": [
-						"input count",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "{count} group left",
 						"countPlural=*": "{count} groups left"
@@ -12774,14 +12769,8 @@
 			],
 			"groupCount": [
 				{
-					"declarations": [
-						"input count",
-						"input people",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "input people", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "{count} group ({people} people)",
 						"countPlural=*": "{count} groups ({people} people)"
@@ -12809,13 +12798,8 @@
 		"tickets": {
 			"badge": [
 				{
-					"declarations": [
-						"input count",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "Group of {count}",
 						"countPlural=*": "Group of {count}"
@@ -12826,13 +12810,8 @@
 			"groupIdLabel": "Group {id}",
 			"cancelWholeGroup": [
 				{
-					"declarations": [
-						"input count",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "This ticket is part of a group. Cancelling it cancels all {count} tickets of the group.",
 						"countPlural=*": "This ticket is part of a group. Cancelling it cancels all {count} tickets of the group."

@@ -12759,13 +12759,8 @@
 			"admitsPeople": "Ein Ticket gilt für {size} Personen",
 			"groupsLeft": [
 				{
-					"declarations": [
-						"input count",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "{count} Gruppe übrig",
 						"countPlural=*": "{count} Gruppen übrig"
@@ -12774,14 +12769,8 @@
 			],
 			"groupCount": [
 				{
-					"declarations": [
-						"input count",
-						"input people",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "input people", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "{count} Gruppe ({people} Personen)",
 						"countPlural=*": "{count} Gruppen ({people} Personen)"
@@ -12809,13 +12798,8 @@
 		"tickets": {
 			"badge": [
 				{
-					"declarations": [
-						"input count",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "Gruppe mit {count} Person",
 						"countPlural=*": "Gruppe mit {count} Personen"
@@ -12826,13 +12810,8 @@
 			"groupIdLabel": "Gruppe {id}",
 			"cancelWholeGroup": [
 				{
-					"declarations": [
-						"input count",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "Dieses Ticket gehört zu einer Gruppe. Wenn du es stornierst, werden alle {count} Tickets der Gruppe storniert.",
 						"countPlural=*": "Dieses Ticket gehört zu einer Gruppe. Wenn du es stornierst, werden alle {count} Tickets der Gruppe storniert."

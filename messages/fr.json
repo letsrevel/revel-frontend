@@ -12761,13 +12761,8 @@
 			"admitsPeople": "Un billet donne accès à {size} personnes",
 			"groupsLeft": [
 				{
-					"declarations": [
-						"input count",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "{count} groupe restant",
 						"countPlural=*": "{count} groupes restants"
@@ -12776,14 +12771,8 @@
 			],
 			"groupCount": [
 				{
-					"declarations": [
-						"input count",
-						"input people",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "input people", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "{count} groupe ({people} personnes)",
 						"countPlural=*": "{count} groupes ({people} personnes)"
@@ -12811,13 +12800,8 @@
 		"tickets": {
 			"badge": [
 				{
-					"declarations": [
-						"input count",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "Groupe de {count}",
 						"countPlural=*": "Groupe de {count}"
@@ -12828,13 +12812,8 @@
 			"groupIdLabel": "Groupe {id}",
 			"cancelWholeGroup": [
 				{
-					"declarations": [
-						"input count",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "Ce billet fait partie d'un groupe. Si tu l'annules, les {count} billets du groupe sont annulés.",
 						"countPlural=*": "Ce billet fait partie d'un groupe. Si tu l'annules, les {count} billets du groupe sont annulés."

@@ -12769,13 +12769,8 @@
 			"admitsPeople": "Un biglietto è valido per {size} persone",
 			"groupsLeft": [
 				{
-					"declarations": [
-						"input count",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "{count} gruppo rimasto",
 						"countPlural=*": "{count} gruppi rimasti"
@@ -12784,14 +12779,8 @@
 			],
 			"groupCount": [
 				{
-					"declarations": [
-						"input count",
-						"input people",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "input people", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "{count} gruppo ({people} persone)",
 						"countPlural=*": "{count} gruppi ({people} persone)"
@@ -12819,13 +12808,8 @@
 		"tickets": {
 			"badge": [
 				{
-					"declarations": [
-						"input count",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "Gruppo di {count}",
 						"countPlural=*": "Gruppo di {count}"
@@ -12836,13 +12820,8 @@
 			"groupIdLabel": "Gruppo {id}",
 			"cancelWholeGroup": [
 				{
-					"declarations": [
-						"input count",
-						"local countPlural = count: plural"
-					],
-					"selectors": [
-						"countPlural"
-					],
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
 					"match": {
 						"countPlural=one": "Questo biglietto fa parte di un gruppo. Se lo annulli, annulli tutti i {count} biglietti del gruppo.",
 						"countPlural=*": "Questo biglietto fa parte di un gruppo. Se lo annulli, annulli tutti i {count} biglietti del gruppo."
