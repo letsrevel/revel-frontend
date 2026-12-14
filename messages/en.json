@@ -12752,5 +12752,102 @@
 			"reload": "Reload",
 			"loadFailed": "The FAQ could not be loaded. Try again before you edit it."
 		}
+	},
+	"groupTickets": {
+		"buy": {
+			"perGroup": "per group of {size}",
+			"admitsPeople": "One ticket admits {size} people",
+			"groupsLeft": [
+				{
+					"declarations": [
+						"input count",
+						"local countPlural = count: plural"
+					],
+					"selectors": [
+						"countPlural"
+					],
+					"match": {
+						"countPlural=one": "{count} group left",
+						"countPlural=*": "{count} groups left"
+					}
+				}
+			],
+			"groupCount": [
+				{
+					"declarations": [
+						"input count",
+						"input people",
+						"local countPlural = count: plural"
+					],
+					"selectors": [
+						"countPlural"
+					],
+					"match": {
+						"countPlural=one": "{count} group ({people} people)",
+						"countPlural=*": "{count} groups ({people} people)"
+					}
+				}
+			],
+			"groupHeading": "Group {index}",
+			"leadNameLabel": "Name of the main ticket holder (group {index})",
+			"companionNameLabel": "Name of person {person} (group {index})",
+			"companionNamesRequired": "Please enter a name for every person in the group",
+			"stepperLabel": "Number of groups for {tierName}"
+		},
+		"tierForm": {
+			"sectionTitle": "Group tickets",
+			"peoplePerTicket": "People per ticket",
+			"peoplePerTicketHelp": "Set more than 1 to sell one ticket for a group, for example 2 for a couples ticket. The price is for the whole group. Each person gets their own ticket and checks in on their own.",
+			"rules": "A group tier cannot use seating, seat category prices, a membership grant or a series pass. The quantity must be a multiple of the group size. The event's maximum tickets per person must be at least the group size.",
+			"lockedSold": "You cannot change the group size after tickets of this tier are sold.",
+			"lockedSeating": "Group tickets are not available with seating.",
+			"lockedGrant": "Group tickets are not available when the tier grants a membership.",
+			"requireGuestNames": "Ask for the name of every person in the group",
+			"requireGuestNamesHelp": "When this is off, the checkout asks only for the name of the main ticket holder.",
+			"quantityPlaces": "The quantity counts people. With groups of {size}, {groups} groups can be sold."
+		},
+		"tickets": {
+			"badge": [
+				{
+					"declarations": [
+						"input count",
+						"local countPlural = count: plural"
+					],
+					"selectors": [
+						"countPlural"
+					],
+					"match": {
+						"countPlural=one": "Group of {count}",
+						"countPlural=*": "Group of {count}"
+					}
+				}
+			],
+			"leadBadge": "Main ticket",
+			"groupIdLabel": "Group {id}",
+			"cancelWholeGroup": [
+				{
+					"declarations": [
+						"input count",
+						"local countPlural = count: plural"
+					],
+					"selectors": [
+						"countPlural"
+					],
+					"match": {
+						"countPlural=one": "This ticket is part of a group. Cancelling it cancels all {count} tickets of the group.",
+						"countPlural=*": "This ticket is part of a group. Cancelling it cancels all {count} tickets of the group."
+					}
+				}
+			],
+			"refundWholeGroup": "The refund is for the whole group."
+		},
+		"checkIn": {
+			"groupTotalLabel": "Group total",
+			"groupTotalHelp": "Enter the price for the whole group. It is recorded once for the group.",
+			"priceAlreadyRecorded": "A different price was already recorded for this group at check-in."
+		},
+		"integrations": {
+			"tierGroup": "Group ticket tiers cannot be listed on this platform."
+		}
 	}
 }
