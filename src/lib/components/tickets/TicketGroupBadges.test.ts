@@ -60,6 +60,19 @@ describe.each(VIEWS)('%s group badges', (_name, view) => {
 		expect(screen.getByTestId('group-id-label')).toHaveTextContent('Group 12345678');
 	});
 
+	it('renders no count badge when the group size is unknown, but keeps lead badge and id', () => {
+		renderView(view, [
+			ticket({
+				id: LEAD_ID,
+				group_id: LEAD_ID,
+				tier: { name: 'General', payment_method: 'free', currency: 'EUR' }
+			})
+		]);
+		expect(screen.queryByTestId('group-ticket-badge')).not.toBeInTheDocument();
+		expect(screen.getByTestId('group-lead-badge')).toBeInTheDocument();
+		expect(screen.getByTestId('group-id-label')).toBeInTheDocument();
+	});
+
 	it('shows the group badge but no lead badge on a companion', () => {
 		renderView(view, [ticket({ id: 'other-id', group_id: LEAD_ID })]);
 		expect(screen.getByTestId('group-ticket-badge')).toBeInTheDocument();

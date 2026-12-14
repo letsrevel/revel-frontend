@@ -24,13 +24,15 @@
 </script>
 
 {#if groupId}
-	<StatusBadge
-		tone="neutral"
-		size="sm"
-		data-testid="group-ticket-badge"
-		class={className}
-		label={m['groupTickets.tickets.badge']({ count: groupSize ?? 0 })}
-	/>
+	{#if groupSize != null}
+		<StatusBadge
+			tone="neutral"
+			size="sm"
+			data-testid="group-ticket-badge"
+			class={className}
+			label={m['groupTickets.tickets.badge']({ count: groupSize })}
+		/>
+	{/if}
 	{#if ticketId === groupId}
 		<StatusBadge
 			tone="neutral"

@@ -28,7 +28,7 @@ function renderDialog(ticket: Record<string, unknown>) {
 describe('ConfirmPaymentDialog group ticket', () => {
 	it('labels the amount as the group total and shows the whole-group notice', () => {
 		renderDialog({ id: 'L', group_id: 'L', status: 'pending', tier: pwycTier });
-		expect(screen.getByLabelText('Group total')).toBeInTheDocument();
+		expect(screen.getByLabelText('Group total (EUR)')).toBeInTheDocument();
 		expect(screen.getByTestId('group-confirm-notice')).toHaveTextContent(
 			'confirms all 4 tickets of the group'
 		);
@@ -42,7 +42,7 @@ describe('ConfirmPaymentDialog group ticket', () => {
 			tier: { ...pwycTier, price_type: 'fixed' }
 		});
 		expect(screen.getByTestId('group-confirm-notice')).toBeInTheDocument();
-		expect(screen.queryByLabelText('Group total')).not.toBeInTheDocument();
+		expect(screen.queryByLabelText('Group total (EUR)')).not.toBeInTheDocument();
 	});
 
 	it('shows no notice and the per-ticket label for a single ticket', () => {

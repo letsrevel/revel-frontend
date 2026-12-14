@@ -12822,7 +12822,7 @@
 			"includedInGroupPrice": "Im Gruppenpreis enthalten"
 		},
 		"checkIn": {
-			"groupTotalLabel": "Gruppengesamtpreis",
+			"groupTotalLabel": "Gruppengesamtpreis ({currency})",
 			"groupTotalHelp": "Gib den Preis für die ganze Gruppe ein. Er wird einmal für die Gruppe erfasst.",
 			"priceAlreadyRecorded": "Für diese Gruppe wurde beim Check-in bereits ein anderer Preis erfasst.",
 			"groupPriceRecorded": "Der Preis der Gruppe ist gespeichert: {price}. Du kannst das Feld leer lassen."

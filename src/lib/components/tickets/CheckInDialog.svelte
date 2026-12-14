@@ -134,9 +134,39 @@
 		isCompanion && ticket?.status !== 'pending' && recordedGroupPrice !== null
 	);
 
-	const recordedPriceLabel = $derived(
-		formatMoney(recordedGroupPrice, ticket?.tier?.currency?.toUpperCase() || 'EUR')
-	);
+	const currencyCode = $derived(ticket?.tier?.currency?.toUpperCase() || 'EUR');
+
+	const recordedPriceLabel = $derived(formatMoney(recordedGroupPrice, currencyCode));
+
+	/**
+	 * What a companion's price row shows instead of its own 0.00: the recorded group price,
+	 * else the fixed tier price. Null (row hidden) for a PWYC tier with no recorded price.
+	 */
+	const companionGroupPrice = $derived.by(() => {
+		if (!isCompanion) return null;
+		if (recordedGroupPrice !== null) return formatPrice(recordedGroupPrice, ticket?.tier?.currency);
+		if (ticket?.tier?.price_type === 'pwyc') return null;
+		const tierPrice = ticket?.tier?.price;
+		return tierPrice !== undefined && tierPrice !== null
+			? formatPrice(tierPrice, ticket?.tier?.currency)
+			: null;
+	});
+
+	let dialogEl = $state<HTMLDivElement | null>(null);
+	let previouslyFocused: Element | null = null;
+
+	// Focus management: move focus in on open, give it back on close.
+	$effect(() => {
+		if (!isOpen || !dialogEl) return;
+		previouslyFocused = document.activeElement;
+		const target = document.getElementById('checkin-pwyc-price-input') ?? dialogEl;
+		target.focus();
+		return () => {
+			const el = previouslyFocused;
+			previouslyFocused = null;
+			if (el instanceof HTMLElement && el.isConnected) el.focus();
+		};
+	});
 
 	/**
 	 * Whether the confirm button can be clicked
@@ -309,6 +339,7 @@
 		aria-modal="true"
 		aria-labelledby="checkin-dialog-title"
 		tabindex="-1"
+		bind:this={dialogEl}
 	>
 		<div
 			class="relative w-full max-w-md rounded-lg border bg-background shadow-lg"
@@ -399,6 +430,16 @@
 									{priceDisplay}
 								</span>
 							</div>
+						{:else if companionGroupPrice}
+							<div
+								class="flex items-center justify-between px-4 py-3"
+								data-testid="checkin-price-row"
+							>
+								<span class="text-sm text-muted-foreground">
+									{m['groupTickets.checkIn.groupTotalLabel']({ currency: currencyCode })}
+								</span>
+								<span class="font-medium">{companionGroupPrice}</span>
+							</div>
 						{/if}
 						<div class="flex items-center justify-between px-4 py-3">
 							<span class="text-sm text-muted-foreground">
@@ -431,10 +472,8 @@
 					<div class="space-y-2">
 						<label for="checkin-pwyc-price-input" class="block text-sm font-medium text-foreground">
 							{ticket.group_id
-								? m['groupTickets.checkIn.groupTotalLabel']()
-								: m['checkInDialog.amountPaid']({
-										currency: ticket.tier?.currency?.toUpperCase() || 'EUR'
-									})}
+								? m['groupTickets.checkIn.groupTotalLabel']({ currency: currencyCode })
+								: m['checkInDialog.amountPaid']({ currency: currencyCode })}
 						</label>
 						<Input
 							id="checkin-pwyc-price-input"

@@ -181,8 +181,8 @@
 
 	let seatAssignmentMode = $state<SeatAssignmentMode>(tier?.seat_assignment_mode ?? 'none');
 	let maxTicketsPerUser = $state(seed.maxTicketsPerUser);
-	let peoplePerTicket = $state(tier?.people_per_ticket ?? 1);
-	let requireGuestNames = $state(tier?.require_guest_names ?? false);
+	let peoplePerTicket = $state(seed.peoplePerTicket ?? 1);
+	let requireGuestNames = $state(seed.requireGuestNames ?? false);
 	// Day-membership grant ('' = none): forces max tickets to 1, bars member-only audiences.
 	let grantsMembershipTierId = $state(seed.grantsMembershipTierId ?? '');
 	// Venue is read-only: the tier's own when editing, else the event's.
@@ -440,7 +440,9 @@
 			maxTicketsPerUser,
 			grantsMembershipTierId,
 			visibility,
-			purchasableBy
+			purchasableBy,
+			peoplePerTicket,
+			requireGuestNames
 		});
 	}
 

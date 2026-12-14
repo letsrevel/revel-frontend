@@ -2,6 +2,8 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { isPwycTicket, getPwycWarning } from '$lib/utils/ticket-helpers';
 	import { Input } from '$lib/components/ui/input';
+	import { Button } from '$lib/components/ui/button';
+	import ToneTile from '$lib/components/common/ToneTile.svelte';
 	import {
 		Dialog,
 		DialogContent,
@@ -11,7 +13,7 @@
 		DialogTitle
 	} from '$lib/components/ui/dialog';
 	import { groupSizeOf } from './ticket-group';
-	import { AlertTriangle } from '@lucide/svelte';
+	import { AlertTriangle, TriangleAlert } from '@lucide/svelte';
 	import type { AdminTicketSchema } from '$lib/api/generated/types.gen';
 
 	interface Props {
@@ -42,12 +44,7 @@
 			{@const pwycValid = !pwyc || (pwycPricePaid !== '' && parseFloat(pwycPricePaid) > 0)}
 			<DialogHeader>
 				<div class="flex items-start gap-4">
-					<div
-						class="shrink-0 rounded-full bg-blue-100 p-3 text-blue-600 dark:bg-blue-950 dark:text-blue-400"
-						aria-hidden="true"
-					>
-						<AlertTriangle class="h-6 w-6" />
-					</div>
+					<ToneTile tone="info" size="lg" icon={AlertTriangle} class="rounded-full" />
 					<div class="flex-1 pt-1 text-left">
 						<DialogTitle>{m['eventTicketsAdmin.confirmPaymentTitle']()}</DialogTitle>
 						<DialogDescription class="mt-2">
@@ -59,9 +56,10 @@
 				</div>
 			</DialogHeader>
 
-			{#if ticket.group_id}
+			<!-- The notice names the group size, so it is shown only when the size is known. -->
+			{#if ticket.group_id && groupSizeOf(ticket) != null}
 				<p
-					class="rounded-md border border-border bg-muted/50 p-3 text-sm text-foreground"
+					class="rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground"
 					data-testid="group-confirm-notice"
 				>
 					{m['groupTickets.confirmPayment.notice']({ count: groupSizeOf(ticket) ?? 0 })}
@@ -73,7 +71,9 @@
 				<div class="space-y-2">
 					<label for="pwyc-price-input" class="block text-sm font-medium text-foreground">
 						{ticket.group_id
-							? m['groupTickets.checkIn.groupTotalLabel']()
+							? m['groupTickets.checkIn.groupTotalLabel']({
+									currency: ticket.tier?.currency?.toUpperCase() || 'EUR'
+								})
 							: m['eventTicketsAdmin.amountPaidLabel']({
 									currency: ticket.tier?.currency?.toUpperCase() || 'EUR'
 								})}
@@ -98,7 +98,8 @@
 						aria-describedby={pwycWarning ? 'pwyc-warning' : undefined}
 					/>
 					{#if pwycWarning}
-						<p id="pwyc-warning" class="text-sm text-orange-600 dark:text-orange-400">
+						<p id="pwyc-warning" class="flex items-start gap-1.5 text-sm text-foreground">
+							<TriangleAlert class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
 							{pwycWarning}
 						</p>
 					{/if}
@@ -107,25 +108,16 @@
 
 			<!-- Actions -->
 			<DialogFooter class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-				<button
-					type="button"
-					onclick={onClose}
-					class="rounded-md border border-input bg-background px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-				>
+				<Button type="button" variant="outline" onclick={onClose}>
 					{m['eventTicketsAdmin.confirmPaymentCancel']()}
-				</button>
-				<button
-					type="button"
-					onclick={onConfirm}
-					disabled={isPending || !pwycValid}
-					class="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-500 dark:hover:bg-blue-600"
-				>
+				</Button>
+				<Button type="button" onclick={onConfirm} disabled={isPending || !pwycValid}>
 					{#if isPending}
 						{m['eventTicketsAdmin.confirmingPayment']()}
 					{:else}
 						{m['eventTicketsAdmin.confirmPaymentButton']()}
 					{/if}
-				</button>
+				</Button>
 			</DialogFooter>
 		{/if}
 	</DialogContent>

@@ -30,6 +30,10 @@ export interface TierDraft {
 	grantsMembershipTierId?: string;
 	visibility: 'public' | 'private' | 'members-only' | 'staff-only';
 	purchasableBy: PurchasableBy;
+	/** Group size. Optional so older stashes still restore. */
+	peoplePerTicket?: number;
+	/** Optional so older stashes still restore. */
+	requireGuestNames?: boolean;
 }
 
 const PURCHASABLE_BY_VALUES: readonly PurchasableBy[] = [
@@ -117,6 +121,8 @@ export function tierSeed(tier: TicketTierDetailSchema | null, draft: TierDraft |
 		grantsMembershipTierId: draft?.grantsMembershipTierId ?? tier?.grants_membership_tier_id ?? '',
 		visibility: draft?.visibility ?? (tier?.visibility as TierDraft['visibility']) ?? 'public',
 		purchasableBy:
-			draft?.purchasableBy ?? (tier?.purchasable_by as TierDraft['purchasableBy']) ?? 'public'
+			draft?.purchasableBy ?? (tier?.purchasable_by as TierDraft['purchasableBy']) ?? 'public',
+		peoplePerTicket: draft?.peoplePerTicket ?? tier?.people_per_ticket ?? 1,
+		requireGuestNames: draft?.requireGuestNames ?? tier?.require_guest_names ?? false
 	};
 }
