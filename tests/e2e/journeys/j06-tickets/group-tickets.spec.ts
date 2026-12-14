@@ -130,7 +130,10 @@ test.describe('J6 group tickets @p2', () => {
 				timeout: 15_000
 			});
 			await cancelDialog.getByRole('button', { name: 'Confirm cancellation' }).click();
-			await expect(page.getByText('Ticket cancelled')).toBeVisible({ timeout: 30_000 });
+			// The toast, not the card: once cancelled, a card's text also contains "Cancelled".
+			await expect(
+				page.locator('[data-sonner-toast]').filter({ hasText: 'Ticket cancelled' })
+			).toBeVisible({ timeout: 30_000 });
 
 			// API: BOTH tickets ended cancelled.
 			await expect(async () => {
@@ -138,6 +141,13 @@ test.describe('J6 group tickets @p2', () => {
 				expect(tickets).toHaveLength(2);
 				expect(tickets.map((t) => t.status)).toEqual(['cancelled', 'cancelled']);
 			}).toPass({ timeout: 30_000 });
+
+			// UI: after a reload, BOTH cards show Cancelled (StatusBadge always emits
+			// data-testid="status-badge"; the group badges override it, so they don't count).
+			await page.reload();
+			await expect(
+				page.getByTestId('status-badge').filter({ hasText: /^\s*Cancelled\s*$/ })
+			).toHaveCount(2, { timeout: 30_000 });
 		} finally {
 			await context.close();
 		}
