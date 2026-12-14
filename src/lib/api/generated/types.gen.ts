@@ -15380,6 +15380,10 @@ export type AdminTicketSchema = {
      * Price Paid
      */
     price_paid?: string | null;
+    /**
+     * Group Price Paid
+     */
+    group_price_paid?: string | null;
     discount_code?: TicketDiscountCodeSchema | null;
     /**
      * Discount Amount
@@ -15742,6 +15746,10 @@ export type AdminTicketDetailSchema = {
      * Price Paid
      */
     price_paid?: string | null;
+    /**
+     * Group Price Paid
+     */
+    group_price_paid?: string | null;
     discount_code?: TicketDiscountCodeSchema | null;
     /**
      * Discount Amount
@@ -37251,6 +37259,10 @@ export type EventadminticketsCheckInTicketErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: ErrorDetail;
     /**
      * Unprocessable Content
      */
