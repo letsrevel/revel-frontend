@@ -12820,13 +12820,15 @@
 					}
 				}
 			],
-			"refundWholeGroup": "Le remboursement concerne tout le groupe."
+			"refundWholeGroup": "Le remboursement concerne tout le groupe.",
+			"includedInGroupPrice": "Inclus dans le prix du groupe"
 		},
 		"checkIn": {
 			"groupTotalLabel": "Total du groupe",
 			"groupTotalHelp": "Saisis le prix pour tout le groupe. Il est enregistré une seule fois pour le groupe.",
 			"priceAlreadyRecorded": "Un prix différent a déjà été enregistré pour ce groupe lors du check-in.",
-			"companionPriceHelp": "Laisse ce champ vide pour garder le prix enregistré du groupe. Si tu saisis un prix, c'est le total pour tout le groupe."
+			"companionPriceHelp": "Laisse ce champ vide pour garder le prix enregistré du groupe. Si tu saisis un prix, c'est le total pour tout le groupe.",
+			"groupPriceRecorded": "Le prix du groupe est enregistré : {price}. Tu peux laisser ce champ vide."
 		},
 		"confirmPayment": {
 			"notice": "Ce billet fait partie d'un groupe. Confirmer le paiement confirme les {count} billets du groupe, et le montant est le total pour tout le groupe.",
