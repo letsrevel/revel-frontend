@@ -163,6 +163,24 @@ describe('CheckInDialog group companion price', () => {
 		expect(onConfirm).toHaveBeenCalledWith(undefined);
 	});
 
+	it('shows no numeric placeholder and no suggested range when the price is optional', () => {
+		renderCompanion('30.00', {
+			tier: { ...companion.tier, pwyc_min: '20.00', pwyc_max: '50.00' }
+		});
+		const input = screen.getByLabelText('Group total (EUR)') as HTMLInputElement;
+		expect(input.placeholder).toBe('');
+		expect(screen.queryByText(/suggested/i)).not.toBeInTheDocument();
+	});
+
+	it('keeps the placeholder and range hint when the price is required', () => {
+		renderCompanion(null, {
+			tier: { ...companion.tier, pwyc_min: '20.00', pwyc_max: '50.00' }
+		});
+		const input = screen.getByLabelText('Group total (EUR)') as HTMLInputElement;
+		expect(input.placeholder).toBe('20.00');
+		expect(screen.getByText(/suggested/i)).toBeInTheDocument();
+	});
+
 	it('is required when no group price is known (null)', () => {
 		renderCompanion(null);
 		const input = screen.getByLabelText('Group total (EUR)') as HTMLInputElement;

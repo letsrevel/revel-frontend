@@ -282,7 +282,10 @@
 						</div>
 					</td>
 					<td class="px-4 py-3">
-						<div class="flex flex-col gap-1">
+						<div
+							class="flex max-w-[10rem] flex-wrap items-center gap-1"
+							data-testid="ticket-row-badges"
+						>
 							<StatusBadge
 								tone={getTicketStatusTone(ticket.status ?? '')}
 								label={getTicketStatusLabel(ticket.status ?? '')}

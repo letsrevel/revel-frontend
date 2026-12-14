@@ -494,7 +494,7 @@
 									.replace(/,/g, '.')
 									.replace(/[^\d.]/g, '');
 							}}
-							placeholder={ticket.tier?.pwyc_min || '0.00'}
+							placeholder={priceOptional ? '' : ticket.tier?.pwyc_min || '0.00'}
 							aria-describedby={[
 								ticket.group_id ? 'checkin-group-total-help' : null,
 								pwycWarning ? 'checkin-pwyc-warning' : pwycRangeHint ? 'checkin-pwyc-hint' : null
@@ -515,7 +515,7 @@
 								{pwycWarning}
 							</p>
 						{/if}
-						{#if pwycRangeHint}
+						{#if pwycRangeHint && !priceOptional}
 							<p id="checkin-pwyc-hint" class="text-sm text-muted-foreground">
 								{pwycRangeHint}
 							</p>
