@@ -4,7 +4,7 @@
  * rule, in group order. No runes here — plain function so this stays
  * unit-testable without mounting the sheet.
  */
-import type { CartGroup } from './cart.svelte';
+import { peoplePerTicket, type CartGroup } from './cart.svelte';
 import { pwycBounds, validatePwycAmount } from './pwyc-validation';
 import { isMappedBestAvailable } from './seat-zones';
 
@@ -25,8 +25,12 @@ export function sheetValidationError(
 	requireTicketNames: boolean
 ): SheetValidationError | null {
 	for (const group of groups) {
-		if (requireTicketNames) {
-			for (let index = 0; index < group.quantity; index++) {
+		const people = peoplePerTicket(group.tier);
+		const companionsNeedNames = people > 1 && (group.tier.require_guest_names ?? false);
+		if (requireTicketNames || companionsNeedNames) {
+			for (let index = 0; index < group.quantity * people; index++) {
+				const isLead = index % people === 0;
+				if (!(isLead ? requireTicketNames : companionsNeedNames)) continue;
 				const name = group.guestNames[index] ?? '';
 				if (!name.trim()) return 'names';
 			}

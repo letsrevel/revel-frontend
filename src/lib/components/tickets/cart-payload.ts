@@ -8,6 +8,7 @@ import type { CheckoutGroupSchema, BuyerBillingInfoSchema } from '$lib/api/gener
 import type { CartGroup } from './cart.svelte';
 import type { CartCheckoutParams } from '../events/cart-checkout-controller.svelte';
 import { buildPurchaseTicketItems } from './purchase-items';
+import { peoplePerTicket } from './cart.svelte';
 
 export interface GuestCartIdentity {
 	email: string;
@@ -44,7 +45,11 @@ export function buildCartItems(
 	opts: CartPayloadOptions
 ): CheckoutGroupSchema[] {
 	return groups.map((group) => {
-		const names = Array.from({ length: group.quantity }, (_, i) => group.guestNames[i] ?? '');
+		const people = peoplePerTicket(group.tier);
+		const names = Array.from(
+			{ length: group.quantity * people },
+			(_, i) => group.guestNames[i] ?? ''
+		);
 		const item: CheckoutGroupSchema = {
 			tier_id: group.tier.id,
 			tickets: buildPurchaseTicketItems({
@@ -53,7 +58,9 @@ export function buildCartItems(
 				namesShown: opts.requireTicketNames,
 				defaultName: opts.defaultName,
 				heldSeatIds: group.seatIds,
-				useHeldSeats: group.seatIds.length > 0
+				useHeldSeats: group.seatIds.length > 0,
+				peoplePerTicket: people,
+				requireGuestNames: group.tier.require_guest_names ?? false
 			})
 		};
 		if (group.tier.price_type === 'pwyc' && group.pwycAmount != null) {

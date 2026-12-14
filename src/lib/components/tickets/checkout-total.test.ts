@@ -268,3 +268,17 @@ describe('vatPreviewItems', () => {
 		]);
 	});
 });
+
+describe('group tickets: price is per group', () => {
+	const t = tier({ payment_method: 'online', price: '30.00', people_per_ticket: 3 });
+	it('flat total is price x groups (not x people)', () => {
+		expect(checkoutTotal(args({ tier: t, quantity: 2 }))).toBe('60.00');
+	});
+	it('discount applies once per group', () => {
+		expect(checkoutTotal(args({ tier: t, quantity: 2, discountedPrice: '25.00' }))).toBe('50.00');
+	});
+	it('PWYC amount applies once per group', () => {
+		const p = tier({ payment_method: 'online', price_type: 'pwyc', people_per_ticket: 2 });
+		expect(checkoutTotal(args({ tier: p, quantity: 2, pwycAmount: '10' }))).toBe('20.00');
+	});
+});

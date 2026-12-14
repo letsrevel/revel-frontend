@@ -238,3 +238,33 @@ describe('confirmBlocked', () => {
 		expect(confirmBlocked({ ...clear, validationError: 'names' })).toBe(true);
 	});
 });
+
+describe('sheetValidationError group tickets', () => {
+	const grp = (tierOver: Partial<TierSchemaWithId>, quantity: number, guestNames: string[]) =>
+		makeGroup({ tier: makeTier(tierOver), quantity, guestNames });
+
+	it('iterates every person: blank companion with require_guest_names -> names', () => {
+		const g = grp({ people_per_ticket: 2, require_guest_names: true }, 2, ['A', 'B', 'C', ' ']);
+		expect(sheetValidationError([g], false)).toBe('names');
+	});
+	it('companion names are not required when require_guest_names is off', () => {
+		const g = grp({ people_per_ticket: 2 }, 2, ['A', '', 'C', '']);
+		expect(sheetValidationError([g], true)).toBeNull();
+	});
+	it('blank lead with requireTicketNames -> names even when companions are filled', () => {
+		const g = grp({ people_per_ticket: 2, require_guest_names: true }, 2, ['A', 'B', '', 'D']);
+		expect(sheetValidationError([g], true)).toBe('names');
+	});
+	it('companions only: leads may be blank when requireTicketNames is off', () => {
+		const g = grp({ people_per_ticket: 2, require_guest_names: true }, 1, ['', 'B']);
+		expect(sheetValidationError([g], false)).toBeNull();
+	});
+	it('all filled passes', () => {
+		const g = grp({ people_per_ticket: 2, require_guest_names: true }, 2, ['A', 'B', 'C', 'D']);
+		expect(sheetValidationError([g], true)).toBeNull();
+	});
+	it('require_guest_names is ignored for N=1', () => {
+		const g = grp({ require_guest_names: true }, 1, ['']);
+		expect(sheetValidationError([g], false)).toBeNull();
+	});
+});

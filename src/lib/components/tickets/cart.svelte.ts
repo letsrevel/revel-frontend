@@ -15,6 +15,16 @@ import type { TierRemainingTicketsSchema } from '$lib/api/generated/types.gen';
 export const MAX_TICKETS_PER_GROUP = 50;
 export const MAX_CART_GROUPS = 20;
 
+/** People covered by one purchased ticket of this tier (1 = a normal ticket). */
+export function peoplePerTicket(tier: TierSchemaWithId): number {
+	return Math.max(1, tier.people_per_ticket ?? 1);
+}
+
+/** `quantity` counts picks (GROUPS for a group tier); this is people/places. */
+export function placesFor(group: Pick<CartGroup, 'tier' | 'quantity'>): number {
+	return group.quantity * peoplePerTicket(group.tier);
+}
+
 export interface CartGroup {
 	tier: TierSchemaWithId;
 	quantity: number;
@@ -61,7 +71,9 @@ export class EventCart {
 	}
 
 	readonly isEmpty = $derived(this.groups.length === 0);
-	readonly totalCount = $derived(this.groups.reduce((sum, g) => sum + g.quantity, 0));
+	/** Total PLACES (people) in the cart: the unit the event budgets count in. */
+	readonly totalPlaces = $derived(this.groups.reduce((sum, g) => sum + placesFor(g), 0));
+	readonly totalCount = $derived(this.totalPlaces);
 	readonly currency = $derived(this.groups[0]?.tier.currency ?? null);
 	readonly paymentMethod = $derived(this.groups[0]?.tier.payment_method ?? null);
 	/** Groups whose tier requires the buyer to pick specific seats. */
@@ -88,32 +100,42 @@ export class EventCart {
 		return null;
 	}
 
+	/** Max picks for `tier`. Group tiers count groups; every cap is computed in places first. */
 	maxQuantity(tier: TierSchemaWithId): number {
 		if (!this.groupFor(tier.id) && this.groups.length >= MAX_CART_GROUPS) return 0;
+		const people = peoplePerTicket(tier);
 		let cap = MAX_TICKETS_PER_GROUP;
 		if (tier.total_available != null) cap = Math.min(cap, tier.total_available);
-		// Per-tier term: my-status info when present (remaining: null = unlimited);
-		// first-time buyers get the eligibility shape with NO remaining_tickets at
-		// all (BE #902 note on #853), so fall back to the tier's own cap. Guard on
-		// tier_id matching the tier we asked about — a lookup that doesn't filter
-		// by id must never leak another tier's remaining onto this one.
+		// Per-tier term: my-status info when present (remaining: null = unlimited,
+		// already in places); first-time buyers get the eligibility shape with NO
+		// remaining_tickets at all (BE #902 note on #853), so fall back to the
+		// tier's own cap (counts GROUPS, so x people). Guard on tier_id matching
+		// the tier we asked about — a lookup that doesn't filter by id must never
+		// leak another tier's remaining onto this one.
 		const info = this.#deps.remainingFor(tier.id);
 		const matchedInfo = info && info.tier_id === tier.id ? info : undefined;
-		const tierTerm = matchedInfo ? matchedInfo.remaining : (tier.max_tickets_per_user ?? null);
+		const tierTerm = matchedInfo
+			? matchedInfo.remaining
+			: tier.max_tickets_per_user != null
+				? tier.max_tickets_per_user * people
+				: null;
 		if (tierTerm != null) cap = Math.min(cap, tierTerm);
+		// Event budgets are shared across the whole cart (places): other groups'
+		// places consume them (#863 review).
+		const otherPlaces = this.totalPlaces - this.placesOf(tier.id);
 		// Per-person event budget: the fallback for when my-status carries no
-		// event_remaining (the guest path). Shared across the whole cart, so
-		// other groups' quantities consume it — mirroring the eventRemaining
-		// term below (#863 review).
+		// event_remaining (the guest path).
 		const eventMaxTickets = this.#deps.eventMaxTicketsPerUser?.();
-		if (eventMaxTickets != null) {
-			cap = Math.min(cap, eventMaxTickets - (this.totalCount - this.quantityFor(tier.id)));
-		}
+		if (eventMaxTickets != null) cap = Math.min(cap, eventMaxTickets - otherPlaces);
 		const eventRemaining = this.#deps.eventRemaining();
-		if (eventRemaining != null) {
-			cap = Math.min(cap, eventRemaining - (this.totalCount - this.quantityFor(tier.id)));
-		}
-		return Math.max(0, cap);
+		if (eventRemaining != null) cap = Math.min(cap, eventRemaining - otherPlaces);
+		return Math.max(0, Math.floor(cap / people));
+	}
+
+	/** Places held by the group of `tierId` (0 when absent). */
+	placesOf(tierId: string): number {
+		const group = this.groupFor(tierId);
+		return group ? placesFor(group) : 0;
 	}
 
 	/**
@@ -219,17 +241,18 @@ export class EventCart {
 			this.groups.some(
 				(g) =>
 					requireTicketNames ||
+					(peoplePerTicket(g.tier) > 1 && (g.tier.require_guest_names ?? false)) ||
 					g.tier.price_type === 'pwyc' ||
 					g.tier.seat_assignment_mode === 'best_available'
 			)
 		);
 	}
 
-	/** Writes a guest name at `index`, padding `guestNames` to the group's quantity first. */
+	/** Writes a guest name at PERSON `index`, padding `guestNames` to the group's places first. */
 	setGuestName(tierId: string, index: number, value: string): void {
 		const group = this.groupFor(tierId);
 		if (!group) return;
-		while (group.guestNames.length < group.quantity) group.guestNames.push('');
+		while (group.guestNames.length < placesFor(group)) group.guestNames.push('');
 		group.guestNames[index] = value;
 	}
 

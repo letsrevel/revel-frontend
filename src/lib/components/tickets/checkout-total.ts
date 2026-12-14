@@ -131,6 +131,8 @@ export function cartTotal(argsList: CheckoutTotalArgs[]): string | null {
 export function vatPreviewItems(groups: CartGroup[]): VatPreviewItemSchema[] {
 	return groups.map((group) => ({
 		tier_id: group.tier.id,
+		// GROUPS, not places (#1770): the preview prices `count` x the tier's
+		// per-group price, so a group tier must send its group count here.
 		count: group.quantity,
 		...(group.priceCategoryId ? { price_category_id: group.priceCategoryId } : {}),
 		...(group.seatIds.length > 0 ? { seat_ids: group.seatIds } : {})
