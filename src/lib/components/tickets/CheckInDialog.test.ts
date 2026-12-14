@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import CheckInDialog from './CheckInDialog.svelte';
 import { toCheckInTicket } from './checkin-adapter';
@@ -98,8 +99,10 @@ describe('CheckInDialog group total price', () => {
 		}
 	};
 
-	it('labels the price input as the group total with help text for a group ticket', () => {
-		renderDialog(toCheckInTicket({ ...pwyc, group_id: 'lead-1' } as unknown as AdminTicketSchema));
+	it('labels the price input as the group total with help text for a group lead', () => {
+		renderDialog(
+			toCheckInTicket({ ...pwyc, id: 'lead-1', group_id: 'lead-1' } as unknown as AdminTicketSchema)
+		);
 		const input = screen.getByLabelText('Group total');
 		expect(input).toHaveAccessibleDescription(/for the whole group/i);
 	});
@@ -108,5 +111,84 @@ describe('CheckInDialog group total price', () => {
 		renderDialog(toCheckInTicket({ ...pwyc, group_id: null } as unknown as AdminTicketSchema));
 		expect(screen.queryByLabelText('Group total')).not.toBeInTheDocument();
 		expect(screen.getByLabelText(/amount paid/i)).toBeInTheDocument();
+	});
+});
+
+describe('CheckInDialog group companion price is optional', () => {
+	const companion = {
+		id: 'comp-1',
+		group_id: 'lead-1',
+		status: 'active',
+		price_paid: '0.00',
+		user: { first_name: 'Ada', last_name: 'L', email: 'ada@example.com' },
+		tier: {
+			name: 'Group',
+			payment_method: 'at_the_door',
+			price_type: 'pwyc',
+			pwyc_min: '5.00',
+			currency: 'EUR'
+		}
+	};
+
+	function renderCompanion() {
+		const onConfirm = vi.fn();
+		render(CheckInDialog, {
+			props: {
+				isOpen: true,
+				ticket: toCheckInTicket(companion as unknown as AdminTicketSchema),
+				needsPaymentConfirmation: false,
+				onConfirm,
+				onCancel: vi.fn()
+			}
+		});
+		return onConfirm;
+	}
+
+	it('prefills empty, enables submit and sends no price', async () => {
+		const onConfirm = renderCompanion();
+		const input = screen.getByLabelText('Group total') as HTMLInputElement;
+		expect(input.value).toBe('');
+		expect(input).toHaveAccessibleDescription(/keep the group's recorded price/i);
+		const btn = screen.getByRole('button', { name: /confirm payment/i });
+		expect(btn).toBeEnabled();
+		await userEvent.click(btn);
+		expect(onConfirm).toHaveBeenCalledWith(undefined);
+	});
+
+	it('does not show a recorded price row for a companion', () => {
+		renderCompanion();
+		expect(screen.queryByText('Price')).not.toBeInTheDocument();
+	});
+
+	it('keeps the total required for a pending companion', () => {
+		render(CheckInDialog, {
+			props: {
+				isOpen: true,
+				ticket: toCheckInTicket({
+					...companion,
+					status: 'pending'
+				} as unknown as AdminTicketSchema),
+				needsPaymentConfirmation: true,
+				onConfirm: vi.fn(),
+				onCancel: vi.fn()
+			}
+		});
+		const input = screen.getByLabelText('Group total') as HTMLInputElement;
+		expect(input.value).toBe('');
+		expect(input).toHaveAccessibleDescription(/for the whole group/i);
+		expect(screen.getByRole('button', { name: /confirm payment/i })).toBeDisabled();
+	});
+
+	it('still sends a typed price as the group total', async () => {
+		const onConfirm = renderCompanion();
+		await userEvent.type(screen.getByLabelText('Group total'), '20');
+		await userEvent.click(screen.getByRole('button', { name: /confirm payment/i }));
+		expect(onConfirm).toHaveBeenCalledWith('20');
+	});
+
+	it('rejects a typed zero', async () => {
+		renderCompanion();
+		await userEvent.type(screen.getByLabelText('Group total'), '0');
+		expect(screen.getByRole('button', { name: /confirm payment/i })).toBeDisabled();
 	});
 });

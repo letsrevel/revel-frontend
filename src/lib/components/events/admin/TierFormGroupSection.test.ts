@@ -40,6 +40,20 @@ describe('TierFormGroupSection', () => {
 		).not.toBeInTheDocument();
 	});
 
+	it('keeps the size editable above 1 under seating or grant, and still warns', () => {
+		renderSection({ peoplePerTicket: 4, seatAssignmentMode: 'best_available' as never });
+		expect(sizeInput()).toBeEnabled();
+		expect(sizeInput()).toHaveAccessibleDescription(/seat/i);
+	});
+
+	it('locks the size at 1 under seating, and always once tickets are sold', () => {
+		const a = renderSection({ seatAssignmentMode: 'best_available' as never });
+		expect(sizeInput()).toBeDisabled();
+		a.unmount();
+		renderSection({ peoplePerTicket: 4, quantitySold: 2 });
+		expect(sizeInput()).toBeDisabled();
+	});
+
 	it('shows the names switch when N > 1 and the places hint with a quantity', () => {
 		renderSection({ peoplePerTicket: 4, totalQuantity: '22' });
 		expect(

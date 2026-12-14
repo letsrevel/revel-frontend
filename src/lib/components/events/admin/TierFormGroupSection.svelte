@@ -42,6 +42,8 @@
 	});
 
 	// First matching reason wins; it is also what the hint under the input says.
+	// Seating and grant only block going from 1 to a group: above 1 the size stays
+	// editable (so the organizer can step back down) and the hint is a warning.
 	const lockReason = $derived(
 		quantitySold > 0
 			? m['groupTickets.tierForm.lockedSold']()
@@ -51,6 +53,7 @@
 					? m['groupTickets.tierForm.lockedGrant']()
 					: ''
 	);
+	const locked = $derived(quantitySold > 0 || (peoplePerTicket <= 1 && lockReason !== ''));
 
 	const fieldErrors = $derived(extractFieldErrors(saveError));
 	const sizeError = $derived(
@@ -94,7 +97,7 @@
 			value={sizeField.value}
 			oninput={sizeField.oninput}
 			onblur={sizeField.onblur}
-			disabled={isPending || lockReason !== ''}
+			disabled={isPending || locked}
 			aria-invalid={sizeError ? 'true' : undefined}
 			aria-describedby={describedBy}
 		/>

@@ -39,7 +39,11 @@
 	import RenameTicketHolderDialog from '$lib/components/tickets/RenameTicketHolderDialog.svelte';
 	import RefundTicketDialog from '$lib/components/tickets/RefundTicketDialog.svelte';
 	import AdminCancelTicketDialog from '$lib/components/tickets/AdminCancelTicketDialog.svelte';
-	import { groupSizeOf, isGroupCompanion } from '$lib/components/tickets/ticket-group';
+	import {
+		groupPricePrefill,
+		groupSizeOf,
+		isGroupCompanion
+	} from '$lib/components/tickets/ticket-group';
 	import MakeMemberModal from '$lib/components/members/MakeMemberModal.svelte';
 	import MemberScanResultDialog from '$lib/components/members/MemberScanResultDialog.svelte';
 	import UserNoteDialog from '$lib/components/members/UserNoteDialog.svelte';
@@ -289,9 +293,11 @@
 	 */
 	function handleConfirmPayment(ticket: AdminTicketSchema) {
 		ticketToConfirm = ticket;
-		// Pre-fill with pwyc_min for PWYC tiers
+		// Pre-fill with pwyc_min for PWYC tiers; a group companion gets the lead's price
 		if (isPwycTicket(ticket)) {
-			pwycPricePaid = ticket.price_paid || ticket.tier?.pwyc_min || '';
+			pwycPricePaid = ticket.group_id
+				? groupPricePrefill(ticket, data.tickets)
+				: ticket.price_paid || ticket.tier?.pwyc_min || '';
 		} else {
 			pwycPricePaid = '';
 		}
@@ -709,7 +715,9 @@
 <ConfirmDialog
 	isOpen={showUnconfirmPaymentDialog}
 	title={m['eventTicketsAdmin.unconfirmPaymentTitle']()}
-	message={m['eventTicketsAdmin.unconfirmPaymentMessage']()}
+	message={ticketToUnconfirm && groupSizeOf(ticketToUnconfirm)
+		? `${m['eventTicketsAdmin.unconfirmPaymentMessage']()} ${m['groupTickets.confirmPayment.unconfirmNotice']({ count: groupSizeOf(ticketToUnconfirm) ?? 0 })}`
+		: m['eventTicketsAdmin.unconfirmPaymentMessage']()}
 	confirmText={m['eventTicketsAdmin.unconfirmPaymentConfirm']()}
 	cancelText={m['confirmDialog.cancel']()}
 	onConfirm={confirmUnconfirmPayment}

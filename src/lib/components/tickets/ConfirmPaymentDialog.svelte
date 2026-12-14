@@ -10,6 +10,7 @@
 		DialogHeader,
 		DialogTitle
 	} from '$lib/components/ui/dialog';
+	import { groupSizeOf } from './ticket-group';
 	import { AlertTriangle } from '@lucide/svelte';
 	import type { AdminTicketSchema } from '$lib/api/generated/types.gen';
 
@@ -58,13 +59,24 @@
 				</div>
 			</DialogHeader>
 
+			{#if ticket.group_id}
+				<p
+					class="rounded-md border border-border bg-muted/50 p-3 text-sm text-foreground"
+					data-testid="group-confirm-notice"
+				>
+					{m['groupTickets.confirmPayment.notice']({ count: groupSizeOf(ticket) ?? 0 })}
+				</p>
+			{/if}
+
 			<!-- PWYC Price Input -->
 			{#if pwyc}
 				<div class="space-y-2">
 					<label for="pwyc-price-input" class="block text-sm font-medium text-foreground">
-						{m['eventTicketsAdmin.amountPaidLabel']({
-							currency: ticket.tier?.currency?.toUpperCase() || 'EUR'
-						})}
+						{ticket.group_id
+							? m['groupTickets.checkIn.groupTotalLabel']()
+							: m['eventTicketsAdmin.amountPaidLabel']({
+									currency: ticket.tier?.currency?.toUpperCase() || 'EUR'
+								})}
 					</label>
 					<Input
 						id="pwyc-price-input"

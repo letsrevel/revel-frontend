@@ -10,6 +10,7 @@
 	import UnknownHolderBadge from '$lib/components/common/UnknownHolderBadge.svelte';
 	import ErasedHolderBadge from '$lib/components/common/ErasedHolderBadge.svelte';
 	import { formatMoney, formatPrice } from '$lib/utils/format';
+	import { isGroupCompanion } from './ticket-group';
 	import {
 		getGuestNameIfDifferent,
 		getSeatDisplay,
@@ -37,6 +38,7 @@
 		price_type?: string;
 		pwyc_min?: string;
 		pwyc_max?: string | null;
+		people_per_ticket?: number | null;
 		venue?: {
 			name?: string;
 		} | null;
@@ -118,11 +120,23 @@
 			(ticket.tier?.payment_method === 'offline' || ticket.tier?.payment_method === 'at_the_door')
 	);
 
+	/** A companion of a group ticket (its recorded price is 0.00; the lead holds the group price). */
+	const isCompanion = $derived(isGroupCompanion(ticket));
+
+	/**
+	 * The price is optional only for a companion of an already paid group. A pending
+	 * companion's check-in confirms the whole group's payment, so the total is required.
+	 */
+	const priceOptional = $derived(isCompanion && ticket?.status !== 'pending');
+
 	/**
 	 * Whether the confirm button can be clicked
 	 */
 	const canSubmit = $derived(
-		!isLoading && (!needsPwycInput || (pwycPricePaid !== '' && parseFloat(pwycPricePaid) > 0))
+		!isLoading &&
+			(!needsPwycInput ||
+				(priceOptional && pwycPricePaid === '') ||
+				(pwycPricePaid !== '' && parseFloat(pwycPricePaid) > 0))
 	);
 
 	/**
@@ -190,7 +204,8 @@
 	// Pre-fill with pwyc_min on open, reset on close
 	$effect(() => {
 		if (isOpen && needsPwycInput && ticket?.tier) {
-			pwycPricePaid = ticket.price_paid || ticket.tier.pwyc_min || '';
+			// A companion never prefills: its own 0.00 is not the group price.
+			pwycPricePaid = isCompanion ? '' : ticket.price_paid || ticket.tier.pwyc_min || '';
 		}
 		if (!isOpen) {
 			pwycPricePaid = '';
@@ -364,12 +379,14 @@
 							<span class="text-sm text-muted-foreground">{m['checkInDialog.tier']()}</span>
 							<span class="font-medium">{ticket.tier?.name || 'N/A'}</span>
 						</div>
-						<div class="flex items-center justify-between px-4 py-3">
-							<span class="text-sm text-muted-foreground">{m['checkInDialog.price']()}</span>
-							<span class="font-medium">
-								{priceDisplay}
-							</span>
-						</div>
+						{#if !isCompanion}
+							<div class="flex items-center justify-between px-4 py-3">
+								<span class="text-sm text-muted-foreground">{m['checkInDialog.price']()}</span>
+								<span class="font-medium">
+									{priceDisplay}
+								</span>
+							</div>
+						{/if}
 						<div class="flex items-center justify-between px-4 py-3">
 							<span class="text-sm text-muted-foreground">
 								{m['checkInDialog.paymentMethod']()}
@@ -426,7 +443,9 @@
 						/>
 						{#if ticket.group_id}
 							<p id="checkin-group-total-help" class="text-sm text-muted-foreground">
-								{m['groupTickets.checkIn.groupTotalHelp']()}
+								{priceOptional
+									? m['groupTickets.checkIn.companionPriceHelp']()
+									: m['groupTickets.checkIn.groupTotalHelp']()}
 							</p>
 						{/if}
 						{#if pwycWarning}
@@ -458,7 +477,8 @@
 				</Button>
 				<Button
 					variant="default"
-					onclick={() => onConfirm(needsPwycInput ? pwycPricePaid : undefined)}
+					onclick={() =>
+						onConfirm(needsPwycInput && pwycPricePaid !== '' ? pwycPricePaid : undefined)}
 					disabled={!canSubmit || !canCheckIn(ticket.status, needsPaymentConfirmation)}
 				>
 					{#if isLoading}
