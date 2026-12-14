@@ -12873,7 +12873,12 @@
 		"checkIn": {
 			"groupTotalLabel": "Total do grupo",
 			"groupTotalHelp": "Indica o preço de todo o grupo. É registado uma só vez para o grupo.",
-			"priceAlreadyRecorded": "Já foi registado um preço diferente para este grupo no check-in."
+			"priceAlreadyRecorded": "Já foi registado um preço diferente para este grupo no check-in.",
+			"companionPriceHelp": "Deixa este campo vazio para manter o preço registado do grupo. Se introduzires um preço, é o total para todo o grupo."
+		},
+		"confirmPayment": {
+			"notice": "Este bilhete faz parte de um grupo. Ao confirmar o pagamento confirmas os {count} bilhetes do grupo, e o valor é o total para todo o grupo.",
+			"unconfirmNotice": "Este bilhete faz parte de um grupo. Esta ação devolve os {count} bilhetes do grupo a pendente."
 		},
 		"integrations": {
 			"tierGroup": "Os tipos de bilhete de grupo não podem ser listados nesta plataforma."

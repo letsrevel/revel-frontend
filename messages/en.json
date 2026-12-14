@@ -12823,7 +12823,12 @@
 		"checkIn": {
 			"groupTotalLabel": "Group total",
 			"groupTotalHelp": "Enter the price for the whole group. It is recorded once for the group.",
-			"priceAlreadyRecorded": "A different price was already recorded for this group at check-in."
+			"priceAlreadyRecorded": "A different price was already recorded for this group at check-in.",
+			"companionPriceHelp": "Leave this empty to keep the group's recorded price. If you enter a price, it is the total for the whole group."
+		},
+		"confirmPayment": {
+			"notice": "This ticket is part of a group. Confirming the payment confirms all {count} tickets of the group, and the amount is the total for the whole group.",
+			"unconfirmNotice": "This ticket is part of a group. This moves all {count} tickets of the group back to pending."
 		},
 		"integrations": {
 			"tierGroup": "Group ticket tiers cannot be listed on this platform."

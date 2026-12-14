@@ -12823,7 +12823,12 @@
 		"checkIn": {
 			"groupTotalLabel": "Total del grupo",
 			"groupTotalHelp": "Introduce el precio de todo el grupo. Se registra una sola vez para el grupo.",
-			"priceAlreadyRecorded": "Ya se registró un precio distinto para este grupo en el check-in."
+			"priceAlreadyRecorded": "Ya se registró un precio distinto para este grupo en el check-in.",
+			"companionPriceHelp": "Deja este campo vacío para mantener el precio registrado del grupo. Si introduces un precio, es el total para todo el grupo."
+		},
+		"confirmPayment": {
+			"notice": "Esta entrada forma parte de un grupo. Al confirmar el pago se confirman las {count} entradas del grupo, y el importe es el total para todo el grupo.",
+			"unconfirmNotice": "Esta entrada forma parte de un grupo. Esta acción devuelve las {count} entradas del grupo a pendiente."
 		},
 		"integrations": {
 			"tierGroup": "Los tipos de entrada de grupo no se pueden publicar en esta plataforma."

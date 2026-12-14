@@ -12825,7 +12825,12 @@
 		"checkIn": {
 			"groupTotalLabel": "Total du groupe",
 			"groupTotalHelp": "Saisis le prix pour tout le groupe. Il est enregistré une seule fois pour le groupe.",
-			"priceAlreadyRecorded": "Un prix différent a déjà été enregistré pour ce groupe lors du check-in."
+			"priceAlreadyRecorded": "Un prix différent a déjà été enregistré pour ce groupe lors du check-in.",
+			"companionPriceHelp": "Laisse ce champ vide pour garder le prix enregistré du groupe. Si tu saisis un prix, c'est le total pour tout le groupe."
+		},
+		"confirmPayment": {
+			"notice": "Ce billet fait partie d'un groupe. Confirmer le paiement confirme les {count} billets du groupe, et le montant est le total pour tout le groupe.",
+			"unconfirmNotice": "Ce billet fait partie d'un groupe. Cette action remet les {count} billets du groupe en attente."
 		},
 		"integrations": {
 			"tierGroup": "Les catégories de billets de groupe ne peuvent pas être listées sur cette plateforme."
