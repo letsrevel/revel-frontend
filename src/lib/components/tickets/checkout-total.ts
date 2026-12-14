@@ -30,6 +30,7 @@ import type {
 import type { CartGroup } from './cart.svelte';
 import { estimatedSeatTotal } from './seat-pricing';
 import { isMappedBestAvailable } from './seat-zones';
+import { formatMoney } from '$lib/utils/format';
 
 export interface CheckoutTotalArgs {
 	tier: Pick<
@@ -131,8 +132,15 @@ export function cartTotal(argsList: CheckoutTotalArgs[]): string | null {
 export function vatPreviewItems(groups: CartGroup[]): VatPreviewItemSchema[] {
 	return groups.map((group) => ({
 		tier_id: group.tier.id,
+		// GROUPS, not places (#1770): the preview prices `count` x the tier's
+		// per-group price, so a group tier must send its group count here.
 		count: group.quantity,
 		...(group.priceCategoryId ? { price_category_id: group.priceCategoryId } : {}),
 		...(group.seatIds.length > 0 ? { seat_ids: group.seatIds } : {})
 	}));
+}
+
+/** Display text for a total: a dash while it is unknown, never a misleading zero amount. */
+export function totalLabel(total: string | null, currency: string | null | undefined): string {
+	return total === null ? '\u2014' : formatMoney(total, currency);
 }

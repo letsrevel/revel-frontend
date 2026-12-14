@@ -67,7 +67,6 @@
 				}}
 				onkeydown={onKeydown}
 				class="pl-12 text-lg font-semibold"
-				placeholder={minAmount.toFixed(2)}
 				disabled={isProcessing}
 				aria-invalid={hasError ? 'true' : 'false'}
 				aria-describedby={hasError ? errorId : undefined}

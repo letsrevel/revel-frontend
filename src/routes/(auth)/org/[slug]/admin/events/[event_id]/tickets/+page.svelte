@@ -39,6 +39,11 @@
 	import RenameTicketHolderDialog from '$lib/components/tickets/RenameTicketHolderDialog.svelte';
 	import RefundTicketDialog from '$lib/components/tickets/RefundTicketDialog.svelte';
 	import AdminCancelTicketDialog from '$lib/components/tickets/AdminCancelTicketDialog.svelte';
+	import {
+		groupPricePrefill,
+		groupSizeOf,
+		isGroupCompanion
+	} from '$lib/components/tickets/ticket-group';
 	import MakeMemberModal from '$lib/components/members/MakeMemberModal.svelte';
 	import MemberScanResultDialog from '$lib/components/members/MemberScanResultDialog.svelte';
 	import UserNoteDialog from '$lib/components/members/UserNoteDialog.svelte';
@@ -288,9 +293,9 @@
 	 */
 	function handleConfirmPayment(ticket: AdminTicketSchema) {
 		ticketToConfirm = ticket;
-		// Pre-fill with pwyc_min for PWYC tiers
+		// Pre-fill with pwyc_min for PWYC tiers; a group companion gets the recorded group price
 		if (isPwycTicket(ticket)) {
-			pwycPricePaid = ticket.price_paid || ticket.tier?.pwyc_min || '';
+			pwycPricePaid = groupPricePrefill(ticket);
 		} else {
 			pwycPricePaid = '';
 		}
@@ -563,7 +568,9 @@
 <ConfirmDialog
 	isOpen={cancelRefund.showCancelDialog}
 	title={m['eventTicketsAdmin.cancelTicketTitle']()}
-	message={m['eventTicketsAdmin.cancelTicketMessage']()}
+	message={cancelRefund.ticketToCancel && groupSizeOf(cancelRefund.ticketToCancel)
+		? `${m['eventTicketsAdmin.cancelTicketMessage']()} ${m['groupTickets.tickets.cancelWholeGroup']({ count: groupSizeOf(cancelRefund.ticketToCancel) ?? 0 })}`
+		: m['eventTicketsAdmin.cancelTicketMessage']()}
 	confirmText={m['eventTicketsAdmin.cancelTicketButton']()}
 	cancelText={m['eventTicketsAdmin.cancelTicketKeep']()}
 	onConfirm={cancelRefund.submitCancel}
@@ -635,6 +642,8 @@
 		ticketId={ticketToRename.id}
 		eventId={data.event.id}
 		currentName={ticketToRename.guest_name?.trim() ?? ''}
+		isCompanion={isGroupCompanion(ticketToRename)}
+		requireName={!!ticketToRename.tier?.require_guest_names}
 		accessToken={authStore.accessToken}
 		onClose={() => {
 			showRenameDialog = false;
@@ -649,6 +658,7 @@
 	<RefundTicketDialog
 		open={cancelRefund.showRefundDialog}
 		ticketId={cancelRefund.ticketToRefund.id}
+		groupSize={groupSizeOf(cancelRefund.ticketToRefund)}
 		eventId={data.event.id}
 		accessToken={authStore.accessToken}
 		onClose={cancelRefund.closeRefund}
@@ -662,6 +672,7 @@
 	<AdminCancelTicketDialog
 		open={cancelRefund.showRefundCancelDialog}
 		ticketId={cancelRefund.ticketToCancelWithRefund.id}
+		groupSize={groupSizeOf(cancelRefund.ticketToCancelWithRefund)}
 		eventId={data.event.id}
 		accessToken={authStore.accessToken}
 		onClose={cancelRefund.closeRefundCancel}
@@ -702,7 +713,9 @@
 <ConfirmDialog
 	isOpen={showUnconfirmPaymentDialog}
 	title={m['eventTicketsAdmin.unconfirmPaymentTitle']()}
-	message={m['eventTicketsAdmin.unconfirmPaymentMessage']()}
+	message={ticketToUnconfirm && groupSizeOf(ticketToUnconfirm)
+		? `${m['eventTicketsAdmin.unconfirmPaymentMessage']()} ${m['groupTickets.confirmPayment.unconfirmNotice']({ count: groupSizeOf(ticketToUnconfirm) ?? 0 })}`
+		: m['eventTicketsAdmin.unconfirmPaymentMessage']()}
 	confirmText={m['eventTicketsAdmin.unconfirmPaymentConfirm']()}
 	cancelText={m['confirmDialog.cancel']()}
 	onConfirm={confirmUnconfirmPayment}

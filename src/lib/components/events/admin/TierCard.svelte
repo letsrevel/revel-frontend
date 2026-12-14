@@ -103,6 +103,13 @@
 		return tier.price_type === 'pwyc' ? m['tierForm.payWhatYouCan']() : m['tierForm.fixedPrice']();
 	});
 
+	// Group tier (#1770): N people per ticket. `total_*` and `total_available` count PLACES.
+	const groupSize = $derived(tier.people_per_ticket ?? 1);
+	const isGroupTier = $derived(groupSize > 1);
+	const groupsLeft = $derived(
+		isGroupTier && typeof tier.groups_available === 'number' ? tier.groups_available : null
+	);
+
 	const quantityDisplay = $derived.by(() => {
 		// `?? 0` is safe here and only here: this is a staff-only admin surface, and
 		// organization owners/staff bypass `visibility_settings` entirely (#825), so
@@ -120,6 +127,9 @@
 				: m['tierCard.remainingEventCap']({ available, total: String(total) });
 		}
 		if (total === null) return m['tierCard.unlimited']();
+		if (isGroupTier) {
+			return m['groupTickets.admin.placesRemainingOf']({ available, total: String(total) });
+		}
 		return m['tierCard.remainingOf']({ available, total: String(total) });
 	});
 
@@ -196,6 +206,14 @@
 	{#if tier.name === 'General Admission'}
 		<StatusBadge tone="info" size="sm" label={m['tierCard.default']()} />
 	{/if}
+	{#if isGroupTier}
+		<StatusBadge
+			tone="neutral"
+			size="sm"
+			data-testid="tier-group-size"
+			label={m['groupTickets.admin.groupsOf']({ size: groupSize })}
+		/>
+	{/if}
 	{#if tier.sales_paused}
 		<StatusBadge tone="warning" size="sm" label={m['tierCard.salesPaused']()} />
 	{/if}
@@ -233,6 +251,11 @@
 			<dt class="text-muted-foreground">{m['tierCard.quantity']()}</dt>
 			<dd class="font-bold">
 				{quantityDisplay}
+				{#if groupsLeft !== null}
+					<span class="mt-0.5 block text-xs font-normal text-muted-foreground">
+						{m['groupTickets.buy.groupsLeft']({ count: groupsLeft })}
+					</span>
+				{/if}
 				<!-- Inside the <dd>: a <dl> group may only hold dt/dd. -->
 				{#if overCapacity}
 					<span

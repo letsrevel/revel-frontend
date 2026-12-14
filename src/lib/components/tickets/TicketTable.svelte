@@ -49,6 +49,8 @@
 	import UserAvatar from '$lib/components/common/UserAvatar.svelte';
 	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
 	import RefundStatusBadge from './RefundStatusBadge.svelte';
+	import GroupTicketBadges from './GroupTicketBadges.svelte';
+	import { groupSizeOf, showsGroupIncludedPrice } from './ticket-group';
 	import TicketDiscountBadge from './TicketDiscountBadge.svelte';
 	import DayMemberBadge from './DayMemberBadge.svelte';
 	import SeriesPassBadge from './SeriesPassBadge.svelte';
@@ -261,11 +263,15 @@
 							: undefined}
 					>
 						<div class="whitespace-nowrap font-medium">
-							{formatPrice(
-								getTicketPrice(ticket),
-								ticket.payment?.currency || ticket.tier?.currency,
-								m['eventTicketsAdmin.free']()
-							)}
+							{#if showsGroupIncludedPrice(ticket)}
+								{m['groupTickets.tickets.includedInGroupPrice']()}
+							{:else}
+								{formatPrice(
+									getTicketPrice(ticket),
+									ticket.payment?.currency || ticket.tier?.currency,
+									m['eventTicketsAdmin.free']()
+								)}
+							{/if}
 						</div>
 						<TicketDiscountBadge {ticket} />
 					</td>
@@ -276,7 +282,10 @@
 						</div>
 					</td>
 					<td class="px-4 py-3">
-						<div class="flex flex-col gap-1">
+						<div
+							class="flex max-w-[10rem] flex-wrap items-center gap-1"
+							data-testid="ticket-row-badges"
+						>
 							<StatusBadge
 								tone={getTicketStatusTone(ticket.status ?? '')}
 								label={getTicketStatusLabel(ticket.status ?? '')}
@@ -289,6 +298,13 @@
 								status={ticket.payment?.refund_status}
 								amount={ticket.payment?.refund_amount}
 								currency={ticket.payment?.currency}
+							/>
+							<GroupTicketBadges
+								ticketId={ticket.id}
+								groupId={ticket.group_id}
+								groupSize={groupSizeOf(ticket)}
+								showGroupId
+								class="w-fit whitespace-nowrap"
 							/>
 							{#if ticket.invoice_skipped}
 								<StatusBadge

@@ -1,0 +1,121 @@
+import { describe, it, expect } from 'vitest';
+import type { TicketTierDetailSchema } from '$lib/api/generated/types.gen';
+import { buildTierPayload, type TierPayloadInput } from './tier-form-payload';
+
+function input(overrides: Partial<TierPayloadInput> = {}): TierPayloadInput {
+	return {
+		tier: null,
+		name: '  General  ',
+		description: '',
+		paymentMethod: 'free',
+		priceType: 'fixed',
+		price: '',
+		pwycMin: '',
+		pwycMax: '',
+		currency: 'EUR',
+		manualPaymentInstructions: '',
+		totalQuantity: '',
+		salesStartAt: '',
+		salesEndAt: '',
+		salesPaused: false,
+		eventStart: '',
+		checkInPicks: { opensAt: '', closesAt: '' },
+		visibility: 'public',
+		purchasableBy: 'public',
+		restrictedToMembershipTiersIds: [],
+		excludedMembershipTiersIds: [],
+		restrictVisibilityToLinkedInvitations: true,
+		restrictPurchaseToLinkedInvitations: true,
+		vatRateOverride: '',
+		zeroRuleInputs: {
+			paymentMethod: 'free',
+			priceType: 'fixed',
+			price: '0',
+			pwycMin: '',
+			pwycMax: '',
+			vatRateOverride: '',
+			vatExemptionReason: ''
+		},
+		seatAssignmentMode: 'none',
+		maxTicketsPerUser: '',
+		grantsMembershipTierId: '',
+		venueId: null,
+		sectorId: null,
+		allowUserCancellation: false,
+		cancellationDeadlineHours: null,
+		refundPolicy: null,
+		categoryPricesPayload: undefined,
+		peoplePerTicket: 1,
+		requireGuestNames: false,
+		...overrides
+	};
+}
+
+describe('buildTierPayload', () => {
+	it('builds a free create payload and drops invitation flags that do not apply', () => {
+		const p = buildTierPayload(input({ totalQuantity: '50', description: ' hi ' }));
+		expect(p).toMatchObject({
+			name: 'General',
+			description: 'hi',
+			payment_method: 'free',
+			total_quantity: 50,
+			vat_rate: null,
+			seat_assignment_mode: 'none',
+			max_tickets_per_user: null,
+			restrict_visibility_to_linked_invitations: false,
+			restrict_purchase_to_linked_invitations: false,
+			allow_user_cancellation: false,
+			cancellation_deadline_hours: null,
+			refund_policy: null
+		});
+		expect(p).not.toHaveProperty('category_prices');
+		expect(p).not.toHaveProperty('pwyc_min');
+		expect(p).not.toHaveProperty('grants_membership_tier_id');
+	});
+
+	it('adds pwyc fields and category prices only when present', () => {
+		const p = buildTierPayload(
+			input({
+				paymentMethod: 'online',
+				priceType: 'pwyc',
+				pwycMin: '5,5',
+				pwycMax: '20',
+				price: '10',
+				vatRateOverride: '19,5',
+				categoryPricesPayload: { c1: '12.00' }
+			})
+		);
+		expect(p.pwyc_min).toBe('5.5');
+		expect(p.pwyc_max).toBe('20');
+		expect(p.vat_rate).toBe(19.5);
+		expect(p.category_prices).toEqual({ c1: '12.00' });
+	});
+
+	it('keeps refund policy only for paid tiers with cancellation on', () => {
+		const refundPolicy = { tiers: [{ hours_before_event: 24, refund_percentage: 50 }] };
+		const p = buildTierPayload(
+			input({
+				paymentMethod: 'online',
+				allowUserCancellation: true,
+				cancellationDeadlineHours: 12,
+				refundPolicy: refundPolicy as never
+			})
+		);
+		expect(p.cancellation_deadline_hours).toBe(12);
+		expect(p.refund_policy).toEqual(refundPolicy);
+	});
+
+	it('sends the group fields on create', () => {
+		const p = buildTierPayload(input({ peoplePerTicket: 4, requireGuestNames: true }));
+		expect(p.people_per_ticket).toBe(4);
+		expect(p.require_guest_names).toBe(true);
+	});
+
+	it('sends the group fields on update and forces names off for N = 1', () => {
+		const tier = { id: 't1' } as TicketTierDetailSchema;
+		const p = buildTierPayload(input({ tier, peoplePerTicket: 1, requireGuestNames: true }));
+		expect(p.people_per_ticket).toBe(1);
+		expect(p.require_guest_names).toBe(false);
+		expect(p.grants_membership_tier_id).toBeNull();
+	});
+});

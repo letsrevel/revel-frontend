@@ -324,3 +324,79 @@ describe('buildGuestCartCheckoutParams', () => {
 		expect(result.email).toBe('guest@example.com');
 	});
 });
+
+describe('buildCartItems group tickets', () => {
+	const mk = (tier: TierSchemaWithId, quantity: number, guestNames: string[] = []) => ({
+		tier,
+		quantity,
+		guestNames,
+		pwycAmount: null,
+		priceCategoryId: null,
+		accessibleRequired: false,
+		seatIds: []
+	});
+
+	it('N=1 payload is byte-identical to the legacy shape', () => {
+		const tier = makeTier();
+		const withNames = buildCartItems([mk(tier, 2, ['A', ' B '])], {
+			requireTicketNames: true,
+			defaultName: 'Buyer'
+		});
+		expect(JSON.stringify(withNames)).toBe(
+			JSON.stringify([{ tier_id: tier.id, tickets: [{ guest_name: 'A' }, { guest_name: 'B' }] }])
+		);
+		// require_guest_names has no effect at N=1
+		const flagged = makeTier({ id: tier.id, require_guest_names: true, people_per_ticket: 1 });
+		expect(
+			JSON.stringify(
+				buildCartItems([mk(flagged, 2, ['A', ' B '])], {
+					requireTicketNames: true,
+					defaultName: 'Buyer'
+				})
+			)
+		).toBe(JSON.stringify(withNames));
+		const noNames = buildCartItems([mk(tier, 2)], { requireTicketNames: false, defaultName: 'x' });
+		expect(JSON.stringify(noNames)).toBe(JSON.stringify([{ tier_id: tier.id, tickets: [{}, {}] }]));
+	});
+	it('N=2 emits quantity x N items; no names at all when both flags are off', () => {
+		const tier = makeTier({ people_per_ticket: 2 });
+		const [item] = buildCartItems([mk(tier, 2)], { requireTicketNames: false, defaultName: 'B' });
+		expect(item.tickets).toEqual([{}, {}, {}, {}]);
+	});
+	it('leads follow requireTicketNames; companions follow require_guest_names', () => {
+		const tier = makeTier({ people_per_ticket: 2, require_guest_names: false });
+		const names = ['L1', 'C1', 'L2', 'C2'];
+		const [a] = buildCartItems([mk(tier, 2, names)], {
+			requireTicketNames: true,
+			defaultName: 'B'
+		});
+		expect(a.tickets).toEqual([{ guest_name: 'L1' }, {}, { guest_name: 'L2' }, {}]);
+		const both = makeTier({ people_per_ticket: 2, require_guest_names: true });
+		const [b] = buildCartItems([mk(both, 2, names)], {
+			requireTicketNames: true,
+			defaultName: 'B'
+		});
+		expect(b.tickets).toEqual([
+			{ guest_name: 'L1' },
+			{ guest_name: 'C1' },
+			{ guest_name: 'L2' },
+			{ guest_name: 'C2' }
+		]);
+		const [c] = buildCartItems([mk(both, 1, [' ', ' C '])], {
+			requireTicketNames: false,
+			defaultName: 'B'
+		});
+		expect(c.tickets).toEqual([{}, { guest_name: 'C' }]);
+	});
+	it('a companion never gets the buyer default name (lead rule unchanged: blank stays blank, names shown)', () => {
+		const tier = makeTier({ people_per_ticket: 3, require_guest_names: false });
+		const [item] = buildCartItems([mk(tier, 1)], {
+			requireTicketNames: true,
+			defaultName: 'Buyer'
+		});
+		expect(item.tickets).toEqual([{ guest_name: '' }, {}, {}]);
+		const req = makeTier({ people_per_ticket: 2, require_guest_names: true });
+		const [r] = buildCartItems([mk(req, 1)], { requireTicketNames: true, defaultName: 'Buyer' });
+		expect(r.tickets).toEqual([{ guest_name: '' }, { guest_name: '' }]);
+	});
+});

@@ -65,6 +65,19 @@ describe('RefundTicketDialog', () => {
 		eventadminticketsTicketRefundContext.mockResolvedValue({ data: CONTEXT, error: undefined });
 	});
 
+	it('says the refund covers the whole group, only for a group ticket', async () => {
+		renderDialog({ groupSize: 4 });
+		expect(await screen.findByTestId('group-refund-notice')).toHaveTextContent(
+			'The refund is for the whole group.'
+		);
+	});
+
+	it('shows no group notice for a single ticket', async () => {
+		renderDialog();
+		await screen.findByText('€20.00');
+		expect(screen.queryByTestId('group-refund-notice')).not.toBeInTheDocument();
+	});
+
 	it('renders the refund context amounts and quick-select chips', async () => {
 		renderDialog();
 		expect(await screen.findByText('€20.00')).toBeInTheDocument();

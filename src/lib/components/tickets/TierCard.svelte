@@ -16,7 +16,7 @@
 	import { Ticket, Clock, Users, AlertCircle, Check, DoorOpen } from '@lucide/svelte';
 	import MarkdownContent from '$lib/components/common/MarkdownContent.svelte';
 	import { formatDate } from '$lib/utils/date';
-	import type { JoinBlock } from './cart.svelte';
+	import { peoplePerTicket, type JoinBlock } from './cart.svelte';
 	import TierQuantityStepper from './TierQuantityStepper.svelte';
 	import { tierEntryWindow } from './tier-entry-window';
 	import ComplianceCallout from '$lib/components/compliance/ComplianceCallout.svelte';
@@ -156,6 +156,10 @@
 	// Check if tier has ID (required for checkout)
 	const hasId = $derived(hasTierId(tier));
 
+	// Group tickets: one ticket admits `people` persons; the price is per group.
+	const people = $derived(peoplePerTicket(tier));
+	const isGroupTier = $derived(people > 1);
+
 	// Format price display. PWYC shows only the compact range at headline size;
 	// the "Pay What You Can" qualifier goes in the card's priceNote caption.
 	const isPwyc = $derived(tier.price_type === 'pwyc');
@@ -186,6 +190,13 @@
 		// Category-priced tiers (either seated mode) show the honest server-resolved
 		// range; flat tiers keep their single price — see tier-price-display.ts.
 		return tierPriceDisplay(tier, { isFree: false, isPwyc: false, minAmount: 0, maxAmount: null });
+	});
+
+	const priceNote = $derived.by(() => {
+		const notes: string[] = [];
+		if (isPwyc && tier.payment_method !== 'free') notes.push(m['tickets.payWhatYouCan']());
+		if (isGroupTier) notes.push(m['groupTickets.buy.perGroup']({ size: people }));
+		return notes.length > 0 ? notes.join(' · ') : undefined;
 	});
 
 	// The tier's own entry window (#945) — only when it differs from the event's.
@@ -236,6 +247,17 @@
 		// tier (`can_purchase` is false), so this drives the badge and the CTA copy.
 		if (tier.sales_paused) {
 			return { available: false, message: m['tierCard.salesPaused']() };
+		}
+
+		// Group tier: stock is counted in whole groups (null = unlimited).
+		if (isGroupTier && tier.groups_available != null) {
+			if (tier.groups_available === 0) {
+				return { available: false, message: m['tierCard.soldOut']() };
+			}
+			return {
+				available: true,
+				message: m['groupTickets.buy.groupsLeft']({ count: tier.groups_available })
+			};
 		}
 
 		if (tier.total_available === null) {
@@ -489,6 +511,12 @@
 		{:else}
 			<TierQuantityStepper
 				tierName={tier.name}
+				label={isGroupTier
+					? m['groupTickets.buy.stepperLabel']({ tierName: tier.name })
+					: undefined}
+				unitLabel={isGroupTier
+					? m['groupTickets.buy.stepperUnit']({ count: quickBuy.quantity })
+					: undefined}
 				quantity={quickBuy.quantity}
 				max={quickBuy.max}
 				onSetQuantity={quickBuy.onSetQuantity}
@@ -524,12 +552,18 @@
 	name={tier.name}
 	icon={Ticket}
 	price={priceDisplay}
-	priceNote={isPwyc && tier.payment_method !== 'free' ? m['tickets.payWhatYouCan']() : undefined}
+	{priceNote}
 	muted={tier.can_purchase === false}
 	{badges}
 	{meta}
 	{actions}
 >
+	{#if isGroupTier}
+		<p class="flex items-center gap-1.5 text-sm font-medium" data-testid="tier-admits-people">
+			<Users class="h-4 w-4 shrink-0" aria-hidden="true" />
+			{m['groupTickets.buy.admitsPeople']({ size: people })}
+		</p>
+	{/if}
 	{#if tier.description}
 		<MarkdownContent content={tier.description} class="text-sm text-muted-foreground" />
 	{/if}

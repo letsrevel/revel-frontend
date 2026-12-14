@@ -10,6 +10,7 @@
 	import UnknownHolderBadge from '$lib/components/common/UnknownHolderBadge.svelte';
 	import ErasedHolderBadge from '$lib/components/common/ErasedHolderBadge.svelte';
 	import { formatMoney, formatPrice } from '$lib/utils/format';
+	import { isGroupCompanion, isRecordedGroupPrice, needsPwycPrice } from './ticket-group';
 	import {
 		getGuestNameIfDifferent,
 		getSeatDisplay,
@@ -37,6 +38,7 @@
 		price_type?: string;
 		pwyc_min?: string;
 		pwyc_max?: string | null;
+		people_per_ticket?: number | null;
 		venue?: {
 			name?: string;
 		} | null;
@@ -77,6 +79,10 @@
 		 * may check people in); rows from the attendee list don't carry it.
 		 */
 		private_note?: string | null;
+		/** Set on every member of a group ticket (the lead's id); null for a single ticket. */
+		group_id?: string | null;
+		/** The lead's recorded price, on every member of a group; null for a single ticket. */
+		group_price_paid?: string | null;
 	}
 
 	interface Props {
@@ -110,17 +116,75 @@
 	/**
 	 * Whether this ticket needs a PWYC price input at check-in
 	 */
-	const needsPwycInput = $derived(
-		!!ticket &&
-			ticket.tier?.price_type === 'pwyc' &&
-			(ticket.tier?.payment_method === 'offline' || ticket.tier?.payment_method === 'at_the_door')
+	const needsPwycInput = $derived(!!ticket && needsPwycPrice(ticket));
+
+	/** A companion of a group ticket (its recorded price is 0.00; the lead holds the group price). */
+	const isCompanion = $derived(isGroupCompanion(ticket));
+
+	/** The group price recorded on the lead, when it is a positive amount. */
+	const recordedGroupPrice = $derived(
+		isRecordedGroupPrice(ticket?.group_price_paid) ? ticket.group_price_paid : null
 	);
+
+	/**
+	 * The price is optional only for a companion of an already-paid group whose group
+	 * price is recorded. A pending companion's check-in confirms the group: required.
+	 */
+	const priceOptional = $derived(
+		isCompanion && ticket?.status !== 'pending' && recordedGroupPrice !== null
+	);
+
+	const currencyCode = $derived(ticket?.tier?.currency?.toUpperCase() || 'EUR');
+
+	const recordedPriceLabel = $derived(formatMoney(recordedGroupPrice, currencyCode));
+
+	/**
+	 * What a companion's price row shows instead of its own 0.00: the recorded group price,
+	 * else the fixed tier price. Null (row hidden) for a PWYC tier with no recorded price.
+	 */
+	const companionGroupPrice = $derived.by(() => {
+		if (!isCompanion) return null;
+		if (recordedGroupPrice !== null) return formatPrice(recordedGroupPrice, ticket?.tier?.currency);
+		if (ticket?.tier?.price_type === 'pwyc') return null;
+		// The list price is the amount to collect only for an UNPAID offline or
+		// at-the-door group. Online groups never stamp a price (discounts, VAT and
+		// category prices live on the lead's payment), and a paid group's price
+		// would come from group_price_paid above: show nothing rather than a
+		// list price the buyer may not have paid.
+		const method = ticket?.tier?.payment_method;
+		if (ticket?.status !== 'pending' || (method !== 'offline' && method !== 'at_the_door')) {
+			return null;
+		}
+		const tierPrice = ticket?.tier?.price;
+		return tierPrice !== undefined && tierPrice !== null
+			? formatPrice(tierPrice, ticket?.tier?.currency)
+			: null;
+	});
+
+	let dialogEl = $state<HTMLDivElement | null>(null);
+	let previouslyFocused: Element | null = null;
+
+	// Focus management: move focus in on open, give it back on close.
+	$effect(() => {
+		if (!isOpen || !dialogEl) return;
+		previouslyFocused = document.activeElement;
+		const target = document.getElementById('checkin-pwyc-price-input') ?? dialogEl;
+		target.focus();
+		return () => {
+			const el = previouslyFocused;
+			previouslyFocused = null;
+			if (el instanceof HTMLElement && el.isConnected) el.focus();
+		};
+	});
 
 	/**
 	 * Whether the confirm button can be clicked
 	 */
 	const canSubmit = $derived(
-		!isLoading && (!needsPwycInput || (pwycPricePaid !== '' && parseFloat(pwycPricePaid) > 0))
+		!isLoading &&
+			(!needsPwycInput ||
+				(priceOptional && pwycPricePaid === '') ||
+				(pwycPricePaid !== '' && parseFloat(pwycPricePaid) > 0))
 	);
 
 	/**
@@ -188,7 +252,12 @@
 	// Pre-fill with pwyc_min on open, reset on close
 	$effect(() => {
 		if (isOpen && needsPwycInput && ticket?.tier) {
-			pwycPricePaid = ticket.price_paid || ticket.tier.pwyc_min || '';
+			// A companion never prefills its own 0.00. A pending one gets the recorded group price.
+			pwycPricePaid = isCompanion
+				? ticket.status === 'pending'
+					? (recordedGroupPrice ?? '')
+					: ''
+				: ticket.price_paid || ticket.tier.pwyc_min || '';
 		}
 		if (!isOpen) {
 			pwycPricePaid = '';
@@ -279,6 +348,7 @@
 		aria-modal="true"
 		aria-labelledby="checkin-dialog-title"
 		tabindex="-1"
+		bind:this={dialogEl}
 	>
 		<div
 			class="relative w-full max-w-md rounded-lg border bg-background shadow-lg"
@@ -362,12 +432,24 @@
 							<span class="text-sm text-muted-foreground">{m['checkInDialog.tier']()}</span>
 							<span class="font-medium">{ticket.tier?.name || 'N/A'}</span>
 						</div>
-						<div class="flex items-center justify-between px-4 py-3">
-							<span class="text-sm text-muted-foreground">{m['checkInDialog.price']()}</span>
-							<span class="font-medium">
-								{priceDisplay}
-							</span>
-						</div>
+						{#if !isCompanion}
+							<div class="flex items-center justify-between px-4 py-3">
+								<span class="text-sm text-muted-foreground">{m['checkInDialog.price']()}</span>
+								<span class="font-medium">
+									{priceDisplay}
+								</span>
+							</div>
+						{:else if companionGroupPrice}
+							<div
+								class="flex items-center justify-between px-4 py-3"
+								data-testid="checkin-price-row"
+							>
+								<span class="text-sm text-muted-foreground">
+									{m['groupTickets.checkIn.groupTotalLabel']({ currency: currencyCode })}
+								</span>
+								<span class="font-medium">{companionGroupPrice}</span>
+							</div>
+						{/if}
 						<div class="flex items-center justify-between px-4 py-3">
 							<span class="text-sm text-muted-foreground">
 								{m['checkInDialog.paymentMethod']()}
@@ -398,9 +480,9 @@
 				{#if needsPwycInput}
 					<div class="space-y-2">
 						<label for="checkin-pwyc-price-input" class="block text-sm font-medium text-foreground">
-							{m['checkInDialog.amountPaid']({
-								currency: ticket.tier?.currency?.toUpperCase() || 'EUR'
-							})}
+							{ticket.group_id
+								? m['groupTickets.checkIn.groupTotalLabel']({ currency: currencyCode })
+								: m['checkInDialog.amountPaid']({ currency: currencyCode })}
 						</label>
 						<Input
 							id="checkin-pwyc-price-input"
@@ -412,20 +494,28 @@
 									.replace(/,/g, '.')
 									.replace(/[^\d.]/g, '');
 							}}
-							placeholder={ticket.tier?.pwyc_min || '0.00'}
-							aria-describedby={pwycWarning
-								? 'checkin-pwyc-warning'
-								: pwycRangeHint
-									? 'checkin-pwyc-hint'
-									: undefined}
+							placeholder={priceOptional ? '' : ticket.tier?.pwyc_min || '0.00'}
+							aria-describedby={[
+								ticket.group_id ? 'checkin-group-total-help' : null,
+								pwycWarning ? 'checkin-pwyc-warning' : pwycRangeHint ? 'checkin-pwyc-hint' : null
+							]
+								.filter(Boolean)
+								.join(' ') || undefined}
 						/>
+						{#if ticket.group_id}
+							<p id="checkin-group-total-help" class="text-sm text-muted-foreground">
+								{priceOptional
+									? m['groupTickets.checkIn.groupPriceRecorded']({ price: recordedPriceLabel })
+									: m['groupTickets.checkIn.groupTotalHelp']()}
+							</p>
+						{/if}
 						{#if pwycWarning}
 							<p id="checkin-pwyc-warning" class="flex items-start gap-1.5 text-sm text-foreground">
 								<TriangleAlert class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
 								{pwycWarning}
 							</p>
 						{/if}
-						{#if pwycRangeHint}
+						{#if pwycRangeHint && !priceOptional}
 							<p id="checkin-pwyc-hint" class="text-sm text-muted-foreground">
 								{pwycRangeHint}
 							</p>
@@ -448,7 +538,8 @@
 				</Button>
 				<Button
 					variant="default"
-					onclick={() => onConfirm(needsPwycInput ? pwycPricePaid : undefined)}
+					onclick={() =>
+						onConfirm(needsPwycInput && pwycPricePaid !== '' ? pwycPricePaid : undefined)}
 					disabled={!canSubmit || !canCheckIn(ticket.status, needsPaymentConfirmation)}
 				>
 					{#if isLoading}

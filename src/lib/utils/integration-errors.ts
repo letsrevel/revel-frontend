@@ -36,6 +36,7 @@ const MESSAGES: Record<IntegrationErrorCode, (args: Args) => string> = {
 	tier_grants_membership: (a) => m['integrations.error.tier_grants_membership'](a),
 	tier_purchase_restricted: (a) => m['integrations.error.tier_purchase_restricted'](a),
 	tier_seated: () => m['integrations.error.tier_seated'](),
+	tier_group: () => m['groupTickets.integrations.tierGroup'](),
 	tier_offline_payment: () => m['integrations.error.tier_offline_payment'](),
 	tier_no_capacity: () => m['integrations.error.tier_no_capacity'](),
 	tier_currency_mismatch: (a) => m['integrations.error.tier_currency_mismatch'](a),

@@ -169,6 +169,18 @@ describe('tiersForSeat', () => {
 		]);
 	});
 
+	it('drops group tiers (people_per_ticket > 1) even when seated', () => {
+		const group = tier({
+			id: 't-group',
+			seat_assignment_mode: 'best_available',
+			people_per_ticket: 4
+		});
+		expect(tiersForSeat([premium, group], null).map((t) => t.id)).toEqual(['t-premium']);
+		expect(
+			tiersForSeat([premium, group], { sectorId: null, categoryId: null }).map((t) => t.id)
+		).toEqual(['t-premium']);
+	});
+
 	it('matches a category-priced tier and the venue-wide tier for a premium seat', () => {
 		const result = tiersForSeat(all, { sectorId: 'sec-stalls', categoryId: 'cat-premium' });
 		expect(result.map((t) => t.id)).toEqual(['t-premium', 't-any']);

@@ -99,6 +99,13 @@ describe('PassTierMappingSection — stricter-tier compatibility (BE #1332/#1344
 		expect(onSelectionsChange).toHaveBeenLastCalledWith({ 'evt-1': 'open' });
 	});
 
+	it('never offers a group tier (people_per_ticket > 1)', async () => {
+		mockTiers([tier('grp', 'public', { people_per_ticket: 4 }), tier('solo', 'public')]);
+		const { onSelectionsChange } = renderSection('public');
+		await waitFor(() => expect(onSelectionsChange).toHaveBeenCalled());
+		expect(onSelectionsChange).toHaveBeenLastCalledWith({ 'evt-1': 'solo' });
+	});
+
 	it('allows a non_members tier under a non_members pass', async () => {
 		mockTiers([tier('nm', 'non_members')]);
 		const nonMembersPass = renderSection('non_members');

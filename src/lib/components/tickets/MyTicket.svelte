@@ -3,6 +3,8 @@
 	import type { EventTicketSchemaActual } from '$lib/utils/eligibility';
 	import { Card } from '$lib/components/ui/card';
 	import TicketStatusBadge from './TicketStatusBadge.svelte';
+	import GroupTicketBadges from './GroupTicketBadges.svelte';
+	import { groupSizeOf } from './ticket-group';
 	import MarkdownContent from '$lib/components/common/MarkdownContent.svelte';
 	import TicketPdfDownloadButton from './TicketPdfDownloadButton.svelte';
 	import {
@@ -178,7 +180,14 @@
 			<p class="text-sm font-extrabold uppercase tracking-[0.1em] text-muted-foreground">
 				{ticket.tier?.name || m['myTicket.generalAdmission']()}
 			</p>
-			<TicketStatusBadge status={ticket.status} />
+			<div class="flex flex-col items-end gap-1">
+				<TicketStatusBadge status={ticket.status} />
+				<GroupTicketBadges
+					ticketId={ticket.id}
+					groupId={ticket.group_id}
+					groupSize={groupSizeOf(ticket)}
+				/>
+			</div>
 		</div>
 
 		<!-- Ticket Holder & Seat Info -->

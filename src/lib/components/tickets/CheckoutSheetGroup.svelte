@@ -13,9 +13,15 @@
 	import GuestNameInputs from './GuestNameInputs.svelte';
 	import PwycInput from './PwycInput.svelte';
 	import CancellationPolicySummary from './CancellationPolicySummary.svelte';
-	import type { EventCart, CartGroup } from './cart.svelte';
+	import {
+		needsCompanionNames,
+		peoplePerTicket,
+		placesFor,
+		type EventCart,
+		type CartGroup
+	} from './cart.svelte';
 	import type { CartSeatHoldRegistry } from './cart-seat-registry.svelte';
-	import { cartTotalArgs, checkoutTotal } from './checkout-total';
+	import { cartTotalArgs, checkoutTotal, totalLabel } from './checkout-total';
 	import {
 		pwycBounds,
 		pwycErrorMessage,
@@ -68,8 +74,14 @@
 		onPwycKeydown
 	}: Props = $props();
 
+	// Group tickets: `guestNames` is indexed per PERSON (quantity groups x people).
+	const people = $derived(peoplePerTicket(group.tier));
+	const places = $derived(placesFor(group));
+	const isGroupTier = $derived(people > 1);
+	const showCompanions = $derived(needsCompanionNames(group.tier));
+
 	function guestNamesFor(): string[] {
-		return Array.from({ length: group.quantity }, (_, index) => group.guestNames[index] ?? '');
+		return Array.from({ length: places }, (_, index) => group.guestNames[index] ?? '');
 	}
 
 	// Live inline feedback for the amount field only — below-min/above-max/
@@ -121,7 +133,7 @@
 					group.tier.seat_pricing,
 					availability ? (availability.zones ?? null) : null,
 					group.tier.sector?.id ?? null,
-					group.quantity,
+					places,
 					group.accessibleRequired
 				)
 			: []
@@ -146,16 +158,28 @@
 <div class="space-y-3 rounded-[1.25rem] border-2 border-border bg-card p-4 shadow-poster">
 	<div class="flex items-center justify-between gap-3">
 		<p class="font-bold">
-			{m['cartSheet.groupTickets']({ tierName: group.tier.name, count: group.quantity })}
+			{#if isGroupTier}
+				{group.tier.name} · {m['groupTickets.buy.groupCount']({
+					count: group.quantity,
+					people: places
+				})}
+			{:else}
+				{m['cartSheet.groupTickets']({ tierName: group.tier.name, count: group.quantity })}
+			{/if}
 		</p>
 		{#if !isFree}
-			<p class="text-sm font-semibold text-primary">
-				{formatMoney(groupTotal(), group.tier.currency)}
+			<p class="text-sm font-semibold text-primary" data-testid="group-total">
+				{#if groupTotal() === null}<span aria-hidden="true">
+						{totalLabel(null, group.tier.currency)}
+					</span><span class="sr-only">{m['cartSheet.totalNotYetKnown']()}</span>{:else}{totalLabel(
+						groupTotal(),
+						group.tier.currency
+					)}{/if}
 			</p>
 		{/if}
 	</div>
 
-	{#if requireTicketNames}
+	{#if requireTicketNames || showCompanions}
 		<!-- No per-field inline alert here: the disabled confirm button +
 		     footer hint (below) is the shipped submit gate. -->
 		<GuestNameInputs
@@ -163,6 +187,9 @@
 			idPrefix={group.tier.id}
 			{isProcessing}
 			guestNameError=""
+			groupSize={people}
+			showLead={requireTicketNames}
+			{showCompanions}
 			onUpdateName={(index, value) => cart.setGuestName(group.tier.id, index, value)}
 			onClearError={noop}
 		/>
@@ -224,7 +251,7 @@
 							<span class="shrink-0 text-xs text-muted-foreground">
 								{zone.freeSeats === 0
 									? m['seatZones.soldOut']()
-									: m['seatZones.notEnough']({ count: group.quantity })}
+									: m['seatZones.notEnough']({ count: places })}
 							</span>
 						{/if}
 						{#if zone.price != null}
