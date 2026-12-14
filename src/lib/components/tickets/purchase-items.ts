@@ -30,12 +30,23 @@ export interface PurchaseItemsOptions {
 	heldSeatIds: string[];
 	/** user_choice seating: attach the held seat ids positionally. */
 	useHeldSeats: boolean;
+	/**
+	 * Group tickets: people per purchased ticket (N). One item per PERSON, in
+	 * chunks of N; the first item of each chunk is the group's lead. Default 1.
+	 */
+	peoplePerTicket?: number;
+	/** Group tickets: companions (non-lead people) must carry a name. */
+	requireGuestNames?: boolean;
 }
 
 export function buildPurchaseTicketItems(opts: PurchaseItemsOptions): TicketPurchaseItem[] {
+	const people = Math.max(1, opts.peoplePerTicket ?? 1);
 	return opts.guestNames.map((name, index) => {
 		const ticket: TicketPurchaseItem = {};
-		if (opts.requireTicketNames) {
+		if (index % people !== 0) {
+			// Companion: never gets the buyer's default name.
+			if (opts.requireGuestNames) ticket.guest_name = name.trim();
+		} else if (opts.requireTicketNames) {
 			ticket.guest_name = name.trim() || (!opts.namesShown ? opts.defaultName : '');
 		}
 		if (opts.useHeldSeats && opts.heldSeatIds[index]) {

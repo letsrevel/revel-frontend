@@ -594,7 +594,8 @@
 {#if canUseCart && event.requires_ticket && ticketTiers.length > 0 && (!userTicket || canBuyMore)}
 	<TicketTiersDialog
 		bind:open={showTiersDialog}
-		count={cart.totalCount}
+		count={cart.totalPlaces}
+		countAsPeople={cart.hasGroupTier}
 		totalDisplay={cartTotalDisplay}
 		currency={cart.currency}
 		isFree={cart.paymentMethod === 'free'}
@@ -609,7 +610,8 @@
 	<CartSeatHolds {cart} registry={seatHoldRegistry} eventId={event.id} />
 
 	<CartSummaryBar
-		count={cart.totalCount}
+		count={cart.totalPlaces}
+		countAsPeople={cart.hasGroupTier}
 		totalDisplay={cartTotalDisplay}
 		currency={cart.currency}
 		isFree={cart.paymentMethod === 'free'}

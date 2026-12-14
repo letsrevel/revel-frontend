@@ -57,3 +57,13 @@ describe('TicketTable attribution line', () => {
 		expect(screen.queryByText(/·/)).not.toBeInTheDocument();
 	});
 });
+
+describe('TicketTable badge wrapping', () => {
+	it('wraps and bounds the status and group badges so the Actions column stays visible', () => {
+		renderTable([ticket({ id: 'aaaaaaaa-1', group_id: 'aaaaaaaa-1' })]);
+		const row = screen.getByTestId('ticket-row-badges');
+		expect(row).toHaveClass('flex-wrap');
+		expect(row.className).toMatch(/max-w-/);
+		expect(row.closest('div.overflow-x-auto')).not.toBeNull();
+	});
+});

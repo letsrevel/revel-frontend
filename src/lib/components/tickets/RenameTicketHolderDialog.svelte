@@ -24,6 +24,10 @@
 		eventId?: string | null;
 		/** Current holder name to prefill ('' when the ticket is nameless). */
 		currentName: string;
+		/** Group member that is not the lead ticket. */
+		isCompanion?: boolean;
+		/** The tier's require_guest_names flag. */
+		requireName?: boolean;
 		accessToken: string | null;
 		onClose: () => void;
 		/** Called after a successful rename — parent refreshes its data. */
@@ -35,6 +39,8 @@
 		ticketId,
 		eventId = null,
 		currentName,
+		isCompanion = false,
+		requireName = false,
 		accessToken,
 		onClose,
 		onRenamed
@@ -91,7 +97,13 @@
 		}
 	}));
 
+	// A companion's name is mandatory only when the tier requires guest names;
+	// the lead keeps the existing rule (the backend decides).
+	const nameRequired = $derived(isCompanion && requireName);
+	const nameMissing = $derived(nameRequired && name.trim() === '');
+
 	function submit(): void {
+		if (nameMissing) return;
 		// Guard the un-hydrated auth window like CancelTicketDialog's
 		// `enabled: !!accessToken` — never send a literal "Bearer null".
 		if (renameMutation.isPending || !accessToken) return;
@@ -121,8 +133,11 @@
 				bind:value={name}
 				disabled={renameMutation.isPending}
 				maxlength={255}
+				required={nameRequired}
 			/>
-			<p class="text-xs text-muted-foreground">{m['renameTicketDialog.clearHint']()}</p>
+			{#if !nameRequired}
+				<p class="text-xs text-muted-foreground">{m['renameTicketDialog.clearHint']()}</p>
+			{/if}
 			{#if errorMessage}
 				<p class="text-sm text-destructive" role="alert">{errorMessage}</p>
 			{/if}
@@ -132,7 +147,7 @@
 			<Button variant="ghost" onclick={onClose} disabled={renameMutation.isPending}>
 				{m['common.cancel']()}
 			</Button>
-			<Button onclick={submit} disabled={renameMutation.isPending || !accessToken}>
+			<Button onclick={submit} disabled={renameMutation.isPending || !accessToken || nameMissing}>
 				{#if renameMutation.isPending}
 					<Loader2 class="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
 				{/if}

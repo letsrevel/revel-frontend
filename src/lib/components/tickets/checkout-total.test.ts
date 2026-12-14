@@ -256,6 +256,13 @@ describe('vatPreviewItems', () => {
 		expect(vatPreviewItems([group()])).toEqual([{ tier_id: 'tier-1', count: 2 }]);
 	});
 
+	it('sends the GROUP count for a group tier: the preview prices count x the per-group price (#1770)', () => {
+		const tier = { id: 'tier-1', people_per_ticket: 3 } as CartGroup['tier'];
+		expect(vatPreviewItems([group({ tier, quantity: 2 })])).toEqual([
+			{ tier_id: 'tier-1', count: 2 }
+		]);
+	});
+
 	it('includes price_category_id when the group has a zone', () => {
 		expect(vatPreviewItems([group({ priceCategoryId: 'cat-9' })])).toEqual([
 			{ tier_id: 'tier-1', count: 2, price_category_id: 'cat-9' }
@@ -266,5 +273,19 @@ describe('vatPreviewItems', () => {
 		expect(vatPreviewItems([group({ quantity: 2, seatIds: ['s1', 's2'] })])).toEqual([
 			{ tier_id: 'tier-1', count: 2, seat_ids: ['s1', 's2'] }
 		]);
+	});
+});
+
+describe('group tickets: price is per group', () => {
+	const t = tier({ payment_method: 'online', price: '30.00', people_per_ticket: 3 });
+	it('flat total is price x groups (not x people)', () => {
+		expect(checkoutTotal(args({ tier: t, quantity: 2 }))).toBe('60.00');
+	});
+	it('discount applies once per group', () => {
+		expect(checkoutTotal(args({ tier: t, quantity: 2, discountedPrice: '25.00' }))).toBe('50.00');
+	});
+	it('PWYC amount applies once per group', () => {
+		const p = tier({ payment_method: 'online', price_type: 'pwyc', people_per_ticket: 2 });
+		expect(checkoutTotal(args({ tier: p, quantity: 2, pwycAmount: '10' }))).toBe('20.00');
 	});
 });

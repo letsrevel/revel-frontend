@@ -4,6 +4,8 @@
 	import { Dialog, DialogContent, DialogHeader, DialogTitle } from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import TicketStatusBadge from './TicketStatusBadge.svelte';
+	import GroupTicketBadges from './GroupTicketBadges.svelte';
+	import { groupSizeOf, isGroupCompanion, orderGroupsLeadFirst } from './ticket-group';
 	import AddToWalletButton from './AddToWalletButton.svelte';
 	import AddToGoogleWalletButton from './AddToGoogleWalletButton.svelte';
 	import TicketPdfDownloadButton from './TicketPdfDownloadButton.svelte';
@@ -78,8 +80,11 @@
 	let ticketIdToCancel = $state<string | null>(null);
 
 	// Normalize to array and filter out undefined/null values
+	// Group tickets: each group's lead comes first, so the viewer opens on the main ticket.
 	const ticketArray = $derived(
-		(Array.isArray(tickets) ? tickets : [tickets]).filter((t): t is UserTicketSchema => t != null)
+		orderGroupsLeadFirst(
+			(Array.isArray(tickets) ? tickets : [tickets]).filter((t): t is UserTicketSchema => t != null)
+		)
 	);
 	const totalTickets = $derived(ticketArray.length);
 	const hasMultipleTickets = $derived(totalTickets > 1);
@@ -392,7 +397,14 @@
 					<p class="text-sm font-extrabold uppercase tracking-[0.1em] text-muted-foreground">
 						{ticket.tier?.name || m['myTicketModal.generalAdmission']()}
 					</p>
-					<TicketStatusBadge status={ticket.status} />
+					<div class="flex flex-col items-end gap-1">
+						<TicketStatusBadge status={ticket.status} />
+						<GroupTicketBadges
+							ticketId={ticket.id}
+							groupId={ticket.group_id}
+							groupSize={groupSizeOf(ticket)}
+						/>
+					</div>
 				</div>
 
 				<!-- Ticket Holder & Seat Info -->
@@ -680,6 +692,7 @@
 	<CancelTicketDialog
 		bind:open={showCancelDialog}
 		ticketId={ticketIdToCancel}
+		groupSize={groupSizeOf(ticketArray.find((t) => t.id === ticketIdToCancel))}
 		onCancelled={handleTicketCancelled}
 	/>
 {/if}
@@ -689,6 +702,8 @@
 		open={showRenameDialog}
 		ticketId={ticket.id}
 		currentName={ticket.guest_name ?? ''}
+		isCompanion={isGroupCompanion(ticket)}
+		requireName={!!ticket.tier?.require_guest_names}
 		accessToken={authStore.accessToken}
 		onClose={() => (showRenameDialog = false)}
 		onRenamed={() => onTicketRenamed?.()}

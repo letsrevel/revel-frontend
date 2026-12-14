@@ -56,3 +56,18 @@ describe('TicketCardList attribution line', () => {
 		expect(screen.queryByText(/·/)).not.toBeInTheDocument();
 	});
 });
+
+describe('TicketCardList labels and badge wrapping', () => {
+	it('renders the payment label with a single colon', () => {
+		renderCards([ticket()]);
+		expect(screen.getByText('Payment:')).toBeInTheDocument();
+		expect(screen.queryByText('Payment::')).not.toBeInTheDocument();
+	});
+
+	it('lets the status and group badges wrap inside the card', () => {
+		renderCards([ticket({ id: 'aaaaaaaa-1', group_id: 'aaaaaaaa-1' })]);
+		const row = screen.getByTestId('ticket-card-badges');
+		expect(row).toHaveClass('flex-wrap');
+		expect(row.previousElementSibling).toHaveClass('min-w-0');
+	});
+});

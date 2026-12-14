@@ -32,9 +32,19 @@
 		onClose: () => void;
 		/** Called after the ticket has been cancelled — parent refreshes its data. */
 		onCancelled: () => void;
+		/** Size of the ticket's group (tier.people_per_ticket) when it belongs to one, else null. */
+		groupSize?: number | null;
 	}
 
-	const { open, eventId, ticketId, accessToken, onClose, onCancelled }: Props = $props();
+	const {
+		open,
+		eventId,
+		ticketId,
+		accessToken,
+		onClose,
+		onCancelled,
+		groupSize = null
+	}: Props = $props();
 
 	let alsoRefund = $state(false);
 	let refundAmount = $state('');
@@ -176,6 +186,14 @@
 		</DialogHeader>
 
 		<div class="space-y-4">
+			{#if groupSize}
+				<Alert data-testid="group-cancel-notice">
+					<AlertTriangle class="h-4 w-4" aria-hidden="true" />
+					<AlertDescription>
+						{m['groupTickets.tickets.cancelWholeGroup']({ count: groupSize })}
+					</AlertDescription>
+				</Alert>
+			{/if}
 			{#if contextQuery.isLoading}
 				<div class="flex items-center justify-center gap-3 py-4 text-sm text-muted-foreground">
 					<Loader2 class="h-5 w-5 animate-spin" aria-hidden="true" />
@@ -216,6 +234,11 @@
 							</p>
 						</div>
 					</div>
+					{#if groupSize}
+						<p class="text-xs text-muted-foreground">
+							{m['groupTickets.tickets.refundWholeGroup']()}
+						</p>
+					{/if}
 					{#if alsoRefund}
 						<div>
 							<Label for="cancel-refund-amount">{m['refundTicket.amountLabel']()}</Label>

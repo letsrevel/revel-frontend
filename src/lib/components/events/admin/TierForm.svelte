@@ -35,8 +35,9 @@
 	import TierFormActions from './TierFormActions.svelte';
 	import TierFormGrantsSection from './TierFormGrantsSection.svelte';
 	import TierFormVatSection from './TierFormVatSection.svelte';
+	import TierFormGroupSection from './TierFormGroupSection.svelte';
+	import { buildTierPayload } from './tier-form-payload';
 	import {
-		omitUnchangedZeroRuleFields,
 		zeroRuleRechecked,
 		exemptionLikelyCause,
 		exemptionReasonForPayload,
@@ -45,22 +46,16 @@
 		type OrgVatContext
 	} from './tier-vat';
 	import {
-		checkInOffsetsPayload,
 		checkInPicksValid,
 		initialCheckInPicks,
 		type TierCheckInEventContext
 	} from './check-in-offset';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { markSilent } from '$lib/utils/errors';
-	import { CURRENCY_SYMBOLS, toTimezoneAwareISO, normalizeDecimalInput } from './tier-form-helpers';
-	import { tierMaxTicketsPayload } from './tier-form-helpers';
-	import { linkedTierIds, membershipLinksPayload } from './tier-membership-links';
-	import { grantsError, grantsPayload, hasGrant } from './tier-grants';
-	import {
-		buildCategoryPricesPayload,
-		buildTierSeatingFields,
-		retainedSectorIdForMode
-	} from './tier-seating-payload';
+	import { CURRENCY_SYMBOLS } from './tier-form-helpers';
+	import { linkedTierIds } from './tier-membership-links';
+	import { grantsError, hasGrant } from './tier-grants';
+	import { buildCategoryPricesPayload, retainedSectorIdForMode } from './tier-seating-payload';
 	import type { EventRules } from '$lib/utils/compliance';
 	import { formatDateTimeReadback } from '$lib/utils/date';
 	import type { PlatformFeeInfo } from '$lib/utils/fees';
@@ -186,6 +181,8 @@
 
 	let seatAssignmentMode = $state<SeatAssignmentMode>(tier?.seat_assignment_mode ?? 'none');
 	let maxTicketsPerUser = $state(seed.maxTicketsPerUser);
+	let peoplePerTicket = $state(seed.peoplePerTicket ?? 1);
+	let requireGuestNames = $state(seed.requireGuestNames ?? false);
 	// Day-membership grant ('' = none): forces max tickets to 1, bars member-only audiences.
 	let grantsMembershipTierId = $state(seed.grantsMembershipTierId ?? '');
 	// Venue is read-only: the tier's own when editing, else the event's.
@@ -443,7 +440,9 @@
 			maxTicketsPerUser,
 			grantsMembershipTierId,
 			visibility,
-			purchasableBy
+			purchasableBy,
+			peoplePerTicket,
+			requireGuestNames
 		});
 	}
 
@@ -458,81 +457,43 @@
 		}
 		vatReasonError = '';
 
-		const finalPrice = payloadPrice(paymentMethod, priceType, price, pwycMin);
-
-		const baseData: TicketTierCreateSchema = {
-			name: name.trim(),
-			description: description.trim() || null,
-			payment_method: paymentMethod,
-			price_type: priceType,
-			price: finalPrice,
-			currency: currency as TicketTierCreateSchema['currency'],
-			manual_payment_instructions: manualPaymentInstructions.trim() || null,
-			total_quantity: totalQuantity ? parseInt(totalQuantity) : null,
-			sales_start_at: salesStartAt ? toTimezoneAwareISO(salesStartAt) : null,
-			sales_end_at: salesEndAt ? toTimezoneAwareISO(salesEndAt) : null,
-			sales_paused: salesPaused,
-			...checkInOffsetsPayload(eventContext.start, checkInPicks, tier),
+		const baseData = buildTierPayload({
+			tier,
+			name,
+			description,
+			paymentMethod,
+			priceType,
+			price,
+			pwycMin,
+			pwycMax,
+			currency,
+			manualPaymentInstructions,
+			totalQuantity,
+			salesStartAt,
+			salesEndAt,
+			salesPaused,
+			eventStart: eventContext.start,
+			checkInPicks,
 			visibility,
-			purchasable_by: purchasableBy,
-			...membershipLinksPayload(
-				purchasableBy,
-				restrictedToMembershipTiersIds,
-				!!tier,
-				excludedMembershipTiersIds
-			),
-			restrict_visibility_to_linked_invitations:
-				visibility === 'private' ? restrictVisibilityToLinkedInvitations : false,
-			restrict_purchase_to_linked_invitations:
-				purchasableBy === 'invited' || purchasableBy === 'invited_and_members'
-					? restrictPurchaseToLinkedInvitations
-					: false,
-			// VAT rate override (optional, cleared for free tiers)
-			vat_rate:
-				paymentMethod === 'free'
-					? null
-					: vatRateOverride !== ''
-						? parseFloat(normalizeDecimalInput(vatRateOverride))
-						: null,
-			vat_exemption_reason: zeroRuleInputs.vatExemptionReason,
-			// Venue and seating configuration
-			seat_assignment_mode: seatAssignmentMode,
-			max_tickets_per_user: tierMaxTicketsPayload(maxTicketsPerUser),
-			...grantsPayload(grantsMembershipTierId, !!tier),
-			// Per-mode venue/sector nulling mirrors server validation
-			// (see tier-seating-payload.ts).
-			...buildTierSeatingFields(seatAssignmentMode, venueId, sectorId),
-			// Cancellation applies to every payment method; the refund policy is
-			// meaningless for free tiers, so it is only sent for paid ones.
-			allow_user_cancellation: allowUserCancellation,
-			cancellation_deadline_hours:
-				allowUserCancellation && cancellationDeadlineHours !== null
-					? cancellationDeadlineHours
-					: null,
-			refund_policy: paymentMethod !== 'free' && allowUserCancellation ? refundPolicy : null
-		};
-
-		// Sent ONLY when dirty (omit = leave the stored map untouched, {} =
-		// clear, non-empty = replace) — see buildCategoryPricesPayload.
-		if (categoryPricesPayload !== undefined) {
-			baseData.category_prices = categoryPricesPayload;
-		}
-
-		// Only include pwyc fields if price_type is 'pwyc' and they have values
-		if (priceType === 'pwyc') {
-			if (pwycMin) {
-				baseData.pwyc_min = normalizeDecimalInput(pwycMin);
-			}
-			if (pwycMax) {
-				baseData.pwyc_max = normalizeDecimalInput(pwycMax);
-			}
-		}
-
-		if (tier) {
-			// The backend enforces the zero-rate rule whenever any rule key is PRESENT, so
-			// send only the ones that changed: renaming a legacy 0% tier must still save.
-			omitUnchangedZeroRuleFields(tier, baseData, zeroRuleInputs);
-		}
+			purchasableBy,
+			restrictedToMembershipTiersIds,
+			excludedMembershipTiersIds,
+			restrictVisibilityToLinkedInvitations,
+			restrictPurchaseToLinkedInvitations,
+			vatRateOverride,
+			zeroRuleInputs,
+			seatAssignmentMode,
+			maxTicketsPerUser,
+			grantsMembershipTierId,
+			venueId,
+			sectorId,
+			allowUserCancellation,
+			cancellationDeadlineHours,
+			refundPolicy,
+			categoryPricesPayload,
+			peoplePerTicket,
+			requireGuestNames
+		});
 
 		// Frozen now: the error panel must not re-evaluate it as the user keeps typing.
 		failedExemptionCause = exemptionLikelyCause(vatPriceInputs, orgVat);
@@ -680,6 +641,17 @@
 				membershipTiers={temporaryTiers}
 				status={temporaryTiersStatus}
 				error={grantsError(error)}
+				{isPending}
+			/>
+
+			<TierFormGroupSection
+				bind:peoplePerTicket
+				bind:requireGuestNames
+				{totalQuantity}
+				{seatAssignmentMode}
+				grantsMembership={hasGrant(grantsMembershipTierId)}
+				quantitySold={tier?.quantity_sold ?? 0}
+				saveError={error}
 				{isPending}
 			/>
 

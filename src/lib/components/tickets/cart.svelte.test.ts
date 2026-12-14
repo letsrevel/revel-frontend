@@ -38,7 +38,7 @@ describe('EventCart', () => {
 		const cart = new EventCart(noLimits);
 		const tier = makeTier();
 		cart.setQuantity(tier, 2);
-		expect(cart.totalCount).toBe(2);
+		expect(cart.totalPlaces).toBe(2);
 		expect(cart.groupFor(tier.id)?.quantity).toBe(2);
 		cart.setQuantity(tier, 3);
 		expect(cart.quantityFor(tier.id)).toBe(3);
@@ -288,5 +288,73 @@ describe('EventCart', () => {
 			expect(cart.userChoiceGroups.map((g) => g.tier.id)).toEqual([uc.id]);
 			expect(cart.bestAvailableGroups.map((g) => g.tier.id)).toEqual([ba.id]);
 		});
+	});
+});
+
+describe('group tickets (people_per_ticket)', () => {
+	const rem = (tier: TierSchemaWithId, remaining: number | null) => ({
+		remainingFor: () => ({ tier_id: tier.id, remaining, sold_out: false, can_purchase: true }),
+		eventRemaining: () => null
+	});
+
+	it('N=1 keeps today numbers', () => {
+		const cart = new EventCart({ ...noLimits, eventMaxTicketsPerUser: () => 5 });
+		expect(cart.maxQuantity(makeTier())).toBe(5);
+	});
+	it('floors the event per-user cap in places: 5 places, N=2 -> 2 groups', () => {
+		const cart = new EventCart({ ...noLimits, eventMaxTicketsPerUser: () => 5 });
+		expect(cart.maxQuantity(makeTier({ people_per_ticket: 2 }))).toBe(2);
+	});
+	it('floors my-status remaining (places): 3 places, N=2 -> 1 group', () => {
+		const tier = makeTier({ people_per_ticket: 2 });
+		expect(new EventCart(rem(tier, 3)).maxQuantity(tier)).toBe(1);
+	});
+	it('floors total_available (places): 3, N=2 -> 1', () => {
+		const tier = makeTier({ people_per_ticket: 2, total_available: 3 });
+		expect(new EventCart(noLimits).maxQuantity(tier)).toBe(1);
+	});
+	it('guest fallback max_tickets_per_user counts groups: 2 groups of 3', () => {
+		const tier = makeTier({ people_per_ticket: 3, max_tickets_per_user: 2 });
+		expect(new EventCart(noLimits).maxQuantity(tier)).toBe(2);
+	});
+	it('caps at MAX_TICKETS_PER_GROUP places: 50 / 3 -> 16', () => {
+		const tier = makeTier({ people_per_ticket: 3, total_available: null });
+		expect(new EventCart(noLimits).maxQuantity(tier)).toBe(16);
+	});
+	it("other groups' places consume the shared event budget", () => {
+		const cart = new EventCart({ ...noLimits, eventRemaining: () => 7 });
+		const group = makeTier({ people_per_ticket: 2 });
+		const single = makeTier();
+		cart.setQuantity(single, 3); // 3 places
+		expect(cart.maxQuantity(group)).toBe(2); // (7-3)/2
+		cart.setQuantity(group, 2); // 4 places
+		expect(cart.maxQuantity(single)).toBe(3); // 7-4
+		expect(cart.maxQuantity(group)).toBe(2); // own places not subtracted
+	});
+	it('totalPlaces sums places; quantity stays groups', () => {
+		const cart = new EventCart(noLimits);
+		const group = makeTier({ people_per_ticket: 4 });
+		cart.setQuantity(group, 2);
+		cart.setQuantity(makeTier(), 1);
+		expect(cart.groupFor(group.id)?.quantity).toBe(2);
+		expect(cart.totalPlaces).toBe(9);
+	});
+	it('needsSheet when a group tier requires guest names', () => {
+		const cart = new EventCart(noLimits);
+		cart.setQuantity(makeTier({ people_per_ticket: 2, require_guest_names: true }), 1);
+		expect(cart.needsSheet(false)).toBe(true);
+		const plain = new EventCart(noLimits);
+		plain.setQuantity(makeTier({ people_per_ticket: 2 }), 1);
+		expect(plain.needsSheet(false)).toBe(false);
+		const single = new EventCart(noLimits);
+		single.setQuantity(makeTier({ require_guest_names: true }), 1);
+		expect(single.needsSheet(false)).toBe(false);
+	});
+	it('setGuestName pads to places (per person)', () => {
+		const cart = new EventCart(noLimits);
+		const tier = makeTier({ people_per_ticket: 3 });
+		cart.setQuantity(tier, 2);
+		cart.setGuestName(tier.id, 5, 'Zed');
+		expect(cart.groupFor(tier.id)?.guestNames).toEqual(['', '', '', '', '', 'Zed']);
 	});
 });

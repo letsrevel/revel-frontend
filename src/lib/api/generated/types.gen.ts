@@ -2737,6 +2737,10 @@ export type TicketTierSchema = {
      */
     total_available: number | null;
     /**
+     * Groups Available
+     */
+    groups_available: number | null;
+    /**
      * Restricted To Membership Tiers
      */
     restricted_to_membership_tiers?: Array<MembershipTierSchema> | null;
@@ -2837,6 +2841,18 @@ export type TicketTierSchema = {
      * Manual Payment Instructions
      */
     manual_payment_instructions?: string | null;
+    /**
+     * People Per Ticket
+     *
+     * People admitted by one ticket of this tier (a group). 1 = one person.
+     */
+    people_per_ticket?: number;
+    /**
+     * Require Guest Names
+     *
+     * Require a name for every companion of a group ticket at checkout. The lead ticket follows the event rule.
+     */
+    require_guest_names?: boolean;
     /**
      * Display Order
      */
@@ -3245,6 +3261,12 @@ export type UserTicketSchema = {
      * Checked In At
      */
     checked_in_at?: string | null;
+    /**
+     * Group Id
+     *
+     * Shared by the tickets of one group purchase; equals the lead ticket's id. Null for single tickets.
+     */
+    group_id?: string | null;
 };
 
 /**
@@ -14867,6 +14889,10 @@ export type TicketTierDetailSchema = {
      */
     total_available?: number | null;
     /**
+     * Groups Available
+     */
+    groups_available?: number | null;
+    /**
      * Capped By Event
      */
     capped_by_event?: boolean;
@@ -15035,6 +15061,18 @@ export type TicketTierDetailSchema = {
      */
     manual_payment_instructions?: string | null;
     /**
+     * People Per Ticket
+     *
+     * People admitted by one ticket of this tier (a group). 1 = one person.
+     */
+    people_per_ticket?: number;
+    /**
+     * Require Guest Names
+     *
+     * Require a name for every companion of a group ticket at checkout. The lead ticket follows the event rule.
+     */
+    require_guest_names?: boolean;
+    /**
      * Display Order
      */
     display_order?: number;
@@ -15161,6 +15199,14 @@ export type TicketTierCreateSchema = {
      * Max Tickets Per User
      */
     max_tickets_per_user?: number | null;
+    /**
+     * People Per Ticket
+     */
+    people_per_ticket?: number;
+    /**
+     * Require Guest Names
+     */
+    require_guest_names?: boolean;
     /**
      * Venue Id
      */
@@ -15294,6 +15340,14 @@ export type TicketTierUpdateSchema = {
      */
     max_tickets_per_user?: number | null;
     /**
+     * People Per Ticket
+     */
+    people_per_ticket?: number | null;
+    /**
+     * Require Guest Names
+     */
+    require_guest_names?: boolean | null;
+    /**
      * Venue Id
      */
     venue_id?: string | null;
@@ -15374,6 +15428,10 @@ export type AdminTicketSchema = {
      * Price Paid
      */
     price_paid?: string | null;
+    /**
+     * Group Price Paid
+     */
+    group_price_paid?: string | null;
     discount_code?: TicketDiscountCodeSchema | null;
     /**
      * Discount Amount
@@ -15403,6 +15461,12 @@ export type AdminTicketSchema = {
      * Created At
      */
     created_at: string;
+    /**
+     * Group Id
+     *
+     * Shared by the tickets of one group purchase; equals the lead ticket's id. Null for single tickets.
+     */
+    group_id?: string | null;
 };
 
 /**
@@ -15730,6 +15794,10 @@ export type AdminTicketDetailSchema = {
      * Price Paid
      */
     price_paid?: string | null;
+    /**
+     * Group Price Paid
+     */
+    group_price_paid?: string | null;
     discount_code?: TicketDiscountCodeSchema | null;
     /**
      * Discount Amount
@@ -15759,6 +15827,12 @@ export type AdminTicketDetailSchema = {
      * Created At
      */
     created_at: string;
+    /**
+     * Group Id
+     *
+     * Shared by the tickets of one group purchase; equals the lead ticket's id. Null for single tickets.
+     */
+    group_id?: string | null;
     /**
      * Private Note
      */
@@ -20721,7 +20795,7 @@ export type ConnectionStatus = 'pending' | 'active' | 'revoked' | 'error';
  *
  * Spec §9. Keep values stable — they are a contract with the frontend.
  */
-export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'ownership_change_pending' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'tier_below_online_minimum' | 'import_failed';
+export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'ownership_change_pending' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_group' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'tier_below_online_minimum' | 'import_failed';
 
 /**
  * IntegrationErrorSchema
@@ -37283,6 +37357,10 @@ export type EventadminticketsCheckInTicketErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: ErrorDetail;
     /**
      * Unprocessable Content
      */

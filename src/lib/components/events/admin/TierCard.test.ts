@@ -171,3 +171,38 @@ describe('TierCard visibility fallback', () => {
 		expect(screen.getByText('Org Only')).toBeInTheDocument();
 	});
 });
+
+describe('TierCard group tier (#1770)', () => {
+	function renderGroup(overrides: Record<string, unknown>): ReturnType<typeof render> {
+		return render(TierCard, {
+			props: {
+				tier: { ...makeTier(20), total_available: 12, ...overrides } as TicketTierDetailSchema,
+				onEdit: vi.fn(),
+				eventCapacity: null
+			}
+		});
+	}
+
+	it('shows the group size marker, places remaining and groups left', () => {
+		renderGroup({ people_per_ticket: 4, groups_available: 3 });
+
+		expect(screen.getByText('Groups of 4')).toBeInTheDocument();
+		expect(screen.getByText(/12 of 20 places left/)).toBeInTheDocument();
+		expect(screen.getByText(/3 groups? left/i)).toBeInTheDocument();
+	});
+
+	it('omits the groups-left line when groups_available is not a number', () => {
+		renderGroup({ people_per_ticket: 4, groups_available: null });
+
+		expect(screen.getByText('Groups of 4')).toBeInTheDocument();
+		expect(screen.queryByText(/groups? left/i)).not.toBeInTheDocument();
+	});
+
+	it('leaves a single-person tier unchanged', () => {
+		renderGroup({ people_per_ticket: 1, groups_available: 12 });
+
+		expect(screen.queryByText(/Groups of/)).not.toBeInTheDocument();
+		expect(screen.queryByText(/places left/)).not.toBeInTheDocument();
+		expect(screen.getByText(/12 of 20/)).toBeInTheDocument();
+	});
+});

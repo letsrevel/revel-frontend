@@ -53,6 +53,20 @@ describe('AdminCancelTicketDialog', () => {
 		eventadminticketsTicketRefundContext.mockResolvedValue({ data: CONTEXT, error: undefined });
 	});
 
+	it('warns that the whole group is cancelled and refunded, only for a group ticket', async () => {
+		renderDialog({ groupSize: 4 });
+		const notice = await screen.findByTestId('group-cancel-notice');
+		expect(notice).toHaveTextContent('4');
+		expect(await screen.findByText('The refund is for the whole group.')).toBeInTheDocument();
+	});
+
+	it('shows no group notice for a single ticket', async () => {
+		renderDialog();
+		await screen.findByLabelText('Also refund the attendee');
+		expect(screen.queryByTestId('group-cancel-notice')).not.toBeInTheDocument();
+		expect(screen.queryByText('The refund is for the whole group.')).not.toBeInTheDocument();
+	});
+
 	it('cancels without a refund by default (null body)', async () => {
 		const user = userEvent.setup();
 		eventadminticketsCancelTicket.mockResolvedValue({ data: { id: 'tick-1' }, error: undefined });

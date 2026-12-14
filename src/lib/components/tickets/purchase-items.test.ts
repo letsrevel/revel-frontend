@@ -111,3 +111,25 @@ describe('soleHolderPrefill', () => {
 		expect(soleHolderPrefill('Ada Lovelace', 'Ada Lovelace', 'Ada Lovelace')).toBeNull();
 	});
 });
+
+describe('buildPurchaseTicketItems group tickets', () => {
+	it('chunks by peoplePerTicket: lead rule vs companion rule', () => {
+		const items = buildPurchaseTicketItems({
+			...base,
+			guestNames: ['L1', 'C1', 'L2', 'C2'],
+			peoplePerTicket: 2,
+			requireGuestNames: false
+		});
+		expect(items).toEqual([{ guest_name: 'L1' }, {}, { guest_name: 'L2' }, {}]);
+	});
+	it('companion gets its trimmed name only with requireGuestNames, never the default', () => {
+		const items = buildPurchaseTicketItems({
+			...base,
+			guestNames: ['', ' C '],
+			namesShown: false,
+			peoplePerTicket: 2,
+			requireGuestNames: true
+		});
+		expect(items).toEqual([{ guest_name: 'Buyer Name' }, { guest_name: 'C' }]);
+	});
+});

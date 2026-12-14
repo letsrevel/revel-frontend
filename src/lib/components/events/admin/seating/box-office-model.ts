@@ -112,6 +112,9 @@ export function seatPriceCategoryId(chart: VenueChartSchema, seatId: string): st
 
 /** A seated tier is one that assigns seats (mode !== 'none'). */
 function isSeatedTier(tier: TicketTierDetailSchema): boolean {
+	// Group tiers (people_per_ticket > 1) can't be seated, and the box office
+	// refuses them (400); keep them out of the sellable list defensively.
+	if ((tier.people_per_ticket ?? 1) > 1) return false;
 	return tier.seat_assignment_mode !== 'none';
 }
 
