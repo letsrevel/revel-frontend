@@ -118,12 +118,9 @@ test.describe('J6 group tickets @p2', () => {
 			await expect(page.getByTestId('group-lead-badge').first()).toHaveText('Main ticket');
 
 			// Cancel ONE member: the dialog warns that the whole group goes.
-			const card = page
-				.locator('article, li, div')
-				.filter({ hasText: event.name })
-				.filter({ hasText: /Active/i })
-				.first();
-			await card.getByRole('button', { name: 'View Ticket' }).click();
+			// The buyer is a throwaway account: its only tickets are this group's two.
+			// The button's accessible name is its aria-label, not the visible "View Ticket".
+			await page.getByRole('button', { name: 'View ticket and QR code' }).first().click();
 			const ticketModal = page.getByRole('dialog', { name: 'Your Ticket', exact: true });
 			await expect(ticketModal).toBeVisible({ timeout: 15_000 });
 			await ticketModal.getByRole('button', { name: 'Cancel ticket' }).click();
