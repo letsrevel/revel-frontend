@@ -222,6 +222,34 @@ describe('CheckInDialog group companion price', () => {
 		expect(row).toHaveTextContent(/40/);
 	});
 
+	it('shows no list price for an online companion without a recorded group price (discounts live on the lead payment)', () => {
+		renderCompanion(null, {
+			status: 'active',
+			tier: {
+				name: 'Group',
+				payment_method: 'online',
+				price_type: 'fixed',
+				price: '40.00',
+				currency: 'EUR'
+			}
+		});
+		expect(screen.queryByTestId('checkin-price-row')).not.toBeInTheDocument();
+	});
+
+	it('shows no list price for a paid offline companion without a recorded group price', () => {
+		renderCompanion(null, {
+			status: 'active',
+			tier: {
+				name: 'Group',
+				payment_method: 'offline',
+				price_type: 'fixed',
+				price: '40.00',
+				currency: 'EUR'
+			}
+		});
+		expect(screen.queryByTestId('checkin-price-row')).not.toBeInTheDocument();
+	});
+
 	it('hides the row for a PWYC companion without a recorded group price', () => {
 		renderCompanion(null);
 		expect(screen.queryByTestId('checkin-price-row')).not.toBeInTheDocument();

@@ -146,6 +146,15 @@
 		if (!isCompanion) return null;
 		if (recordedGroupPrice !== null) return formatPrice(recordedGroupPrice, ticket?.tier?.currency);
 		if (ticket?.tier?.price_type === 'pwyc') return null;
+		// The list price is the amount to collect only for an UNPAID offline or
+		// at-the-door group. Online groups never stamp a price (discounts, VAT and
+		// category prices live on the lead's payment), and a paid group's price
+		// would come from group_price_paid above: show nothing rather than a
+		// list price the buyer may not have paid.
+		const method = ticket?.tier?.payment_method;
+		if (ticket?.status !== 'pending' || (method !== 'offline' && method !== 'at_the_door')) {
+			return null;
+		}
 		const tierPrice = ticket?.tier?.price;
 		return tierPrice !== undefined && tierPrice !== null
 			? formatPrice(tierPrice, ticket?.tier?.currency)
