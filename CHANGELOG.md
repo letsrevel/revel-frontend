@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.53.1] - 2026-12-14
+
 ### Fixed
 - A public event or organization page that cannot load for a reason other than "not found" now shows an error with the real status. Before, it said "Event not found" or "Organization not found". (#1467)
 - After you move from one public event or organization page to another, the whole page shows the new one. Before, the header, tickets and other parts could stay on the first page. (#1468)
