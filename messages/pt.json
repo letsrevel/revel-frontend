@@ -12831,7 +12831,22 @@
 			"leadNameLabel": "Nome da pessoa titular do bilhete principal (grupo {index})",
 			"companionNameLabel": "Nome da pessoa {person} (grupo {index})",
 			"companionNamesRequired": "Indica um nome para cada pessoa do grupo",
-			"stepperLabel": "Número de grupos para {tierName}"
+			"stepperLabel": "Número de grupos para {tierName}",
+			"peopleCount": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": { "countPlural=one": "{count} pessoa", "countPlural=*": "{count} pessoas" }
+				}
+			],
+			"stepperUnit": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": { "countPlural=one": "grupo", "countPlural=*": "grupos" }
+				}
+			],
+			"leadNamesRequired": "Introduz o nome da pessoa titular do bilhete principal de cada grupo"
 		},
 		"tierForm": {
 			"sectionTitle": "Bilhetes de grupo",
@@ -12880,6 +12895,10 @@
 		"confirmPayment": {
 			"notice": "Este bilhete faz parte de um grupo. Ao confirmar o pagamento confirmas os {count} bilhetes do grupo, e o valor é o total para todo o grupo.",
 			"unconfirmNotice": "Este bilhete faz parte de um grupo. Esta ação devolve os {count} bilhetes do grupo a pendente."
+		},
+		"admin": {
+			"groupsOf": "Grupos de {size}",
+			"placesRemainingOf": "{available} de {total} lugares livres"
 		},
 		"integrations": {
 			"tierGroup": "Os tipos de bilhete de grupo não podem ser listados nesta plataforma."

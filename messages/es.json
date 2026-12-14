@@ -12781,7 +12781,22 @@
 			"leadNameLabel": "Nombre de la persona titular de la entrada principal (grupo {index})",
 			"companionNameLabel": "Nombre de la persona {person} (grupo {index})",
 			"companionNamesRequired": "Introduce un nombre para cada persona del grupo",
-			"stepperLabel": "Número de grupos para {tierName}"
+			"stepperLabel": "Número de grupos para {tierName}",
+			"peopleCount": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": { "countPlural=one": "{count} persona", "countPlural=*": "{count} personas" }
+				}
+			],
+			"stepperUnit": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": { "countPlural=one": "grupo", "countPlural=*": "grupos" }
+				}
+			],
+			"leadNamesRequired": "Introduce el nombre de la persona titular de la entrada principal de cada grupo"
 		},
 		"tierForm": {
 			"sectionTitle": "Entradas de grupo",
@@ -12830,6 +12845,10 @@
 		"confirmPayment": {
 			"notice": "Esta entrada forma parte de un grupo. Al confirmar el pago se confirman las {count} entradas del grupo, y el importe es el total para todo el grupo.",
 			"unconfirmNotice": "Esta entrada forma parte de un grupo. Esta acción devuelve las {count} entradas del grupo a pendiente."
+		},
+		"admin": {
+			"groupsOf": "Grupos de {size}",
+			"placesRemainingOf": "{available} de {total} plazas libres"
 		},
 		"integrations": {
 			"tierGroup": "Los tipos de entrada de grupo no se pueden publicar en esta plataforma."

@@ -12781,7 +12781,22 @@
 			"leadNameLabel": "Name der Hauptticketinhaber*in (Gruppe {index})",
 			"companionNameLabel": "Name von Person {person} (Gruppe {index})",
 			"companionNamesRequired": "Bitte gib für jede Person in der Gruppe einen Namen ein",
-			"stepperLabel": "Anzahl der Gruppen für {tierName}"
+			"stepperLabel": "Anzahl der Gruppen für {tierName}",
+			"peopleCount": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": { "countPlural=one": "{count} Person", "countPlural=*": "{count} Personen" }
+				}
+			],
+			"stepperUnit": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": { "countPlural=one": "Gruppe", "countPlural=*": "Gruppen" }
+				}
+			],
+			"leadNamesRequired": "Bitte gib für jede Gruppe den Namen der Person mit dem Hauptticket ein"
 		},
 		"tierForm": {
 			"sectionTitle": "Gruppentickets",
@@ -12830,6 +12845,10 @@
 		"confirmPayment": {
 			"notice": "Dieses Ticket gehört zu einer Gruppe. Wenn du die Zahlung bestätigst, werden alle {count} Tickets der Gruppe bestätigt. Der Betrag ist der Gesamtpreis für die ganze Gruppe.",
 			"unconfirmNotice": "Dieses Ticket gehört zu einer Gruppe. Damit werden alle {count} Tickets der Gruppe wieder auf ausstehend gesetzt."
+		},
+		"admin": {
+			"groupsOf": "Gruppen zu {size}",
+			"placesRemainingOf": "{available} von {total} Plätzen frei"
 		},
 		"integrations": {
 			"tierGroup": "Gruppenticket-Kategorien können auf dieser Plattform nicht gelistet werden."

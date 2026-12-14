@@ -12791,7 +12791,22 @@
 			"leadNameLabel": "Nome dell'intestatario del biglietto principale (gruppo {index})",
 			"companionNameLabel": "Nome della persona {person} (gruppo {index})",
 			"companionNamesRequired": "Inserisci un nome per ogni persona del gruppo",
-			"stepperLabel": "Numero di gruppi per {tierName}"
+			"stepperLabel": "Numero di gruppi per {tierName}",
+			"peopleCount": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": { "countPlural=one": "{count} persona", "countPlural=*": "{count} persone" }
+				}
+			],
+			"stepperUnit": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": { "countPlural=one": "gruppo", "countPlural=*": "gruppi" }
+				}
+			],
+			"leadNamesRequired": "Inserisci il nome della persona titolare del biglietto principale di ogni gruppo"
 		},
 		"tierForm": {
 			"sectionTitle": "Biglietti di gruppo",
@@ -12840,6 +12855,10 @@
 		"confirmPayment": {
 			"notice": "Questo biglietto fa parte di un gruppo. Confermando il pagamento confermi tutti i {count} biglietti del gruppo, e l'importo è il totale per tutto il gruppo.",
 			"unconfirmNotice": "Questo biglietto fa parte di un gruppo. Questa azione riporta tutti i {count} biglietti del gruppo in attesa."
+		},
+		"admin": {
+			"groupsOf": "Gruppi da {size}",
+			"placesRemainingOf": "{available} di {total} posti liberi"
 		},
 		"integrations": {
 			"tierGroup": "I livelli di biglietto di gruppo non possono essere pubblicati su questa piattaforma."

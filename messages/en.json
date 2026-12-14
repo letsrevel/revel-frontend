@@ -12781,7 +12781,22 @@
 			"leadNameLabel": "Name of the main ticket holder (group {index})",
 			"companionNameLabel": "Name of person {person} (group {index})",
 			"companionNamesRequired": "Please enter a name for every person in the group",
-			"stepperLabel": "Number of groups for {tierName}"
+			"stepperLabel": "Number of groups for {tierName}",
+			"peopleCount": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": { "countPlural=one": "{count} person", "countPlural=*": "{count} people" }
+				}
+			],
+			"stepperUnit": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": { "countPlural=one": "group", "countPlural=*": "groups" }
+				}
+			],
+			"leadNamesRequired": "Please enter the name of the main ticket holder of every group"
 		},
 		"tierForm": {
 			"sectionTitle": "Group tickets",
@@ -12830,6 +12845,10 @@
 		"confirmPayment": {
 			"notice": "This ticket is part of a group. Confirming the payment confirms all {count} tickets of the group, and the amount is the total for the whole group.",
 			"unconfirmNotice": "This ticket is part of a group. This moves all {count} tickets of the group back to pending."
+		},
+		"admin": {
+			"groupsOf": "Groups of {size}",
+			"placesRemainingOf": "{available} of {total} places left"
 		},
 		"integrations": {
 			"tierGroup": "Group ticket tiers cannot be listed on this platform."
