@@ -18,6 +18,31 @@ export function isGroupCompanion(
 	return !!ticket?.group_id && ticket.id !== ticket.group_id;
 }
 
+/** A companion's own price is 0.00; the lists show it as included in the group price instead. */
+export function showsGroupIncludedPrice(
+	ticket: (GroupAware & { id?: string | null }) | null | undefined
+): boolean {
+	return isGroupCompanion(ticket);
+}
+
+/** Whether check-in asks staff for a PWYC price (PWYC tier paid offline or at the door). */
+export function needsPwycPrice(
+	ticket:
+		| { tier?: { price_type?: string | null; payment_method?: string | null } | null }
+		| null
+		| undefined
+): boolean {
+	return (
+		ticket?.tier?.price_type === 'pwyc' &&
+		(ticket.tier.payment_method === 'offline' || ticket.tier.payment_method === 'at_the_door')
+	);
+}
+
+/** Whether a group price string is a recorded (positive) amount. */
+export function isRecordedGroupPrice(price: string | null | undefined): price is string {
+	return !!price && parseFloat(price) > 0;
+}
+
 interface PriceAware extends GroupAware {
 	id?: string | null;
 	price_paid?: string | null;

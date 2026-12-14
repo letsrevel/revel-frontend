@@ -10,7 +10,7 @@
 	import UnknownHolderBadge from '$lib/components/common/UnknownHolderBadge.svelte';
 	import ErasedHolderBadge from '$lib/components/common/ErasedHolderBadge.svelte';
 	import { formatMoney, formatPrice } from '$lib/utils/format';
-	import { isGroupCompanion } from './ticket-group';
+	import { isGroupCompanion, isRecordedGroupPrice, needsPwycPrice } from './ticket-group';
 	import {
 		getGuestNameIfDifferent,
 		getSeatDisplay,
@@ -96,6 +96,11 @@
 		 * reason must stay visible with it.
 		 */
 		errorMessage?: string | null;
+		/**
+		 * The group's recorded price (the LEAD ticket's price_paid), when known. A companion
+		 * may skip the price only when this is a positive amount; otherwise the total is required.
+		 */
+		groupRecordedPrice?: string | null;
 	}
 
 	const {
@@ -105,7 +110,8 @@
 		onConfirm,
 		onCancel,
 		isLoading = false,
-		errorMessage = null
+		errorMessage = null,
+		groupRecordedPrice = null
 	}: Props = $props();
 
 	// PWYC state
@@ -114,20 +120,20 @@
 	/**
 	 * Whether this ticket needs a PWYC price input at check-in
 	 */
-	const needsPwycInput = $derived(
-		!!ticket &&
-			ticket.tier?.price_type === 'pwyc' &&
-			(ticket.tier?.payment_method === 'offline' || ticket.tier?.payment_method === 'at_the_door')
-	);
+	const needsPwycInput = $derived(!!ticket && needsPwycPrice(ticket));
 
 	/** A companion of a group ticket (its recorded price is 0.00; the lead holds the group price). */
 	const isCompanion = $derived(isGroupCompanion(ticket));
 
 	/**
-	 * The price is optional only for a companion of an already paid group. A pending
-	 * companion's check-in confirms the whole group's payment, so the total is required.
+	 * The price is optional only for a companion whose group price is known to be
+	 * recorded. Otherwise a check-in with no price would leave the group without one.
 	 */
-	const priceOptional = $derived(isCompanion && ticket?.status !== 'pending');
+	const priceOptional = $derived(isCompanion && isRecordedGroupPrice(groupRecordedPrice));
+
+	const recordedPriceLabel = $derived(
+		formatMoney(groupRecordedPrice, ticket?.tier?.currency?.toUpperCase() || 'EUR')
+	);
 
 	/**
 	 * Whether the confirm button can be clicked
@@ -444,7 +450,7 @@
 						{#if ticket.group_id}
 							<p id="checkin-group-total-help" class="text-sm text-muted-foreground">
 								{priceOptional
-									? m['groupTickets.checkIn.companionPriceHelp']()
+									? m['groupTickets.checkIn.groupPriceRecorded']({ price: recordedPriceLabel })
 									: m['groupTickets.checkIn.groupTotalHelp']()}
 							</p>
 						{/if}

@@ -67,6 +67,22 @@ describe.each(VIEWS)('%s group badges', (_name, view) => {
 	});
 });
 
+describe.each(VIEWS)('%s group price cell', (_name, view) => {
+	it('shows "Included in the group price" for a companion', () => {
+		renderView(view, [ticket({ id: 'other-id', group_id: LEAD_ID, price_paid: '0.00' })]);
+		expect(screen.getAllByText('Included in the group price').length).toBeGreaterThan(0);
+	});
+
+	it('shows the formatted price for the lead and for a single ticket', () => {
+		renderView(view, [
+			ticket({ id: LEAD_ID, group_id: LEAD_ID, price_paid: '30.00' }),
+			ticket({ id: 'solo', price_paid: '12.00' })
+		]);
+		expect(screen.queryByText('Included in the group price')).not.toBeInTheDocument();
+		expect(screen.getAllByText(/30/).length).toBeGreaterThan(0);
+	});
+});
+
 describe('MyTicket group badges', () => {
 	function mine(overrides: Record<string, unknown> = {}) {
 		return {

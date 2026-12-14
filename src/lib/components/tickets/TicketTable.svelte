@@ -50,7 +50,7 @@
 	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
 	import RefundStatusBadge from './RefundStatusBadge.svelte';
 	import GroupTicketBadges from './GroupTicketBadges.svelte';
-	import { groupSizeOf } from './ticket-group';
+	import { groupSizeOf, showsGroupIncludedPrice } from './ticket-group';
 	import TicketDiscountBadge from './TicketDiscountBadge.svelte';
 	import DayMemberBadge from './DayMemberBadge.svelte';
 	import SeriesPassBadge from './SeriesPassBadge.svelte';
@@ -263,11 +263,15 @@
 							: undefined}
 					>
 						<div class="whitespace-nowrap font-medium">
-							{formatPrice(
-								getTicketPrice(ticket),
-								ticket.payment?.currency || ticket.tier?.currency,
-								m['eventTicketsAdmin.free']()
-							)}
+							{#if showsGroupIncludedPrice(ticket)}
+								{m['groupTickets.tickets.includedInGroupPrice']()}
+							{:else}
+								{formatPrice(
+									getTicketPrice(ticket),
+									ticket.payment?.currency || ticket.tier?.currency,
+									m['eventTicketsAdmin.free']()
+								)}
+							{/if}
 						</div>
 						<TicketDiscountBadge {ticket} />
 					</td>

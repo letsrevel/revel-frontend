@@ -393,3 +393,80 @@ describe.each([
 		expect((err as Error).message).toBe('Ticket already checked in');
 	});
 });
+
+describe('createTicketScanCheckIn group lead price lookup', () => {
+	const TICKET_SCAN = '22222222-2222-4222-8222-222222222222';
+	const pwycTier = { payment_method: 'at_the_door', price_type: 'pwyc', pwyc_min: '5.00' };
+	const companion = {
+		id: TICKET_SCAN,
+		group_id: 'lead-1',
+		status: 'active',
+		user: { first_name: 'Ada' },
+		tier: pwycTier
+	};
+
+	beforeEach(() => {
+		vi.mocked(eventadminticketsGetTicket).mockReset();
+	});
+
+	function respond(map: Record<string, unknown>) {
+		vi.mocked(eventadminticketsGetTicket).mockImplementation((async (o: {
+			path: { ticket_id: string };
+		}) => {
+			const v = map[o.path.ticket_id];
+			return v instanceof Error
+				? { error: { detail: 'x' }, response: { status: 500 } }
+				: { data: v, response: { status: 200 } };
+		}) as never);
+	}
+
+	it('fetches the lead for a scanned companion and exposes its price', async () => {
+		respond({ [TICKET_SCAN]: companion, 'lead-1': { id: 'lead-1', price_paid: '30.00' } });
+		const flow = make();
+		await flow.handleQRScan(TICKET_SCAN);
+		await vi.waitFor(() => expect(flow.leadPricePaid).toBe('30.00'));
+		expect(vi.mocked(eventadminticketsGetTicket).mock.calls[1][0].path.ticket_id).toBe('lead-1');
+	});
+
+	it('does not fetch the lead for a lead ticket', async () => {
+		respond({ [TICKET_SCAN]: { ...companion, group_id: TICKET_SCAN } });
+		const flow = make();
+		await flow.handleQRScan(TICKET_SCAN);
+		expect(eventadminticketsGetTicket).toHaveBeenCalledTimes(1);
+		expect(flow.leadPricePaid).toBeNull();
+	});
+
+	it('does not fetch for a companion that needs no price (fixed tier)', async () => {
+		const flow = make();
+		flow.openCheckIn({
+			...companion,
+			tier: { payment_method: 'free', price_type: 'fixed' }
+		} as never);
+		expect(eventadminticketsGetTicket).not.toHaveBeenCalled();
+	});
+
+	it('passes null when the lead fetch fails', async () => {
+		respond({ [TICKET_SCAN]: companion, 'lead-1': new Error('boom') });
+		const flow = make();
+		await flow.handleQRScan(TICKET_SCAN);
+		await vi.waitFor(() => expect(eventadminticketsGetTicket).toHaveBeenCalledTimes(2));
+		await Promise.resolve();
+		expect(flow.leadPricePaid).toBeNull();
+	});
+
+	it('fetches from a table row click and ignores a stale response after another ticket opens', async () => {
+		let resolveLead!: (v: unknown) => void;
+		vi.mocked(eventadminticketsGetTicket).mockImplementation(
+			(() =>
+				new Promise((r) => {
+					resolveLead = r;
+				})) as never
+		);
+		const flow = make();
+		flow.openCheckIn(companion as never);
+		flow.openCheckIn({ id: 'solo', status: 'active', user: { first_name: 'B' } } as never);
+		resolveLead({ data: { id: 'lead-1', price_paid: '30.00' }, response: { status: 200 } });
+		await new Promise((r) => setTimeout(r, 0));
+		expect(flow.leadPricePaid).toBeNull();
+	});
+});

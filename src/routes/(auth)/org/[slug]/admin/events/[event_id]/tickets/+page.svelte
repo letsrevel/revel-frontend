@@ -591,6 +591,7 @@
 	onCancel={scanCheckIn.closeCheckIn}
 	isLoading={scanCheckIn.checkInPending}
 	errorMessage={scanCheckIn.checkInDialogError}
+	groupRecordedPrice={scanCheckIn.leadPricePaid}
 />
 
 <!-- Membership card scanned: a REPORT, not a check-in. Opens only when the

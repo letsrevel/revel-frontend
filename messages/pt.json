@@ -12875,7 +12875,6 @@
 			"groupTotalLabel": "Total do grupo",
 			"groupTotalHelp": "Indica o preço de todo o grupo. É registado uma só vez para o grupo.",
 			"priceAlreadyRecorded": "Já foi registado um preço diferente para este grupo no check-in.",
-			"companionPriceHelp": "Deixa este campo vazio para manter o preço registado do grupo. Se introduzires um preço, é o total para todo o grupo.",
 			"groupPriceRecorded": "O preço do grupo está registado: {price}. Podes deixar este campo vazio."
 		},
 		"confirmPayment": {

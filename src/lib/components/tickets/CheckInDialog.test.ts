@@ -114,7 +114,7 @@ describe('CheckInDialog group total price', () => {
 	});
 });
 
-describe('CheckInDialog group companion price is optional', () => {
+describe('CheckInDialog group companion price', () => {
 	const companion = {
 		id: 'comp-1',
 		group_id: 'lead-1',
@@ -130,13 +130,17 @@ describe('CheckInDialog group companion price is optional', () => {
 		}
 	};
 
-	function renderCompanion() {
+	function renderCompanion(
+		groupRecordedPrice: string | null | undefined,
+		overrides: Record<string, unknown> = {}
+	) {
 		const onConfirm = vi.fn();
 		render(CheckInDialog, {
 			props: {
 				isOpen: true,
-				ticket: toCheckInTicket(companion as unknown as AdminTicketSchema),
-				needsPaymentConfirmation: false,
+				ticket: toCheckInTicket({ ...companion, ...overrides } as unknown as AdminTicketSchema),
+				needsPaymentConfirmation: overrides.status === 'pending',
+				groupRecordedPrice,
 				onConfirm,
 				onCancel: vi.fn()
 			}
@@ -144,50 +148,54 @@ describe('CheckInDialog group companion price is optional', () => {
 		return onConfirm;
 	}
 
-	it('prefills empty, enables submit and sends no price', async () => {
-		const onConfirm = renderCompanion();
+	it('is optional when the group price is recorded: help shows it, empty submit sends no price', async () => {
+		const onConfirm = renderCompanion('30.00');
 		const input = screen.getByLabelText('Group total') as HTMLInputElement;
 		expect(input.value).toBe('');
-		expect(input).toHaveAccessibleDescription(/keep the group's recorded price/i);
+		expect(input).toHaveAccessibleDescription(/group's price is recorded: .*30/i);
 		const btn = screen.getByRole('button', { name: /confirm payment/i });
 		expect(btn).toBeEnabled();
 		await userEvent.click(btn);
 		expect(onConfirm).toHaveBeenCalledWith(undefined);
 	});
 
-	it('does not show a recorded price row for a companion', () => {
-		renderCompanion();
-		expect(screen.queryByText('Price')).not.toBeInTheDocument();
-	});
-
-	it('keeps the total required for a pending companion', () => {
-		render(CheckInDialog, {
-			props: {
-				isOpen: true,
-				ticket: toCheckInTicket({
-					...companion,
-					status: 'pending'
-				} as unknown as AdminTicketSchema),
-				needsPaymentConfirmation: true,
-				onConfirm: vi.fn(),
-				onCancel: vi.fn()
-			}
-		});
+	it('is required when no group price is known (null)', () => {
+		renderCompanion(null);
 		const input = screen.getByLabelText('Group total') as HTMLInputElement;
 		expect(input.value).toBe('');
 		expect(input).toHaveAccessibleDescription(/for the whole group/i);
 		expect(screen.getByRole('button', { name: /confirm payment/i })).toBeDisabled();
 	});
 
+	it('is required for an active at-the-door companion before any price is recorded', () => {
+		renderCompanion(undefined, { status: 'active' });
+		expect(screen.getByRole('button', { name: /confirm payment/i })).toBeDisabled();
+	});
+
+	it('is required when the recorded price is zero', () => {
+		renderCompanion('0.00');
+		expect(screen.getByRole('button', { name: /confirm payment/i })).toBeDisabled();
+	});
+
+	it('keeps the total required for a pending companion without a recorded price', () => {
+		renderCompanion(null, { status: 'pending' });
+		expect(screen.getByRole('button', { name: /confirm payment/i })).toBeDisabled();
+	});
+
+	it('does not show a recorded price row for a companion', () => {
+		renderCompanion('30.00');
+		expect(screen.queryByText('Price')).not.toBeInTheDocument();
+	});
+
 	it('still sends a typed price as the group total', async () => {
-		const onConfirm = renderCompanion();
+		const onConfirm = renderCompanion('30.00');
 		await userEvent.type(screen.getByLabelText('Group total'), '20');
 		await userEvent.click(screen.getByRole('button', { name: /confirm payment/i }));
 		expect(onConfirm).toHaveBeenCalledWith('20');
 	});
 
 	it('rejects a typed zero', async () => {
-		renderCompanion();
+		renderCompanion('30.00');
 		await userEvent.type(screen.getByLabelText('Group total'), '0');
 		expect(screen.getByRole('button', { name: /confirm payment/i })).toBeDisabled();
 	});
