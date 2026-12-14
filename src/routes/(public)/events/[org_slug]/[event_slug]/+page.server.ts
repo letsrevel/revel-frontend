@@ -4,7 +4,7 @@ import { canonicalTenantRedirect, serverLinkContext } from '$lib/server/tenant-c
 import { buildSeo } from '$lib/seo';
 import { resolveLang } from '$lib/seo/server';
 import { log } from '$lib/server/logger';
-import { throwIfTransientUpstream } from '$lib/server/upstream';
+import { throwIfTransientUpstream, throwIfUnexpectedClientError } from '$lib/server/upstream';
 import { getTurnstileSiteKey } from '$lib/server/features';
 import {
 	eventpublicdetailsGetEventBySlugs,
@@ -78,6 +78,13 @@ export const load: PageServerLoad = async ({
 			if (eventResponse.response?.status === 410) {
 				throw error(410, m['serverErrors.common.invitationLinkInvalid']());
 			}
+			throwIfUnexpectedClientError(
+				'event_upstream_client_error',
+				eventResponse.response,
+				m['serverErrors.common.loadEventDetailsFailed'](),
+				{ orgSlug: org_slug, eventSlug: event_slug },
+				m['serverErrors.common.permissionViewEvent']()
+			);
 			throw error(404, m['serverErrors.common.eventNotFound']());
 		}
 

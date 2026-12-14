@@ -10,7 +10,7 @@ import {
 	organizationListMembershipPlans
 } from '$lib/api';
 import { log } from '$lib/server/logger';
-import { throwIfTransientUpstream } from '$lib/server/upstream';
+import { throwIfTransientUpstream, throwIfUnexpectedClientError } from '$lib/server/upstream';
 import { canonicalTenantRedirect, serverLinkContext } from '$lib/server/tenant-canonical';
 import type {
 	OrganizationPermissionsSchema,
@@ -63,6 +63,13 @@ export async function loadOrgPage(
 			if (orgResponse.response?.status === 410) {
 				throw error(410, m['serverErrors.common.invitationLinkInvalid']());
 			}
+			throwIfUnexpectedClientError(
+				'org_upstream_client_error',
+				orgResponse.response,
+				m['serverErrors.common.organizationLoadFailed'](),
+				{ slug },
+				m['serverErrors.common.organizationForbidden']()
+			);
 			throw error(404, m['serverErrors.common.organizationNotFound']());
 		}
 

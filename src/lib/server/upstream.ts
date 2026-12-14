@@ -67,3 +67,24 @@ export function throwIfUpstreamFailed(
 	log.error(event, context);
 	throw error(502, message);
 }
+
+/**
+ * For public detail loaders: call after {@link throwIfTransientUpstream} and
+ * after the loader's own 404/410 handling. Any other upstream 4xx (400, 401,
+ * 403, ...) is logged with its status, then thrown with that same status
+ * instead of falling through to a "not found" page (#1467). A 403 uses
+ * `forbiddenMessage` when given. Returns normally for any other status.
+ */
+export function throwIfUnexpectedClientError(
+	event: string,
+	response: Response | undefined,
+	message: string,
+	fields: LogFields = {},
+	forbiddenMessage?: string
+): void {
+	const status = response?.status;
+	if (status === undefined || status < 400 || status >= 500) return;
+	if (status === 404 || status === 410 || status === 429) return;
+	log.warning(event, { ...fields, upstream_status: status });
+	throw error(status, status === 403 && forbiddenMessage ? forbiddenMessage : message);
+}
