@@ -117,4 +117,32 @@ describe('RenameTicketHolderDialog', () => {
 		expect(dashboardUpdateTicketGuestName).not.toHaveBeenCalled();
 		expect(eventadminticketsUpdateTicketGuestName).not.toHaveBeenCalled();
 	});
+
+	it('lets a companion on a tier without required names clear the name', async () => {
+		const user = userEvent.setup();
+		dashboardUpdateTicketGuestName.mockResolvedValue({ data: { id: 'tick-1' }, error: undefined });
+		renderDialog({ isCompanion: true, requireName: false });
+		await user.clear(screen.getByRole('textbox'));
+		const save = screen.getByRole('button', { name: /save/i });
+		expect(save).toBeEnabled();
+		await user.click(save);
+		expect(dashboardUpdateTicketGuestName).toHaveBeenCalledWith(
+			expect.objectContaining({ body: { guest_name: '' } })
+		);
+	});
+
+	it('requires a name for a companion when the tier requires guest names', async () => {
+		const user = userEvent.setup();
+		renderDialog({ isCompanion: true, requireName: true });
+		await user.clear(screen.getByRole('textbox'));
+		expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
+		expect(screen.getByRole('textbox')).toBeRequired();
+	});
+
+	it('keeps the lead on the existing rule even when names are required', async () => {
+		const user = userEvent.setup();
+		renderDialog({ isCompanion: false, requireName: true });
+		await user.clear(screen.getByRole('textbox'));
+		expect(screen.getByRole('button', { name: /save/i })).toBeEnabled();
+	});
 });

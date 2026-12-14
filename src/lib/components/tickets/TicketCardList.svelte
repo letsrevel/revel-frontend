@@ -46,6 +46,8 @@
 	import UserAvatar from '$lib/components/common/UserAvatar.svelte';
 	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
 	import RefundStatusBadge from './RefundStatusBadge.svelte';
+	import GroupTicketBadges from './GroupTicketBadges.svelte';
+	import { groupSizeOf } from './ticket-group';
 	import TicketDiscountBadge from './TicketDiscountBadge.svelte';
 	import DayMemberBadge from './DayMemberBadge.svelte';
 	import { dayMemberBadgeState } from './day-member-badge';
@@ -192,6 +194,12 @@
 						status={ticket.payment?.refund_status}
 						amount={ticket.payment?.refund_amount}
 						currency={ticket.payment?.currency}
+					/>
+					<GroupTicketBadges
+						ticketId={ticket.id}
+						groupId={ticket.group_id}
+						groupSize={groupSizeOf(ticket)}
+						showGroupId
 					/>
 					{#if ticket.invoice_skipped}
 						<StatusBadge

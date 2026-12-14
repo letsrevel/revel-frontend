@@ -29,6 +29,10 @@ describe('integrationErrorMessage', () => {
 		expect(text).toContain('Raise the price');
 	});
 
+	it('explains that group tiers cannot be listed', () => {
+		expect(integrationErrorMessage('tier_group', 'Eventbrite')).toContain('Group ticket tiers');
+	});
+
 	it('returns null for unknown or missing codes', () => {
 		expect(integrationErrorMessage('not_a_code', 'Eventbrite')).toBeNull();
 		expect(integrationErrorMessage(null, 'Eventbrite')).toBeNull();

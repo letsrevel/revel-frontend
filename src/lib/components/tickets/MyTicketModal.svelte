@@ -4,6 +4,8 @@
 	import { Dialog, DialogContent, DialogHeader, DialogTitle } from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import TicketStatusBadge from './TicketStatusBadge.svelte';
+	import GroupTicketBadges from './GroupTicketBadges.svelte';
+	import { groupSizeOf, isGroupCompanion } from './ticket-group';
 	import AddToWalletButton from './AddToWalletButton.svelte';
 	import AddToGoogleWalletButton from './AddToGoogleWalletButton.svelte';
 	import TicketPdfDownloadButton from './TicketPdfDownloadButton.svelte';
@@ -392,7 +394,14 @@
 					<p class="text-sm font-extrabold uppercase tracking-[0.1em] text-muted-foreground">
 						{ticket.tier?.name || m['myTicketModal.generalAdmission']()}
 					</p>
-					<TicketStatusBadge status={ticket.status} />
+					<div class="flex flex-col items-end gap-1">
+						<TicketStatusBadge status={ticket.status} />
+						<GroupTicketBadges
+							ticketId={ticket.id}
+							groupId={ticket.group_id}
+							groupSize={groupSizeOf(ticket)}
+						/>
+					</div>
 				</div>
 
 				<!-- Ticket Holder & Seat Info -->
@@ -680,6 +689,7 @@
 	<CancelTicketDialog
 		bind:open={showCancelDialog}
 		ticketId={ticketIdToCancel}
+		groupSize={groupSizeOf(ticketArray.find((t) => t.id === ticketIdToCancel))}
 		onCancelled={handleTicketCancelled}
 	/>
 {/if}
@@ -689,6 +699,8 @@
 		open={showRenameDialog}
 		ticketId={ticket.id}
 		currentName={ticket.guest_name ?? ''}
+		isCompanion={isGroupCompanion(ticket)}
+		requireName={!!ticket.tier?.require_guest_names}
 		accessToken={authStore.accessToken}
 		onClose={() => (showRenameDialog = false)}
 		onRenamed={() => onTicketRenamed?.()}

@@ -36,9 +36,11 @@
 		ticketId: string;
 		/** Called once cancellation succeeds. Parent should refresh ticket lists. */
 		onCancelled?: (response: TicketCancellationResponseSchema) => void;
+		/** Size of the ticket's group (tier.people_per_ticket) when it belongs to one, else null. */
+		groupSize?: number | null;
 	}
 
-	let { open = $bindable(), ticketId, onCancelled }: Props = $props();
+	let { open = $bindable(), ticketId, onCancelled, groupSize = null }: Props = $props();
 
 	const BLOCK_REASONS: readonly CancellationBlockReason[] = [
 		'already_cancelled',
@@ -303,6 +305,14 @@
 			</DialogFooter>
 		{:else if preview}
 			<div class="space-y-4">
+				{#if groupSize}
+					<Alert data-testid="group-cancel-notice">
+						<AlertTriangle class="h-4 w-4" aria-hidden="true" />
+						<AlertDescription>
+							{m['groupTickets.tickets.cancelWholeGroup']({ count: groupSize })}
+						</AlertDescription>
+					</Alert>
+				{/if}
 				<!-- Refund summary card (free tickets: deadline only, no refund talk) -->
 				{#if !isFreeTicket || preview.deadline}
 					<div class="rounded-lg border border-border bg-muted/30 p-4" data-testid="refund-summary">
@@ -321,6 +331,12 @@
 									</span>
 								{/if}
 							</div>
+
+							{#if groupSize}
+								<p class="mt-2 text-xs text-muted-foreground">
+									{m['groupTickets.tickets.refundWholeGroup']()}
+								</p>
+							{/if}
 
 							{#if flatFeeNum > 0 && refundAmountNum > 0}
 								<p class="mt-2 text-xs text-muted-foreground">

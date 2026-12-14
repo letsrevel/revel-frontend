@@ -83,3 +83,30 @@ describe('toCheckInTicket', () => {
 		expect(toCheckInTicket(base as unknown as AdminTicketSchema).private_note).toBeUndefined();
 	});
 });
+
+describe('CheckInDialog group total price', () => {
+	const pwyc = {
+		id: 'tkt-9',
+		status: 'active',
+		user: { first_name: 'Ada', last_name: 'L', email: 'ada@example.com' },
+		tier: {
+			name: 'Group',
+			payment_method: 'at_the_door',
+			price_type: 'pwyc',
+			pwyc_min: '5.00',
+			currency: 'EUR'
+		}
+	};
+
+	it('labels the price input as the group total with help text for a group ticket', () => {
+		renderDialog(toCheckInTicket({ ...pwyc, group_id: 'lead-1' } as unknown as AdminTicketSchema));
+		const input = screen.getByLabelText('Group total');
+		expect(input).toHaveAccessibleDescription(/for the whole group/i);
+	});
+
+	it('keeps the per-ticket amount label for a single ticket', () => {
+		renderDialog(toCheckInTicket({ ...pwyc, group_id: null } as unknown as AdminTicketSchema));
+		expect(screen.queryByLabelText('Group total')).not.toBeInTheDocument();
+		expect(screen.getByLabelText(/amount paid/i)).toBeInTheDocument();
+	});
+});

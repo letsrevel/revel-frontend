@@ -100,9 +100,13 @@ export function createTicketScanCheckIn(opts: Options) {
 			});
 
 			if (response.error) {
+				// 409: a group member was checked in with a price that differs from the
+				// group total already recorded at the group's first check-in.
 				const errorDetail =
-					(isErrorDetail(response.error) ? response.error.detail : null) ??
-					m['eventTicketsAdmin.checkInError']();
+					response.response?.status === 409
+						? m['groupTickets.checkIn.priceAlreadyRecorded']()
+						: ((isErrorDetail(response.error) ? response.error.detail : null) ??
+							m['eventTicketsAdmin.checkInError']());
 				// silent: the onError below shows the specific message; without the
 				// flag the global mutations.onError in +layout.svelte adds a second
 				// generic "Action failed" toast for the same failure.

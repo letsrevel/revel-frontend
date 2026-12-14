@@ -58,4 +58,21 @@ describe('createTicketScanCheckIn real mutationFn status (#1319)', () => {
 		expect(err).toBeInstanceOf(ScanError);
 		expect((err as Error).message).toBe('Your session has expired. Please log in again.');
 	});
+
+	it('maps a 409 to the group price already recorded text, by status not by detail', async () => {
+		vi.mocked(eventadminticketsCheckInTicket).mockResolvedValue({
+			data: undefined,
+			error: { detail: 'anything the server says' },
+			response: { status: 409 }
+		} as never);
+		const flow = createTicketScanCheckIn({
+			getEventId: () => 'evt',
+			getAccessToken: () => 'tok'
+		});
+		flow.showQRScanner = true;
+		const err = await flow.handleQRScan(SERIES_SCAN).catch((e: unknown) => e);
+		expect((err as Error).message).toBe(
+			'A different price was already recorded for this group at check-in.'
+		);
+	});
 });

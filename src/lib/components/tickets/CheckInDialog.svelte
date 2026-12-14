@@ -77,6 +77,8 @@
 		 * may check people in); rows from the attendee list don't carry it.
 		 */
 		private_note?: string | null;
+		/** Set on every member of a group ticket (the lead's id); null for a single ticket. */
+		group_id?: string | null;
 	}
 
 	interface Props {
@@ -398,9 +400,11 @@
 				{#if needsPwycInput}
 					<div class="space-y-2">
 						<label for="checkin-pwyc-price-input" class="block text-sm font-medium text-foreground">
-							{m['checkInDialog.amountPaid']({
-								currency: ticket.tier?.currency?.toUpperCase() || 'EUR'
-							})}
+							{ticket.group_id
+								? m['groupTickets.checkIn.groupTotalLabel']()
+								: m['checkInDialog.amountPaid']({
+										currency: ticket.tier?.currency?.toUpperCase() || 'EUR'
+									})}
 						</label>
 						<Input
 							id="checkin-pwyc-price-input"
@@ -413,12 +417,18 @@
 									.replace(/[^\d.]/g, '');
 							}}
 							placeholder={ticket.tier?.pwyc_min || '0.00'}
-							aria-describedby={pwycWarning
-								? 'checkin-pwyc-warning'
-								: pwycRangeHint
-									? 'checkin-pwyc-hint'
-									: undefined}
+							aria-describedby={[
+								ticket.group_id ? 'checkin-group-total-help' : null,
+								pwycWarning ? 'checkin-pwyc-warning' : pwycRangeHint ? 'checkin-pwyc-hint' : null
+							]
+								.filter(Boolean)
+								.join(' ') || undefined}
 						/>
+						{#if ticket.group_id}
+							<p id="checkin-group-total-help" class="text-sm text-muted-foreground">
+								{m['groupTickets.checkIn.groupTotalHelp']()}
+							</p>
+						{/if}
 						{#if pwycWarning}
 							<p id="checkin-pwyc-warning" class="flex items-start gap-1.5 text-sm text-foreground">
 								<TriangleAlert class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
