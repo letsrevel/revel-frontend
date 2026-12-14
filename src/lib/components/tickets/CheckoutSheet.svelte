@@ -133,7 +133,7 @@
 	// it; soleHolderPrefill never overwrites what the buyer typed.
 	let lastPrefill = '';
 	$effect(() => {
-		if (!open || !requireTicketNames || cart.totalCount !== 1) return;
+		if (!open || !requireTicketNames || cart.totalPlaces !== 1) return;
 		const group = cart.groups[0];
 		const name = isAuthenticated
 			? buyerName.trim()
@@ -337,7 +337,7 @@
 		<DialogHeader>
 			<DialogTitle class="text-3xl font-black leading-[1.12]">{m['cartSheet.title']()}</DialogTitle>
 			<DialogDescription>
-				{m['cart.ticketCount']({ count: cart.totalCount })}
+				{m['cart.ticketCount']({ count: cart.totalPlaces })}
 				{#if isFree}
 					· {m['cart.free']()}
 				{:else if total !== null}
@@ -465,7 +465,7 @@
 						{eventId}
 						tierId={cart.groups[0]?.tier.id ?? ''}
 						tierName={cart.groups[0]?.tier.name ?? ''}
-						quantity={cart.totalCount}
+						quantity={cart.totalPlaces}
 						{currency}
 						price={cart.groups[0]?.tier.price ?? '0'}
 						isPwyc={false}

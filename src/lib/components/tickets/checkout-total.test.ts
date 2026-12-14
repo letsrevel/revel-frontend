@@ -256,6 +256,13 @@ describe('vatPreviewItems', () => {
 		expect(vatPreviewItems([group()])).toEqual([{ tier_id: 'tier-1', count: 2 }]);
 	});
 
+	it('sends the GROUP count for a group tier: the preview prices count x the per-group price (#1770)', () => {
+		const tier = { id: 'tier-1', people_per_ticket: 3 } as CartGroup['tier'];
+		expect(vatPreviewItems([group({ tier, quantity: 2 })])).toEqual([
+			{ tier_id: 'tier-1', count: 2 }
+		]);
+	});
+
 	it('includes price_category_id when the group has a zone', () => {
 		expect(vatPreviewItems([group({ priceCategoryId: 'cat-9' })])).toEqual([
 			{ tier_id: 'tier-1', count: 2, price_category_id: 'cat-9' }

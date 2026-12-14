@@ -38,7 +38,7 @@ describe('EventCart', () => {
 		const cart = new EventCart(noLimits);
 		const tier = makeTier();
 		cart.setQuantity(tier, 2);
-		expect(cart.totalCount).toBe(2);
+		expect(cart.totalPlaces).toBe(2);
 		expect(cart.groupFor(tier.id)?.quantity).toBe(2);
 		cart.setQuantity(tier, 3);
 		expect(cart.quantityFor(tier.id)).toBe(3);
@@ -331,14 +331,13 @@ describe('group tickets (people_per_ticket)', () => {
 		expect(cart.maxQuantity(single)).toBe(3); // 7-4
 		expect(cart.maxQuantity(group)).toBe(2); // own places not subtracted
 	});
-	it('totalPlaces and totalCount sum places; quantity stays groups', () => {
+	it('totalPlaces sums places; quantity stays groups', () => {
 		const cart = new EventCart(noLimits);
 		const group = makeTier({ people_per_ticket: 4 });
 		cart.setQuantity(group, 2);
 		cart.setQuantity(makeTier(), 1);
 		expect(cart.groupFor(group.id)?.quantity).toBe(2);
 		expect(cart.totalPlaces).toBe(9);
-		expect(cart.totalCount).toBe(9);
 	});
 	it('needsSheet when a group tier requires guest names', () => {
 		const cart = new EventCart(noLimits);

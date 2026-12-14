@@ -20,6 +20,11 @@ export function peoplePerTicket(tier: TierSchemaWithId): number {
 	return Math.max(1, tier.people_per_ticket ?? 1);
 }
 
+/** A group tier that asks for the name of every person (companions included). */
+export function needsCompanionNames(tier: TierSchemaWithId): boolean {
+	return peoplePerTicket(tier) > 1 && (tier.require_guest_names ?? false);
+}
+
 /** `quantity` counts picks (GROUPS for a group tier); this is people/places. */
 export function placesFor(group: Pick<CartGroup, 'tier' | 'quantity'>): number {
 	return group.quantity * peoplePerTicket(group.tier);
@@ -73,7 +78,6 @@ export class EventCart {
 	readonly isEmpty = $derived(this.groups.length === 0);
 	/** Total PLACES (people) in the cart: the unit the event budgets count in. */
 	readonly totalPlaces = $derived(this.groups.reduce((sum, g) => sum + placesFor(g), 0));
-	readonly totalCount = $derived(this.totalPlaces);
 	readonly currency = $derived(this.groups[0]?.tier.currency ?? null);
 	readonly paymentMethod = $derived(this.groups[0]?.tier.payment_method ?? null);
 	/** Groups whose tier requires the buyer to pick specific seats. */
@@ -241,7 +245,7 @@ export class EventCart {
 			this.groups.some(
 				(g) =>
 					requireTicketNames ||
-					(peoplePerTicket(g.tier) > 1 && (g.tier.require_guest_names ?? false)) ||
+					needsCompanionNames(g.tier) ||
 					g.tier.price_type === 'pwyc' ||
 					g.tier.seat_assignment_mode === 'best_available'
 			)

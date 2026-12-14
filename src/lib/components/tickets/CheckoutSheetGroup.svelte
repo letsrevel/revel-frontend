@@ -13,7 +13,13 @@
 	import GuestNameInputs from './GuestNameInputs.svelte';
 	import PwycInput from './PwycInput.svelte';
 	import CancellationPolicySummary from './CancellationPolicySummary.svelte';
-	import { peoplePerTicket, placesFor, type EventCart, type CartGroup } from './cart.svelte';
+	import {
+		needsCompanionNames,
+		peoplePerTicket,
+		placesFor,
+		type EventCart,
+		type CartGroup
+	} from './cart.svelte';
 	import type { CartSeatHoldRegistry } from './cart-seat-registry.svelte';
 	import { cartTotalArgs, checkoutTotal } from './checkout-total';
 	import {
@@ -72,7 +78,7 @@
 	const people = $derived(peoplePerTicket(group.tier));
 	const places = $derived(placesFor(group));
 	const isGroupTier = $derived(people > 1);
-	const showCompanions = $derived(isGroupTier && (group.tier.require_guest_names ?? false));
+	const showCompanions = $derived(needsCompanionNames(group.tier));
 
 	function guestNamesFor(): string[] {
 		return Array.from({ length: places }, (_, index) => group.guestNames[index] ?? '');
