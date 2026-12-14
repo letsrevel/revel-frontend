@@ -12762,5 +12762,102 @@
 			"reload": "Ricarica",
 			"loadFailed": "Impossibile caricare le FAQ. Riprova prima di modificarle."
 		}
+	},
+	"groupTickets": {
+		"buy": {
+			"perGroup": "per gruppo di {size}",
+			"admitsPeople": "Un biglietto è valido per {size} persone",
+			"groupsLeft": [
+				{
+					"declarations": [
+						"input count",
+						"local countPlural = count: plural"
+					],
+					"selectors": [
+						"countPlural"
+					],
+					"match": {
+						"countPlural=one": "{count} gruppo rimasto",
+						"countPlural=*": "{count} gruppi rimasti"
+					}
+				}
+			],
+			"groupCount": [
+				{
+					"declarations": [
+						"input count",
+						"input people",
+						"local countPlural = count: plural"
+					],
+					"selectors": [
+						"countPlural"
+					],
+					"match": {
+						"countPlural=one": "{count} gruppo ({people} persone)",
+						"countPlural=*": "{count} gruppi ({people} persone)"
+					}
+				}
+			],
+			"groupHeading": "Gruppo {index}",
+			"leadNameLabel": "Nome dell'intestatario del biglietto principale (gruppo {index})",
+			"companionNameLabel": "Nome della persona {person} (gruppo {index})",
+			"companionNamesRequired": "Inserisci un nome per ogni persona del gruppo",
+			"stepperLabel": "Numero di gruppi per {tierName}"
+		},
+		"tierForm": {
+			"sectionTitle": "Biglietti di gruppo",
+			"peoplePerTicket": "Persone per biglietto",
+			"peoplePerTicketHelp": "Imposta un valore maggiore di 1 per vendere un biglietto a un gruppo, per esempio 2 per un biglietto di coppia. Il prezzo vale per tutto il gruppo. Ogni persona riceve un biglietto personale e fa il check-in per conto suo.",
+			"rules": "Un livello di gruppo non può usare posti a sedere, prezzi per categoria di posto, un'iscrizione inclusa o un abbonamento serie. La quantità deve essere un multiplo della dimensione del gruppo. Il massimo di biglietti per persona dell'evento deve essere almeno pari alla dimensione del gruppo.",
+			"lockedSold": "Non puoi cambiare la dimensione del gruppo dopo la vendita di biglietti di questo livello.",
+			"lockedSeating": "I biglietti di gruppo non sono disponibili con i posti a sedere.",
+			"lockedGrant": "I biglietti di gruppo non sono disponibili quando il livello include un'iscrizione.",
+			"requireGuestNames": "Chiedi il nome di ogni persona del gruppo",
+			"requireGuestNamesHelp": "Se questa opzione è disattivata, il checkout chiede solo il nome dell'intestatario del biglietto principale.",
+			"quantityPlaces": "La quantità conta le persone. Con gruppi da {size}, si possono vendere {groups} gruppi."
+		},
+		"tickets": {
+			"badge": [
+				{
+					"declarations": [
+						"input count",
+						"local countPlural = count: plural"
+					],
+					"selectors": [
+						"countPlural"
+					],
+					"match": {
+						"countPlural=one": "Gruppo di {count}",
+						"countPlural=*": "Gruppo di {count}"
+					}
+				}
+			],
+			"leadBadge": "Biglietto principale",
+			"groupIdLabel": "Gruppo {id}",
+			"cancelWholeGroup": [
+				{
+					"declarations": [
+						"input count",
+						"local countPlural = count: plural"
+					],
+					"selectors": [
+						"countPlural"
+					],
+					"match": {
+						"countPlural=one": "Questo biglietto fa parte di un gruppo. Se lo annulli, annulli tutti i {count} biglietti del gruppo.",
+						"countPlural=*": "Questo biglietto fa parte di un gruppo. Se lo annulli, annulli tutti i {count} biglietti del gruppo."
+					}
+				}
+			],
+			"refundWholeGroup": "Il rimborso vale per tutto il gruppo."
+		},
+		"checkIn": {
+			"groupTotalLabel": "Totale del gruppo",
+			"groupTotalHelp": "Inserisci il prezzo per tutto il gruppo. Viene registrato una sola volta per il gruppo.",
+			"priceAlreadyRecorded": "Per questo gruppo è già stato registrato un prezzo diverso al check-in."
+		},
+		"integrations": {
+			"tierGroup": "I livelli di biglietto di gruppo non possono essere pubblicati su questa piattaforma."
+		}
 	}
 }
