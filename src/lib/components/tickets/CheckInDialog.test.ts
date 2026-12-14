@@ -134,13 +134,17 @@ describe('CheckInDialog group companion price', () => {
 		groupRecordedPrice: string | null | undefined,
 		overrides: Record<string, unknown> = {}
 	) {
+		const group_price_paid = groupRecordedPrice;
 		const onConfirm = vi.fn();
 		render(CheckInDialog, {
 			props: {
 				isOpen: true,
-				ticket: toCheckInTicket({ ...companion, ...overrides } as unknown as AdminTicketSchema),
+				ticket: toCheckInTicket({
+					...companion,
+					group_price_paid,
+					...overrides
+				} as unknown as AdminTicketSchema),
 				needsPaymentConfirmation: overrides.status === 'pending',
-				groupRecordedPrice,
 				onConfirm,
 				onCancel: vi.fn()
 			}
@@ -175,6 +179,18 @@ describe('CheckInDialog group companion price', () => {
 	it('is required when the recorded price is zero', () => {
 		renderCompanion('0.00');
 		expect(screen.getByRole('button', { name: /confirm payment/i })).toBeDisabled();
+	});
+
+	it('prefills a pending companion with the recorded group price and keeps it required', async () => {
+		const onConfirm = renderCompanion('30.00', { status: 'pending' });
+		const input = screen.getByLabelText('Group total') as HTMLInputElement;
+		expect(input.value).toBe('30.00');
+		expect(input).toHaveAccessibleDescription(/for the whole group/i);
+		await userEvent.clear(input);
+		expect(screen.getByRole('button', { name: /confirm payment/i })).toBeDisabled();
+		await userEvent.type(input, '25');
+		await userEvent.click(screen.getByRole('button', { name: /confirm payment/i }));
+		expect(onConfirm).toHaveBeenCalledWith('25');
 	});
 
 	it('keeps the total required for a pending companion without a recorded price', () => {

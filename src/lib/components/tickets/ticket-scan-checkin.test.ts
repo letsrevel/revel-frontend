@@ -394,12 +394,13 @@ describe.each([
 	});
 });
 
-describe('createTicketScanCheckIn group lead price lookup', () => {
+describe('createTicketScanCheckIn group price (#1770)', () => {
 	const TICKET_SCAN = '22222222-2222-4222-8222-222222222222';
 	const pwycTier = { payment_method: 'at_the_door', price_type: 'pwyc', pwyc_min: '5.00' };
 	const companion = {
 		id: TICKET_SCAN,
 		group_id: 'lead-1',
+		group_price_paid: '30.00',
 		status: 'active',
 		user: { first_name: 'Ada' },
 		tier: pwycTier
@@ -407,66 +408,68 @@ describe('createTicketScanCheckIn group lead price lookup', () => {
 
 	beforeEach(() => {
 		vi.mocked(eventadminticketsGetTicket).mockReset();
+		toastError.mockReset();
+		payloadMock.mockReset();
+		mutationError.current = null;
 	});
 
-	function respond(map: Record<string, unknown>) {
-		vi.mocked(eventadminticketsGetTicket).mockImplementation((async (o: {
-			path: { ticket_id: string };
-		}) => {
-			const v = map[o.path.ticket_id];
-			return v instanceof Error
-				? { error: { detail: 'x' }, response: { status: 500 } }
-				: { data: v, response: { status: 200 } };
-		}) as never);
-	}
-
-	it('fetches the lead for a scanned companion and exposes its price', async () => {
-		respond({ [TICKET_SCAN]: companion, 'lead-1': { id: 'lead-1', price_paid: '30.00' } });
-		const flow = make();
-		await flow.handleQRScan(TICKET_SCAN);
-		await vi.waitFor(() => expect(flow.leadPricePaid).toBe('30.00'));
-		expect(vi.mocked(eventadminticketsGetTicket).mock.calls[1][0].path.ticket_id).toBe('lead-1');
-	});
-
-	it('does not fetch the lead for a lead ticket', async () => {
-		respond({ [TICKET_SCAN]: { ...companion, group_id: TICKET_SCAN } });
+	it('scan opens the dialog with group_price_paid and makes no lead GET', async () => {
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			data: companion,
+			response: { status: 200 }
+		} as never);
 		const flow = make();
 		await flow.handleQRScan(TICKET_SCAN);
 		expect(eventadminticketsGetTicket).toHaveBeenCalledTimes(1);
-		expect(flow.leadPricePaid).toBeNull();
+		expect(flow.ticketToCheckIn?.group_price_paid).toBe('30.00');
 	});
 
-	it('does not fetch for a companion that needs no price (fixed tier)', async () => {
-		const flow = make();
-		flow.openCheckIn({
-			...companion,
-			tier: { payment_method: 'free', price_type: 'fixed' }
-		} as never);
-		expect(eventadminticketsGetTicket).not.toHaveBeenCalled();
-	});
-
-	it('passes null when the lead fetch fails', async () => {
-		respond({ [TICKET_SCAN]: companion, 'lead-1': new Error('boom') });
-		const flow = make();
-		await flow.handleQRScan(TICKET_SCAN);
-		await vi.waitFor(() => expect(eventadminticketsGetTicket).toHaveBeenCalledTimes(2));
-		await Promise.resolve();
-		expect(flow.leadPricePaid).toBeNull();
-	});
-
-	it('fetches from a table row click and ignores a stale response after another ticket opens', async () => {
-		let resolveLead!: (v: unknown) => void;
-		vi.mocked(eventadminticketsGetTicket).mockImplementation(
-			(() =>
-				new Promise((r) => {
-					resolveLead = r;
-				})) as never
-		);
+	it('a row open passes group_price_paid and makes no GET', () => {
 		const flow = make();
 		flow.openCheckIn(companion as never);
-		flow.openCheckIn({ id: 'solo', status: 'active', user: { first_name: 'B' } } as never);
-		resolveLead({ data: { id: 'lead-1', price_paid: '30.00' }, response: { status: 200 } });
-		await new Promise((r) => setTimeout(r, 0));
-		expect(flow.leadPricePaid).toBeNull();
+		expect(eventadminticketsGetTicket).not.toHaveBeenCalled();
+		expect(flow.ticketToCheckIn?.group_price_paid).toBe('30.00');
+	});
+
+	it('shows the backend detail when a check-in needing a group total is refused (400)', () => {
+		const detail = 'The group total is required: this group has no recorded price yet.';
+		mutationError.current = Object.assign(new Error(detail), { status: 400, silent: true });
+		const flow = make();
+		flow.openCheckIn(companion as never);
+		flow.submitCheckIn();
+		expect(flow.checkInDialogError).toBe(detail);
+	});
+
+	describe('member-card ticket', () => {
+		function member(ticket: unknown) {
+			vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+				data: ticket,
+				response: { status: 200 }
+			} as never);
+			return make();
+		}
+
+		it('opens the dialog for a companion needing a price with no recorded group price', async () => {
+			const flow = member({ ...companion, group_price_paid: null });
+			await flow.checkInMemberTicket(TICKET_SCAN);
+			expect(flow.showCheckInDialog).toBe(true);
+			expect(payloadMock).not.toHaveBeenCalled();
+		});
+
+		it('posts directly when the group price is recorded', async () => {
+			payloadMock.mockReturnValue(checkedIn({}));
+			const flow = member(companion);
+			await flow.checkInMemberTicket(TICKET_SCAN);
+			expect(flow.showCheckInDialog).toBe(false);
+			expect(payloadMock).toHaveBeenCalled();
+		});
+
+		it('posts directly for a lead or a single ticket that needs no price', async () => {
+			payloadMock.mockReturnValue(checkedIn({}));
+			const flow = member({ ...companion, tier: { payment_method: 'free', price_type: 'fixed' } });
+			await flow.checkInMemberTicket(TICKET_SCAN);
+			expect(flow.showCheckInDialog).toBe(false);
+			expect(payloadMock).toHaveBeenCalled();
+		});
 	});
 });

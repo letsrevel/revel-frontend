@@ -81,6 +81,8 @@
 		private_note?: string | null;
 		/** Set on every member of a group ticket (the lead's id); null for a single ticket. */
 		group_id?: string | null;
+		/** The lead's recorded price, on every member of a group; null for a single ticket. */
+		group_price_paid?: string | null;
 	}
 
 	interface Props {
@@ -96,11 +98,6 @@
 		 * reason must stay visible with it.
 		 */
 		errorMessage?: string | null;
-		/**
-		 * The group's recorded price (the LEAD ticket's price_paid), when known. A companion
-		 * may skip the price only when this is a positive amount; otherwise the total is required.
-		 */
-		groupRecordedPrice?: string | null;
 	}
 
 	const {
@@ -110,8 +107,7 @@
 		onConfirm,
 		onCancel,
 		isLoading = false,
-		errorMessage = null,
-		groupRecordedPrice = null
+		errorMessage = null
 	}: Props = $props();
 
 	// PWYC state
@@ -125,14 +121,21 @@
 	/** A companion of a group ticket (its recorded price is 0.00; the lead holds the group price). */
 	const isCompanion = $derived(isGroupCompanion(ticket));
 
+	/** The group price recorded on the lead, when it is a positive amount. */
+	const recordedGroupPrice = $derived(
+		isRecordedGroupPrice(ticket?.group_price_paid) ? ticket.group_price_paid : null
+	);
+
 	/**
-	 * The price is optional only for a companion whose group price is known to be
-	 * recorded. Otherwise a check-in with no price would leave the group without one.
+	 * The price is optional only for a companion of an already-paid group whose group
+	 * price is recorded. A pending companion's check-in confirms the group: required.
 	 */
-	const priceOptional = $derived(isCompanion && isRecordedGroupPrice(groupRecordedPrice));
+	const priceOptional = $derived(
+		isCompanion && ticket?.status !== 'pending' && recordedGroupPrice !== null
+	);
 
 	const recordedPriceLabel = $derived(
-		formatMoney(groupRecordedPrice, ticket?.tier?.currency?.toUpperCase() || 'EUR')
+		formatMoney(recordedGroupPrice, ticket?.tier?.currency?.toUpperCase() || 'EUR')
 	);
 
 	/**
@@ -210,8 +213,12 @@
 	// Pre-fill with pwyc_min on open, reset on close
 	$effect(() => {
 		if (isOpen && needsPwycInput && ticket?.tier) {
-			// A companion never prefills: its own 0.00 is not the group price.
-			pwycPricePaid = isCompanion ? '' : ticket.price_paid || ticket.tier.pwyc_min || '';
+			// A companion never prefills its own 0.00. A pending one gets the recorded group price.
+			pwycPricePaid = isCompanion
+				? ticket.status === 'pending'
+					? (recordedGroupPrice ?? '')
+					: ''
+				: ticket.price_paid || ticket.tier.pwyc_min || '';
 		}
 		if (!isOpen) {
 			pwycPricePaid = '';

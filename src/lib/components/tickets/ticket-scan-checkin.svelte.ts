@@ -13,7 +13,7 @@ import { classifyCheckInResponse } from '$lib/utils/check-in-scan';
 import type { ScanNote } from '$lib/components/checkin/scan-note';
 import { checkInMembershipLine, scanNoteFrom } from '$lib/components/checkin/scan-note';
 import { ScanError } from './scan-error';
-import { isGroupCompanion, needsPwycPrice } from './ticket-group';
+import { isGroupCompanion, isRecordedGroupPrice, needsPwycPrice } from './ticket-group';
 import { toCheckInTicket, type CheckInDialogTicket } from './checkin-adapter';
 
 interface Options {
@@ -77,14 +77,6 @@ export function createTicketScanCheckIn(opts: Options) {
 	/** Set while a specific ticket row inside the member report is being resolved. */
 	let pendingMemberTicketId = $state<string | null>(null);
 
-	/**
-	 * The recorded group price (the lead's price_paid) for a companion the dialog is open on,
-	 * or null when unknown, not needed or the lead fetch failed (the price then stays required).
-	 */
-	let leadPricePaid = $state<string | null>(null);
-	/** Bumped each time the dialog opens or closes, so a stale lead fetch is dropped. */
-	let leadToken = 0;
-
 	/** Bumped on every lookup start and scanner close, so a stale lookup can be spotted. */
 	let lookupToken = 0;
 
@@ -145,8 +137,6 @@ export function createTicketScanCheckIn(opts: Options) {
 				if (line)
 					toast.success(m['eventTicketsAdmin.checkInSuccessGeneric'](), { description: line });
 			}
-			leadToken++;
-			leadPricePaid = null;
 			showCheckInDialog = false;
 			ticketToCheckIn = null;
 			checkInDialogError = null;
@@ -257,31 +247,7 @@ export function createTicketScanCheckIn(opts: Options) {
 		ticketToCheckIn = toCheckInTicket(response.data);
 		checkInDialogError = null;
 		showCheckInDialog = true;
-		loadLeadPrice(response.data);
 		closeScanner();
-	}
-
-	/**
-	 * For a group companion that needs a PWYC price, fetch the lead and expose its recorded
-	 * group price. The extra request happens only in that case. A failure leaves null, so the
-	 * price stays required. A response that arrives after the dialog moved on is dropped.
-	 */
-	function loadLeadPrice(ticket: Parameters<typeof toCheckInTicket>[0]): void {
-		const token = ++leadToken;
-		leadPricePaid = null;
-		if (!isGroupCompanion(ticket) || !needsPwycPrice(ticket) || !ticket.group_id) return;
-		void eventadminticketsGetTicket({
-			path: { event_id: opts.getEventId(), ticket_id: ticket.group_id },
-			headers: { Authorization: `Bearer ${opts.getAccessToken()}` }
-		})
-			.then((response) => {
-				if (token !== leadToken) return;
-				leadPricePaid =
-					response.error || !response.data ? null : (response.data.price_paid ?? null);
-			})
-			.catch(() => {
-				if (token === leadToken) leadPricePaid = null;
-			});
 	}
 
 	/** Open the confirm dialog for a ticket picked from the table. */
@@ -289,7 +255,6 @@ export function createTicketScanCheckIn(opts: Options) {
 		ticketToCheckIn = toCheckInTicket(ticket);
 		checkInDialogError = null;
 		showCheckInDialog = true;
-		loadLeadPrice(ticket);
 	}
 
 	function submitCheckIn(pricePaid?: string): void {
@@ -299,8 +264,6 @@ export function createTicketScanCheckIn(opts: Options) {
 	}
 
 	function closeCheckIn(): void {
-		leadToken++;
-		leadPricePaid = null;
 		showCheckInDialog = false;
 		ticketToCheckIn = null;
 		checkInDialogError = null;
@@ -334,7 +297,13 @@ export function createTicketScanCheckIn(opts: Options) {
 				return;
 			}
 
-			if (needsPaymentConfirmation(response.data)) {
+			// A pending PWYC ticket needs a price, and so does a companion whose group
+			// has no recorded total yet (the backend refuses a blind check-in then).
+			const needsGroupTotal =
+				isGroupCompanion(response.data) &&
+				needsPwycPrice(response.data) &&
+				!isRecordedGroupPrice(response.data.group_price_paid);
+			if (needsPaymentConfirmation(response.data) || needsGroupTotal) {
 				memberReport = null;
 				openCheckIn(response.data);
 				return;
@@ -371,9 +340,6 @@ export function createTicketScanCheckIn(opts: Options) {
 		},
 		get ticketToCheckIn() {
 			return ticketToCheckIn;
-		},
-		get leadPricePaid() {
-			return leadPricePaid;
 		},
 		get checkInDialogError() {
 			return checkInDialogError;

@@ -293,11 +293,9 @@
 	 */
 	function handleConfirmPayment(ticket: AdminTicketSchema) {
 		ticketToConfirm = ticket;
-		// Pre-fill with pwyc_min for PWYC tiers; a group companion gets the lead's price
+		// Pre-fill with pwyc_min for PWYC tiers; a group companion gets the recorded group price
 		if (isPwycTicket(ticket)) {
-			pwycPricePaid = ticket.group_id
-				? groupPricePrefill(ticket, data.tickets)
-				: ticket.price_paid || ticket.tier?.pwyc_min || '';
+			pwycPricePaid = groupPricePrefill(ticket);
 		} else {
 			pwycPricePaid = '';
 		}
@@ -591,7 +589,6 @@
 	onCancel={scanCheckIn.closeCheckIn}
 	isLoading={scanCheckIn.checkInPending}
 	errorMessage={scanCheckIn.checkInDialogError}
-	groupRecordedPrice={scanCheckIn.leadPricePaid}
 />
 
 <!-- Membership card scanned: a REPORT, not a check-in. Opens only when the
