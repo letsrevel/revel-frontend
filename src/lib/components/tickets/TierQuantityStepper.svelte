@@ -8,19 +8,21 @@
 
 	interface Props {
 		tierName: string;
+		/** Overrides the group's accessible name (group tickets count groups). */
+		label?: string;
 		quantity: number;
 		max: number;
 		onSetQuantity: (quantity: number) => void;
 		disabled?: boolean;
 	}
 
-	const { tierName, quantity, max, onSetQuantity, disabled = false }: Props = $props();
+	const { tierName, label, quantity, max, onSetQuantity, disabled = false }: Props = $props();
 </script>
 
 <div
 	class="flex items-center gap-2"
 	role="group"
-	aria-label={m['cart.quantityFor']({ tierName })}
+	aria-label={label ?? m['cart.quantityFor']({ tierName })}
 	data-testid="tier-quantity-stepper"
 >
 	<Button

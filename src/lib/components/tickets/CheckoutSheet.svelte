@@ -27,6 +27,7 @@
 	import GuestIdentityFields from './GuestIdentityFields.svelte';
 	import GuestOnlinePaymentNotice from './GuestOnlinePaymentNotice.svelte';
 	import type { EventCart, CartGroup } from './cart.svelte';
+	import { companionNamesFailing } from './companion-names-error';
 	import type { CartSeatHoldRegistry } from './cart-seat-registry.svelte';
 	import type { GuestIdentity } from './guest-identity.svelte';
 	import { guestIdentityError } from './guest-identity.svelte';
@@ -206,6 +207,10 @@
 	// disabled confirm button and the footer hint below — the shipped
 	// disabled-with-hint UX, not per-field inline alerts on submit.
 	const validationError = $derived(sheetValidationError(cart.groups, requireTicketNames));
+	// A missing name in a group tier that names its companions gets the group wording.
+	const companionNames = $derived(
+		validationError === 'names' && companionNamesFailing(cart.groups, requireTicketNames)
+	);
 
 	// Guest-only gate (#853 PR 4): checked BEFORE validationError below — an
 	// unauthenticated buyer without a usable email/name has nothing to submit
@@ -508,7 +513,9 @@
 				<p class="text-center text-sm text-highlight-foreground dark:text-highlight">
 					<AlertCircle class="mr-1 inline-block h-4 w-4" aria-hidden="true" />
 					{#if validationError === 'names'}
-						{m['cartSheet.nameRequired']()}
+						{companionNames
+							? m['groupTickets.buy.companionNamesRequired']()
+							: m['cartSheet.nameRequired']()}
 					{:else if validationError === 'pwyc' && firstInvalidPwyc}
 						{pwycErrorMessage(
 							firstInvalidPwyc.validation.error,
