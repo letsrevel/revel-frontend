@@ -12088,7 +12088,7 @@
 	"tenantSession.actionUnavailable": "Per la tua sicurezza, accedi dal sito principale di Revel per farlo.",
 	"tenantSession.actionUnavailableOn": "Per la tua sicurezza, accedi da {site} per farlo.",
 	"oidcConfirm.metaTitle": "Conferma l'accesso",
-	"oidcConfirm.kicker": "Single sign-on",
+	"oidcConfirm.kicker": "Accesso unico",
 	"oidcConfirm.title": "Accedere a questo sito?",
 	"oidcConfirm.loading": "Verifica dell'accesso in corso…",
 	"oidcConfirm.hostLabel": "Sito web",

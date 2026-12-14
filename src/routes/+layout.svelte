@@ -12,6 +12,7 @@
 	import { Toaster, toast } from 'svelte-sonner';
 	import { extractErrorMessage, isAuthError } from '$lib/utils/errors';
 	import { isImpersonatedSessionError } from '$lib/utils/impersonation';
+	import { isTenantSessionError, tenantSessionMessage } from '$lib/utils/tenant-session';
 	import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 	import SkipLink from '$lib/components/common/SkipLink.svelte';
 	import DemoBanner from '$lib/components/common/DemoBanner.svelte';
@@ -62,6 +63,15 @@
 					if (isImpersonatedSessionError(error)) {
 						toast.error(m['rootLayout.actionFailed'](), {
 							description: m['impersonation.actionUnavailable']()
+						});
+						return;
+					}
+
+					// A guarded route refused a session that started on a custom domain.
+					// Name the main site when the platform origin is known.
+					if (isTenantSessionError(error)) {
+						toast.error(m['rootLayout.actionFailed'](), {
+							description: tenantSessionMessage(data.customDomains?.platformOrigin)
 						});
 						return;
 					}

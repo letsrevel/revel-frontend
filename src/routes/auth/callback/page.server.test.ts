@@ -310,3 +310,57 @@ describe('/auth/callback 2FA challenge', () => {
 		expect(logged).not.toContain('987654');
 	});
 });
+
+describe('/auth/callback on a custom domain (tenant)', () => {
+	const tenant = { slug: 'acme' };
+
+	beforeEach(() => {
+		mockedExchange.mockReset();
+		vi.mocked(authObtainTokenWithOtp).mockReset();
+	});
+
+	it('renders the code step for a 2FA account, with no session set', async () => {
+		mockedExchange.mockResolvedValue({
+			data: { type: 'otp', token: 'tmp-t', return_url: '/events' },
+			error: undefined,
+			response: { ok: true, status: 200 }
+		} as never);
+
+		const args = { ...loadArgs('?token=good', tenant), setHeaders: vi.fn() };
+		const result = await load(args as unknown as Parameters<typeof load>[0]);
+
+		expect(result).toEqual({ otp: { tempToken: 'tmp-t', returnUrl: '/events' } });
+		expect(establishSession).not.toHaveBeenCalled();
+	});
+
+	it('establishes a non-persistent session after a right code', async () => {
+		vi.mocked(authObtainTokenWithOtp).mockResolvedValue({
+			data: { access: 'a2', refresh: 'r2' },
+			error: undefined,
+			response: new Response(null, { status: 200 })
+		} as never);
+		const body = new FormData();
+		body.set('tempToken', 'tmp-t');
+		body.set('code', '123456');
+		body.set('returnUrl', '/events');
+
+		try {
+			await actions.otp({
+				request: { formData: async () => body },
+				locals: { tenant },
+				cookies: { set: vi.fn(), get: vi.fn(), delete: vi.fn() },
+				fetch: vi.fn(),
+				setHeaders: vi.fn()
+			} as unknown as Parameters<typeof actions.otp>[0]);
+		} catch (err) {
+			expect((err as { location?: string }).location).toBe('/events');
+		}
+
+		expect(establishSession).toHaveBeenCalledWith(
+			expect.anything(),
+			{ access: 'a2', refresh: 'r2' },
+			false,
+			expect.anything()
+		);
+	});
+});

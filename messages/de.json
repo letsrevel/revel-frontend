@@ -12091,7 +12091,7 @@
 	"oidcConfirm.kicker": "Single Sign-on",
 	"oidcConfirm.title": "Bei dieser Website anmelden?",
 	"oidcConfirm.loading": "Deine Anmeldung wird geprüft…",
-	"oidcConfirm.hostLabel": "Website",
+	"oidcConfirm.hostLabel": "Webseite",
 	"oidcConfirm.accountLabel": "Dein Revel-Konto",
 	"oidcConfirm.organizationLabel": "Betrieben von",
 	"oidcConfirm.warning": "Diese Website wird von der Organisation betrieben, nicht von Revel. Wenn du fortfährst, erhält sie Zugriff auf dein gesamtes Revel-Konto. Fahre nur fort, wenn du diese Website selbst geöffnet hast und ihr vertraust.",

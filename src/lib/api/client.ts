@@ -125,7 +125,10 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 	const isAuthEndpoint =
 		request.url.includes('/auth/token') ||
 		request.url.includes('/auth/refresh') ||
-		request.url.includes('/auth/login');
+		request.url.includes('/auth/login') ||
+		// The OIDC confirm routes answer 401 for a bad pending token: a refresh-and-retry is
+		// pointless and a failed refresh would log the user out.
+		request.url.includes('/auth/oidc/');
 
 	if (isAuthEndpoint) {
 		return response;
