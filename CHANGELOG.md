@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Group tickets: an organizer can set "People per ticket" on a ticket tier, for example 2 for a couples ticket. The price is for the whole group, and buyers choose a number of groups. Each person gets their own ticket and checks in on their own. The tier can ask for the name of every person in the group; otherwise the checkout asks only for the main ticket holder's name. Ticket lists show a "Group of N" badge. Cancelling or refunding one ticket of a group cancels or refunds the whole group, and the dialogs say so. At check-in, a price entered on a group ticket is the group total. Group tiers are not offered at the box office. (revel-backend#1770)
+
 ## [2.53.1] - 2026-12-14
 
 ### Fixed
