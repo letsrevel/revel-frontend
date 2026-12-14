@@ -22,6 +22,8 @@
 		open: boolean;
 		/** Footer props mirror CartSummaryBar's surface — same cart reads. */
 		count: number;
+		/** Count people (group tiers in the cart) instead of tickets. */
+		countAsPeople?: boolean;
 		totalDisplay: string | null;
 		currency: string | null;
 		isFree: boolean;
@@ -34,6 +36,7 @@
 	let {
 		open = $bindable(),
 		count,
+		countAsPeople = false,
 		totalDisplay,
 		currency,
 		isFree,
@@ -63,7 +66,9 @@
 
 		<DialogFooter class="flex-row items-center justify-between gap-4 border-t px-6 py-3">
 			<p class="min-w-0 text-sm font-bold" aria-live="polite">
-				{m['cart.ticketCount']({ count })}
+				{countAsPeople
+					? m['groupTickets.buy.peopleCount']({ count })
+					: m['cart.ticketCount']({ count })}
 				{#if isFree}
 					<span class="text-muted-foreground">· {m['cart.free']()}</span>
 				{:else if totalDisplay !== null}

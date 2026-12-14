@@ -75,6 +75,9 @@ test.describe('J6 group tickets @p2', () => {
 			await expect(stepper).toBeVisible();
 			await stepper.getByRole('button', { name: `Add one ${tier.name}` }).click();
 			await expect(stepper.locator('span[aria-live="polite"]')).toHaveText('1');
+			// The stepper names its unit, and the cart bar counts people, not tickets.
+			await expect(stepper.getByText('group', { exact: true })).toBeVisible();
+			await expect(page.getByTestId('cart-summary-bar')).toContainText('2 people');
 
 			// Buy opens the sheet: one group block, a name per person.
 			const sheet = page.getByRole('dialog', { name: 'Checkout' });
@@ -93,6 +96,8 @@ test.describe('J6 group tickets @p2', () => {
 				await sheet.getByRole('button', { name: 'Claim', exact: true }).click();
 				await expect(success).toBeVisible({ timeout: 8_000 });
 			}).toPass({ timeout: 40_000 });
+			// The viewer opens on the MAIN ticket, not on a companion.
+			await expect(success.getByTestId('group-lead-badge')).toBeVisible();
 			await page.keyboard.press('Escape');
 
 			// API: exactly two active tickets, same group_id, and the lead's id.

@@ -27,7 +27,8 @@
 	import GuestIdentityFields from './GuestIdentityFields.svelte';
 	import GuestOnlinePaymentNotice from './GuestOnlinePaymentNotice.svelte';
 	import type { EventCart, CartGroup } from './cart.svelte';
-	import { companionNamesFailing } from './companion-names-error';
+	import { namesErrorKind } from './companion-names-error';
+	import { cartCountLabel } from './cart-count-label';
 	import type { CartSeatHoldRegistry } from './cart-seat-registry.svelte';
 	import type { GuestIdentity } from './guest-identity.svelte';
 	import { guestIdentityError } from './guest-identity.svelte';
@@ -38,7 +39,7 @@
 		validateCartDiscount,
 		type CartDiscountResult
 	} from './cart-discount';
-	import { cartTotal, cartTotalArgs, vatPreviewItems } from './checkout-total';
+	import { cartTotal, cartTotalArgs, totalLabel, vatPreviewItems } from './checkout-total';
 	import { pwycBounds, pwycErrorMessage, validatePwycAmount } from './pwyc-validation';
 	import { confirmBlocked, sheetValidationError } from './checkout-sheet-validation';
 	import { soleHolderPrefill } from './purchase-items';
@@ -208,8 +209,8 @@
 	// disabled-with-hint UX, not per-field inline alerts on submit.
 	const validationError = $derived(sheetValidationError(cart.groups, requireTicketNames));
 	// A missing name in a group tier that names its companions gets the group wording.
-	const companionNames = $derived(
-		validationError === 'names' && companionNamesFailing(cart.groups, requireTicketNames)
+	const namesKind = $derived(
+		validationError === 'names' ? namesErrorKind(cart.groups, requireTicketNames) : 'single'
 	);
 
 	// Guest-only gate (#853 PR 4): checked BEFORE validationError below — an
@@ -337,7 +338,7 @@
 		<DialogHeader>
 			<DialogTitle class="text-3xl font-black leading-[1.12]">{m['cartSheet.title']()}</DialogTitle>
 			<DialogDescription>
-				{m['cart.ticketCount']({ count: cart.totalPlaces })}
+				{cartCountLabel(cart)}
 				{#if isFree}
 					· {m['cart.free']()}
 				{:else if total !== null}
@@ -513,9 +514,13 @@
 				<p class="text-center text-sm text-highlight-foreground dark:text-highlight">
 					<AlertCircle class="mr-1 inline-block h-4 w-4" aria-hidden="true" />
 					{#if validationError === 'names'}
-						{companionNames
-							? m['groupTickets.buy.companionNamesRequired']()
-							: m['cartSheet.nameRequired']()}
+						{#if namesKind === 'companions'}
+							{m['groupTickets.buy.companionNamesRequired']()}
+						{:else if namesKind === 'leads'}
+							{m['groupTickets.buy.leadNamesRequired']()}
+						{:else}
+							{m['cartSheet.nameRequired']()}
+						{/if}
 					{:else if validationError === 'pwyc' && firstInvalidPwyc}
 						{pwycErrorMessage(
 							firstInvalidPwyc.validation.error,
@@ -531,7 +536,11 @@
 			<p class="flex w-full items-center justify-between border-t border-border pt-2 text-sm">
 				<span class="text-muted-foreground">{m['checkoutFooter.total']()}</span>
 				<span class="text-base font-bold">
-					{isFree ? m['cart.free']() : formatMoney(total, currency)}
+					{#if isFree}{m['cart.free']()}{:else if total === null}<span aria-hidden="true">
+							{totalLabel(null, currency)}
+						</span><span class="sr-only">
+							{m['cartSheet.totalNotYetKnown']()}
+						</span>{:else}{totalLabel(total, currency)}{/if}
 				</span>
 			</p>
 			<div class="flex w-full gap-2 sm:justify-end">

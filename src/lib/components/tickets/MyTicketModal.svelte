@@ -5,7 +5,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import TicketStatusBadge from './TicketStatusBadge.svelte';
 	import GroupTicketBadges from './GroupTicketBadges.svelte';
-	import { groupSizeOf, isGroupCompanion } from './ticket-group';
+	import { groupSizeOf, isGroupCompanion, orderGroupsLeadFirst } from './ticket-group';
 	import AddToWalletButton from './AddToWalletButton.svelte';
 	import AddToGoogleWalletButton from './AddToGoogleWalletButton.svelte';
 	import TicketPdfDownloadButton from './TicketPdfDownloadButton.svelte';
@@ -80,8 +80,11 @@
 	let ticketIdToCancel = $state<string | null>(null);
 
 	// Normalize to array and filter out undefined/null values
+	// Group tickets: each group's lead comes first, so the viewer opens on the main ticket.
 	const ticketArray = $derived(
-		(Array.isArray(tickets) ? tickets : [tickets]).filter((t): t is UserTicketSchema => t != null)
+		orderGroupsLeadFirst(
+			(Array.isArray(tickets) ? tickets : [tickets]).filter((t): t is UserTicketSchema => t != null)
+		)
 	);
 	const totalTickets = $derived(ticketArray.length);
 	const hasMultipleTickets = $derived(totalTickets > 1);

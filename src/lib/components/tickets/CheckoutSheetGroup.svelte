@@ -21,7 +21,7 @@
 		type CartGroup
 	} from './cart.svelte';
 	import type { CartSeatHoldRegistry } from './cart-seat-registry.svelte';
-	import { cartTotalArgs, checkoutTotal } from './checkout-total';
+	import { cartTotalArgs, checkoutTotal, totalLabel } from './checkout-total';
 	import {
 		pwycBounds,
 		pwycErrorMessage,
@@ -168,8 +168,13 @@
 			{/if}
 		</p>
 		{#if !isFree}
-			<p class="text-sm font-semibold text-primary">
-				{formatMoney(groupTotal(), group.tier.currency)}
+			<p class="text-sm font-semibold text-primary" data-testid="group-total">
+				{#if groupTotal() === null}<span aria-hidden="true">
+						{totalLabel(null, group.tier.currency)}
+					</span><span class="sr-only">{m['cartSheet.totalNotYetKnown']()}</span>{:else}{totalLabel(
+						groupTotal(),
+						group.tier.currency
+					)}{/if}
 			</p>
 		{/if}
 	</div>

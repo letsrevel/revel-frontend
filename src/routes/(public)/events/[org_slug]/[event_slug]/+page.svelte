@@ -635,6 +635,7 @@
 	<TicketTiersDialog
 		bind:open={showTiersDialog}
 		count={cart.totalPlaces}
+		countAsPeople={cart.hasGroupTier}
 		totalDisplay={cartTotalDisplay}
 		currency={cart.currency}
 		isFree={cart.paymentMethod === 'free'}
@@ -650,6 +651,7 @@
 
 	<CartSummaryBar
 		count={cart.totalPlaces}
+		countAsPeople={cart.hasGroupTier}
 		totalDisplay={cartTotalDisplay}
 		currency={cart.currency}
 		isFree={cart.paymentMethod === 'free'}

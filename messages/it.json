@@ -10770,6 +10770,7 @@
 		"splitPurchase": "Dividi l'acquisto"
 	},
 	"cartSheet": {
+		"totalNotYetKnown": "Non ancora calcolato",
 		"title": "Cassa",
 		"payNow": "Paga ora",
 		"reserve": "Prenota",

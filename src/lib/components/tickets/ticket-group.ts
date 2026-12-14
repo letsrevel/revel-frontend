@@ -63,3 +63,30 @@ export function groupPricePrefill(ticket: PriceAware): string {
 	}
 	return ticket.price_paid || ticket.tier?.pwyc_min || '';
 }
+
+/**
+ * Orders tickets so every group's lead comes first, keeping the members of a
+ * group together at the position of its first member. Other tickets keep their
+ * order. Used so a viewer opens on the main ticket, not on a companion.
+ */
+export function orderGroupsLeadFirst<T extends { id?: string | null; group_id?: string | null }>(
+	tickets: readonly T[]
+): T[] {
+	const emitted = new Set<string>();
+	const result: T[] = [];
+	for (const ticket of tickets) {
+		const groupId = ticket.group_id;
+		if (!groupId) {
+			result.push(ticket);
+			continue;
+		}
+		if (emitted.has(groupId)) continue;
+		emitted.add(groupId);
+		const members = tickets.filter((t) => t.group_id === groupId);
+		result.push(
+			...members.filter((t) => t.id === groupId),
+			...members.filter((t) => t.id !== groupId)
+		);
+	}
+	return result;
+}

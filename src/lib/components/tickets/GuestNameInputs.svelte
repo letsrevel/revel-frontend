@@ -73,7 +73,7 @@
 									{person + 1}
 								</span>
 								<div class="flex-1 space-y-1">
-									<Label for="{idPrefix}-name-{index}" class="sr-only">{label}</Label>
+									<Label for="{idPrefix}-name-{index}" class="text-sm">{label}</Label>
 									<Input
 										id="{idPrefix}-name-{index}"
 										type="text"
@@ -82,7 +82,6 @@
 											onUpdateName(index, e.currentTarget.value);
 											onClearError();
 										}}
-										placeholder={label}
 										disabled={isProcessing}
 										required
 										aria-invalid={guestNameError && !name.trim() ? 'true' : 'false'}

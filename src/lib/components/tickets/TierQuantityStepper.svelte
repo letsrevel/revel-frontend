@@ -11,12 +11,22 @@
 		/** Overrides the group's accessible name (group tickets count groups). */
 		label?: string;
 		quantity: number;
+		/** Visible unit next to the number (group tickets: "groups"). */
+		unitLabel?: string;
 		max: number;
 		onSetQuantity: (quantity: number) => void;
 		disabled?: boolean;
 	}
 
-	const { tierName, label, quantity, max, onSetQuantity, disabled = false }: Props = $props();
+	const {
+		tierName,
+		label,
+		unitLabel,
+		quantity,
+		max,
+		onSetQuantity,
+		disabled = false
+	}: Props = $props();
 </script>
 
 <div
@@ -34,9 +44,12 @@
 	>
 		<Minus class="h-4 w-4" />
 	</Button>
-	<span class="w-10 text-center text-lg font-bold" aria-live="polite">
+	<span class="text-center text-lg font-bold {unitLabel ? 'min-w-6' : 'w-10'}" aria-live="polite">
 		{quantity}
 	</span>
+	{#if unitLabel}
+		<span class="text-sm text-muted-foreground">{unitLabel}</span>
+	{/if}
 	<Button
 		variant="outline"
 		size="icon"

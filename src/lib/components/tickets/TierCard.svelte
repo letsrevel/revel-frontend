@@ -514,6 +514,9 @@
 				label={isGroupTier
 					? m['groupTickets.buy.stepperLabel']({ tierName: tier.name })
 					: undefined}
+				unitLabel={isGroupTier
+					? m['groupTickets.buy.stepperUnit']({ count: quickBuy.quantity })
+					: undefined}
 				quantity={quickBuy.quantity}
 				max={quickBuy.max}
 				onSetQuantity={quickBuy.onSetQuantity}

@@ -78,6 +78,8 @@ export class EventCart {
 	readonly isEmpty = $derived(this.groups.length === 0);
 	/** Total PLACES (people) in the cart: the unit the event budgets count in. */
 	readonly totalPlaces = $derived(this.groups.reduce((sum, g) => sum + placesFor(g), 0));
+	/** True when any group in the cart is a group tier (N > 1): counts then read as people. */
+	readonly hasGroupTier = $derived(this.groups.some((g) => peoplePerTicket(g.tier) > 1));
 	readonly currency = $derived(this.groups[0]?.tier.currency ?? null);
 	readonly paymentMethod = $derived(this.groups[0]?.tier.payment_method ?? null);
 	/** Groups whose tier requires the buyer to pick specific seats. */

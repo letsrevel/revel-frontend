@@ -10,6 +10,8 @@
 
 	interface Props {
 		count: number;
+		/** Count people (group tiers in the cart) instead of tickets. */
+		countAsPeople?: boolean;
 		totalDisplay: string | null;
 		currency: string | null;
 		isFree: boolean;
@@ -25,6 +27,7 @@
 
 	const {
 		count,
+		countAsPeople = false,
 		totalDisplay,
 		currency,
 		isFree,
@@ -44,7 +47,9 @@
 	<div class="container mx-auto flex items-center justify-between gap-4 px-6 py-3 md:px-8">
 		<div class="min-w-0">
 			<p class="text-sm font-bold" aria-live="polite">
-				{m['cart.ticketCount']({ count })}
+				{countAsPeople
+					? m['groupTickets.buy.peopleCount']({ count })
+					: m['cart.ticketCount']({ count })}
 				{#if isFree}
 					<span class="text-muted-foreground">· {m['cart.free']()}</span>
 				{:else if totalDisplay !== null}

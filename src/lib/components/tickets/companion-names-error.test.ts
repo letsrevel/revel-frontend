@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { CartGroup } from './cart.svelte';
-import { companionNamesFailing } from './companion-names-error';
+import { namesErrorKind } from './companion-names-error';
 import type { TierSchemaWithId } from '$lib/types/tickets';
 
 function group(over: Partial<TierSchemaWithId>, guestNames: string[]): CartGroup {
@@ -15,16 +15,20 @@ function group(over: Partial<TierSchemaWithId>, guestNames: string[]): CartGroup
 	};
 }
 
-describe('companionNamesFailing', () => {
-	it('is true when a companion name is missing in a group tier', () => {
+describe('namesErrorKind', () => {
+	it('is companions when a companion name is missing in a companion-names tier', () => {
 		const g = group({ people_per_ticket: 2, require_guest_names: true }, ['Ann', '']);
-		expect(companionNamesFailing([g], false)).toBe(true);
+		expect(namesErrorKind([g], false)).toBe('companions');
 	});
-	it('is false when the lead name is the missing one on a normal tier', () => {
-		expect(companionNamesFailing([group({}, [''])], true)).toBe(false);
+	it('is leads when only lead names are asked in a group tier', () => {
+		const g = group({ people_per_ticket: 2 }, ['']);
+		expect(namesErrorKind([g], true)).toBe('leads');
 	});
-	it('is false when nothing fails', () => {
+	it('is single for a normal tier', () => {
+		expect(namesErrorKind([group({}, [''])], true)).toBe('single');
+	});
+	it('is single when nothing fails', () => {
 		const g = group({ people_per_ticket: 2, require_guest_names: true }, ['Ann', 'Bob']);
-		expect(companionNamesFailing([g], false)).toBe(false);
+		expect(namesErrorKind([g], false)).toBe('single');
 	});
 });

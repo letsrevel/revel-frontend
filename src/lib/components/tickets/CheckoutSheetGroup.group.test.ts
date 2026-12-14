@@ -98,3 +98,18 @@ describe('CheckoutSheetGroup group tickets', () => {
 		expect(screen.queryAllByRole('textbox')).toHaveLength(0);
 	});
 });
+
+describe('CheckoutSheetGroup PWYC without an amount', () => {
+	it('shows a dash, not a zero price, in the group header', () => {
+		renderGroup({ price_type: 'pwyc', pwyc_min: '20.00' }, false);
+		expect(screen.getByTestId('group-total')).toHaveTextContent('—');
+		expect(screen.getByTestId('group-total')).not.toHaveTextContent(/0[.,]00/);
+	});
+
+	it('gives screen readers words instead of the dash', () => {
+		renderGroup({ price_type: 'pwyc', pwyc_min: '20.00' }, false);
+		const total = screen.getByTestId('group-total');
+		expect(total.querySelector('[aria-hidden="true"]')).toHaveTextContent('—');
+		expect(total.querySelector('.sr-only')).toHaveTextContent('Not calculated yet');
+	});
+});
