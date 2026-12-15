@@ -103,10 +103,9 @@ class AuthStore {
 		return this._bootstrapState;
 	}
 
-	/** Called by the root layout around the client token bootstrap. A cold bootstrap
-	 * whose retry is queued stays 'pending' until the token lands (#1496). */
+	/** Root layout bootstrap state; a cold bootstrap's first retry keeps 'pending' (#1496). */
 	setBootstrapState(state: 'idle' | 'pending' | 'settled'): void {
-		const retrying = !this._accessToken && this._refreshRetry.pending;
+		const retrying = !this._accessToken && this._refreshRetry.firstRetryPending;
 		this._bootstrapState = state === 'settled' && retrying ? 'pending' : state;
 	}
 
@@ -412,8 +411,10 @@ class AuthStore {
 			if (isTransientRefreshError(error) && !this._isLoggingOut) {
 				console.warn('[AUTH STORE] Token refresh failed, will retry:', error);
 				this._refreshRetry.schedule();
-				// A cold bootstrap has no token yet: release gated requests meanwhile.
+				// Cold bootstrap: release gated requests; "loading" lasts one retry only.
 				if (!this._accessToken) this.settleBootstrapGate();
+				if (!this._refreshRetry.firstRetryPending && this._bootstrapState === 'pending')
+					this._bootstrapState = 'settled';
 				throw error;
 			}
 			console.error('[AUTH STORE] Token refresh failed:', error);

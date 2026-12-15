@@ -128,6 +128,15 @@ export class RefreshRetry {
 		return this.timer !== null;
 	}
 
+	/**
+	 * Whether the FIRST retry is waiting. A cold bootstrap counts as "loading" only
+	 * until then: offline or with the request blocked, retries go on in the
+	 * background, but the page must stop showing a loading state.
+	 */
+	get firstRetryPending(): boolean {
+		return this.timer !== null && this.attempt <= 1;
+	}
+
 	/** Schedule the next retry on the backoff ladder (replaces a pending one). */
 	schedule(): void {
 		this.clearTimer();

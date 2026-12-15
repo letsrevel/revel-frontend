@@ -232,6 +232,21 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		expect(authStore.bootstrapState).toBe('settled');
 	});
 
+	it('stops showing a loading state when the first retry fails too', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		fetchMock.mockRejectedValue(new TypeError('Failed to fetch')); // offline or blocked
+
+		authStore.setBootstrapState('pending');
+		await expect(authStore.refreshAccessToken()).rejects.toThrow();
+		authStore.setBootstrapState('settled');
+		expect(authStore.bootstrapState).toBe('pending');
+
+		await vi.advanceTimersByTimeAsync(3_000); // the first retry (2 s) fails as well
+		expect(authStore.bootstrapState).toBe('settled');
+		expect(authStore.isAuthenticated).toBe(false);
+	});
+
 	it('starts no queued retry once a logout is under way', async () => {
 		vi.useFakeTimers();
 		const authStore = await loadStore();
