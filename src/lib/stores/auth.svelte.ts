@@ -264,12 +264,11 @@ class AuthStore {
 		}
 	}
 
-	/**
-	 * Start a fresh session: invalidate anything in flight for the previous one
-	 * (fetches, retry timer, single-flight promise) and drop its identity data.
-	 */
+	/** Start a fresh session: invalidate the previous one's in-flight work (fetches,
+	 * retry timers incl. the refresh retry, single-flight promise) and its identity. */
 	private beginSession(): void {
 		this._sessionGen++;
+		this._refreshRetry.cancel();
 		this.clearHydrationTimer();
 		this._hydratePromise = null;
 		this._user = null;

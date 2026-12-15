@@ -12,7 +12,7 @@ vi.mock('$lib/utils/seat-holds', () => ({
 	releaseAnonymousHolds: vi.fn(async () => undefined)
 }));
 
-import { accountMe, permissionMyPermissions } from '$lib/api/client';
+import { accountMe, authObtainToken, permissionMyPermissions } from '$lib/api/client';
 import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 
 /** A JWT-shaped token whose payload expires `ttlSeconds` from now (default 1 h). */
@@ -245,6 +245,23 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		await vi.advanceTimersByTimeAsync(3_000); // the first retry (2 s) fails as well
 		expect(authStore.bootstrapState).toBe('settled');
 		expect(authStore.isAuthenticated).toBe(false);
+	});
+
+	it('a new login drops the queued retry of the previous session', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+		await expect(authStore.refreshAccessToken()).rejects.toThrow();
+		vi.mocked(authObtainToken).mockResolvedValueOnce({
+			data: { access: fakeJwt(), refresh: 'r' },
+			error: undefined
+		} as never);
+
+		await authStore.login('user@example.com', 'secret');
+		fetchMock.mockClear();
+		await vi.advanceTimersByTimeAsync(120_000);
+
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
 	it('starts no queued retry once a logout is under way', async () => {
