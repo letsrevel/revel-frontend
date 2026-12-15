@@ -229,7 +229,6 @@
 		<button
 			type="button"
 			onclick={() => (textDialogOpen = true)}
-			aria-label={m['eventResources.read']()}
 			class="w-full min-w-0 rounded-md bg-muted/50 px-3 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 		>
 			<p class="truncate text-muted-foreground">{contentPreview}</p>

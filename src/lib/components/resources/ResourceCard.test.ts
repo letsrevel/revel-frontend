@@ -76,7 +76,7 @@ describe('ResourceCard text resources', () => {
 			}
 		});
 
-		await userEvent.click(screen.getByRole('button', { name: /^read$/i }));
+		await userEvent.click(screen.getByRole('button', { name: /Bold/ }));
 
 		const dialog = await screen.findByRole('dialog');
 		expect(dialog.textContent).toContain(long);
