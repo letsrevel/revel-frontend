@@ -6,7 +6,7 @@ import { extractErrorMessage } from '$lib/utils/errors';
 import { log } from '$lib/server/logger';
 import { loaderErrorStatus } from '$lib/server/load-errors';
 
-export const load: PageServerLoad = async ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params, fetch }) => {
 	const user = locals.user;
 
 	if (!user) {
@@ -16,6 +16,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	try {
 		// Fetch the organization questionnaire with all details
 		const response = await questionnaireGetOrgQuestionnaire({
+			fetch,
 			path: { org_questionnaire_id: params.id },
 			headers: { Authorization: `Bearer ${user.accessToken}` }
 		});

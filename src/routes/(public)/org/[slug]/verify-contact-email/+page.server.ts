@@ -6,7 +6,7 @@ import { loginHref } from '$lib/utils/safe-redirect';
 import { extractErrorMessage } from '$lib/utils/errors';
 import { getApiFailure, linkTokenFailureMessage } from '$lib/server/api-result';
 
-export const load: PageServerLoad = async ({ params, url, locals, cookies }) => {
+export const load: PageServerLoad = async ({ params, url, locals, cookies, fetch }) => {
 	const { slug } = params;
 	const token = url.searchParams.get('token');
 
@@ -38,6 +38,7 @@ export const load: PageServerLoad = async ({ params, url, locals, cookies }) => 
 	try {
 		// Call the verification endpoint with token in body
 		const result = await organizationadmincoreVerifyContactEmail({
+			fetch,
 			headers: {
 				Authorization: `Bearer ${accessToken}`
 			},

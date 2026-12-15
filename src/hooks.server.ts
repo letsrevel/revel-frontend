@@ -10,7 +10,8 @@ import { tokenRefresh } from '$lib/api/generated';
 // this module anyway via the auth store, but a form action on a cold server can
 // run before any page renders, and its backend errors would then come back in
 // the backend's default language instead of the UI's.
-import '$lib/api/client';
+import { client as apiClient } from '$lib/api/client';
+import { installRequestScopedFetch } from '$lib/server/api-fetch';
 import { API_BASE_URL } from '$lib/config/api';
 import { prepareApiRequest } from '$lib/server/tenant-fetch';
 import { appendCspApiOrigin, relaxCspFrameAncestors } from '$lib/server/csp';
@@ -37,6 +38,11 @@ import { handleRequestLogging, handleSsrError, redactTokens } from '$lib/server/
 // dev/HMR/tests never bind the port). Importing metrics also registers the
 // custom collectors used by the request-logging and error hooks.
 startMetricsServer();
+
+// Server-side SDK calls default to the request's `event.fetch`, so each one goes
+// through `handleFetch` below (INTERNAL_API_URL + visitor IP), even when the
+// call site does not pass `fetch` (#1498).
+installRequestScopedFetch(apiClient);
 
 /** Server-side hooks: tenant host, auth (JWT decode/refresh), i18n, CSP, caching. */
 

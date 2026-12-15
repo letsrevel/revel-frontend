@@ -29,7 +29,7 @@ export const load: PageServerLoad = async ({ locals, parent, url }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, locals, cookies, url }) => {
+	default: async ({ request, locals, cookies, url, fetch }) => {
 		// Require authentication. Keep the query string: a tagged landing link
 		// (`?utm_…`, #1002) must still be tagged after the login round trip.
 		if (!locals.user) {
@@ -79,6 +79,7 @@ export const actions: Actions = {
 				error,
 				response
 			} = await organizationCreateOrganization({
+				fetch,
 				headers: {
 					Authorization: `Bearer ${accessToken}`
 				},
