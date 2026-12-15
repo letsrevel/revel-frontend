@@ -12789,7 +12789,7 @@
 				}
 			],
 			"groupHeading": "Gruppo {index}",
-			"leadNameLabel": "Nome dell'intestatario del biglietto principale (gruppo {index})",
+			"leadNameLabel": "Nome della persona titolare del biglietto (gruppo {index})",
 			"companionNameLabel": "Nome della persona {person} (gruppo {index})",
 			"companionNamesRequired": "Inserisci un nome per ogni persona del gruppo",
 			"stepperLabel": "Numero di gruppi per {tierName}",
@@ -12797,28 +12797,34 @@
 				{
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
-					"match": { "countPlural=one": "{count} persona", "countPlural=*": "{count} persone" }
+					"match": {
+						"countPlural=one": "{count} persona",
+						"countPlural=*": "{count} persone"
+					}
 				}
 			],
 			"stepperUnit": [
 				{
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
-					"match": { "countPlural=one": "gruppo", "countPlural=*": "gruppi" }
+					"match": {
+						"countPlural=one": "gruppo",
+						"countPlural=*": "gruppi"
+					}
 				}
 			],
-			"leadNamesRequired": "Inserisci il nome della persona titolare del biglietto principale di ogni gruppo"
+			"leadNamesRequired": "Inserisci il nome della persona titolare del biglietto di ogni gruppo"
 		},
 		"tierForm": {
 			"sectionTitle": "Biglietti di gruppo",
 			"peoplePerTicket": "Persone per biglietto",
-			"peoplePerTicketHelp": "Imposta un valore maggiore di 1 per vendere un biglietto a un gruppo, per esempio 2 per un biglietto di coppia. Il prezzo vale per tutto il gruppo. Ogni persona riceve un biglietto personale e fa il check-in per conto suo.",
+			"peoplePerTicketHelp": "Imposta un valore maggiore di 1 per vendere un biglietto a un gruppo, per esempio 2 per un biglietto di coppia. Il prezzo vale per tutto il gruppo. Il gruppo riceve un solo biglietto, e una sola scansione fa il check-in di tutti.",
 			"rules": "Un livello di gruppo non può usare posti a sedere, prezzi per categoria di posto, un'iscrizione inclusa o un abbonamento serie. La quantità deve essere un multiplo della dimensione del gruppo. Il massimo di biglietti per persona dell'evento deve essere almeno pari alla dimensione del gruppo.",
 			"lockedSold": "Non puoi cambiare la dimensione del gruppo dopo la vendita di biglietti di questo livello.",
 			"lockedSeating": "I biglietti di gruppo non sono disponibili con i posti a sedere.",
 			"lockedGrant": "I biglietti di gruppo non sono disponibili quando il livello include un'iscrizione.",
 			"requireGuestNames": "Chiedi il nome di ogni persona del gruppo",
-			"requireGuestNamesHelp": "Se questa opzione è disattivata, il checkout chiede solo il nome dell'intestatario del biglietto principale.",
+			"requireGuestNamesHelp": "Se questa opzione è disattivata, il checkout chiede solo il nome della persona titolare del biglietto.",
 			"companionsSkipGates": "Solo chi acquista viene controllato rispetto ai requisiti e al questionario dell'evento. Le altre persone no.",
 			"quantityPlaces": "La quantità conta le persone. Con gruppi da {size}, si possono vendere {groups} gruppi."
 		},
@@ -12828,35 +12834,41 @@
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
 					"match": {
-						"countPlural=one": "Gruppo di {count}",
-						"countPlural=*": "Gruppo di {count}"
+						"countPlural=one": "Biglietto di gruppo, {count} persona",
+						"countPlural=*": "Biglietto di gruppo, {count} persone"
 					}
 				}
 			],
-			"leadBadge": "Biglietto principale",
-			"groupIdLabel": "Gruppo {id}",
 			"cancelWholeGroup": [
 				{
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
 					"match": {
-						"countPlural=one": "Questo biglietto fa parte di un gruppo. Se lo annulli, annulli tutti i {count} biglietti del gruppo.",
-						"countPlural=*": "Questo biglietto fa parte di un gruppo. Se lo annulli, annulli tutti i {count} biglietti del gruppo."
+						"countPlural=one": "Questo biglietto di gruppo vale per {count} persona. Se lo annulli, lo annulli per tutto il gruppo.",
+						"countPlural=*": "Questo biglietto di gruppo vale per {count} persone. Se lo annulli, lo annulli per tutto il gruppo."
 					}
 				}
 			],
 			"refundWholeGroup": "Il rimborso vale per tutto il gruppo.",
-			"includedInGroupPrice": "Incluso nel prezzo del gruppo"
+			"withMembers": "Con {names}"
 		},
 		"checkIn": {
-			"groupTotalLabel": "Totale del gruppo ({currency})",
-			"groupTotalHelp": "Inserisci il prezzo per tutto il gruppo. Viene registrato una sola volta per il gruppo.",
-			"priceAlreadyRecorded": "Per questo gruppo è già stato registrato un prezzo diverso al check-in.",
-			"groupPriceRecorded": "Il prezzo del gruppo è registrato: {price}. Puoi lasciare vuoto questo campo."
+			"groupTotalLabel": "Totale per il gruppo ({currency})",
+			"groupTotalHelp": "Inserisci il prezzo per tutto il gruppo.",
+			"checksInAll": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "Fa il check-in di {count} persona",
+						"countPlural=*": "Fa il check-in di tutte le {count} persone"
+					}
+				}
+			]
 		},
 		"confirmPayment": {
-			"notice": "Questo biglietto fa parte di un gruppo. Confermando il pagamento confermi tutti i {count} biglietti del gruppo, e l'importo è il totale per tutto il gruppo.",
-			"unconfirmNotice": "Questo biglietto fa parte di un gruppo. Questa azione riporta tutti i {count} biglietti del gruppo in attesa."
+			"notice": "Questo biglietto di gruppo vale per {count} persone. Confermando il pagamento lo confermi per tutto il gruppo. L'importo è il totale per il gruppo.",
+			"unconfirmNotice": "Questo biglietto di gruppo vale per {count} persone. Questa azione lo riporta in attesa per tutto il gruppo."
 		},
 		"admin": {
 			"groupsOf": "Gruppi da {size}",
@@ -12864,6 +12876,9 @@
 		},
 		"integrations": {
 			"tierGroup": "I livelli di biglietto di gruppo non possono essere pubblicati su questa piattaforma."
+		},
+		"rename": {
+			"personLabel": "Di chi vuoi cambiare il nome?"
 		}
 	}
 }
