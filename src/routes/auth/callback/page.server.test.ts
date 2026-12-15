@@ -344,17 +344,15 @@ describe('/auth/callback on a custom domain (tenant)', () => {
 		body.set('code', '123456');
 		body.set('returnUrl', '/events');
 
-		try {
-			await actions.otp({
+		await expect(
+			actions.otp({
 				request: { formData: async () => body },
 				locals: { tenant },
 				cookies: { set: vi.fn(), get: vi.fn(), delete: vi.fn() },
 				fetch: vi.fn(),
 				setHeaders: vi.fn()
-			} as unknown as Parameters<typeof actions.otp>[0]);
-		} catch (err) {
-			expect((err as { location?: string }).location).toBe('/events');
-		}
+			} as unknown as Parameters<typeof actions.otp>[0])
+		).rejects.toMatchObject({ location: '/events' });
 
 		expect(establishSession).toHaveBeenCalledWith(
 			expect.anything(),

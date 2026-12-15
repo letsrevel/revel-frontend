@@ -25,26 +25,35 @@ test.describe('J30 tenant login @p1', () => {
 		testInfo.skip(reason !== null, reason ?? '');
 	});
 
-	test('logs in on the tenant host, no SSO buttons, host-scoped cookies, no admin entries', async ({
+	test('logs in on the tenant host, SSO names the host, host-scoped cookies, no admin entries', async ({
 		browser
 	}) => {
 		const page = await tenantPage(browser, TENANT_ORIGIN);
 
-		// SSO is not offered on a tenant host (the OIDC callback is pinned to the
-		// platform). Only meaningful when the backend has a provider: confirm the
-		// platform login does show it, so absence here is not vacuous.
+		// SSO is offered on a tenant host too (#1478): the start link names the
+		// current host with `return_host`, so the backend can return the user there
+		// after the confirm step on the platform. Only meaningful when the backend
+		// has a provider; without one, no button renders on either host.
 		const keycloak = await ssoProvider('keycloak');
 		// In demo mode the full form (and any SSO buttons) sits behind "Show login
-		// form", so reveal it on both hosts or the absence check is vacuous.
+		// form", so reveal it or the check is vacuous.
 		await gotoHydrated(page, '/login');
 		await revealLoginForm(page);
 		await expect(page.getByLabel('Email address')).toBeVisible();
-		await expect(page.getByRole('link', { name: /Continue with/ })).toHaveCount(0);
 		if (keycloak) {
+			const sso = page.getByRole('link', { name: /Continue with/ }).first();
+			await expect(sso).toBeVisible();
+			const href = new URL((await sso.getAttribute('href')) ?? '');
+			expect(href.searchParams.get('return_host')).toBe(TENANT_HOST);
+
+			// The platform login keeps its start link without `return_host`.
 			const platform = await browser.newPage();
 			await gotoHydrated(platform, `${FRONTEND_ORIGIN}/login`);
 			await revealLoginForm(platform);
-			await expect(platform.getByRole('link', { name: /Continue with/ }).first()).toBeVisible();
+			const platformSso = platform.getByRole('link', { name: /Continue with/ }).first();
+			await expect(platformSso).toBeVisible();
+			const platformHref = new URL((await platformSso.getAttribute('href')) ?? '');
+			expect(platformHref.searchParams.has('return_host')).toBe(false);
 			await platform.close();
 		}
 
