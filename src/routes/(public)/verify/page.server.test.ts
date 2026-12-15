@@ -263,6 +263,16 @@ describe('/verify 2FA challenge', () => {
 		expect(out.cookies.set).toHaveBeenCalledWith('refresh_token', 'r2', expect.anything());
 	});
 
+	it('marks the session as remembered, so the first rotation keeps 30 days (#1496)', async () => {
+		otpReply(200, { access: 'a2', refresh: 'r2' });
+		const out = await runOtp({ tempToken: 'tmp-1', code: '123456', returnUrl: '/events' });
+		expect(out.cookies.set).toHaveBeenCalledWith(
+			'remember_me',
+			'true',
+			expect.objectContaining({ maxAge: 60 * 60 * 24 * 30 })
+		);
+	});
+
 	it('falls back to the profile page for an unsafe hidden returnUrl', async () => {
 		otpReply(200, { access: 'a2', refresh: 'r2' });
 		const out = await runOtp({ tempToken: 'tmp-1', code: '123456', returnUrl: '//evil.example' });

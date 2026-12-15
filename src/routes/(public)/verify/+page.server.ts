@@ -3,7 +3,11 @@ import * as m from '$lib/paraglide/messages.js';
 import { fail, redirect, isRedirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { accountVerifyEmail } from '$lib/api/generated/sdk.gen';
-import { getAccessTokenCookieOptions, getRefreshTokenCookieOptions } from '$lib/utils/cookies';
+import {
+	getAccessTokenCookieOptions,
+	getRefreshTokenCookieOptions,
+	getRememberMeCookieOptions
+} from '$lib/utils/cookies';
 import { extractErrorMessage } from '$lib/utils/errors';
 import { getApiFailure, linkTokenFailureMessage } from '$lib/server/api-result';
 import {
@@ -45,10 +49,13 @@ async function finishVerifiedSession(
 	}
 
 	if (refresh) {
+		const rememberMe = sessionRememberMe(true, locals);
+		cookies.set('refresh_token', refresh, getRefreshTokenCookieOptions(rememberMe));
+		// Every rotation reads this to keep the refresh cookie's lifetime (#1496).
 		cookies.set(
-			'refresh_token',
-			refresh,
-			getRefreshTokenCookieOptions(sessionRememberMe(true, locals))
+			'remember_me',
+			rememberMe ? 'true' : 'false',
+			getRememberMeCookieOptions(rememberMe)
 		);
 	}
 
