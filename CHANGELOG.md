@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Text resources on event and organization pages now show formatted text, and a Read button opens the full text in a dialog. (#1491)
+
 ### Added
 - Single sign-on now works on an organization's own domain, with a confirm step on the main Revel site. (#1478)
   - The provider buttons show on the organization domain's login and sign-up pages.

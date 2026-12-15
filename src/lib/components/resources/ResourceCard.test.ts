@@ -63,3 +63,23 @@ describe('ResourceCard', () => {
 		expect(screen.queryByText(/sig=/)).not.toBeInTheDocument();
 	});
 });
+
+describe('ResourceCard text resources', () => {
+	it('opens a dialog with the full rendered text', async () => {
+		const long = 'x'.repeat(150);
+		render(ResourceCard, {
+			resource: {
+				id: 'r9',
+				name: 'Notes',
+				resource_type: 'text',
+				text: `**Bold** ${long}`
+			}
+		});
+
+		await userEvent.click(screen.getByRole('button', { name: /^read$/i }));
+
+		const dialog = await screen.findByRole('dialog');
+		expect(dialog.textContent).toContain(long);
+		expect(dialog.querySelector('strong')?.textContent).toBe('Bold');
+	});
+});
