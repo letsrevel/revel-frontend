@@ -114,7 +114,7 @@ export function sameIdentity(a: string, b: string): boolean {
 	return getImpersonationInfo(a).impersonatedById === getImpersonationInfo(b).impersonatedById;
 }
 
-/** Wake events run a queued retry at most this often, so tab switching cannot defeat the backoff. */
+/** Tab wake events run a queued retry at most this often, so tab switching cannot defeat the backoff (back online skips it). */
 export const MIN_WAKE_GAP_MS = 2_000;
 
 /** Refresh on wake when the access token expires within this window (matches the timer's buffer). */
@@ -150,9 +150,10 @@ export class RefreshRetry {
 	constructor(private readonly hooks: RefreshRetryHooks) {
 		if (typeof document === 'undefined' || typeof window === 'undefined') return;
 		document.addEventListener('visibilitychange', () => {
-			if (document.visibilityState === 'visible') this.onWake();
+			if (document.visibilityState === 'visible') this.onWake(false);
 		});
-		window.addEventListener('online', () => this.onWake());
+		// Back online is a real change, not tab switching: it skips the wake gap.
+		window.addEventListener('online', () => this.onWake(true));
 	}
 
 	/** Whether a retry is waiting. */
@@ -190,9 +191,9 @@ export class RefreshRetry {
 		this.attempt = 0;
 	}
 
-	private onWake(): void {
+	private onWake(online: boolean): void {
 		if (!this.pending && !this.hooks.shouldRefreshOnWake()) return;
-		if (Date.now() - this.lastRunAt < MIN_WAKE_GAP_MS) return;
+		if (!online && Date.now() - this.lastRunAt < MIN_WAKE_GAP_MS) return;
 		this.clearTimer();
 		this.run();
 	}

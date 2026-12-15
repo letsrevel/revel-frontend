@@ -31,7 +31,14 @@ let failedRequestsQueue: Array<{
 	reject: (error: unknown) => void;
 	request: Request;
 	options: ResolvedRequestOptions;
+	/** The call's own 401, the answer when it must not be replayed. */
+	response: Response;
 }> = [];
+
+/** The access token a request went out with, or null when it had none. */
+function sentToken(request: Request): string | null {
+	return request.headers.get('Authorization')?.replace(/^Bearer /, '') || null;
+}
 
 /**
  * Process all queued requests after token refresh completes
@@ -41,11 +48,15 @@ function processQueue(error: unknown | null, token: string | null = null) {
 		if (error) {
 			promise.reject(error);
 		} else {
-			// Retry the request with the new token
-			const newRequest = promise.request.clone();
-			if (token) {
-				newRequest.headers.set('Authorization', `Bearer ${token}`);
+			// Replay only under the identity the call was sent with (#1496): a call
+			// sent without a token, or by another user, keeps its own 401.
+			const sent = sentToken(promise.request);
+			if (!token || !sent || !sameIdentity(sent, token)) {
+				promise.resolve(promise.response);
+				return;
 			}
+			const newRequest = promise.request.clone();
+			newRequest.headers.set('Authorization', `Bearer ${token}`);
 			fetch(newRequest)
 				.then((response) => promise.resolve(response))
 				.catch((err) => promise.reject(err));
@@ -148,7 +159,7 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 	// If we're already refreshing, queue this request
 	if (isRefreshing) {
 		return new Promise((resolve, reject) => {
-			failedRequestsQueue.push({ resolve, reject, request, options });
+			failedRequestsQueue.push({ resolve, reject, request, options, response });
 		});
 	}
 
@@ -159,7 +170,7 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 	}
 
 	isRefreshing = true;
-	const sentWith = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? null;
+	const sentWith = sentToken(request);
 
 	try {
 		// Use the centralized refresh method from authStore
@@ -177,16 +188,16 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 			return response; // Return original 401 response
 		}
 
+		// Queued calls are checked one by one against their own token.
+		processQueue(null, newAccessToken);
+
 		// A session swap (impersonation, login as someone else) landed during the
-		// refresh: never replay this call or the queue under the new identity.
-		if (sentWith && !sameIdentity(sentWith, newAccessToken)) {
-			processQueue(new Error('Session changed during token refresh'), null);
+		// refresh, or the call went out without a token: never replay it under
+		// the new identity.
+		if (!sentWith || !sameIdentity(sentWith, newAccessToken)) {
 			isRefreshing = false;
 			return response; // the original 401
 		}
-
-		// Process all queued requests with the new token
-		processQueue(null, newAccessToken);
 
 		// Retry the original request with the new token
 		const newRequest = request.clone();

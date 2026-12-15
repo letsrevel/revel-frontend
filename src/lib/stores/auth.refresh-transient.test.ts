@@ -349,6 +349,22 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		expect(authStore.accessToken).toBe(fresh);
 	});
 
+	it('runs a pending retry at once when the browser comes back online right after a failure', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		const fresh = fakeJwt();
+		fetchMock
+			.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+			.mockResolvedValueOnce(jsonResponse(200, { access: fresh }));
+
+		await expect(authStore.refreshAccessToken()).rejects.toThrow();
+		await vi.advanceTimersByTimeAsync(500); // well inside the 2 s wake gap
+		window.dispatchEvent(new Event('online'));
+		await vi.advanceTimersByTimeAsync(10); // far below the first rung (2 s)
+
+		expect(authStore.accessToken).toBe(fresh);
+	});
+
 	it('ignores wake events within 2 s of the last attempt (no backoff bypass)', async () => {
 		vi.useFakeTimers();
 		const authStore = await loadStore();

@@ -114,4 +114,60 @@ describe('API client 401 interceptor after a failed refresh', () => {
 			`Bearer ${renewed}`
 		);
 	});
+
+	it('does not replay a call that went out without a token', async () => {
+		store.accessToken = null; // sent header-less; the store still counts as signed in
+		store.refreshAccessToken.mockImplementationOnce(async () => {
+			store.accessToken = jwtFor('user-b');
+		});
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(401);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('checks each queued call against its own token, not only the first one', async () => {
+		const tokenA = jwtFor('user-a');
+		const tokenB = jwtFor('user-b');
+		const renewedB = jwtFor('user-b', { jti: 'new' });
+		let releaseA = (): void => undefined;
+		fetchMock
+			.mockImplementation(async () => Response.json({ ok: true })) // replays succeed
+			.mockImplementationOnce(
+				() =>
+					new Promise<Response>((resolve) => {
+						releaseA = () => resolve(new Response(null, { status: 401 }));
+					})
+			)
+			.mockImplementationOnce(async () => new Response(null, { status: 401 }));
+		let releaseRefresh = (): void => undefined;
+		store.refreshAccessToken.mockImplementationOnce(
+			() =>
+				new Promise<void>((resolve) => {
+					releaseRefresh = () => {
+						store.accessToken = renewedB;
+						resolve();
+					};
+				})
+		);
+
+		store.accessToken = tokenA;
+		const callA = accountMe();
+		await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+		store.accessToken = tokenB; // a login as B lands while A's call is in flight
+		const callB = accountMe();
+		await vi.waitFor(() => expect(store.refreshAccessToken).toHaveBeenCalledTimes(1));
+		releaseA(); // A's 401 arrives during B's refresh and is queued
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		releaseRefresh();
+		const [a, b] = await Promise.all([callA, callB]);
+
+		expect(b.response?.status).toBe(200);
+		expect(a.response?.status).toBe(401);
+		const replayedWith = fetchMock.mock.calls
+			.slice(2)
+			.map(([req]) => (req as Request).headers.get('Authorization'));
+		expect(replayedWith).toEqual([`Bearer ${renewedB}`]);
+	});
 });

@@ -198,7 +198,8 @@
 				bootstrapGeneration++;
 				initializationPromise = null;
 			};
-			if (hasRefreshToken) {
+			// Impersonation sessions cannot be refreshed: they always log out here.
+			if (hasRefreshToken && !authStore.isImpersonated) {
 				authStore.refreshAccessToken().catch(() => {
 					if (!authStore.accessToken) dropSession();
 				});

@@ -7,6 +7,7 @@ import type { LayoutData } from './$types';
 const store = vi.hoisted(() => ({
 	accessToken: 'in-memory-token' as string | null,
 	initialize: vi.fn(async () => undefined),
+	isImpersonated: false,
 	loadSessionToken: vi.fn(async () => undefined),
 	logout: vi.fn(async () => undefined),
 	markBootstrapPending: vi.fn(),
@@ -43,6 +44,7 @@ function renderWithServerAuth(hasRefreshToken: boolean): void {
 beforeEach(() => {
 	vi.clearAllMocks();
 	store.accessToken = 'in-memory-token';
+	store.isImpersonated = false;
 	store.refreshAccessToken.mockResolvedValue(undefined);
 });
 
@@ -58,6 +60,14 @@ describe('root layout: server access cookie gone', () => {
 
 	it('logs out when the refresh cookie is gone too (a real logout)', () => {
 		renderWithServerAuth(false);
+
+		expect(store.logout).toHaveBeenCalledTimes(1);
+		expect(store.refreshAccessToken).not.toHaveBeenCalled();
+	});
+
+	it('logs out an impersonation session (it cannot be refreshed)', () => {
+		store.isImpersonated = true;
+		renderWithServerAuth(true);
 
 		expect(store.logout).toHaveBeenCalledTimes(1);
 		expect(store.refreshAccessToken).not.toHaveBeenCalled();
