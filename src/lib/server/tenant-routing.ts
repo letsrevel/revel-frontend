@@ -32,10 +32,13 @@ export type TenantRouteDecision =
  * - `account`   open, except the platform/OAuth settings pages in
  *               {@link PLATFORM_ACCOUNT_PAGES}, which go to the platform origin
  * - `embed`     `/embed/{tenant}…`
+ * - `auth`      only `/auth/callback` (the OIDC hand-off landing); anything else, notably the
+ *               main-site-only `/auth/oidc/confirm`, goes to `/`
  * - `platform`  platform-only: 302 to the same path on the platform origin
  * - `home`      not part of a tenant site: 302 to `/`
  */
-export type SegmentRule = 'open' | 'org' | 'events' | 'account' | 'embed' | 'platform' | 'home';
+export type SegmentRule =
+	'open' | 'org' | 'events' | 'account' | 'embed' | 'auth' | 'platform' | 'home';
 
 /** `/account/*` pages that are platform/OAuth settings, not part of a tenant site. */
 export const PLATFORM_ACCOUNT_PAGES: readonly string[] = [
@@ -77,7 +80,7 @@ export const SEGMENT_RULES: Readonly<Record<string, SegmentRule>> = {
 	join: 'open', // /join/event/{token}, /join/org/{token}: invitation links; slug re-checked after their redirect
 	// Plumbing: API proxies, OIDC callback, framework assets
 	api: 'open',
-	auth: 'open', // OIDC callback; the provider buttons are hidden elsewhere
+	auth: 'auth', // only /auth/callback (OIDC hand-off); /auth/oidc/confirm and the rest of /auth are main-site only
 	_app: 'open',
 	'.well-known': 'open',
 	// SEO / asset endpoints (tenant-aware since #1057)
@@ -189,6 +192,8 @@ export function tenantRouteDecision(input: TenantRouteInput): TenantRouteDecisio
 			return platformRedirect(input);
 		case 'embed':
 			return second === tenant ? ALLOW : HOME;
+		case 'auth':
+			return segments.length === 2 && second === 'callback' ? ALLOW : HOME;
 		case 'account':
 			return second !== undefined && PLATFORM_ACCOUNT_PAGES.includes(second)
 				? platformRedirect(input)

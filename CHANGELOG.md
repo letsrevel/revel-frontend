@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Single sign-on now works on an organization's own domain, with a confirm step on the main Revel site. (#1478)
+  - The provider buttons show on the organization domain's login and sign-up pages.
+  - After the provider, you confirm on the main Revel site which website you sign in to, and you return to that website signed in.
+- Actions that need a sign-in on the main Revel site now say so when you try them on an organization's own domain. (#1478)
+
 ## [2.53.1] - 2026-12-14
 
 ### Fixed

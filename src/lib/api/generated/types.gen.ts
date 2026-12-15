@@ -334,6 +334,54 @@ export type LogoutSchema = {
 };
 
 /**
+ * OIDCConfirmDescriptionSchema
+ *
+ * What the platform confirm page shows before the user lets a custom domain sign them in.
+ */
+export type OidcConfirmDescriptionSchema = {
+    /**
+     * Tenant Host
+     *
+     * The custom domain, in ASCII (punycode) form.
+     */
+    tenant_host: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Email
+     *
+     * The account that signed in.
+     */
+    email: string;
+};
+
+/**
+ * OIDCConfirmRequestSchema
+ */
+export type OidcConfirmRequestSchema = {
+    /**
+     * Token
+     *
+     * Pending token from the redirect to the confirm page.
+     */
+    token: string;
+};
+
+/**
+ * OIDCConfirmResponseSchema
+ */
+export type OidcConfirmResponseSchema = {
+    /**
+     * Redirect Url
+     *
+     * Where to send the browser: the custom domain's `/auth/callback`.
+     */
+    redirect_url: string;
+};
+
+/**
  * OIDCExchangeResponseSchema
  */
 export type OidcExchangeResponseSchema = {
@@ -21699,6 +21747,56 @@ export type TokenLogoutResponses = {
 };
 
 export type TokenLogoutResponse = TokenLogoutResponses[keyof TokenLogoutResponses];
+
+export type AuthOidcConfirmDescribeData = {
+    body: OidcConfirmRequestSchema;
+    path?: never;
+    query?: never;
+    url: '/api/auth/oidc/confirm/describe';
+};
+
+export type AuthOidcConfirmDescribeErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type AuthOidcConfirmDescribeError = AuthOidcConfirmDescribeErrors[keyof AuthOidcConfirmDescribeErrors];
+
+export type AuthOidcConfirmDescribeResponses = {
+    /**
+     * OK
+     */
+    200: OidcConfirmDescriptionSchema;
+};
+
+export type AuthOidcConfirmDescribeResponse = AuthOidcConfirmDescribeResponses[keyof AuthOidcConfirmDescribeResponses];
+
+export type AuthOidcConfirmData = {
+    body: OidcConfirmRequestSchema;
+    path?: never;
+    query?: never;
+    url: '/api/auth/oidc/confirm';
+};
+
+export type AuthOidcConfirmErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type AuthOidcConfirmError = AuthOidcConfirmErrors[keyof AuthOidcConfirmErrors];
+
+export type AuthOidcConfirmResponses = {
+    /**
+     * OK
+     */
+    200: OidcConfirmResponseSchema;
+};
+
+export type AuthOidcConfirmResponse = AuthOidcConfirmResponses[keyof AuthOidcConfirmResponses];
 
 export type AuthOidcExchangeData = {
     body: OidcExchangeRequestSchema;

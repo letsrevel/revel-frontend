@@ -1,19 +1,27 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 import SsoProviderButtons from './SsoProviderButtons.svelte';
+import { API_BASE_URL } from '$lib/config/api';
 
-const { pageData } = vi.hoisted(() => ({ pageData: { tenant: null as unknown } }));
+const { pageData, pageUrl } = vi.hoisted(() => ({
+	pageData: { tenant: null as unknown },
+	pageUrl: { current: new URL('https://app.example.com/login') }
+}));
 
 vi.mock('$app/state', () => ({
 	page: {
 		get data() {
 			return pageData;
+		},
+		get url() {
+			return pageUrl.current;
 		}
 	}
 }));
 
 beforeEach(() => {
 	pageData.tenant = null;
+	pageUrl.current = new URL('https://app.example.com/login');
 });
 
 const providers = [
@@ -60,11 +68,40 @@ describe('SsoProviderButtons', () => {
 		expect(keycloak.querySelector('svg')).toBeNull();
 	});
 
-	it('renders nothing, divider included, on a tenant host', () => {
+	it('shows the provider buttons on a tenant host', () => {
 		pageData.tenant = { id: 'org-1' };
-		const { container } = render(SsoProviderButtons, { props: { providers } });
-		expect(screen.queryByRole('link')).toBeNull();
-		expect(screen.queryByText('or')).toBeNull();
-		expect(container.querySelector('.bg-border')).toBeNull();
+		pageUrl.current = new URL('https://acme.example.org/login');
+		render(SsoProviderButtons, { props: { providers } });
+		expect(screen.getByRole('link', { name: 'Continue with Google' })).toBeTruthy();
+		expect(screen.getByRole('link', { name: 'Continue with Keycloak (e2e)' })).toBeTruthy();
+	});
+
+	it('names the current host with return_host on a tenant host', () => {
+		pageData.tenant = { id: 'org-1' };
+		pageUrl.current = new URL('https://acme.example.org/login');
+		render(SsoProviderButtons, { props: { providers } });
+		const google = screen.getByRole('link', { name: 'Continue with Google' });
+		expect(google.getAttribute('href')).toBe(
+			`${API_BASE_URL}/api/auth/oidc/google/start?return_host=acme.example.org`
+		);
+	});
+
+	it('keeps return_url first and adds return_host on a tenant host with a return URL', () => {
+		pageData.tenant = { id: 'org-1' };
+		pageUrl.current = new URL('https://acme.example.org/login');
+		render(SsoProviderButtons, { props: { providers, returnUrl: '/events' } });
+		const google = screen.getByRole('link', { name: 'Continue with Google' });
+		expect(google.getAttribute('href')).toBe(
+			`${API_BASE_URL}/api/auth/oidc/google/start?return_url=${encodeURIComponent('/events')}&return_host=acme.example.org`
+		);
+	});
+
+	it('adds no return_host on the platform host and keeps the previous start URL', () => {
+		render(SsoProviderButtons, { props: { providers, returnUrl: '/events' } });
+		const google = screen.getByRole('link', { name: 'Continue with Google' });
+		expect(google.getAttribute('href')).toBe(
+			`${API_BASE_URL}/api/auth/oidc/google/start?return_url=${encodeURIComponent('/events')}`
+		);
+		expect(google.getAttribute('href')).not.toContain('return_host');
 	});
 });

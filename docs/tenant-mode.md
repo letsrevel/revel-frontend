@@ -87,7 +87,7 @@ post-processes the response (see [Canonical redirects](#canonical-redirects-from
 | `login`, `logout`, `register`, `password-reset`, `verify`                        | Allowed                                                                   |
 | `account` (except the four platform pages below), `dashboard`, `legal`, `unsubscribe`, `join` | Allowed                                                      |
 | `/account/referral...`, `/account/developer-apps...`, `/account/connected-apps...`, `/account/ownership-transfers...` | 302 to the same path and query on the platform origin                   |
-| `api`, `auth`, `_app`, `.well-known`                                             | Allowed                                                                   |
+| `api`, `_app`, `.well-known`, `auth/callback` (other `auth/*` paths, such as the platform-only `/auth/oidc/confirm`, go to `/`)                                             | Allowed                                                                   |
 | `robots.txt`, `feed.xml`, `opensearch.xml`, `oembed`                             | Allowed (each handler is tenant-aware, see [SEO](#seo-on-tenant-hosts))   |
 | `llms.txt`                                                                       | Allowed through the router; the handler itself returns 404 on a tenant host (platform marketing copy) |
 | `sitemap.xml`, `sitemap-static.xml`, `sitemap-{events,series,orgs}-N.xml`, `favicon[-x].{png,ico,svg}`, `manifest.{json,webmanifest}` (anchored patterns, so a lookalike such as `/manifesto` is not matched) | Allowed |
@@ -251,9 +251,13 @@ header and footer. The platform path is unchanged.
 - **Account menu:** `UserMenu.svelte` detects the tenant and drops the organization admin entries,
   "create organization" and the referral entry, and skips fetching the user's organizations. Those
   live on the platform.
-- **SSO is hidden.** `SsoProviderButtons.svelte` renders nothing on a tenant host, divider included,
-  because the OIDC callback is pinned to the platform. Email and password login works. See
-  [Known limits](#known-limits-and-follow-ups).
+- **SSO works on custom domains (#1478).** `SsoProviderButtons.svelte` shows the provider buttons on a
+  tenant host too. The start link adds `return_host=<current host>`. The backend checks the host, and
+  after the provider it sends the user to the platform page `/auth/oidc/confirm`. That page shows the
+  custom domain (the main item), the account email and the organization name, and asks the user to
+  confirm. Confirm sends the browser to `https://<host>/auth/callback?token=…`, which exchanges the
+  one-time token (with the 2FA step when needed) for a session bound to that host. See
+  [SSO on custom domains](#sso-on-custom-domains).
 
 Strings for the chrome are in the `tenantChrome` block of all six locale files.
 
@@ -501,10 +505,31 @@ frontend was started without `PLATFORM_HOSTS`. Judge the skip count, not just th
 preview server reused through `reuseExistingServer` must itself have been started with the variables
 above. See [`tests/e2e/README.md`](../tests/e2e/README.md) for the full environment contract.
 
+## SSO on custom domains
+
+The backend contract is revel-backend#1895 (`docs/architecture/white-label.md`, "SSO on custom
+domains"). The frontend parts:
+
+- **Start.** `SsoProviderButtons.svelte` adds `return_host=<page.url.hostname>` on a tenant host.
+- **Confirm (platform only).** `src/routes/auth/oidc/confirm/` has `ssr = false`, because
+  `POST /api/auth/oidc/confirm/describe` and `POST /api/auth/oidc/confirm` need the browser's
+  credentialed fetch: an HttpOnly cookie on the API host and the platform `Origin`. The page reads the
+  token, removes it from the address bar, and keeps it in memory only. Confirm is a button click,
+  never an automatic submit. Before it navigates, the page checks that `redirect_url` goes to
+  `/auth/callback` on the host it showed. Every failure shows one generic error with a link to the
+  login page. The page is not an embed path, so `frame-ancestors 'none'` applies. `handleDocumentCacheControl` (`src/lib/server/document-cache.ts`) sends
+  `Cache-Control: no-store` and `Referrer-Policy: no-referrer` on its document, because a load function
+  cannot set headers on an `ssr = false` document. Tenant routing sends
+  `/auth/oidc/confirm` on a custom domain to `/` and drops the token.
+- **Callback.** `/auth/callback` on the custom domain exchanges the token. The backend binds the
+  session to the token's host. The session is not persistent on a tenant host (no remember-me).
+- **Errors.** `?error=oidc_staff_tenant` (staff and superuser accounts are refused on custom domains)
+  has its own login message. A `403` with `code: "tenant_session"` (an action that needs a platform
+  session, for example creating invitation links or connecting Telegram) shows "sign in on the main
+  site" from `extractErrorMessage` and the global mutation error toast (`src/lib/api/mutation-error-handler.ts`).
+
 ## Known limits and follow-ups
 
-- **No per-tenant SSO.** The OIDC callback is pinned to the platform host, so SSO buttons are hidden
-  on custom domains. Email and password login still works. Per-tenant OIDC is not supported.
 - **PWA icons.** The manifest lists the backend's 150x150 logo thumbnail and the full logo with
   `sizes: any`. Installability checks want 192px and 512px icons, which would need backend-generated
   sizes.

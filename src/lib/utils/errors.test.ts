@@ -21,3 +21,23 @@ describe('extractErrorMessage: impersonated sessions', () => {
 		expect(isAuthError(body)).toBe(false);
 	});
 });
+
+describe('extractErrorMessage: tenant sessions', () => {
+	const body = { detail: 'Translated backend text.', code: 'tenant_session' };
+
+	it('returns the tenant-session copy for a bare error body, not the detail', () => {
+		const message = extractErrorMessage(body);
+		expect(message).toBe(m['tenantSession.actionUnavailable']());
+		expect(message).not.toContain('Translated backend text.');
+	});
+
+	it('returns the tenant-session copy when the body is wrapped', () => {
+		const message = extractErrorMessage({ status: 403, body });
+		expect(message).toBe(m['tenantSession.actionUnavailable']());
+		expect(message).not.toContain('Translated backend text.');
+	});
+
+	it('does not look like an auth error without a status, so the global onError sees it', () => {
+		expect(isAuthError(body)).toBe(false);
+	});
+});

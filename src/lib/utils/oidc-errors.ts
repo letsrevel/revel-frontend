@@ -15,7 +15,8 @@ const OIDC_ERROR_MESSAGES: Record<string, () => string> = {
 	oidc_banned: m['login.oidcError_banned'],
 	oidc_inactive: m['login.oidcError_inactive'],
 	oidc_otp: m['login.oidcError_otp'],
-	oidc_otp_locked: m['login.oidcError_otp_locked']
+	oidc_otp_locked: m['login.oidcError_otp_locked'],
+	oidc_staff_tenant: m['login.oidcError_staff_tenant']
 };
 
 export function oidcErrorMessage(code: string | null): string | null {

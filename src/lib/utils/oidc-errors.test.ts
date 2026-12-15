@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import * as m from '$lib/paraglide/messages.js';
 import { oidcErrorMessage } from './oidc-errors';
 
 const KNOWN_CODES = [
@@ -10,7 +11,8 @@ const KNOWN_CODES = [
 	'oidc_banned',
 	'oidc_inactive',
 	'oidc_otp',
-	'oidc_otp_locked'
+	'oidc_otp_locked',
+	'oidc_staff_tenant'
 ];
 
 describe('oidcErrorMessage', () => {
@@ -21,6 +23,11 @@ describe('oidcErrorMessage', () => {
 		}
 		// every code gets its own message, not one shared string
 		expect(new Set(messages).size).toBe(KNOWN_CODES.length);
+	});
+
+	it('returns the staff-on-custom-domain message for oidc_staff_tenant', () => {
+		expect(oidcErrorMessage('oidc_staff_tenant')).toBe(m['login.oidcError_staff_tenant']());
+		expect(oidcErrorMessage('oidc_staff_tenant')).not.toBe(m['login.oidcError_generic']());
 	});
 
 	it('falls back to a generic message for unknown oidc_* codes', () => {

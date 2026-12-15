@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import type { RequestEvent, ResolveOptions } from '@sveltejs/kit';
 import { handleDocumentCacheControl } from './document-cache';
 
-function run(response: Response): Promise<Response> {
+function run(response: Response, path = '/'): Promise<Response> {
 	return handleDocumentCacheControl({
-		event: {} as RequestEvent,
+		event: { url: new URL(`https://app.example.org${path}`) } as RequestEvent,
 		resolve: (_event: RequestEvent, _opts?: ResolveOptions) => Promise.resolve(response)
 	});
 }
@@ -40,5 +40,23 @@ describe('handleDocumentCacheControl', () => {
 			new Response('<rss/>', { headers: { 'content-type': 'application/xml' } })
 		);
 		expect(response.headers.get('cache-control')).toBeNull();
+	});
+
+	it('never stores the OIDC confirm page and sends no Referer from it', async () => {
+		const response = await run(
+			new Response('<html></html>', { headers: { 'content-type': 'text/html' } }),
+			'/auth/oidc/confirm'
+		);
+		expect(response.headers.get('cache-control')).toBe('no-store');
+		expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+	});
+
+	it('keeps the default for other auth pages', async () => {
+		const response = await run(
+			new Response('<html></html>', { headers: { 'content-type': 'text/html' } }),
+			'/auth/callback'
+		);
+		expect(response.headers.get('cache-control')).toBe('private, no-cache');
+		expect(response.headers.get('referrer-policy')).toBeNull();
 	});
 });

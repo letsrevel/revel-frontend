@@ -1,5 +1,6 @@
 import * as m from '$lib/paraglide/messages.js';
 import { isImpersonatedSessionError } from '$lib/utils/impersonation';
+import { isTenantSessionError } from '$lib/utils/tenant-session';
 /**
  * Error handling utilities for API errors
  *
@@ -49,6 +50,15 @@ export function extractErrorMessage(
 		(typeof error === 'object' && isImpersonatedSessionError((error as { body?: unknown }).body))
 	) {
 		return m['impersonation.actionUnavailable']();
+	}
+
+	// A guarded route refused a session that started on a custom domain: same
+	// rule as above, our own copy only, never the translated `detail`.
+	if (
+		isTenantSessionError(error) ||
+		(typeof error === 'object' && isTenantSessionError((error as { body?: unknown }).body))
+	) {
+		return m['tenantSession.actionUnavailable']();
 	}
 
 	// First, try to extract from plain object (most common for API errors)

@@ -10,8 +10,7 @@
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { appStore } from '$lib/stores/app.svelte';
 	import { Toaster, toast } from 'svelte-sonner';
-	import { extractErrorMessage, isAuthError } from '$lib/utils/errors';
-	import { isImpersonatedSessionError } from '$lib/utils/impersonation';
+	import { createMutationOnError } from '$lib/api/mutation-error-handler';
 	import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 	import SkipLink from '$lib/components/common/SkipLink.svelte';
 	import DemoBanner from '$lib/components/common/DemoBanner.svelte';
@@ -56,40 +55,7 @@
 			mutations: {
 				// Global error handler for all mutations
 				// Individual mutations can override this with their own onError
-				onError: (error: unknown) => {
-					// An impersonated session refused by a guarded route is a 403, but the
-					// auth interceptor does not handle it: tell the user why.
-					if (isImpersonatedSessionError(error)) {
-						toast.error(m['rootLayout.actionFailed'](), {
-							description: m['impersonation.actionUnavailable']()
-						});
-						return;
-					}
-
-					// Skip auth errors (401/403) - these are handled by the auth interceptor
-					if (isAuthError(error)) {
-						return;
-					}
-
-					// Mutations that have already toasted a user-friendly inline
-					// message can mark their error with `silent: true` to opt out
-					// of this global "Action failed" toast and avoid a duplicate.
-					if (
-						error &&
-						typeof error === 'object' &&
-						(error as { silent?: boolean }).silent === true
-					) {
-						return;
-					}
-
-					// Extract user-friendly error message
-					const message = extractErrorMessage(error);
-
-					// Show toast notification to user
-					toast.error(m['rootLayout.actionFailed'](), {
-						description: message
-					});
-				}
+				onError: createMutationOnError(() => data.customDomains?.platformOrigin)
 			}
 		}
 	});

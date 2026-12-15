@@ -134,6 +134,13 @@ describe('tenantRouteDecision', () => {
 		expect(decide('/events', '?organization=other&organization_slug=other')).toEqual(ALLOW);
 	});
 
+	it('allows only /auth/callback under /auth on a tenant host', () => {
+		expect(decide('/auth/callback', '?token=t')).toEqual(ALLOW);
+		expect(decide('/auth/oidc/confirm', '?token=t')).toEqual(HOME);
+		expect(decide('/auth')).toEqual(HOME);
+		expect(decide('/auth/callback/extra')).toEqual(HOME);
+	});
+
 	it('platform-only paths redirect to the platform origin, keeping path and query', () => {
 		expect(decide('/org/acme/admin')).toEqual(platform('/org/acme/admin'));
 		expect(decide('/org/acme/admin/events/x/edit', '?a=1')).toEqual(
@@ -416,6 +423,16 @@ describe('handleTenantRouting', () => {
 		const { res, resolve } = await run({ slug: 'acme' }, 'https://acme.example.org/events?q=1');
 		expect(resolve).toHaveBeenCalledTimes(1);
 		expect(res.status).toBe(200);
+	});
+
+	it('sends the main-site-only OIDC confirm page to the tenant root without its token', async () => {
+		const { res, resolve } = await run(
+			{ slug: 'acme' },
+			'https://acme.example.org/auth/oidc/confirm?token=x'
+		);
+		expect(resolve).not.toHaveBeenCalled();
+		expect(res.status).toBe(302);
+		expect(res.headers.get('location')).toBe('/');
 	});
 
 	it('redirects other pages to the tenant root', async () => {
