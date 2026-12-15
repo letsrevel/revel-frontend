@@ -76,7 +76,9 @@ describe('ResourceCard text resources', () => {
 			}
 		});
 
-		await userEvent.click(screen.getByRole('button', { name: /Bold/ }));
+		const previewButton = screen.getByRole('button', { name: /Bold/ });
+		expect(previewButton.textContent).not.toContain('**');
+		await userEvent.click(previewButton);
 
 		const dialog = await screen.findByRole('dialog');
 		expect(dialog.textContent).toContain(long);

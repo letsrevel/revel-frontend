@@ -231,7 +231,11 @@
 			onclick={() => (textDialogOpen = true)}
 			class="w-full min-w-0 rounded-md bg-muted/50 px-3 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 		>
-			<p class="truncate text-muted-foreground">{contentPreview}</p>
+			<MarkdownContent
+				content={resource.text.split('\n').find((line) => line.trim()) ?? resource.text}
+				inline
+				class="!prose-sm truncate text-muted-foreground [&>*]:m-0"
+			/>
 		</button>
 		<ResourceTextDialog
 			bind:open={textDialogOpen}
