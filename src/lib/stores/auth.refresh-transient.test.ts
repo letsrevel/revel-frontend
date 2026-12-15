@@ -88,6 +88,19 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		expect(authStore.isAuthenticated).toBe(false);
 	});
 
+	it('ends the session, without retrying, when a 200 carries no access token', async () => {
+		vi.useFakeTimers();
+		const { authStore } = await import('./auth.svelte');
+		authStore.setAccessToken(fakeJwt());
+		fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
+
+		await expect(authStore.refreshAccessToken()).rejects.toThrow('No access token');
+		expect(authStore.isAuthenticated).toBe(false);
+		fetchMock.mockClear();
+		await vi.advanceTimersByTimeAsync(120_000);
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
 	it('retries a transient failure on its own and picks up the new token', async () => {
 		vi.useFakeTimers();
 		const { authStore } = await import('./auth.svelte');

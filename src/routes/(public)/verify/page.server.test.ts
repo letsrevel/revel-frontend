@@ -196,7 +196,7 @@ describe('/verify typed link-token errors (BE #1373)', () => {
 });
 
 describe('/verify 2FA challenge', () => {
-	function otpEvent(fields: Record<string, string>) {
+	function otpEvent(fields: Record<string, string>, tenant: unknown = null) {
 		const body = new FormData();
 		for (const [k, v] of Object.entries(fields)) body.set(k, v);
 		const cookies = { set: vi.fn(), get: vi.fn(), delete: vi.fn() };
@@ -206,14 +206,14 @@ describe('/verify 2FA challenge', () => {
 				request: { formData: async () => body },
 				cookies,
 				fetch: vi.fn(),
-				locals: { tenant: null },
+				locals: { tenant },
 				setHeaders: vi.fn()
 			} as unknown as Parameters<typeof actions.otp>[0]
 		};
 	}
 
-	async function runOtp(fields: Record<string, string>) {
-		const { cookies, event } = otpEvent(fields);
+	async function runOtp(fields: Record<string, string>, tenant: unknown = null) {
+		const { cookies, event } = otpEvent(fields, tenant);
 		try {
 			return { cookies, result: await actions.otp(event) };
 		} catch (err) {
@@ -271,6 +271,15 @@ describe('/verify 2FA challenge', () => {
 			'true',
 			expect.objectContaining({ maxAge: 60 * 60 * 24 * 30 })
 		);
+	});
+
+	it('keeps a tenant-host session session-only (#1496)', async () => {
+		otpReply(200, { access: 'a2', refresh: 'r2' });
+		const tenant = { id: 'org-1', slug: 'acme', name: 'Acme' };
+		const out = await runOtp({ tempToken: 'tmp-1', code: '123456', returnUrl: '/events' }, tenant);
+		const call = out.cookies.set.mock.calls.find((c: unknown[]) => c[0] === 'remember_me');
+		expect(call?.[1]).toBe('false');
+		expect(call?.[2]).not.toHaveProperty('maxAge');
 	});
 
 	it('falls back to the profile page for an unsafe hidden returnUrl', async () => {
