@@ -1983,6 +1983,12 @@
 		"title": "Veranstaltung erstellen",
 		"subtitle": "Richte eine neue Veranstaltung für {organizationName} ein"
 	},
+	"eventPageNav.label": "Auf dieser Seite",
+	"eventPageNav.schedule": "Programm",
+	"eventPageNav.faq": "FAQ",
+	"eventPageNav.resources": "Ressourcen",
+	"eventPageNav.yourTicket": "Dein Ticket",
+	"eventPageNav.tickets": "Tickets",
 	"eventPage.cancelReservationFailed": "Reservierung konnte nicht storniert werden",
 	"eventPage.cancelReservationFailedDesc": "Bitte versuche es erneut oder kontaktiere den Support.",
 	"eventPage.reservationCancelled": "Reservierung storniert",

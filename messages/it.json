@@ -1983,6 +1983,12 @@
 		"title": "Crea Evento",
 		"subtitle": "Configura un nuovo evento per {organizationName}"
 	},
+	"eventPageNav.label": "In questa pagina",
+	"eventPageNav.schedule": "Programma",
+	"eventPageNav.faq": "FAQ",
+	"eventPageNav.resources": "Risorse",
+	"eventPageNav.yourTicket": "Il tuo biglietto",
+	"eventPageNav.tickets": "Biglietti",
 	"eventPage.cancelReservationFailed": "Impossibile annullare la prenotazione",
 	"eventPage.cancelReservationFailedDesc": "Riprova o contatta il supporto.",
 	"eventPage.reservationCancelled": "Prenotazione annullata",

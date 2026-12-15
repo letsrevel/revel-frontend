@@ -6,19 +6,18 @@
 	import EventHeader from '$lib/components/events/EventHeader.svelte';
 	import EventDetails from '$lib/components/events/EventDetails.svelte';
 	import EventActionSidebar from '$lib/components/events/EventActionSidebar.svelte';
-	import EventSeriesLinkCard from '$lib/components/events/EventSeriesLinkCard.svelte';
 	import EventTagsSection from '$lib/components/events/EventTagsSection.svelte';
 	import ActiveOfferBanner from '$lib/components/events/waitlist/ActiveOfferBanner.svelte';
-	import OrganizationInfo from '$lib/components/events/OrganizationInfo.svelte';
 	import PotluckSection from '$lib/components/events/PotluckSection.svelte';
 	import DietarySummary from '$lib/components/events/DietarySummary.svelte';
+	import EventSideCards from './EventSideCards.svelte';
+	import EventPageNav from '$lib/components/events/EventPageNav.svelte';
 	import EventResources from '$lib/components/events/EventResources.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import FaqSection from '$lib/components/faq/FaqSection.svelte';
 	import EventSchedule from '$lib/components/events/EventSchedule.svelte';
 	import EventAnnouncements from '$lib/components/announcements/EventAnnouncements.svelte';
 	import EventGuestSignInPrompt from '$lib/components/events/EventGuestSignInPrompt.svelte';
-	import AttendeeList from '$lib/components/events/AttendeeList.svelte';
 	import TicketTierList from '$lib/components/tickets/TicketTierList.svelte';
 	import TicketTiersDialog from '$lib/components/tickets/TicketTiersDialog.svelte';
 	import EventSeriesPassOffers from '$lib/components/series-passes/EventSeriesPassOffers.svelte';
@@ -175,7 +174,11 @@
 
 	/** Scrolls the inline ticket-tier list into view (non-cart fallback). */
 	function scrollToTicketTiers(): void {
-		document.getElementById('ticket-tiers')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		const target = document.getElementById('ticket-tiers');
+		if (!target) return;
+		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		target.style.scrollMarginTop = '5rem';
+		target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 	}
 
 	// Sidebar "Get tickets" CTA → focused tiers dialog (hosts the same
@@ -374,7 +377,24 @@
 			showVenueOverview = true;
 		}
 	});
+
+	const faqGroups = $derived([
+		{ key: 'event', entries: data.event.faq ?? [] },
+		{ key: 'series', heading: m['faq.seriesGroupHeading'](), entries: data.seriesFaq },
+		{ key: 'org', heading: m['faq.orgGroupHeading'](), entries: data.organizationFaq }
+	]);
 </script>
+
+{#snippet pageNav(variant: 'mobile' | 'desktop')}
+	<EventPageNav
+		{variant}
+		schedule={event.schedule}
+		{faqGroups}
+		resources={data.resources}
+		hasMyTicket={!!userTicket}
+		hasTiers={event.requires_ticket && ticketTiers.length > 0 && (!userTicket || canBuyMore)}
+	/>
+{/snippet}
 
 {#snippet tierList(headingId: string)}
 	<TicketTierList
@@ -460,6 +480,7 @@
 			<!-- Mobile Action Card (at top, prominent) -->
 			<div class="mb-8 lg:hidden">
 				{@render actionSidebar()}
+				{@render pageNav('mobile')}
 			</div>
 
 			<div class="grid gap-8 lg:grid-cols-3">
@@ -470,7 +491,17 @@
 					{#if data.isAuthenticated}
 						<!-- Announcements Section (high visibility, directly under details) -->
 						<EventAnnouncements eventId={event.id} />
+					{/if}
 
+					<!-- Schedule / Timeline Section -->
+					<EventSchedule
+						schedule={event.schedule}
+						eventStart={event.start}
+						timezone={event.timezone}
+						place={event.city?.name}
+					/>
+
+					{#if data.isAuthenticated}
 						<!-- Potluck Coordination Section -->
 						<!-- Show if potluck is open OR if there are existing items -->
 						{#if event.potluck_open || data.potluckItems.length > 0}
@@ -497,21 +528,28 @@
 						<EventGuestSignInPrompt {event} />
 					{/if}
 
+					<FaqSection groups={faqGroups} />
+
+					<!-- Resources Section -->
+					<EventResources resources={data.resources} />
+
 					<!-- My Ticket (if user has a ticket). Its date uses formatEventDate in
 					     the EVENT's timezone (#818): same shape as the ticket list and its
 					     modal, and same clock time as the rest of this page. -->
 					{#if userTicket}
-						<MyTicket
-							ticket={userTicket}
-							eventName={event.name}
-							eventDate={event.start ? formatEventDate(event.start, event.timezone) : undefined}
-							eventLocation={formatEventLocation(event)}
-							timezone={event.timezone}
-							onResumePayment={handleResumePaymentFromSidebar}
-							isResumingPayment={resumePaymentMutation.isPending}
-							totalTickets={userTickets.length}
-							onViewAllTickets={openMyTicketModal}
-						/>
+						<div id="my-ticket" role="region" aria-label={m['eventPageNav.yourTicket']()}>
+							<MyTicket
+								ticket={userTicket}
+								eventName={event.name}
+								eventDate={event.start ? formatEventDate(event.start, event.timezone) : undefined}
+								eventLocation={formatEventLocation(event)}
+								timezone={event.timezone}
+								onResumePayment={handleResumePaymentFromSidebar}
+								isResumingPayment={resumePaymentMutation.isPending}
+								totalTickets={userTickets.length}
+								onViewAllTickets={openMyTicketModal}
+							/>
+						</div>
 					{/if}
 
 					<!-- Season passes covering this event (shown with the regular tickets) -->
@@ -530,59 +568,7 @@
 						{@render tierList('ticket-tiers')}
 					{/if}
 
-					<!-- Schedule / Timeline Section -->
-					<EventSchedule
-						schedule={event.schedule}
-						eventStart={event.start}
-						timezone={event.timezone}
-						place={event.city?.name}
-					/>
-
-					<FaqSection
-						groups={[
-							{ key: 'event', entries: data.event.faq ?? [] },
-							{ key: 'series', heading: m['faq.seriesGroupHeading'](), entries: data.seriesFaq },
-							{ key: 'org', heading: m['faq.orgGroupHeading'](), entries: data.organizationFaq }
-						]}
-					/>
-
-					<!-- Resources Section -->
-					<EventResources resources={data.resources} />
-
-					<!-- Organization Info (below details on mobile, hidden on desktop) -->
-					<div class="lg:hidden">
-						<OrganizationInfo
-							organization={event.organization}
-							isAuthenticated={data.isAuthenticated}
-							isMember={data.isMember}
-							membershipTier={data.membershipTier}
-							membershipStatus={data.membershipStatus}
-							isOwner={data.isOwner}
-							isStaff={data.isStaff}
-						/>
-					</div>
-
-					<!-- Event Series (mobile only) -->
-					{#if event.event_series}
-						<EventSeriesLinkCard
-							series={event.event_series}
-							orgSlug={event.organization.slug}
-							headingId="series-heading-mobile"
-							class="lg:hidden"
-						/>
-					{/if}
-
-					<!-- Attendee List (mobile only) -->
-					<div class="lg:hidden">
-						<AttendeeList
-							eventId={event.id}
-							totalAttendees={event.attendee_count}
-							isAuthenticated={data.isAuthenticated}
-							listDisclosed={viewerVisibility.show_attendee_list}
-							userVisibility={data.userVisibility}
-							showPronounDistribution={viewerVisibility.show_pronoun_distribution}
-						/>
-					</div>
+					<EventSideCards {data} {event} {viewerVisibility} variant="mobile" />
 				</div>
 
 				<!-- Right Column: Action Sidebar (desktop only) -->
@@ -590,35 +576,9 @@
 					<div class="sticky top-4 space-y-6">
 						{@render actionSidebar()}
 
-						<!-- Organization Info (desktop only) -->
-						<OrganizationInfo
-							organization={event.organization}
-							isAuthenticated={data.isAuthenticated}
-							isMember={data.isMember}
-							membershipTier={data.membershipTier}
-							membershipStatus={data.membershipStatus}
-							isOwner={data.isOwner}
-							isStaff={data.isStaff}
-						/>
+						<EventSideCards {data} {event} {viewerVisibility} variant="desktop" />
 
-						<!-- Event Series (desktop only) -->
-						{#if event.event_series}
-							<EventSeriesLinkCard
-								series={event.event_series}
-								orgSlug={event.organization.slug}
-								headingId="series-heading-desktop"
-							/>
-						{/if}
-
-						<!-- Attendee List (desktop only) -->
-						<AttendeeList
-							eventId={event.id}
-							totalAttendees={event.attendee_count}
-							isAuthenticated={data.isAuthenticated}
-							listDisclosed={viewerVisibility.show_attendee_list}
-							userVisibility={data.userVisibility}
-							showPronounDistribution={viewerVisibility.show_pronoun_distribution}
-						/>
+						{@render pageNav('desktop')}
 					</div>
 				</aside>
 			</div>

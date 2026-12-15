@@ -1776,6 +1776,12 @@
 		"title": "Créer un événement",
 		"subtitle": "Configure un nouvel événement pour {organizationName}"
 	},
+	"eventPageNav.label": "Sur cette page",
+	"eventPageNav.schedule": "Programme",
+	"eventPageNav.faq": "FAQ",
+	"eventPageNav.resources": "Ressources",
+	"eventPageNav.yourTicket": "Votre billet",
+	"eventPageNav.tickets": "Billets",
 	"eventPage.cancelReservationFailed": "Impossible d'annuler la réservation",
 	"eventPage.cancelReservationFailedDesc": "Réessaie ou contacte le support.",
 	"eventPage.reservationCancelled": "Réservation annulée",
