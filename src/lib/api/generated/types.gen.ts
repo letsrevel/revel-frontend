@@ -334,6 +334,54 @@ export type LogoutSchema = {
 };
 
 /**
+ * OIDCConfirmDescriptionSchema
+ *
+ * What the platform confirm page shows before the user lets a custom domain sign them in.
+ */
+export type OidcConfirmDescriptionSchema = {
+    /**
+     * Tenant Host
+     *
+     * The custom domain, in ASCII (punycode) form.
+     */
+    tenant_host: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Email
+     *
+     * The account that signed in.
+     */
+    email: string;
+};
+
+/**
+ * OIDCConfirmRequestSchema
+ */
+export type OidcConfirmRequestSchema = {
+    /**
+     * Token
+     *
+     * Pending token from the redirect to the confirm page.
+     */
+    token: string;
+};
+
+/**
+ * OIDCConfirmResponseSchema
+ */
+export type OidcConfirmResponseSchema = {
+    /**
+     * Redirect Url
+     *
+     * Where to send the browser: the custom domain's `/auth/callback`.
+     */
+    redirect_url: string;
+};
+
+/**
  * OIDCExchangeResponseSchema
  */
 export type OidcExchangeResponseSchema = {
@@ -2980,6 +3028,22 @@ export type PaymentMethod = 'online' | 'offline' | 'at_the_door' | 'free';
 export type TicketStatus = 'pending' | 'active' | 'checked_in' | 'cancelled';
 
 /**
+ * GroupMemberSchema
+ *
+ * One person of a group ticket other than the ticket's holder (#1770).
+ */
+export type GroupMemberSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Guest Name
+     */
+    guest_name: string;
+};
+
+/**
  * MinimalEventSchema
  */
 export type MinimalEventSchema = {
@@ -3202,6 +3266,14 @@ export type UserTicketSchema = {
      */
     compliance_lines: Array<TicketComplianceLineSchema>;
     /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
+    /**
      * Id
      */
     id?: string | null;
@@ -3213,12 +3285,6 @@ export type UserTicketSchema = {
      * Checked In At
      */
     checked_in_at?: string | null;
-    /**
-     * Group Id
-     *
-     * Shared by the tickets of one group purchase; equals the lead ticket's id. Null for single tickets.
-     */
-    group_id?: string | null;
 };
 
 /**
@@ -15380,10 +15446,6 @@ export type AdminTicketSchema = {
      * Price Paid
      */
     price_paid?: string | null;
-    /**
-     * Group Price Paid
-     */
-    group_price_paid?: string | null;
     discount_code?: TicketDiscountCodeSchema | null;
     /**
      * Discount Amount
@@ -15402,6 +15464,14 @@ export type AdminTicketSchema = {
     invoice_skipped?: boolean;
     membership_record?: TicketMembershipRecordSchema | null;
     /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
+    /**
      * Id
      */
     id?: string | null;
@@ -15413,12 +15483,6 @@ export type AdminTicketSchema = {
      * Created At
      */
     created_at: string;
-    /**
-     * Group Id
-     *
-     * Shared by the tickets of one group purchase; equals the lead ticket's id. Null for single tickets.
-     */
-    group_id?: string | null;
 };
 
 /**
@@ -15746,10 +15810,6 @@ export type AdminTicketDetailSchema = {
      * Price Paid
      */
     price_paid?: string | null;
-    /**
-     * Group Price Paid
-     */
-    group_price_paid?: string | null;
     discount_code?: TicketDiscountCodeSchema | null;
     /**
      * Discount Amount
@@ -15768,6 +15828,14 @@ export type AdminTicketDetailSchema = {
     invoice_skipped?: boolean;
     membership_record?: TicketMembershipRecordSchema | null;
     /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
+    /**
      * Id
      */
     id?: string | null;
@@ -15779,12 +15847,6 @@ export type AdminTicketDetailSchema = {
      * Created At
      */
     created_at: string;
-    /**
-     * Group Id
-     *
-     * Shared by the tickets of one group purchase; equals the lead ticket's id. Null for single tickets.
-     */
-    group_id?: string | null;
     /**
      * Private Note
      */
@@ -15968,6 +16030,14 @@ export type CheckInResponseSchema = {
      */
     private_note?: string | null;
     membership?: CheckInMembershipSchema | null;
+    /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
     /**
      * Id
      */
@@ -21773,6 +21843,56 @@ export type TokenLogoutResponses = {
 };
 
 export type TokenLogoutResponse = TokenLogoutResponses[keyof TokenLogoutResponses];
+
+export type AuthOidcConfirmDescribeData = {
+    body: OidcConfirmRequestSchema;
+    path?: never;
+    query?: never;
+    url: '/api/auth/oidc/confirm/describe';
+};
+
+export type AuthOidcConfirmDescribeErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type AuthOidcConfirmDescribeError = AuthOidcConfirmDescribeErrors[keyof AuthOidcConfirmDescribeErrors];
+
+export type AuthOidcConfirmDescribeResponses = {
+    /**
+     * OK
+     */
+    200: OidcConfirmDescriptionSchema;
+};
+
+export type AuthOidcConfirmDescribeResponse = AuthOidcConfirmDescribeResponses[keyof AuthOidcConfirmDescribeResponses];
+
+export type AuthOidcConfirmData = {
+    body: OidcConfirmRequestSchema;
+    path?: never;
+    query?: never;
+    url: '/api/auth/oidc/confirm';
+};
+
+export type AuthOidcConfirmErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type AuthOidcConfirmError = AuthOidcConfirmErrors[keyof AuthOidcConfirmErrors];
+
+export type AuthOidcConfirmResponses = {
+    /**
+     * OK
+     */
+    200: OidcConfirmResponseSchema;
+};
+
+export type AuthOidcConfirmResponse = AuthOidcConfirmResponses[keyof AuthOidcConfirmResponses];
 
 export type AuthOidcExchangeData = {
     body: OidcExchangeRequestSchema;
@@ -37259,10 +37379,6 @@ export type EventadminticketsCheckInTicketErrors = {
      * Forbidden
      */
     403: ErrorDetail;
-    /**
-     * Conflict
-     */
-    409: ErrorDetail;
     /**
      * Unprocessable Content
      */
