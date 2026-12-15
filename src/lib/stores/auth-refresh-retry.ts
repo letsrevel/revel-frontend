@@ -54,6 +54,17 @@ export function isTransientRefreshError(error: unknown): boolean {
 }
 
 /**
+ * What an API call that got a 401 answers when its token refresh failed. A transient
+ * failure keeps the session and retries (#1496), so the caller gets a 503 and treats
+ * it as transient (hydration defers instead of logging out). A definitive failure
+ * already ended the session: the caller keeps the original 401.
+ */
+export function responseAfterFailedRefresh(error: unknown, original: Response): Response {
+	if (!isTransientRefreshError(error)) return original;
+	return new Response(null, { status: 503, statusText: 'Token refresh pending' });
+}
+
+/**
  * Exchange the refresh cookie for a new access token (see auth-refresh.ts),
  * classifying the failure: `RefreshNetworkError` (no response),
  * `RefreshResponseError` (non-2xx), or a plain `Error` (2xx without a token).

@@ -5,6 +5,7 @@
 import { client as generatedClient } from './generated/client.gen';
 import type { ResolvedRequestOptions } from './generated/client';
 import { authStore } from '$lib/stores/auth.svelte';
+import { responseAfterFailedRefresh } from '$lib/stores/auth-refresh-retry';
 import { API_BASE_URL } from '$lib/config/api';
 import { getLocale } from '$lib/paraglide/runtime.js';
 import { browser } from '$app/environment';
@@ -178,11 +179,18 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 		return fetch(newRequest);
 	} catch (error) {
 		console.error('[API CLIENT] Token refresh error:', error);
-		// Clear auth state and process queue with error
-		// Note: authStore.refreshAccessToken() already called logout() on failure
-		processQueue(error, null);
 		isRefreshing = false;
-		return response; // Return original 401 response
+		const answer = responseAfterFailedRefresh(error, response);
+		if (answer !== response) {
+			// Transient (#1496): the session stays and the store retries the refresh.
+			// Queued calls get the same "unavailable" answer instead of an error.
+			failedRequestsQueue.forEach((p) => p.resolve(responseAfterFailedRefresh(error, response)));
+			failedRequestsQueue = [];
+			return answer;
+		}
+		// Definitive: authStore.refreshAccessToken() already logged out.
+		processQueue(error, null);
+		return response; // the original 401
 	}
 });
 

@@ -170,12 +170,10 @@ class AuthStore {
 		clearTimeout(timeoutId);
 	}
 
-	/**
-	 * Logout guard: start no new refresh (timer or #1496 retry), then resolve once the
-	 * gate and any in-flight refresh settled, so a late Set-Cookie cannot undo the
-	 * logout. Never rejects; total wait capped at 15 s.
-	 */
+	/** Logout guard: start no new refresh, then resolve once the gate and any in-flight
+	 * refresh settled, so a late Set-Cookie cannot undo the logout. Max 15 s, no reject. */
 	async waitForAuthSettled(): Promise<void> {
+		this._isLoggingOut = true; // blocks retries and wake refreshes; login() resets it
 		this.clearTokenRefreshTimer();
 		let timeoutId: ReturnType<typeof setTimeout> | undefined = undefined;
 		const settle = this.waitForAuthReady().then(() => this._refreshPromise?.catch(() => undefined));
@@ -186,6 +184,7 @@ class AuthStore {
 			})
 		]);
 		clearTimeout(timeoutId);
+		this.clearTokenRefreshTimer(); // a refresh that failed during the wait may have queued one
 	}
 
 	/**

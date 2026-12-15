@@ -247,6 +247,27 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		expect(authStore.isAuthenticated).toBe(false);
 	});
 
+	it('a refresh failing during the logout wait leaves no retry behind', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		authStore.setAccessToken(fakeJwt());
+		let rejectFetch: (reason: unknown) => void = () => undefined;
+		fetchMock.mockImplementationOnce(
+			() => new Promise<Response>((_resolve, reject) => (rejectFetch = reject))
+		);
+
+		const refresh = authStore.refreshAccessToken().catch(() => undefined);
+		const settled = authStore.waitForAuthSettled(); // standalone /logout: no logout() call
+		rejectFetch(new TypeError('Failed to fetch'));
+		await refresh;
+		await settled;
+		fetchMock.mockClear();
+		window.dispatchEvent(new Event('online'));
+		await vi.advanceTimersByTimeAsync(120_000);
+
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
 	it('a new login drops the queued retry of the previous session', async () => {
 		vi.useFakeTimers();
 		const authStore = await loadStore();
