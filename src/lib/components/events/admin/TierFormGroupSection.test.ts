@@ -40,6 +40,18 @@ describe('TierFormGroupSection', () => {
 		).not.toBeInTheDocument();
 	});
 
+	it('says only the buyer is checked against the event gates when N > 1', () => {
+		const a = renderSection();
+		expect(screen.queryByText(/Only the buyer is checked/i)).not.toBeInTheDocument();
+		a.unmount();
+		renderSection({ peoplePerTicket: 4 });
+		expect(
+			screen.getByText(
+				"Only the buyer is checked against the event's requirements and questionnaire. The other people are not."
+			)
+		).toBeInTheDocument();
+	});
+
 	it('keeps the size editable above 1 under seating or grant, and still warns', () => {
 		renderSection({ peoplePerTicket: 4, seatAssignmentMode: 'best_available' as never });
 		expect(sizeInput()).toBeEnabled();

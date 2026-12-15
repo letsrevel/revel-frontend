@@ -12809,6 +12809,7 @@
 			"lockedGrant": "Las entradas de grupo no están disponibles cuando el tipo incluye una membresía.",
 			"requireGuestNames": "Pedir el nombre de cada persona del grupo",
 			"requireGuestNamesHelp": "Si esta opción está desactivada, el pago pide solo el nombre de la persona titular de la entrada principal.",
+			"companionsSkipGates": "Solo la persona compradora se comprueba frente a los requisitos y el cuestionario del evento. Las demás personas no.",
 			"quantityPlaces": "La cantidad cuenta personas. Con grupos de {size}, se pueden vender {groups} grupos."
 		},
 		"tickets": {

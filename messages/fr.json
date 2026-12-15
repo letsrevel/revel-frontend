@@ -12811,6 +12811,7 @@
 			"lockedGrant": "Les billets de groupe ne sont pas disponibles quand la catégorie offre une adhésion.",
 			"requireGuestNames": "Demander le nom de chaque personne du groupe",
 			"requireGuestNamesHelp": "Si cette option est désactivée, le paiement demande seulement le nom du titulaire du billet principal.",
+			"companionsSkipGates": "Seul l'acheteur est vérifié par rapport aux conditions et au questionnaire de l'événement. Les autres personnes ne le sont pas.",
 			"quantityPlaces": "La quantité compte les personnes. Avec des groupes de {size}, tu peux vendre {groups} groupes."
 		},
 		"tickets": {
