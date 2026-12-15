@@ -139,7 +139,7 @@
 	</section>
 	<ResourceTextDialog
 		bind:open={textDialogOpen}
-		title={activeTextResource?.name || 'Untitled Resource'}
+		title={activeTextResource?.name || m['eventResources.untitledResource']()}
 		text={activeTextResource?.text}
 	/>
 {/if}
