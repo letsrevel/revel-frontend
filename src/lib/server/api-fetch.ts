@@ -1,4 +1,5 @@
 import { getRequestEvent } from '$app/server';
+import { client } from '$lib/api/client';
 
 /**
  * Server-side default `fetch` for the generated API client (#1498).
@@ -25,8 +26,11 @@ export const requestScopedFetch: typeof fetch = (input, init) => {
 };
 
 /** Make `requestScopedFetch` the client's default fetch. Server only. */
-export function installRequestScopedFetch(client: {
+export function installRequestScopedFetch(apiClient: {
 	setConfig: (config: { fetch: typeof fetch }) => unknown;
 }): void {
-	client.setConfig({ fetch: requestScopedFetch });
+	apiClient.setConfig({ fetch: requestScopedFetch });
 }
+
+// Installed on import: hooks.server.ts imports this module at server start.
+installRequestScopedFetch(client);
