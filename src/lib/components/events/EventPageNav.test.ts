@@ -58,4 +58,18 @@ describe('EventPageNav', () => {
 		expect(h.getAttribute('tabindex')).toBe('-1');
 		h.remove();
 	});
+
+	it('scrolls without animation when reduced motion is requested', async () => {
+		const h = document.createElement('h2');
+		h.id = 'schedule-heading';
+		document.body.appendChild(h);
+		h.scrollIntoView = vi.fn();
+		const original = window.matchMedia;
+		window.matchMedia = ((q: string) => ({ matches: true, media: q })) as never;
+		render(EventPageNav, { variant: 'desktop', schedule: [{}], hasTiers: true });
+		await userEvent.click(screen.getAllByRole('link')[0]);
+		expect(h.scrollIntoView).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' });
+		window.matchMedia = original;
+		h.remove();
+	});
 });

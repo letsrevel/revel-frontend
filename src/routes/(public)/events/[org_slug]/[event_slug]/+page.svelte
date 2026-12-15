@@ -174,7 +174,11 @@
 
 	/** Scrolls the inline ticket-tier list into view (non-cart fallback). */
 	function scrollToTicketTiers(): void {
-		document.getElementById('ticket-tiers')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		const target = document.getElementById('ticket-tiers');
+		if (!target) return;
+		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		target.style.scrollMarginTop = '5rem';
+		target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 	}
 
 	// Sidebar "Get tickets" CTA → focused tiers dialog (hosts the same
@@ -533,7 +537,7 @@
 					     the EVENT's timezone (#818): same shape as the ticket list and its
 					     modal, and same clock time as the rest of this page. -->
 					{#if userTicket}
-						<div id="my-ticket">
+						<div id="my-ticket" role="region" aria-label={m['eventPageNav.yourTicket']()}>
 							<MyTicket
 								ticket={userTicket}
 								eventName={event.name}
