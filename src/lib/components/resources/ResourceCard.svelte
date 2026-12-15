@@ -21,6 +21,7 @@
 	import ToneTile from '$lib/components/common/ToneTile.svelte';
 	import { getBackendUrl } from '$lib/config/api';
 	import MarkdownContent from '$lib/components/common/MarkdownContent.svelte';
+	import { markdownToPlainText } from '$lib/utils/plain-text';
 	import ResourceTextDialog from './ResourceTextDialog.svelte';
 
 	interface Props {
@@ -153,6 +154,8 @@
 		// For text type, we don't open anything - the content is shown in the preview
 	}
 
+	const textPreview = $derived(markdownToPlainText(resource.text));
+
 	let textDialogOpen = $state(false);
 
 	const isClickable = $derived(
@@ -231,11 +234,7 @@
 			onclick={() => (textDialogOpen = true)}
 			class="w-full min-w-0 rounded-md bg-muted/50 px-3 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 		>
-			<MarkdownContent
-				content={resource.text.split('\n').find((line) => line.trim()) ?? resource.text}
-				inline
-				class="!prose-sm truncate text-muted-foreground [&>*]:m-0"
-			/>
+			<p class="truncate text-muted-foreground">{textPreview}</p>
 		</button>
 		<ResourceTextDialog
 			bind:open={textDialogOpen}
