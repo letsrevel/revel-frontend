@@ -12833,6 +12833,7 @@
 			"lockedGrant": "Gruppentickets sind nicht verfügbar, wenn die Kategorie eine Mitgliedschaft gewährt.",
 			"requireGuestNames": "Namen aller Personen in der Gruppe abfragen",
 			"requireGuestNamesHelp": "Wenn diese Option aus ist, fragt der Checkout nur den Namen der Hauptticketinhaber*in ab.",
+			"companionsSkipGates": "Nur die Käufer*in wird gegen die Anforderungen und den Fragebogen der Veranstaltung geprüft. Die anderen Personen nicht.",
 			"quantityPlaces": "Die Menge zählt Personen. Bei Gruppen mit {size} Personen können {groups} Gruppen verkauft werden."
 		},
 		"tickets": {

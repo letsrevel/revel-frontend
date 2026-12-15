@@ -12843,6 +12843,7 @@
 			"lockedGrant": "I biglietti di gruppo non sono disponibili quando il livello include un'iscrizione.",
 			"requireGuestNames": "Chiedi il nome di ogni persona del gruppo",
 			"requireGuestNamesHelp": "Se questa opzione è disattivata, il checkout chiede solo il nome dell'intestatario del biglietto principale.",
+			"companionsSkipGates": "Solo chi acquista viene controllato rispetto ai requisiti e al questionario dell'evento. Le altre persone no.",
 			"quantityPlaces": "La quantità conta le persone. Con gruppi da {size}, si possono vendere {groups} gruppi."
 		},
 		"tickets": {
