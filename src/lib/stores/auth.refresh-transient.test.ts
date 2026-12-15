@@ -7,7 +7,13 @@ vi.mock('$lib/api/client', () => ({
 	permissionMyPermissions: vi.fn()
 }));
 
+vi.mock('$lib/utils/seat-holds', () => ({
+	hasAnonymousHolds: vi.fn(() => false),
+	releaseAnonymousHolds: vi.fn(async () => undefined)
+}));
+
 import { accountMe, permissionMyPermissions } from '$lib/api/client';
+import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 
 /** A JWT-shaped token whose payload expires `ttlSeconds` from now (default 1 h). */
 function fakeJwt(ttlSeconds = 3600, userId = 'u1'): string {
@@ -26,15 +32,29 @@ function jsonResponse(status: number, body: unknown): Response {
 
 const fetchMock = vi.fn<typeof fetch>();
 
+type Store = (typeof import('./auth.svelte'))['authStore'];
+let current: Store | null = null;
+
+/** A fresh store; afterEach logs it out even when the test fails, so its retry
+ * timer and wake listeners cannot act in a later test. */
+async function loadStore(): Promise<Store> {
+	current = (await import('./auth.svelte')).authStore;
+	return current;
+}
+
 beforeEach(() => {
 	vi.resetModules();
 	fetchMock.mockReset();
 	vi.stubGlobal('fetch', fetchMock);
 	vi.mocked(accountMe).mockResolvedValue({ data: { id: 'u1' } } as never);
 	vi.mocked(permissionMyPermissions).mockResolvedValue({ data: {} } as never);
+	vi.mocked(hasAnonymousHolds).mockReturnValue(false);
+	vi.mocked(releaseAnonymousHolds).mockClear();
 });
 
-afterEach(() => {
+afterEach(async () => {
+	await current?.logout();
+	current = null;
 	vi.unstubAllGlobals();
 	vi.useRealTimers();
 });
@@ -43,7 +63,7 @@ afterEach(() => {
 // (no network after a device wakes up, a 502/5xx, a 429) must not end it.
 describe('authStore refresh: transient failures keep the session (#1496)', () => {
 	it('keeps the session when the refresh request has no network', async () => {
-		const { authStore } = await import('./auth.svelte');
+		const authStore = await loadStore();
 		const token = fakeJwt();
 		authStore.setAccessToken(token);
 		fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
@@ -58,7 +78,7 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 	it.each([502, 503, 500, 429])(
 		'keeps the session on a %i from the refresh endpoint',
 		async (status) => {
-			const { authStore } = await import('./auth.svelte');
+			const authStore = await loadStore();
 			authStore.setAccessToken(fakeJwt());
 			fetchMock.mockResolvedValueOnce(
 				jsonResponse(status, { message: 'Token refresh unavailable' })
@@ -73,7 +93,7 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 
 	it('still ends the session when the refresh is rejected (401 after the heal retry)', async () => {
 		vi.useFakeTimers();
-		const { authStore } = await import('./auth.svelte');
+		const authStore = await loadStore();
 		authStore.setAccessToken(fakeJwt());
 		fetchMock
 			.mockResolvedValueOnce(jsonResponse(401, { message: 'x', rejected: 'fp' }))
@@ -90,7 +110,7 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 
 	it('ends the session, without retrying, when a 200 carries no access token', async () => {
 		vi.useFakeTimers();
-		const { authStore } = await import('./auth.svelte');
+		const authStore = await loadStore();
 		authStore.setAccessToken(fakeJwt());
 		fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
 
@@ -103,7 +123,7 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 
 	it('retries a transient failure on its own and picks up the new token', async () => {
 		vi.useFakeTimers();
-		const { authStore } = await import('./auth.svelte');
+		const authStore = await loadStore();
 		authStore.setAccessToken(fakeJwt());
 		const fresh = fakeJwt(3600, 'u1');
 		fetchMock
@@ -120,7 +140,7 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 
 	it('finishes a cold bootstrap (empty store) once the network is back', async () => {
 		vi.useFakeTimers();
-		const { authStore } = await import('./auth.svelte');
+		const authStore = await loadStore();
 		const fresh = fakeJwt();
 		fetchMock
 			.mockRejectedValueOnce(new TypeError('Failed to fetch'))
@@ -134,9 +154,46 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		authStore.logout();
 	});
 
+	it('releases anonymous seat holds when a retry completes a cold bootstrap', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		vi.mocked(hasAnonymousHolds).mockReturnValue(true);
+		fetchMock
+			.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+			.mockResolvedValueOnce(jsonResponse(200, { access: fakeJwt() }));
+
+		await expect(authStore.refreshAccessToken()).rejects.toThrow();
+		expect(releaseAnonymousHolds).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(60_000);
+
+		expect(releaseAnonymousHolds).toHaveBeenCalledTimes(1);
+		authStore.logout();
+	});
+
+	it('a stale refresh failing after a session swap neither retries nor opens the gate', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		let rejectFetch: (reason: unknown) => void = () => undefined;
+		fetchMock.mockImplementationOnce(
+			() => new Promise<Response>((_resolve, reject) => (rejectFetch = reject))
+		);
+
+		const refresh = authStore.refreshAccessToken();
+		authStore.resetForSwap(); // the new identity's bootstrap gate is armed
+		let gateOpen = false;
+		void authStore.waitForAuthReady().then(() => (gateOpen = true));
+		rejectFetch(new TypeError('Failed to fetch'));
+		await expect(refresh).rejects.toThrow();
+		await vi.advanceTimersByTimeAsync(10_000); // below waitForAuthReady's 15 s cap
+
+		expect(gateOpen).toBe(false);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		authStore.logout();
+	});
+
 	it('does not retry after the user logs out', async () => {
 		vi.useFakeTimers();
-		const { authStore } = await import('./auth.svelte');
+		const authStore = await loadStore();
 		authStore.setAccessToken(fakeJwt());
 		fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
@@ -151,7 +208,7 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 
 	it('runs a pending retry at once when the browser comes back online', async () => {
 		vi.useFakeTimers();
-		const { authStore } = await import('./auth.svelte');
+		const authStore = await loadStore();
 		const fresh = fakeJwt();
 		fetchMock
 			.mockRejectedValueOnce(new TypeError('Failed to fetch'))
@@ -168,7 +225,7 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 
 	it('refreshes at once when the page becomes visible after the device slept', async () => {
 		vi.useFakeTimers();
-		const { authStore } = await import('./auth.svelte');
+		const authStore = await loadStore();
 		authStore.setAccessToken(fakeJwt(3600));
 		const fresh = fakeJwt(7200);
 		fetchMock.mockResolvedValue(jsonResponse(200, { access: fresh }));

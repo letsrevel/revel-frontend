@@ -11,7 +11,7 @@ import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '$lib/schemas/profil
 import { getImpersonationInfo, type ImpersonationInfo } from '$lib/utils/impersonation';
 import { decodeToken } from './jwt';
 import { clearGuestHoldToken } from '$lib/utils/guest-hold';
-import { hasAnonymousHolds } from '$lib/utils/seat-holds';
+import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 import { AuthFetchError, hydrationRetryDelay, isTransientAuthError } from './auth-transient';
 import {
 	RefreshRetry,
@@ -31,9 +31,14 @@ class AuthStore {
 	private _permissions = $state<OrganizationPermissionsSchema | null>(null);
 	private _isLoading = $state<boolean>(false);
 	private _tokenExpiryTimer: ReturnType<typeof setTimeout> | null = null;
-	// Retries a transiently failed refresh, and refreshes on wake (#1496).
+	// Retries a transiently failed refresh, and refreshes on wake (#1496). A retry that
+	// completes a cold bootstrap releases anonymous seat holds, as the layout's would.
 	private _refreshRetry = new RefreshRetry({
-		refresh: () => this.refreshAccessToken(),
+		refresh: async () => {
+			const recovering = !this._accessToken;
+			await this.refreshAccessToken();
+			if (recovering && this._accessToken && hasAnonymousHolds()) void releaseAnonymousHolds();
+		},
 		shouldRefreshOnWake: () =>
 			!this._isLoggingOut &&
 			!this.isImpersonated &&
@@ -382,19 +387,16 @@ class AuthStore {
 		}
 	}
 
-	/**
-	 * Internal method that performs the actual refresh
-	 * Should only be called by refreshAccessToken()
-	 */
 	private async _performRefresh(): Promise<void> {
+		const gen = this._sessionGen;
 		try {
 			// POST /api/auth/refresh (the refresh token is an httpOnly cookie):
 			// cross-tab lock, race heal, dead-cookie clear (auth-refresh.ts, #950).
 			const access = await fetchRefreshedAccessToken();
 
-			// Logout wins a race with an in-flight refresh. (`!_accessToken` is not
-			// the check: a cold bootstrap starts with an empty store by design.)
-			if (this._isLoggingOut) return;
+			// Logout or a session swap wins a race with an in-flight refresh.
+			// (`!_accessToken` is not the check: a cold bootstrap starts empty.)
+			if (this._isLoggingOut || gen !== this._sessionGen) return;
 
 			this._refreshRetry.cancel();
 			this.setAccessToken(access); // also schedules the next refresh
@@ -403,6 +405,7 @@ class AuthStore {
 			// (429, 5xx, network) keeps the session and retries (#1207).
 			await this.hydrate();
 		} catch (error) {
+			if (gen !== this._sessionGen) throw error; // stale: the new session decides
 			// No network, 429 or 5xx says nothing about the session: keep it and
 			// retry (#1496). Only a definitive failure (401, no token) ends it.
 			if (isTransientRefreshError(error) && !this._isLoggingOut) {
