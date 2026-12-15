@@ -56,19 +56,15 @@ describe('API client 401 interceptor after a failed refresh', () => {
 		expect(store.refreshAccessToken).not.toHaveBeenCalled();
 	});
 
-	it('retries with the new session token when a login took over meanwhile', async () => {
+	it('never replays a call under a token that took over meanwhile', async () => {
 		store.refreshAccessToken.mockImplementationOnce(async () => {
-			store.accessToken = 'new-session-token'; // login() landed during the failed refresh
+			store.accessToken = 'other-identity-token'; // login or swap landed meanwhile
 			throw new RefreshNetworkError(new TypeError('Failed to fetch'));
 		});
-		fetchMock
-			.mockResolvedValueOnce(new Response(null, { status: 401 }))
-			.mockResolvedValueOnce(Response.json({ id: 'u1' }));
 
 		const { response } = await accountMe();
 
-		expect(response?.status).toBe(200);
-		const retried = fetchMock.mock.calls[1][0] as Request;
-		expect(retried.headers.get('Authorization')).toBe('Bearer new-session-token');
+		expect(response?.status).toBe(503);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 });

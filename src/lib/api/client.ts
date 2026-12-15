@@ -155,7 +155,6 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 	}
 
 	isRefreshing = true;
-	const usedToken = authStore.accessToken;
 
 	try {
 		// Use the centralized refresh method from authStore
@@ -188,14 +187,6 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 		console.error('[API CLIENT] Token refresh error:', error);
 		isRefreshing = false;
 		const answer = responseAfterFailedRefresh(error, response);
-		// A new session (login, swap) took over while the old refresh failed: retry with its token.
-		const fresh = authStore.accessToken;
-		if (answer !== response && fresh && fresh !== usedToken) {
-			processQueue(null, fresh);
-			const retried = request.clone();
-			retried.headers.set('Authorization', `Bearer ${fresh}`);
-			return fetch(retried);
-		}
 		if (answer !== response) {
 			// Transient (#1496): the session stays and the store retries the refresh.
 			// Queued calls get the same "unavailable" answer instead of an error.
