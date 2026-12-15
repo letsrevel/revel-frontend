@@ -6,12 +6,11 @@
 	import EventHeader from '$lib/components/events/EventHeader.svelte';
 	import EventDetails from '$lib/components/events/EventDetails.svelte';
 	import EventActionSidebar from '$lib/components/events/EventActionSidebar.svelte';
-	import EventSeriesLinkCard from '$lib/components/events/EventSeriesLinkCard.svelte';
 	import EventTagsSection from '$lib/components/events/EventTagsSection.svelte';
 	import ActiveOfferBanner from '$lib/components/events/waitlist/ActiveOfferBanner.svelte';
-	import OrganizationInfo from '$lib/components/events/OrganizationInfo.svelte';
 	import PotluckSection from '$lib/components/events/PotluckSection.svelte';
 	import DietarySummary from '$lib/components/events/DietarySummary.svelte';
+	import EventSideCards from './EventSideCards.svelte';
 	import EventPageNav from '$lib/components/events/EventPageNav.svelte';
 	import EventResources from '$lib/components/events/EventResources.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -19,7 +18,6 @@
 	import EventSchedule from '$lib/components/events/EventSchedule.svelte';
 	import EventAnnouncements from '$lib/components/announcements/EventAnnouncements.svelte';
 	import EventGuestSignInPrompt from '$lib/components/events/EventGuestSignInPrompt.svelte';
-	import AttendeeList from '$lib/components/events/AttendeeList.svelte';
 	import TicketTierList from '$lib/components/tickets/TicketTierList.svelte';
 	import TicketTiersDialog from '$lib/components/tickets/TicketTiersDialog.svelte';
 	import EventSeriesPassOffers from '$lib/components/series-passes/EventSeriesPassOffers.svelte';
@@ -566,40 +564,7 @@
 						{@render tierList('ticket-tiers')}
 					{/if}
 
-					<!-- Organization Info (below details on mobile, hidden on desktop) -->
-					<div class="lg:hidden">
-						<OrganizationInfo
-							organization={event.organization}
-							isAuthenticated={data.isAuthenticated}
-							isMember={data.isMember}
-							membershipTier={data.membershipTier}
-							membershipStatus={data.membershipStatus}
-							isOwner={data.isOwner}
-							isStaff={data.isStaff}
-						/>
-					</div>
-
-					<!-- Event Series (mobile only) -->
-					{#if event.event_series}
-						<EventSeriesLinkCard
-							series={event.event_series}
-							orgSlug={event.organization.slug}
-							headingId="series-heading-mobile"
-							class="lg:hidden"
-						/>
-					{/if}
-
-					<!-- Attendee List (mobile only) -->
-					<div class="lg:hidden">
-						<AttendeeList
-							eventId={event.id}
-							totalAttendees={event.attendee_count}
-							isAuthenticated={data.isAuthenticated}
-							listDisclosed={viewerVisibility.show_attendee_list}
-							userVisibility={data.userVisibility}
-							showPronounDistribution={viewerVisibility.show_pronoun_distribution}
-						/>
-					</div>
+					<EventSideCards {data} {event} {viewerVisibility} variant="mobile" />
 				</div>
 
 				<!-- Right Column: Action Sidebar (desktop only) -->
@@ -607,35 +572,7 @@
 					<div class="sticky top-4 space-y-6">
 						{@render actionSidebar()}
 
-						<!-- Organization Info (desktop only) -->
-						<OrganizationInfo
-							organization={event.organization}
-							isAuthenticated={data.isAuthenticated}
-							isMember={data.isMember}
-							membershipTier={data.membershipTier}
-							membershipStatus={data.membershipStatus}
-							isOwner={data.isOwner}
-							isStaff={data.isStaff}
-						/>
-
-						<!-- Event Series (desktop only) -->
-						{#if event.event_series}
-							<EventSeriesLinkCard
-								series={event.event_series}
-								orgSlug={event.organization.slug}
-								headingId="series-heading-desktop"
-							/>
-						{/if}
-
-						<!-- Attendee List (desktop only) -->
-						<AttendeeList
-							eventId={event.id}
-							totalAttendees={event.attendee_count}
-							isAuthenticated={data.isAuthenticated}
-							listDisclosed={viewerVisibility.show_attendee_list}
-							userVisibility={data.userVisibility}
-							showPronounDistribution={viewerVisibility.show_pronoun_distribution}
-						/>
+						<EventSideCards {data} {event} {viewerVisibility} variant="desktop" />
 
 						{@render pageNav('desktop')}
 					</div>
