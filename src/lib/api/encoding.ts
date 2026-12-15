@@ -31,12 +31,18 @@ export function applyServerAcceptEncoding(request: Request): Request {
 /**
  * If `response` carries an encoding Node cannot decode, repeat the (idempotent)
  * request asking for an uncompressed body. Otherwise return `response` as-is.
+ * `fetchFn` is the client's resolved fetch, so the retry takes the same route
+ * as the first request (on the server: the request's event.fetch, #1498).
  */
-export async function retryUndecodable(response: Response, request: Request): Promise<Response> {
+export async function retryUndecodable(
+	response: Response,
+	request: Request,
+	fetchFn: typeof fetch = fetch
+): Promise<Response> {
 	if (!hasUndecodableEncoding(response)) return response;
 	if (request.method !== 'GET' && request.method !== 'HEAD') return response;
 
 	const retry = request.clone();
 	retry.headers.set('Accept-Encoding', 'identity');
-	return fetch(retry);
+	return fetchFn(retry);
 }

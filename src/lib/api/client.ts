@@ -88,8 +88,8 @@ generatedClient.interceptors.request.use(async (request, _options) => {
 });
 
 // Server only: re-request once uncompressed if an undecodable (zstd) body slips through.
-generatedClient.interceptors.response.use(async (response, request) =>
-	browser ? response : retryUndecodable(response, request)
+generatedClient.interceptors.response.use(async (response, request, options) =>
+	browser ? response : retryUndecodable(response, request, options.fetch)
 );
 
 // Remember `guest_hold_token` from hold / best-available responses, 409s included.

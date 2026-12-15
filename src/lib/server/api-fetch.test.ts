@@ -57,4 +57,22 @@ describe('server-side SDK calls use the request-scoped fetch (#1498)', () => {
 		expect(explicit).toHaveBeenCalledTimes(1);
 		expect(eventFetch).not.toHaveBeenCalled();
 	});
+
+	it('sends the zstd retry through event.fetch too', async () => {
+		installRequestScopedFetch(client);
+		const zstd = new Response('x', { headers: { 'content-encoding': 'zstd' } });
+		const eventFetch = vi
+			.fn()
+			.mockResolvedValueOnce(zstd)
+			.mockResolvedValueOnce(Response.json({ id: 'u1' }));
+		const globalFetch = vi.spyOn(globalThis, 'fetch');
+		mocks.event = { fetch: eventFetch as unknown as typeof fetch };
+
+		await accountMe();
+
+		expect(eventFetch).toHaveBeenCalledTimes(2);
+		const [retry] = eventFetch.mock.calls[1] as unknown as [Request];
+		expect(retry.headers.get('accept-encoding')).toBe('identity');
+		expect(globalFetch).not.toHaveBeenCalled();
+	});
 });
