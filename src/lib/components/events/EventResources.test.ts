@@ -51,3 +51,30 @@ describe('EventResources', () => {
 		);
 	});
 });
+
+describe('EventResources text resources', () => {
+	const textResource: AdditionalResourceSchema = {
+		id: 'r3',
+		name: 'House rules',
+		resource_type: 'text',
+		text: '## Rules\n\n**Be kind** to everyone.'
+	};
+
+	it('renders the preview as markdown, not raw syntax', () => {
+		const { container } = render(EventResources, { resources: [textResource] });
+		expect(container.textContent).not.toContain('##');
+		expect(container.textContent).not.toContain('**');
+		expect(container.querySelector('strong')?.textContent).toBe('Be kind');
+	});
+
+	it('opens a dialog with the full rendered text', async () => {
+		render(EventResources, { resources: [textResource] });
+
+		await userEvent.click(screen.getByRole('button', { name: /^read$/i }));
+
+		const dialog = await screen.findByRole('dialog');
+		expect(dialog).toHaveTextContent('House rules');
+		expect(dialog.querySelector('strong')?.textContent).toBe('Be kind');
+		expect(dialog.textContent).not.toContain('**');
+	});
+});
