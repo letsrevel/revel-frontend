@@ -59,11 +59,36 @@ describe('TicketTable attribution line', () => {
 });
 
 describe('TicketTable badge wrapping', () => {
-	it('wraps and bounds the status and group badges so the Actions column stays visible', () => {
-		renderTable([ticket({ id: 'aaaaaaaa-1', group_id: 'aaaaaaaa-1' })]);
+	it('wraps and bounds the status badges so the Actions column stays visible', () => {
+		renderTable([ticket({ id: 'aaaaaaaa-1', group_size: 2 })]);
 		const row = screen.getByTestId('ticket-row-badges');
 		expect(row).toHaveClass('flex-wrap');
 		expect(row.className).toMatch(/max-w-/);
 		expect(row.closest('div.overflow-x-auto')).not.toBeNull();
+	});
+});
+
+describe('TicketTable group ticket', () => {
+	it('shows one row with the group badge and the other names, and no group id or included-price text', () => {
+		renderTable([
+			ticket({
+				id: 'aaaaaaaa-1',
+				group_size: 3,
+				group_members: [
+					{ id: 'm1', guest_name: 'Bea' },
+					{ id: 'm2', guest_name: 'Cy' }
+				]
+			})
+		]);
+		expect(screen.getAllByTestId('group-ticket-badge')).toHaveLength(1);
+		expect(screen.getByTestId('group-ticket-badge')).toHaveTextContent('Group ticket, admits 3');
+		expect(screen.getByTestId('group-ticket-members')).toHaveTextContent('With Bea, Cy');
+		expect(screen.queryByText(/included in the group price/i)).toBeNull();
+		expect(screen.queryByText(/Group ID/i)).toBeNull();
+	});
+
+	it('shows no group badge for a single ticket', () => {
+		renderTable([ticket({ id: 'aaaaaaaa-1', group_size: null })]);
+		expect(screen.queryByTestId('group-ticket-badge')).toBeNull();
 	});
 });

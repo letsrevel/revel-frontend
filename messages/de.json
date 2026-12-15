@@ -12803,7 +12803,7 @@
 				}
 			],
 			"groupHeading": "Gruppe {index}",
-			"leadNameLabel": "Name der Hauptticketinhaber*in (Gruppe {index})",
+			"leadNameLabel": "Name der Ticketinhaber*in (Gruppe {index})",
 			"companionNameLabel": "Name von Person {person} (Gruppe {index})",
 			"companionNamesRequired": "Bitte gib für jede Person in der Gruppe einen Namen ein",
 			"stepperLabel": "Anzahl der Gruppen für {tierName}",
@@ -12811,28 +12811,34 @@
 				{
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
-					"match": { "countPlural=one": "{count} Person", "countPlural=*": "{count} Personen" }
+					"match": {
+						"countPlural=one": "{count} Person",
+						"countPlural=*": "{count} Personen"
+					}
 				}
 			],
 			"stepperUnit": [
 				{
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
-					"match": { "countPlural=one": "Gruppe", "countPlural=*": "Gruppen" }
+					"match": {
+						"countPlural=one": "Gruppe",
+						"countPlural=*": "Gruppen"
+					}
 				}
 			],
-			"leadNamesRequired": "Bitte gib für jede Gruppe den Namen der Person mit dem Hauptticket ein"
+			"leadNamesRequired": "Bitte gib für jede Gruppe den Namen der Ticketinhaber*in ein"
 		},
 		"tierForm": {
 			"sectionTitle": "Gruppentickets",
 			"peoplePerTicket": "Personen pro Ticket",
-			"peoplePerTicketHelp": "Gib mehr als 1 ein, um ein Ticket für eine Gruppe zu verkaufen, zum Beispiel 2 für ein Paarticket. Der Preis gilt für die ganze Gruppe. Jede Person erhält ein eigenes Ticket und checkt selbst ein.",
+			"peoplePerTicketHelp": "Gib mehr als 1 ein, um ein Ticket für eine Gruppe zu verkaufen, zum Beispiel 2 für ein Paarticket. Der Preis gilt für die ganze Gruppe. Die Gruppe erhält ein Ticket, und ein Scan checkt alle ein.",
 			"rules": "Eine Gruppenkategorie kann keine Sitzplätze, keine Preise nach Platzkategorie, keine Mitgliedschaft und keinen Serienpass nutzen. Die Menge muss ein Vielfaches der Gruppengröße sein. Die maximale Ticketzahl pro Person der Veranstaltung muss mindestens der Gruppengröße entsprechen.",
 			"lockedSold": "Du kannst die Gruppengröße nicht mehr ändern, sobald Tickets dieser Kategorie verkauft sind.",
 			"lockedSeating": "Gruppentickets sind mit Sitzplätzen nicht verfügbar.",
 			"lockedGrant": "Gruppentickets sind nicht verfügbar, wenn die Kategorie eine Mitgliedschaft gewährt.",
 			"requireGuestNames": "Namen aller Personen in der Gruppe abfragen",
-			"requireGuestNamesHelp": "Wenn diese Option aus ist, fragt der Checkout nur den Namen der Hauptticketinhaber*in ab.",
+			"requireGuestNamesHelp": "Wenn diese Option aus ist, fragt der Checkout nur den Namen der Ticketinhaber*in ab.",
 			"companionsSkipGates": "Nur die Käufer*in wird gegen die Anforderungen und den Fragebogen der Veranstaltung geprüft. Die anderen Personen nicht.",
 			"quantityPlaces": "Die Menge zählt Personen. Bei Gruppen mit {size} Personen können {groups} Gruppen verkauft werden."
 		},
@@ -12842,35 +12848,61 @@
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
 					"match": {
-						"countPlural=one": "Gruppe mit {count} Person",
-						"countPlural=*": "Gruppe mit {count} Personen"
+						"countPlural=one": "Gruppenticket für {count} Person",
+						"countPlural=*": "Gruppenticket für {count} Personen"
 					}
 				}
 			],
-			"leadBadge": "Hauptticket",
-			"groupIdLabel": "Gruppe {id}",
 			"cancelWholeGroup": [
 				{
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
 					"match": {
-						"countPlural=one": "Dieses Ticket gehört zu einer Gruppe. Wenn du es stornierst, werden alle {count} Tickets der Gruppe storniert.",
-						"countPlural=*": "Dieses Ticket gehört zu einer Gruppe. Wenn du es stornierst, werden alle {count} Tickets der Gruppe storniert."
+						"countPlural=one": "Dieses Gruppenticket gilt für {count} Person. Wenn du es stornierst, wird es für die ganze Gruppe storniert.",
+						"countPlural=*": "Dieses Gruppenticket gilt für {count} Personen. Wenn du es stornierst, wird es für die ganze Gruppe storniert."
 					}
 				}
 			],
 			"refundWholeGroup": "Die Rückerstattung gilt für die ganze Gruppe.",
-			"includedInGroupPrice": "Im Gruppenpreis enthalten"
+			"withMembers": "Mit {names}"
 		},
 		"checkIn": {
-			"groupTotalLabel": "Gruppengesamtpreis ({currency})",
-			"groupTotalHelp": "Gib den Preis für die ganze Gruppe ein. Er wird einmal für die Gruppe erfasst.",
-			"priceAlreadyRecorded": "Für diese Gruppe wurde beim Check-in bereits ein anderer Preis erfasst.",
-			"groupPriceRecorded": "Der Preis der Gruppe ist gespeichert: {price}. Du kannst das Feld leer lassen."
+			"groupTotalLabel": "Gesamtpreis für die Gruppe ({currency})",
+			"groupTotalHelp": "Gib den Preis für die ganze Gruppe ein.",
+			"checksInAll": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "Checkt {count} Person ein",
+						"countPlural=*": "Checkt alle {count} Personen ein"
+					}
+				}
+			],
+			"alreadyCheckedIn": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "Dieses Gruppenticket wurde bereits eingecheckt ({count} Person).",
+						"countPlural=*": "Dieses Gruppenticket wurde bereits eingecheckt ({count} Personen)."
+					}
+				}
+			],
+			"checkedInAll": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "{count} Person ist eingecheckt.",
+						"countPlural=*": "Alle {count} Personen sind eingecheckt."
+					}
+				}
+			]
 		},
 		"confirmPayment": {
-			"notice": "Dieses Ticket gehört zu einer Gruppe. Wenn du die Zahlung bestätigst, werden alle {count} Tickets der Gruppe bestätigt. Der Betrag ist der Gesamtpreis für die ganze Gruppe.",
-			"unconfirmNotice": "Dieses Ticket gehört zu einer Gruppe. Damit werden alle {count} Tickets der Gruppe wieder auf ausstehend gesetzt."
+			"notice": "Dieses Gruppenticket gilt für {count} Personen. Wenn du die Zahlung bestätigst, wird sie für die ganze Gruppe bestätigt. Der Betrag ist der Gesamtpreis für die Gruppe.",
+			"unconfirmNotice": "Dieses Gruppenticket gilt für {count} Personen. Damit wird es für die ganze Gruppe wieder auf ausstehend gesetzt."
 		},
 		"admin": {
 			"groupsOf": "Gruppen zu {size}",
@@ -12878,6 +12910,10 @@
 		},
 		"integrations": {
 			"tierGroup": "Gruppenticket-Kategorien können auf dieser Plattform nicht gelistet werden."
+		},
+		"rename": {
+			"personLabel": "Wessen Namen möchtest du ändern?",
+			"unnamedPerson": "Person {number}"
 		}
 	}
 }

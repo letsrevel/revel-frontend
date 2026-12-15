@@ -64,10 +64,31 @@ describe('TicketCardList labels and badge wrapping', () => {
 		expect(screen.queryByText('Payment::')).not.toBeInTheDocument();
 	});
 
-	it('lets the status and group badges wrap inside the card', () => {
-		renderCards([ticket({ id: 'aaaaaaaa-1', group_id: 'aaaaaaaa-1' })]);
+	it('lets the status badges wrap inside the card', () => {
+		renderCards([ticket({ id: 'aaaaaaaa-1', group_size: 2 })]);
 		const row = screen.getByTestId('ticket-card-badges');
 		expect(row).toHaveClass('flex-wrap');
 		expect(row.previousElementSibling).toHaveClass('min-w-0');
+	});
+});
+
+describe('TicketCardList group ticket', () => {
+	it('shows one card with the group badge and the other names', () => {
+		renderCards([
+			ticket({
+				id: 'aaaaaaaa-1',
+				group_size: 2,
+				group_members: [{ id: 'm1', guest_name: 'Bea' }]
+			})
+		]);
+		expect(screen.getAllByTestId('group-ticket-badge')).toHaveLength(1);
+		expect(screen.getByTestId('group-ticket-badge')).toHaveTextContent('Group ticket, admits 2');
+		expect(screen.getByTestId('group-ticket-members')).toHaveTextContent('With Bea');
+		expect(screen.queryByText(/included in the group price/i)).toBeNull();
+	});
+
+	it('shows no group badge for a single ticket', () => {
+		renderCards([ticket({ id: 'aaaaaaaa-1' })]);
+		expect(screen.queryByTestId('group-ticket-badge')).toBeNull();
 	});
 });

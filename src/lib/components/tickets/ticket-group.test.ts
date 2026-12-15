@@ -1,45 +1,66 @@
 import { describe, it, expect } from 'vitest';
-import { groupPricePrefill, orderGroupsLeadFirst } from './ticket-group';
+import { groupMemberNames, groupSizeOf, needsPwycPrice, pwycPrefill } from './ticket-group';
 
-const tier = { pwyc_min: '5.00' };
-
-describe('groupPricePrefill', () => {
-	it('uses the recorded group price for a companion', () => {
-		const comp = { id: 'C', group_id: 'L', price_paid: '0.00', group_price_paid: '40.00', tier };
-		expect(groupPricePrefill(comp)).toBe('40.00');
+describe('groupSizeOf', () => {
+	it('returns the size of a group ticket', () => {
+		expect(groupSizeOf({ group_size: 3 })).toBe(3);
 	});
 
-	it('is empty for a companion with no positive group price', () => {
-		const comp = { id: 'C', group_id: 'L', price_paid: '0.00', tier };
-		expect(groupPricePrefill(comp)).toBe('');
-		expect(groupPricePrefill({ ...comp, group_price_paid: null })).toBe('');
-		expect(groupPricePrefill({ ...comp, group_price_paid: '0.00' })).toBe('');
-	});
-
-	it('keeps the single-ticket prefill for a lead', () => {
-		const lead = { id: 'L', group_id: 'L', price_paid: null, group_price_paid: '12.50', tier };
-		expect(groupPricePrefill(lead)).toBe('5.00');
-		expect(groupPricePrefill({ ...lead, price_paid: '12.50' })).toBe('12.50');
+	it('is null for a single ticket', () => {
+		expect(groupSizeOf({ group_size: null })).toBeNull();
+		expect(groupSizeOf({ group_size: 1 })).toBeNull();
+		expect(groupSizeOf({})).toBeNull();
+		expect(groupSizeOf(null)).toBeNull();
 	});
 });
 
-describe('orderGroupsLeadFirst', () => {
-	it('puts each lead first, keeps groups together and the rest stable', () => {
-		const tickets = [
-			{ id: 'S1' },
-			{ id: 'C1', group_id: 'L1' },
-			{ id: 'L1', group_id: 'L1' },
-			{ id: 'S2' },
-			{ id: 'C2', group_id: 'L2' },
-			{ id: 'L2', group_id: 'L2' }
-		];
-		expect(orderGroupsLeadFirst(tickets).map((t) => t.id)).toEqual([
-			'S1',
-			'L1',
-			'C1',
-			'S2',
-			'L2',
-			'C2'
-		]);
+describe('groupMemberNames', () => {
+	it('lists the other people in order, skipping empty names', () => {
+		expect(
+			groupMemberNames({
+				group_members: [
+					{ id: 'a', guest_name: 'Ben' },
+					{ id: 'b', guest_name: '' },
+					{ id: 'c', guest_name: 'Carla' }
+				]
+			})
+		).toEqual(['Ben', 'Carla']);
+	});
+
+	it('is empty for a single ticket', () => {
+		expect(groupMemberNames({})).toEqual([]);
+		expect(groupMemberNames(undefined)).toEqual([]);
+	});
+});
+
+describe('needsPwycPrice', () => {
+	it('is true for a PWYC tier paid offline or at the door', () => {
+		expect(needsPwycPrice({ tier: { price_type: 'pwyc', payment_method: 'offline' } })).toBe(true);
+		expect(needsPwycPrice({ tier: { price_type: 'pwyc', payment_method: 'at_the_door' } })).toBe(
+			true
+		);
+	});
+
+	it('is false for online PWYC and fixed prices', () => {
+		expect(needsPwycPrice({ tier: { price_type: 'pwyc', payment_method: 'online' } })).toBe(false);
+		expect(needsPwycPrice({ tier: { price_type: 'fixed', payment_method: 'offline' } })).toBe(
+			false
+		);
+	});
+});
+
+describe('pwycPrefill', () => {
+	it('uses the recorded price first', () => {
+		expect(pwycPrefill({ price_paid: '45.00', tier: { pwyc_min: '5.00' } })).toBe('45.00');
+	});
+
+	it('falls back to the tier minimum, the same for a group ticket', () => {
+		expect(pwycPrefill({ tier: { pwyc_min: '5.00' } })).toBe('5.00');
+		expect(pwycPrefill({ price_paid: null, tier: { pwyc_min: '5.00' } })).toBe('5.00');
+	});
+
+	it('is empty with neither', () => {
+		expect(pwycPrefill({ tier: {} })).toBe('');
+		expect(pwycPrefill(null)).toBe('');
 	});
 });

@@ -10,7 +10,8 @@
 	import UnknownHolderBadge from '$lib/components/common/UnknownHolderBadge.svelte';
 	import ErasedHolderBadge from '$lib/components/common/ErasedHolderBadge.svelte';
 	import { formatMoney, formatPrice } from '$lib/utils/format';
-	import { isGroupCompanion, isRecordedGroupPrice, needsPwycPrice } from './ticket-group';
+	import GroupTicketSummary from './GroupTicketSummary.svelte';
+	import { groupSizeOf, needsPwycPrice, pwycPrefill } from './ticket-group';
 	import {
 		getGuestNameIfDifferent,
 		getSeatDisplay,
@@ -79,10 +80,10 @@
 		 * may check people in); rows from the attendee list don't carry it.
 		 */
 		private_note?: string | null;
-		/** Set on every member of a group ticket (the lead's id); null for a single ticket. */
-		group_id?: string | null;
-		/** The lead's recorded price, on every member of a group; null for a single ticket. */
-		group_price_paid?: string | null;
+		/** People the ticket admits; null or 1 for a single ticket. */
+		group_size?: number | null;
+		/** The people other than the holder (the ticket's own guest name is the holder). */
+		group_members?: ReadonlyArray<{ id: string; guest_name: string }> | null;
 	}
 
 	interface Props {
@@ -118,48 +119,10 @@
 	 */
 	const needsPwycInput = $derived(!!ticket && needsPwycPrice(ticket));
 
-	/** A companion of a group ticket (its recorded price is 0.00; the lead holds the group price). */
-	const isCompanion = $derived(isGroupCompanion(ticket));
-
-	/** The group price recorded on the lead, when it is a positive amount. */
-	const recordedGroupPrice = $derived(
-		isRecordedGroupPrice(ticket?.group_price_paid) ? ticket.group_price_paid : null
-	);
-
-	/**
-	 * The price is optional only for a companion of an already-paid group whose group
-	 * price is recorded. A pending companion's check-in confirms the group: required.
-	 */
-	const priceOptional = $derived(
-		isCompanion && ticket?.status !== 'pending' && recordedGroupPrice !== null
-	);
+	/** How many people a group ticket admits (null for a single ticket). */
+	const groupSize = $derived(groupSizeOf(ticket));
 
 	const currencyCode = $derived(ticket?.tier?.currency?.toUpperCase() || 'EUR');
-
-	const recordedPriceLabel = $derived(formatMoney(recordedGroupPrice, currencyCode));
-
-	/**
-	 * What a companion's price row shows instead of its own 0.00: the recorded group price,
-	 * else the fixed tier price. Null (row hidden) for a PWYC tier with no recorded price.
-	 */
-	const companionGroupPrice = $derived.by(() => {
-		if (!isCompanion) return null;
-		if (recordedGroupPrice !== null) return formatPrice(recordedGroupPrice, ticket?.tier?.currency);
-		if (ticket?.tier?.price_type === 'pwyc') return null;
-		// The list price is the amount to collect only for an UNPAID offline or
-		// at-the-door group. Online groups never stamp a price (discounts, VAT and
-		// category prices live on the lead's payment), and a paid group's price
-		// would come from group_price_paid above: show nothing rather than a
-		// list price the buyer may not have paid.
-		const method = ticket?.tier?.payment_method;
-		if (ticket?.status !== 'pending' || (method !== 'offline' && method !== 'at_the_door')) {
-			return null;
-		}
-		const tierPrice = ticket?.tier?.price;
-		return tierPrice !== undefined && tierPrice !== null
-			? formatPrice(tierPrice, ticket?.tier?.currency)
-			: null;
-	});
 
 	let dialogEl = $state<HTMLDivElement | null>(null);
 	let previouslyFocused: Element | null = null;
@@ -181,10 +144,7 @@
 	 * Whether the confirm button can be clicked
 	 */
 	const canSubmit = $derived(
-		!isLoading &&
-			(!needsPwycInput ||
-				(priceOptional && pwycPricePaid === '') ||
-				(pwycPricePaid !== '' && parseFloat(pwycPricePaid) > 0))
+		!isLoading && (!needsPwycInput || (pwycPricePaid !== '' && parseFloat(pwycPricePaid) > 0))
 	);
 
 	/**
@@ -252,12 +212,7 @@
 	// Pre-fill with pwyc_min on open, reset on close
 	$effect(() => {
 		if (isOpen && needsPwycInput && ticket?.tier) {
-			// A companion never prefills its own 0.00. A pending one gets the recorded group price.
-			pwycPricePaid = isCompanion
-				? ticket.status === 'pending'
-					? (recordedGroupPrice ?? '')
-					: ''
-				: ticket.price_paid || ticket.tier.pwyc_min || '';
+			pwycPricePaid = pwycPrefill(ticket);
 		}
 		if (!isOpen) {
 			pwycPricePaid = '';
@@ -378,7 +333,11 @@
 				<ComplianceCallout tone={statusInfo.tone} role={null} testId="checkin-status">
 					<p class="font-semibold">{statusInfo.label}</p>
 					{#if ticket.status === 'checked_in'}
-						<p>{m['checkInDialog.alreadyCheckedIn']()}</p>
+						<p>
+							{groupSize != null
+								? m['groupTickets.checkIn.alreadyCheckedIn']({ count: groupSize })
+								: m['checkInDialog.alreadyCheckedIn']()}
+						</p>
 					{:else if ticket.status === 'cancelled'}
 						<p>{m['checkInDialog.ticketCancelled']()}</p>
 					{:else if needsPaymentConfirmation}
@@ -432,24 +391,25 @@
 							<span class="text-sm text-muted-foreground">{m['checkInDialog.tier']()}</span>
 							<span class="font-medium">{ticket.tier?.name || 'N/A'}</span>
 						</div>
-						{#if !isCompanion}
-							<div class="flex items-center justify-between px-4 py-3">
-								<span class="text-sm text-muted-foreground">{m['checkInDialog.price']()}</span>
-								<span class="font-medium">
-									{priceDisplay}
-								</span>
-							</div>
-						{:else if companionGroupPrice}
+						{#if groupSize != null}
 							<div
-								class="flex items-center justify-between px-4 py-3"
-								data-testid="checkin-price-row"
+								class="flex items-center justify-between gap-3 px-4 py-3"
+								data-testid="checkin-group-row"
 							>
-								<span class="text-sm text-muted-foreground">
-									{m['groupTickets.checkIn.groupTotalLabel']({ currency: currencyCode })}
-								</span>
-								<span class="font-medium">{companionGroupPrice}</span>
+								<GroupTicketSummary {ticket} />
+								{#if canCheckIn(ticket.status, needsPaymentConfirmation)}
+									<span class="text-sm font-medium">
+										{m['groupTickets.checkIn.checksInAll']({ count: groupSize })}
+									</span>
+								{/if}
 							</div>
 						{/if}
+						<div class="flex items-center justify-between px-4 py-3">
+							<span class="text-sm text-muted-foreground">{m['checkInDialog.price']()}</span>
+							<span class="font-medium">
+								{priceDisplay}
+							</span>
+						</div>
 						<div class="flex items-center justify-between px-4 py-3">
 							<span class="text-sm text-muted-foreground">
 								{m['checkInDialog.paymentMethod']()}
@@ -480,7 +440,7 @@
 				{#if needsPwycInput}
 					<div class="space-y-2">
 						<label for="checkin-pwyc-price-input" class="block text-sm font-medium text-foreground">
-							{ticket.group_id
+							{groupSize != null
 								? m['groupTickets.checkIn.groupTotalLabel']({ currency: currencyCode })
 								: m['checkInDialog.amountPaid']({ currency: currencyCode })}
 						</label>
@@ -494,19 +454,17 @@
 									.replace(/,/g, '.')
 									.replace(/[^\d.]/g, '');
 							}}
-							placeholder={priceOptional ? '' : ticket.tier?.pwyc_min || '0.00'}
+							placeholder={ticket.tier?.pwyc_min || '0.00'}
 							aria-describedby={[
-								ticket.group_id ? 'checkin-group-total-help' : null,
+								groupSize != null ? 'checkin-group-total-help' : null,
 								pwycWarning ? 'checkin-pwyc-warning' : pwycRangeHint ? 'checkin-pwyc-hint' : null
 							]
 								.filter(Boolean)
 								.join(' ') || undefined}
 						/>
-						{#if ticket.group_id}
+						{#if groupSize != null}
 							<p id="checkin-group-total-help" class="text-sm text-muted-foreground">
-								{priceOptional
-									? m['groupTickets.checkIn.groupPriceRecorded']({ price: recordedPriceLabel })
-									: m['groupTickets.checkIn.groupTotalHelp']()}
+								{m['groupTickets.checkIn.groupTotalHelp']()}
 							</p>
 						{/if}
 						{#if pwycWarning}
@@ -515,7 +473,7 @@
 								{pwycWarning}
 							</p>
 						{/if}
-						{#if pwycRangeHint && !priceOptional}
+						{#if pwycRangeHint}
 							<p id="checkin-pwyc-hint" class="text-sm text-muted-foreground">
 								{pwycRangeHint}
 							</p>

@@ -12,8 +12,8 @@ import { isMemberCode, normalizeMemberCode } from '$lib/utils/member-qr';
 import { classifyCheckInResponse } from '$lib/utils/check-in-scan';
 import type { ScanNote } from '$lib/components/checkin/scan-note';
 import { checkInMembershipLine, scanNoteFrom } from '$lib/components/checkin/scan-note';
+import { groupSizeOf } from './ticket-group';
 import { ScanError } from './scan-error';
-import { isGroupCompanion, isRecordedGroupPrice, needsPwycPrice } from './ticket-group';
 import { toCheckInTicket, type CheckInDialogTicket } from './checkin-adapter';
 
 interface Options {
@@ -101,13 +101,9 @@ export function createTicketScanCheckIn(opts: Options) {
 			});
 
 			if (response.error) {
-				// 409: a group member was checked in with a price that differs from the
-				// group total already recorded at the group's first check-in.
 				const errorDetail =
-					response.response?.status === 409
-						? m['groupTickets.checkIn.priceAlreadyRecorded']()
-						: ((isErrorDetail(response.error) ? response.error.detail : null) ??
-							m['eventTicketsAdmin.checkInError']());
+					(isErrorDetail(response.error) ? response.error.detail : null) ??
+					m['eventTicketsAdmin.checkInError']();
 				// silent: the onError below shows the specific message; without the
 				// flag the global mutations.onError in +layout.svelte adds a second
 				// generic "Action failed" toast for the same failure.
@@ -168,8 +164,13 @@ export function createTicketScanCheckIn(opts: Options) {
 			// The staff-note dialog (if any) carries the membership; otherwise it
 			// rides in the toast, a live region, so it is announced with the result.
 			const line = scanNoteFrom(outcome.result) ? null : checkInMembershipLine(outcome.result);
+			const size = groupSizeOf(outcome.result);
+			const parts = [
+				size != null ? m['groupTickets.checkIn.checkedInAll']({ count: size }) : null,
+				line
+			].filter((part): part is string => !!part);
 			toast.success(successMessage(staffViewDisplayName(outcome.result.user)), {
-				...(line ? { description: line } : {})
+				...(parts.length ? { description: parts.join(' ') } : {})
 			});
 			return;
 		}
@@ -297,13 +298,9 @@ export function createTicketScanCheckIn(opts: Options) {
 				return;
 			}
 
-			// A pending PWYC ticket needs a price, and so does a companion whose group
-			// has no recorded total yet (the backend refuses a blind check-in then).
-			const needsGroupTotal =
-				isGroupCompanion(response.data) &&
-				needsPwycPrice(response.data) &&
-				!isRecordedGroupPrice(response.data.group_price_paid);
-			if (needsPaymentConfirmation(response.data) || needsGroupTotal) {
+			// A pending PWYC ticket needs a price (a group ticket included: one price
+			// for the whole group), so the dialog handles it.
+			if (needsPaymentConfirmation(response.data)) {
 				memberReport = null;
 				openCheckIn(response.data);
 				return;

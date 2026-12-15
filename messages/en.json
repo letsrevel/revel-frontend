@@ -12803,7 +12803,7 @@
 				}
 			],
 			"groupHeading": "Group {index}",
-			"leadNameLabel": "Name of the main ticket holder (group {index})",
+			"leadNameLabel": "Name of the ticket holder (group {index})",
 			"companionNameLabel": "Name of person {person} (group {index})",
 			"companionNamesRequired": "Please enter a name for every person in the group",
 			"stepperLabel": "Number of groups for {tierName}",
@@ -12811,28 +12811,34 @@
 				{
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
-					"match": { "countPlural=one": "{count} person", "countPlural=*": "{count} people" }
+					"match": {
+						"countPlural=one": "{count} person",
+						"countPlural=*": "{count} people"
+					}
 				}
 			],
 			"stepperUnit": [
 				{
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
-					"match": { "countPlural=one": "group", "countPlural=*": "groups" }
+					"match": {
+						"countPlural=one": "group",
+						"countPlural=*": "groups"
+					}
 				}
 			],
-			"leadNamesRequired": "Please enter the name of the main ticket holder of every group"
+			"leadNamesRequired": "Please enter the name of the ticket holder of every group"
 		},
 		"tierForm": {
 			"sectionTitle": "Group tickets",
 			"peoplePerTicket": "People per ticket",
-			"peoplePerTicketHelp": "Set more than 1 to sell one ticket for a group, for example 2 for a couples ticket. The price is for the whole group. Each person gets their own ticket and checks in on their own.",
+			"peoplePerTicketHelp": "Set more than 1 to sell one ticket for a group, for example 2 for a couples ticket. The price is for the whole group. The group gets one ticket, and one scan checks in everyone.",
 			"rules": "A group tier cannot use seating, seat category prices, a membership grant or a series pass. The quantity must be a multiple of the group size. The event's maximum tickets per person must be at least the group size.",
 			"lockedSold": "You cannot change the group size after tickets of this tier are sold.",
 			"lockedSeating": "Group tickets are not available with seating.",
 			"lockedGrant": "Group tickets are not available when the tier grants a membership.",
 			"requireGuestNames": "Ask for the name of every person in the group",
-			"requireGuestNamesHelp": "When this is off, the checkout asks only for the name of the main ticket holder.",
+			"requireGuestNamesHelp": "When this is off, the checkout asks only for the name of the ticket holder.",
 			"companionsSkipGates": "Only the buyer is checked against the event's requirements and questionnaire. The other people are not.",
 			"quantityPlaces": "The quantity counts people. With groups of {size}, {groups} groups can be sold."
 		},
@@ -12842,35 +12848,61 @@
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
 					"match": {
-						"countPlural=one": "Group of {count}",
-						"countPlural=*": "Group of {count}"
+						"countPlural=one": "Group ticket, admits {count}",
+						"countPlural=*": "Group ticket, admits {count}"
 					}
 				}
 			],
-			"leadBadge": "Main ticket",
-			"groupIdLabel": "Group {id}",
 			"cancelWholeGroup": [
 				{
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
 					"match": {
-						"countPlural=one": "This ticket is part of a group. Cancelling it cancels all {count} tickets of the group.",
-						"countPlural=*": "This ticket is part of a group. Cancelling it cancels all {count} tickets of the group."
+						"countPlural=one": "This group ticket admits {count} person. Cancelling it cancels it for the whole group.",
+						"countPlural=*": "This group ticket admits {count} people. Cancelling it cancels it for the whole group."
 					}
 				}
 			],
 			"refundWholeGroup": "The refund is for the whole group.",
-			"includedInGroupPrice": "Included in the group price"
+			"withMembers": "With {names}"
 		},
 		"checkIn": {
-			"groupTotalLabel": "Group total ({currency})",
-			"groupTotalHelp": "Enter the price for the whole group. It is recorded once for the group.",
-			"priceAlreadyRecorded": "A different price was already recorded for this group at check-in.",
-			"groupPriceRecorded": "The group's price is recorded: {price}. You can leave this empty."
+			"groupTotalLabel": "Total for the group ({currency})",
+			"groupTotalHelp": "Enter the price for the whole group.",
+			"checksInAll": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "Checks in {count} person",
+						"countPlural=*": "Checks in all {count} people"
+					}
+				}
+			],
+			"alreadyCheckedIn": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "This group ticket was already checked in ({count} person).",
+						"countPlural=*": "This group ticket was already checked in ({count} people)."
+					}
+				}
+			],
+			"checkedInAll": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "{count} person is checked in.",
+						"countPlural=*": "All {count} people are checked in."
+					}
+				}
+			]
 		},
 		"confirmPayment": {
-			"notice": "This ticket is part of a group. Confirming the payment confirms all {count} tickets of the group, and the amount is the total for the whole group.",
-			"unconfirmNotice": "This ticket is part of a group. This moves all {count} tickets of the group back to pending."
+			"notice": "This group ticket admits {count} people. Confirming the payment confirms it for the whole group. The amount is the total for the group.",
+			"unconfirmNotice": "This group ticket admits {count} people. This moves it back to pending for the whole group."
 		},
 		"admin": {
 			"groupsOf": "Groups of {size}",
@@ -12878,6 +12910,10 @@
 		},
 		"integrations": {
 			"tierGroup": "Group ticket tiers cannot be listed on this platform."
+		},
+		"rename": {
+			"personLabel": "Whose name do you want to change?",
+			"unnamedPerson": "Person {number}"
 		}
 	}
 }

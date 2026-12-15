@@ -39,11 +39,7 @@
 	import RenameTicketHolderDialog from '$lib/components/tickets/RenameTicketHolderDialog.svelte';
 	import RefundTicketDialog from '$lib/components/tickets/RefundTicketDialog.svelte';
 	import AdminCancelTicketDialog from '$lib/components/tickets/AdminCancelTicketDialog.svelte';
-	import {
-		groupPricePrefill,
-		groupSizeOf,
-		isGroupCompanion
-	} from '$lib/components/tickets/ticket-group';
+	import { groupSizeOf, pwycPrefill } from '$lib/components/tickets/ticket-group';
 	import MakeMemberModal from '$lib/components/members/MakeMemberModal.svelte';
 	import MemberScanResultDialog from '$lib/components/members/MemberScanResultDialog.svelte';
 	import UserNoteDialog from '$lib/components/members/UserNoteDialog.svelte';
@@ -293,9 +289,9 @@
 	 */
 	function handleConfirmPayment(ticket: AdminTicketSchema) {
 		ticketToConfirm = ticket;
-		// Pre-fill with pwyc_min for PWYC tiers; a group companion gets the recorded group price
+		// Pre-fill with pwyc_min for PWYC tiers
 		if (isPwycTicket(ticket)) {
-			pwycPricePaid = groupPricePrefill(ticket);
+			pwycPricePaid = pwycPrefill(ticket);
 		} else {
 			pwycPricePaid = '';
 		}
@@ -642,7 +638,7 @@
 		ticketId={ticketToRename.id}
 		eventId={data.event.id}
 		currentName={ticketToRename.guest_name?.trim() ?? ''}
-		isCompanion={isGroupCompanion(ticketToRename)}
+		groupMembers={ticketToRename.group_members}
 		requireName={!!ticketToRename.tier?.require_guest_names}
 		accessToken={authStore.accessToken}
 		onClose={() => {

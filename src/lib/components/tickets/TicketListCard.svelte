@@ -5,8 +5,7 @@
 	import { Card } from '$lib/components/ui/card';
 	import TicketStatusBadge from './TicketStatusBadge.svelte';
 	import SeriesPassBadge from './SeriesPassBadge.svelte';
-	import GroupTicketBadges from './GroupTicketBadges.svelte';
-	import { groupSizeOf } from './ticket-group';
+	import GroupTicketSummary from './GroupTicketSummary.svelte';
 	import MyTicketModal from './MyTicketModal.svelte';
 	import AddToWalletButton from './AddToWalletButton.svelte';
 	import AddToGoogleWalletButton from './AddToGoogleWalletButton.svelte';
@@ -127,15 +126,7 @@
 						{#if ticket.series_pass}
 							<SeriesPassBadge seriesPass={ticket.series_pass} class="mt-1" />
 						{/if}
-						{#if ticket.group_id}
-							<div class="mt-1 flex flex-wrap gap-1">
-								<GroupTicketBadges
-									ticketId={ticket.id}
-									groupId={ticket.group_id}
-									groupSize={groupSizeOf(ticket)}
-								/>
-							</div>
-						{/if}
+						<GroupTicketSummary {ticket} class="mt-1" />
 					</div>
 					<TicketStatusBadge status={ticket.status} />
 				</div>

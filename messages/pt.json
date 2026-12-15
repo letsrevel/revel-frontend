@@ -12853,7 +12853,7 @@
 				}
 			],
 			"groupHeading": "Grupo {index}",
-			"leadNameLabel": "Nome da pessoa titular do bilhete principal (grupo {index})",
+			"leadNameLabel": "Nome da pessoa titular do bilhete (grupo {index})",
 			"companionNameLabel": "Nome da pessoa {person} (grupo {index})",
 			"companionNamesRequired": "Indica um nome para cada pessoa do grupo",
 			"stepperLabel": "Número de grupos para {tierName}",
@@ -12861,28 +12861,34 @@
 				{
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
-					"match": { "countPlural=one": "{count} pessoa", "countPlural=*": "{count} pessoas" }
+					"match": {
+						"countPlural=one": "{count} pessoa",
+						"countPlural=*": "{count} pessoas"
+					}
 				}
 			],
 			"stepperUnit": [
 				{
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
-					"match": { "countPlural=one": "grupo", "countPlural=*": "grupos" }
+					"match": {
+						"countPlural=one": "grupo",
+						"countPlural=*": "grupos"
+					}
 				}
 			],
-			"leadNamesRequired": "Introduz o nome da pessoa titular do bilhete principal de cada grupo"
+			"leadNamesRequired": "Introduz o nome da pessoa titular do bilhete de cada grupo"
 		},
 		"tierForm": {
 			"sectionTitle": "Bilhetes de grupo",
 			"peoplePerTicket": "Pessoas por bilhete",
-			"peoplePerTicketHelp": "Indica um valor superior a 1 para vender um bilhete a um grupo, por exemplo 2 para um bilhete de casal. O preço é para todo o grupo. Cada pessoa recebe o seu próprio bilhete e faz o check-in em separado.",
+			"peoplePerTicketHelp": "Indica um valor superior a 1 para vender um bilhete a um grupo, por exemplo 2 para um bilhete de casal. O preço é para todo o grupo. O grupo recebe um só bilhete, e uma só leitura faz o check-in de todos.",
 			"rules": "Um tipo de grupo não pode usar lugares marcados, preços por categoria de lugar, uma adesão incluída nem um passe de série. A quantidade tem de ser um múltiplo do tamanho do grupo. O máximo de bilhetes por pessoa do evento tem de ser pelo menos o tamanho do grupo.",
 			"lockedSold": "Não podes alterar o tamanho do grupo depois de vendidos bilhetes deste tipo.",
 			"lockedSeating": "Os bilhetes de grupo não estão disponíveis com lugares marcados.",
 			"lockedGrant": "Os bilhetes de grupo não estão disponíveis quando o tipo inclui uma adesão.",
 			"requireGuestNames": "Pedir o nome de cada pessoa do grupo",
-			"requireGuestNamesHelp": "Se esta opção estiver desativada, o pagamento pede apenas o nome da pessoa titular do bilhete principal.",
+			"requireGuestNamesHelp": "Se esta opção estiver desativada, o pagamento pede apenas o nome da pessoa titular do bilhete.",
 			"companionsSkipGates": "Apenas quem compra é verificado em relação aos requisitos e ao questionário do evento. As outras pessoas não são.",
 			"quantityPlaces": "A quantidade conta pessoas. Com grupos de {size}, podem ser vendidos {groups} grupos."
 		},
@@ -12892,35 +12898,61 @@
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
 					"match": {
-						"countPlural=one": "Grupo de {count}",
-						"countPlural=*": "Grupo de {count}"
+						"countPlural=one": "Bilhete de grupo, {count} pessoa",
+						"countPlural=*": "Bilhete de grupo, {count} pessoas"
 					}
 				}
 			],
-			"leadBadge": "Bilhete principal",
-			"groupIdLabel": "Grupo {id}",
 			"cancelWholeGroup": [
 				{
 					"declarations": ["input count", "local countPlural = count: plural"],
 					"selectors": ["countPlural"],
 					"match": {
-						"countPlural=one": "Este bilhete faz parte de um grupo. Se o cancelares, são cancelados os {count} bilhetes do grupo.",
-						"countPlural=*": "Este bilhete faz parte de um grupo. Se o cancelares, são cancelados os {count} bilhetes do grupo."
+						"countPlural=one": "Este bilhete de grupo é para {count} pessoa. Se o cancelares, é cancelado para todo o grupo.",
+						"countPlural=*": "Este bilhete de grupo é para {count} pessoas. Se o cancelares, é cancelado para todo o grupo."
 					}
 				}
 			],
 			"refundWholeGroup": "O reembolso é para todo o grupo.",
-			"includedInGroupPrice": "Incluído no preço do grupo"
+			"withMembers": "Com {names}"
 		},
 		"checkIn": {
-			"groupTotalLabel": "Total do grupo ({currency})",
-			"groupTotalHelp": "Indica o preço de todo o grupo. É registado uma só vez para o grupo.",
-			"priceAlreadyRecorded": "Já foi registado um preço diferente para este grupo no check-in.",
-			"groupPriceRecorded": "O preço do grupo está registado: {price}. Podes deixar este campo vazio."
+			"groupTotalLabel": "Total para o grupo ({currency})",
+			"groupTotalHelp": "Introduz o preço para todo o grupo.",
+			"checksInAll": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "Faz o check-in de {count} pessoa",
+						"countPlural=*": "Faz o check-in das {count} pessoas"
+					}
+				}
+			],
+			"alreadyCheckedIn": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "O check-in deste bilhete de grupo já foi feito ({count} pessoa).",
+						"countPlural=*": "O check-in deste bilhete de grupo já foi feito ({count} pessoas)."
+					}
+				}
+			],
+			"checkedInAll": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "Foi feito o check-in de {count} pessoa.",
+						"countPlural=*": "Foi feito o check-in das {count} pessoas."
+					}
+				}
+			]
 		},
 		"confirmPayment": {
-			"notice": "Este bilhete faz parte de um grupo. Ao confirmar o pagamento confirmas os {count} bilhetes do grupo, e o valor é o total para todo o grupo.",
-			"unconfirmNotice": "Este bilhete faz parte de um grupo. Esta ação devolve os {count} bilhetes do grupo a pendente."
+			"notice": "Este bilhete de grupo é para {count} pessoas. Ao confirmar o pagamento, confirmas para todo o grupo. O valor é o total para o grupo.",
+			"unconfirmNotice": "Este bilhete de grupo é para {count} pessoas. Esta ação volta a colocá-lo pendente para todo o grupo."
 		},
 		"admin": {
 			"groupsOf": "Grupos de {size}",
@@ -12928,6 +12960,10 @@
 		},
 		"integrations": {
 			"tierGroup": "Os tipos de bilhete de grupo não podem ser listados nesta plataforma."
+		},
+		"rename": {
+			"personLabel": "De quem queres mudar o nome?",
+			"unnamedPerson": "Pessoa {number}"
 		}
 	}
 }

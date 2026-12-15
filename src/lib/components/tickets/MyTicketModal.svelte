@@ -4,8 +4,8 @@
 	import { Dialog, DialogContent, DialogHeader, DialogTitle } from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import TicketStatusBadge from './TicketStatusBadge.svelte';
-	import GroupTicketBadges from './GroupTicketBadges.svelte';
-	import { groupSizeOf, isGroupCompanion, orderGroupsLeadFirst } from './ticket-group';
+	import GroupTicketSummary from './GroupTicketSummary.svelte';
+	import { groupSizeOf } from './ticket-group';
 	import AddToWalletButton from './AddToWalletButton.svelte';
 	import AddToGoogleWalletButton from './AddToGoogleWalletButton.svelte';
 	import TicketPdfDownloadButton from './TicketPdfDownloadButton.svelte';
@@ -80,11 +80,9 @@
 	let ticketIdToCancel = $state<string | null>(null);
 
 	// Normalize to array and filter out undefined/null values
-	// Group tickets: each group's lead comes first, so the viewer opens on the main ticket.
+	// A group is one ticket, so the list keeps the order it is given.
 	const ticketArray = $derived(
-		orderGroupsLeadFirst(
-			(Array.isArray(tickets) ? tickets : [tickets]).filter((t): t is UserTicketSchema => t != null)
-		)
+		(Array.isArray(tickets) ? tickets : [tickets]).filter((t): t is UserTicketSchema => t != null)
 	);
 	const totalTickets = $derived(ticketArray.length);
 	const hasMultipleTickets = $derived(totalTickets > 1);
@@ -399,11 +397,7 @@
 					</p>
 					<div class="flex flex-col items-end gap-1">
 						<TicketStatusBadge status={ticket.status} />
-						<GroupTicketBadges
-							ticketId={ticket.id}
-							groupId={ticket.group_id}
-							groupSize={groupSizeOf(ticket)}
-						/>
+						<GroupTicketSummary {ticket} />
 					</div>
 				</div>
 
@@ -702,7 +696,7 @@
 		open={showRenameDialog}
 		ticketId={ticket.id}
 		currentName={ticket.guest_name ?? ''}
-		isCompanion={isGroupCompanion(ticket)}
+		groupMembers={ticket.group_members}
 		requireName={!!ticket.tier?.require_guest_names}
 		accessToken={authStore.accessToken}
 		onClose={() => (showRenameDialog = false)}

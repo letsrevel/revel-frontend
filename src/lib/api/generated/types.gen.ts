@@ -3028,6 +3028,22 @@ export type PaymentMethod = 'online' | 'offline' | 'at_the_door' | 'free';
 export type TicketStatus = 'pending' | 'active' | 'checked_in' | 'cancelled';
 
 /**
+ * GroupMemberSchema
+ *
+ * One person of a group ticket other than the ticket's holder (#1770).
+ */
+export type GroupMemberSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Guest Name
+     */
+    guest_name: string;
+};
+
+/**
  * MinimalEventSchema
  */
 export type MinimalEventSchema = {
@@ -3250,6 +3266,14 @@ export type UserTicketSchema = {
      */
     compliance_lines: Array<TicketComplianceLineSchema>;
     /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
+    /**
      * Id
      */
     id?: string | null;
@@ -3261,12 +3285,6 @@ export type UserTicketSchema = {
      * Checked In At
      */
     checked_in_at?: string | null;
-    /**
-     * Group Id
-     *
-     * Shared by the tickets of one group purchase; equals the lead ticket's id. Null for single tickets.
-     */
-    group_id?: string | null;
 };
 
 /**
@@ -15428,10 +15446,6 @@ export type AdminTicketSchema = {
      * Price Paid
      */
     price_paid?: string | null;
-    /**
-     * Group Price Paid
-     */
-    group_price_paid?: string | null;
     discount_code?: TicketDiscountCodeSchema | null;
     /**
      * Discount Amount
@@ -15450,6 +15464,14 @@ export type AdminTicketSchema = {
     invoice_skipped?: boolean;
     membership_record?: TicketMembershipRecordSchema | null;
     /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
+    /**
      * Id
      */
     id?: string | null;
@@ -15461,12 +15483,6 @@ export type AdminTicketSchema = {
      * Created At
      */
     created_at: string;
-    /**
-     * Group Id
-     *
-     * Shared by the tickets of one group purchase; equals the lead ticket's id. Null for single tickets.
-     */
-    group_id?: string | null;
 };
 
 /**
@@ -15794,10 +15810,6 @@ export type AdminTicketDetailSchema = {
      * Price Paid
      */
     price_paid?: string | null;
-    /**
-     * Group Price Paid
-     */
-    group_price_paid?: string | null;
     discount_code?: TicketDiscountCodeSchema | null;
     /**
      * Discount Amount
@@ -15816,6 +15828,14 @@ export type AdminTicketDetailSchema = {
     invoice_skipped?: boolean;
     membership_record?: TicketMembershipRecordSchema | null;
     /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
+    /**
      * Id
      */
     id?: string | null;
@@ -15827,12 +15847,6 @@ export type AdminTicketDetailSchema = {
      * Created At
      */
     created_at: string;
-    /**
-     * Group Id
-     *
-     * Shared by the tickets of one group purchase; equals the lead ticket's id. Null for single tickets.
-     */
-    group_id?: string | null;
     /**
      * Private Note
      */
@@ -16016,6 +16030,14 @@ export type CheckInResponseSchema = {
      */
     private_note?: string | null;
     membership?: CheckInMembershipSchema | null;
+    /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
     /**
      * Id
      */
@@ -37357,10 +37379,6 @@ export type EventadminticketsCheckInTicketErrors = {
      * Forbidden
      */
     403: ErrorDetail;
-    /**
-     * Conflict
-     */
-    409: ErrorDetail;
     /**
      * Unprocessable Content
      */

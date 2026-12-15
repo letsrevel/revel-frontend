@@ -3,8 +3,7 @@
 	import type { EventTicketSchemaActual } from '$lib/utils/eligibility';
 	import { Card } from '$lib/components/ui/card';
 	import TicketStatusBadge from './TicketStatusBadge.svelte';
-	import GroupTicketBadges from './GroupTicketBadges.svelte';
-	import { groupSizeOf } from './ticket-group';
+	import GroupTicketSummary from './GroupTicketSummary.svelte';
 	import MarkdownContent from '$lib/components/common/MarkdownContent.svelte';
 	import TicketPdfDownloadButton from './TicketPdfDownloadButton.svelte';
 	import {
@@ -182,11 +181,7 @@
 			</p>
 			<div class="flex flex-col items-end gap-1">
 				<TicketStatusBadge status={ticket.status} />
-				<GroupTicketBadges
-					ticketId={ticket.id}
-					groupId={ticket.group_id}
-					groupSize={groupSizeOf(ticket)}
-				/>
+				<GroupTicketSummary {ticket} />
 			</div>
 		</div>
 
