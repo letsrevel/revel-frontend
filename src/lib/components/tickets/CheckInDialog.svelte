@@ -11,7 +11,7 @@
 	import ErasedHolderBadge from '$lib/components/common/ErasedHolderBadge.svelte';
 	import { formatMoney, formatPrice } from '$lib/utils/format';
 	import GroupTicketSummary from './GroupTicketSummary.svelte';
-	import { groupSizeOf, needsPwycPrice } from './ticket-group';
+	import { groupSizeOf, needsPwycPrice, pwycPrefill } from './ticket-group';
 	import {
 		getGuestNameIfDifferent,
 		getSeatDisplay,
@@ -212,11 +212,7 @@
 	// Pre-fill with pwyc_min on open, reset on close
 	$effect(() => {
 		if (isOpen && needsPwycInput && ticket?.tier) {
-			// A group total is not a per-person minimum: never prefill it from pwyc_min.
-			pwycPricePaid =
-				groupSize != null
-					? ticket.price_paid || ''
-					: ticket.price_paid || ticket.tier.pwyc_min || '';
+			pwycPricePaid = pwycPrefill(ticket);
 		}
 		if (!isOpen) {
 			pwycPricePaid = '';
@@ -401,9 +397,11 @@
 								data-testid="checkin-group-row"
 							>
 								<GroupTicketSummary {ticket} />
-								<span class="text-sm font-medium">
-									{m['groupTickets.checkIn.checksInAll']({ count: groupSize })}
-								</span>
+								{#if canCheckIn(ticket.status, needsPaymentConfirmation)}
+									<span class="text-sm font-medium">
+										{m['groupTickets.checkIn.checksInAll']({ count: groupSize })}
+									</span>
+								{/if}
 							</div>
 						{/if}
 						<div class="flex items-center justify-between px-4 py-3">

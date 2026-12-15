@@ -12,6 +12,7 @@ import { isMemberCode, normalizeMemberCode } from '$lib/utils/member-qr';
 import { classifyCheckInResponse } from '$lib/utils/check-in-scan';
 import type { ScanNote } from '$lib/components/checkin/scan-note';
 import { checkInMembershipLine, scanNoteFrom } from '$lib/components/checkin/scan-note';
+import { groupSizeOf } from './ticket-group';
 import { ScanError } from './scan-error';
 import { toCheckInTicket, type CheckInDialogTicket } from './checkin-adapter';
 
@@ -163,8 +164,13 @@ export function createTicketScanCheckIn(opts: Options) {
 			// The staff-note dialog (if any) carries the membership; otherwise it
 			// rides in the toast, a live region, so it is announced with the result.
 			const line = scanNoteFrom(outcome.result) ? null : checkInMembershipLine(outcome.result);
+			const size = groupSizeOf(outcome.result);
+			const parts = [
+				size != null ? m['groupTickets.checkIn.checkedInAll']({ count: size }) : null,
+				line
+			].filter((part): part is string => !!part);
 			toast.success(successMessage(staffViewDisplayName(outcome.result.user)), {
-				...(line ? { description: line } : {})
+				...(parts.length ? { description: parts.join(' ') } : {})
 			});
 			return;
 		}

@@ -39,7 +39,7 @@
 	import RenameTicketHolderDialog from '$lib/components/tickets/RenameTicketHolderDialog.svelte';
 	import RefundTicketDialog from '$lib/components/tickets/RefundTicketDialog.svelte';
 	import AdminCancelTicketDialog from '$lib/components/tickets/AdminCancelTicketDialog.svelte';
-	import { groupSizeOf } from '$lib/components/tickets/ticket-group';
+	import { groupSizeOf, pwycPrefill } from '$lib/components/tickets/ticket-group';
 	import MakeMemberModal from '$lib/components/members/MakeMemberModal.svelte';
 	import MemberScanResultDialog from '$lib/components/members/MemberScanResultDialog.svelte';
 	import UserNoteDialog from '$lib/components/members/UserNoteDialog.svelte';
@@ -291,7 +291,7 @@
 		ticketToConfirm = ticket;
 		// Pre-fill with pwyc_min for PWYC tiers
 		if (isPwycTicket(ticket)) {
-			pwycPricePaid = ticket.price_paid || ticket.tier?.pwyc_min || '';
+			pwycPricePaid = pwycPrefill(ticket);
 		} else {
 			pwycPricePaid = '';
 		}

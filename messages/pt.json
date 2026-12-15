@@ -12914,6 +12914,16 @@
 						"countPlural=*": "O check-in deste bilhete de grupo já foi feito ({count} pessoas)."
 					}
 				}
+			],
+			"checkedInAll": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "Foi feito o check-in de {count} pessoa.",
+						"countPlural=*": "Foi feito o check-in das {count} pessoas."
+					}
+				}
 			]
 		},
 		"confirmPayment": {

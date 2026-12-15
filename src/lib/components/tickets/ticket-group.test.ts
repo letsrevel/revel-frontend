@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { groupMemberNames, groupSizeOf, needsPwycPrice } from './ticket-group';
+import { groupMemberNames, groupSizeOf, needsPwycPrice, pwycPrefill } from './ticket-group';
 
 describe('groupSizeOf', () => {
 	it('returns the size of a group ticket', () => {
@@ -46,5 +46,21 @@ describe('needsPwycPrice', () => {
 		expect(needsPwycPrice({ tier: { price_type: 'fixed', payment_method: 'offline' } })).toBe(
 			false
 		);
+	});
+});
+
+describe('pwycPrefill', () => {
+	it('uses the recorded price first', () => {
+		expect(pwycPrefill({ price_paid: '45.00', tier: { pwyc_min: '5.00' } })).toBe('45.00');
+	});
+
+	it('falls back to the tier minimum, the same for a group ticket', () => {
+		expect(pwycPrefill({ tier: { pwyc_min: '5.00' } })).toBe('5.00');
+		expect(pwycPrefill({ price_paid: null, tier: { pwyc_min: '5.00' } })).toBe('5.00');
+	});
+
+	it('is empty with neither', () => {
+		expect(pwycPrefill({ tier: {} })).toBe('');
+		expect(pwycPrefill(null)).toBe('');
 	});
 });

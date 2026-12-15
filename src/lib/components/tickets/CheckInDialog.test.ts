@@ -131,11 +131,12 @@ describe('CheckInDialog group ticket (#1770)', () => {
 		expect(input).toHaveAccessibleDescription(/price for the whole group/i);
 	});
 
-	it('requires a typed total when the ticket has no recorded price, and sends it', async () => {
+	it('prefills pwyc_min as the group total, requires a total, and sends the typed one', async () => {
 		const onConfirm = renderGroup();
 		const input = screen.getByLabelText('Total for the group (EUR)') as HTMLInputElement;
-		expect(input.value).toBe('');
+		expect(input.value).toBe('5.00');
 		const btn = screen.getByRole('button', { name: /confirm payment/i });
+		await userEvent.clear(input);
 		expect(btn).toBeDisabled();
 		await userEvent.type(input, '45');
 		expect(btn).toBeEnabled();
@@ -145,7 +146,9 @@ describe('CheckInDialog group ticket (#1770)', () => {
 
 	it('rejects a typed zero', async () => {
 		renderGroup();
-		await userEvent.type(screen.getByLabelText('Total for the group (EUR)'), '0');
+		const input = screen.getByLabelText('Total for the group (EUR)');
+		await userEvent.clear(input);
+		await userEvent.type(input, '0');
 		expect(screen.getByRole('button', { name: /confirm payment/i })).toBeDisabled();
 	});
 
@@ -155,6 +158,15 @@ describe('CheckInDialog group ticket (#1770)', () => {
 			screen.getByText('This group ticket was already checked in (3 people).')
 		).toBeInTheDocument();
 	});
+
+	it.each(['checked_in', 'cancelled'])(
+		'keeps the badge but drops "Checks in all" for a %s group ticket',
+		(status) => {
+			renderGroup({ status });
+			expect(screen.getByTestId('group-ticket-badge')).toBeInTheDocument();
+			expect(screen.queryByText(/checks in all/i)).not.toBeInTheDocument();
+		}
+	);
 
 	it('keeps the single-ticket already-checked-in text for a single ticket', () => {
 		renderGroup({ status: 'checked_in', group_size: null, group_members: [] });

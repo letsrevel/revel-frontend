@@ -12864,6 +12864,16 @@
 						"countPlural=*": "El check-in de esta entrada de grupo ya se hizo ({count} personas)."
 					}
 				}
+			],
+			"checkedInAll": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "Se hizo el check-in de {count} persona.",
+						"countPlural=*": "Se hizo el check-in de las {count} personas."
+					}
+				}
 			]
 		},
 		"confirmPayment": {

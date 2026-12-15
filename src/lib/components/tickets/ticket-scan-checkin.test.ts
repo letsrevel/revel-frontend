@@ -91,6 +91,31 @@ describe('createTicketScanCheckIn feedback', () => {
 		expect(toastSuccess.mock.calls[0][1]).toEqual({});
 	});
 
+	it('adds "All 3 people are checked in." to the toast for a group response, with the membership line', async () => {
+		payloadMock.mockReturnValue(
+			checkedIn({
+				group_size: 3,
+				membership: { kind: 'temporary', tier_name: 'Door', valid_until: null }
+			})
+		);
+		await make().handleQRScan(SERIES_SCAN);
+		const description = toastSuccess.mock.calls[0][1].description as string;
+		expect(description).toContain('All 3 people are checked in.');
+		expect(description).toContain('Day member.');
+	});
+
+	it('puts the group line alone in the toast when there is no membership', async () => {
+		payloadMock.mockReturnValue(checkedIn({ group_size: 3 }));
+		await make().handleQRScan(SERIES_SCAN);
+		expect(toastSuccess.mock.calls[0][1]).toEqual({ description: 'All 3 people are checked in.' });
+	});
+
+	it('does not mention a group for a single ticket response', async () => {
+		payloadMock.mockReturnValue(checkedIn({ group_size: null }));
+		await make().handleQRScan(SERIES_SCAN);
+		expect(toastSuccess.mock.calls[0][1]).toEqual({});
+	});
+
 	it('shows neither dialog nor description for a plain check-in', async () => {
 		payloadMock.mockReturnValue(checkedIn({}));
 		const flow = make();
@@ -466,8 +491,18 @@ describe('createTicketScanCheckIn group ticket (#1770)', () => {
 			payloadMock.mockReturnValue(checkedIn({}));
 			const flow = member({
 				...groupTicket,
+				group_size: null,
+				group_members: [],
 				tier: { payment_method: 'free', price_type: 'fixed' }
 			});
+			await flow.checkInMemberTicket(TICKET_SCAN);
+			expect(flow.showCheckInDialog).toBe(false);
+			expect(payloadMock).toHaveBeenCalled();
+		});
+
+		it('posts directly for a single active at_the_door PWYC ticket, like its group sibling', async () => {
+			payloadMock.mockReturnValue(checkedIn({}));
+			const flow = member({ ...groupTicket, group_size: null, group_members: [] });
 			await flow.checkInMemberTicket(TICKET_SCAN);
 			expect(flow.showCheckInDialog).toBe(false);
 			expect(payloadMock).toHaveBeenCalled();

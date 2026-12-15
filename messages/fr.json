@@ -12866,6 +12866,16 @@
 						"countPlural=*": "L'arrivée de ce billet de groupe est déjà enregistrée ({count} personnes)."
 					}
 				}
+			],
+			"checkedInAll": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "L'arrivée de {count} personne est enregistrée.",
+						"countPlural=*": "L'arrivée des {count} personnes est enregistrée."
+					}
+				}
 			]
 		},
 		"confirmPayment": {

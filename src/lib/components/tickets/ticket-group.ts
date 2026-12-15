@@ -37,3 +37,15 @@ export function needsPwycPrice(
 		(ticket.tier.payment_method === 'offline' || ticket.tier.payment_method === 'at_the_door')
 	);
 }
+
+/**
+ * The PWYC amount to prefill at check-in or payment confirmation. One rule for
+ * every ticket: a recorded price, else the tier minimum. For a group the tier
+ * range already applies to the whole group's single ticket.
+ */
+export function pwycPrefill(
+	ticket:
+		{ price_paid?: string | null; tier?: { pwyc_min?: string | null } | null } | null | undefined
+): string {
+	return ticket?.price_paid || ticket?.tier?.pwyc_min || '';
+}

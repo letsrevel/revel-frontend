@@ -12864,6 +12864,16 @@
 						"countPlural=*": "Dieses Gruppenticket wurde bereits eingecheckt ({count} Personen)."
 					}
 				}
+			],
+			"checkedInAll": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "{count} Person ist eingecheckt.",
+						"countPlural=*": "Alle {count} Personen sind eingecheckt."
+					}
+				}
 			]
 		},
 		"confirmPayment": {
