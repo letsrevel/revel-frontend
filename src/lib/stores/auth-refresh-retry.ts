@@ -1,0 +1,147 @@
+/**
+ * Recovery from a token refresh that failed for a reason that says nothing
+ * about the session (#1496).
+ *
+ * The refresh timer is a `setTimeout`. A phone or laptop that sleeps fires it
+ * on wake, often before the network is back, and the server answers 502 when
+ * the backend is briefly unreachable. Neither proves the refresh cookie is
+ * dead, so the session is kept and the refresh is retried: on a backoff ladder
+ * (the same one as the user/permissions retries, #1207), and at once when the
+ * page becomes visible again or the browser comes back online. Only a
+ * definitive failure (the refresh endpoint's 401 after its heal retry, or a
+ * success response without a token) ends the session.
+ */
+
+import { decodeToken } from './jwt';
+import { hydrationRetryDelay } from './auth-transient';
+import { requestTokenRefresh } from './auth-refresh';
+
+/** A non-2xx answer from POST /api/auth/refresh. */
+export class RefreshResponseError extends Error {
+	readonly status: number;
+
+	constructor(status: number) {
+		super(`Token refresh failed: ${status}`);
+		this.name = 'RefreshResponseError';
+		this.status = status;
+	}
+}
+
+/** POST /api/auth/refresh got no response at all (offline, connection lost). */
+export class RefreshNetworkError extends Error {
+	constructor(cause: unknown) {
+		super('Token refresh failed: no response', { cause });
+		this.name = 'RefreshNetworkError';
+	}
+}
+
+/**
+ * True when a failed refresh says nothing about the session: no response, a 429
+ * or a 5xx. Any other error (401, a success without a token, a bug) is definitive.
+ */
+export function isTransientRefreshError(error: unknown): boolean {
+	if (error instanceof RefreshNetworkError) return true;
+	return error instanceof RefreshResponseError && (error.status === 429 || error.status >= 500);
+}
+
+/**
+ * Exchange the refresh cookie for a new access token (see auth-refresh.ts),
+ * classifying the failure: `RefreshNetworkError` (no response),
+ * `RefreshResponseError` (non-2xx), or a plain `Error` (2xx without a token).
+ */
+export async function fetchRefreshedAccessToken(): Promise<string> {
+	let response: Response;
+	try {
+		response = await requestTokenRefresh();
+	} catch (error) {
+		throw new RefreshNetworkError(error);
+	}
+	if (!response.ok) throw new RefreshResponseError(response.status);
+	const data: unknown = await response.json().catch(() => null);
+	if (
+		data &&
+		typeof data === 'object' &&
+		'access' in data &&
+		typeof data.access === 'string' &&
+		data.access
+	) {
+		return data.access;
+	}
+	throw new Error('No access token returned');
+}
+
+/** Refresh on wake when the access token expires within this window (matches the timer's buffer). */
+export const WAKE_REFRESH_WINDOW_MS = 5 * 60 * 1000;
+
+/** Whether `token` is missing, unreadable, or expires within `windowMs`. */
+export function tokenNeedsRefresh(
+	token: string | null,
+	windowMs = WAKE_REFRESH_WINDOW_MS
+): boolean {
+	if (!token) return true;
+	const decoded = decodeToken(token);
+	if (!decoded?.exp) return true;
+	return decoded.exp * 1000 - Date.now() <= windowMs;
+}
+
+export interface RefreshRetryHooks {
+	/** Run the refresh again (the store's single-flight `refreshAccessToken`). */
+	refresh: () => Promise<void>;
+	/** Whether a wake event should refresh now (session alive, token due). */
+	shouldRefreshOnWake: () => boolean;
+}
+
+/**
+ * Schedules retries of a transiently failed refresh, and refreshes on wake.
+ * One pending retry at a time; `cancel()` on logout or once a refresh succeeds.
+ */
+export class RefreshRetry {
+	private timer: ReturnType<typeof setTimeout> | null = null;
+	private attempt = 0;
+
+	constructor(private readonly hooks: RefreshRetryHooks) {
+		if (typeof document === 'undefined' || typeof window === 'undefined') return;
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState === 'visible') this.onWake();
+		});
+		window.addEventListener('online', () => this.onWake());
+	}
+
+	/** Whether a retry is waiting. */
+	get pending(): boolean {
+		return this.timer !== null;
+	}
+
+	/** Schedule the next retry on the backoff ladder (replaces a pending one). */
+	schedule(): void {
+		this.clearTimer();
+		this.timer = setTimeout(() => {
+			this.timer = null;
+			this.run();
+		}, hydrationRetryDelay(this.attempt));
+		this.attempt++;
+	}
+
+	/** Drop any pending retry and reset the ladder. */
+	cancel(): void {
+		this.clearTimer();
+		this.attempt = 0;
+	}
+
+	private onWake(): void {
+		if (!this.pending && !this.hooks.shouldRefreshOnWake()) return;
+		this.clearTimer();
+		this.run();
+	}
+
+	private run(): void {
+		// The store handles a failure itself (it schedules again or logs out); the
+		// rejection only reaches here and is dropped on purpose.
+		this.hooks.refresh().catch(() => undefined);
+	}
+
+	private clearTimer(): void {
+		if (this.timer) clearTimeout(this.timer);
+		this.timer = null;
+	}
+}

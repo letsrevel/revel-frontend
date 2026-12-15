@@ -136,6 +136,23 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		expect(authStore.isAuthenticated).toBe(false);
 	});
 
+	it('runs a pending retry at once when the browser comes back online', async () => {
+		vi.useFakeTimers();
+		const { authStore } = await import('./auth.svelte');
+		const fresh = fakeJwt();
+		fetchMock
+			.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+			.mockResolvedValueOnce(jsonResponse(200, { access: fresh }));
+
+		await expect(authStore.refreshAccessToken()).rejects.toThrow();
+		window.dispatchEvent(new Event('online'));
+		// Far below the first backoff rung (2 s): only the online event can explain a refresh.
+		await vi.advanceTimersByTimeAsync(10);
+
+		expect(authStore.accessToken).toBe(fresh);
+		authStore.logout();
+	});
+
 	it('refreshes at once when the page becomes visible after the device slept', async () => {
 		vi.useFakeTimers();
 		const { authStore } = await import('./auth.svelte');

@@ -10,10 +10,15 @@ import { setLocale } from '$lib/paraglide/runtime.js';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '$lib/schemas/profile';
 import { getImpersonationInfo, type ImpersonationInfo } from '$lib/utils/impersonation';
 import { decodeToken } from './jwt';
-import { requestTokenRefresh } from './auth-refresh';
 import { clearGuestHoldToken } from '$lib/utils/guest-hold';
 import { hasAnonymousHolds } from '$lib/utils/seat-holds';
 import { AuthFetchError, hydrationRetryDelay, isTransientAuthError } from './auth-transient';
+import {
+	RefreshRetry,
+	fetchRefreshedAccessToken,
+	isTransientRefreshError,
+	tokenNeedsRefresh
+} from './auth-refresh-retry';
 
 /**
  * Auth store using Svelte 5 Runes
@@ -26,6 +31,15 @@ class AuthStore {
 	private _permissions = $state<OrganizationPermissionsSchema | null>(null);
 	private _isLoading = $state<boolean>(false);
 	private _tokenExpiryTimer: ReturnType<typeof setTimeout> | null = null;
+	// Retries a transiently failed refresh, and refreshes on wake (#1496).
+	private _refreshRetry = new RefreshRetry({
+		refresh: () => this.refreshAccessToken(),
+		shouldRefreshOnWake: () =>
+			!this._isLoggingOut &&
+			!this.isImpersonated &&
+			!!this._accessToken &&
+			tokenNeedsRefresh(this._accessToken)
+	});
 	// At most one pending retry of the user/permissions fetches (#1207).
 	private _hydrationTimer: ReturnType<typeof setTimeout> | null = null;
 	// Consecutive transient failures; drives the backoff ladder. Reset only by a
@@ -374,44 +388,31 @@ class AuthStore {
 	 */
 	private async _performRefresh(): Promise<void> {
 		try {
-			// Call our server-side refresh endpoint (the refresh token is an
-			// httpOnly cookie the client can't read). It serialises refreshes
-			// across tabs, heals a lost rotation race with one delayed retry, and
-			// clears a cookie proven dead — see auth-refresh.ts (#950).
-			const response = await requestTokenRefresh();
+			// POST /api/auth/refresh (the refresh token is an httpOnly cookie):
+			// cross-tab lock, race heal, dead-cookie clear (auth-refresh.ts, #950).
+			const access = await fetchRefreshedAccessToken();
 
-			if (!response.ok) {
-				console.error('[AUTH STORE] Token refresh failed with status:', response.status);
-				throw new Error(`Token refresh failed: ${response.status}`);
-			}
+			// Logout wins a race with an in-flight refresh. (`!_accessToken` is not
+			// the check: a cold bootstrap starts with an empty store by design.)
+			if (this._isLoggingOut) return;
 
-			const data = await response.json();
+			this._refreshRetry.cancel();
+			this.setAccessToken(access); // also schedules the next refresh
 
-			if (!data || !data.access) {
-				console.error('[AUTH STORE] No access token in refresh response');
-				throw new Error('No access token returned');
-			}
-
-			// Check if user explicitly logged out while refresh was in progress.
-			// If so, discard the refresh result so logout wins the race.
-			// Note: `!_accessToken` is NOT the right check here — during cold
-			// hydration the store is empty by design and refresh is how we
-			// learn the token.
-			if (this._isLoggingOut) {
-				return;
-			}
-
-			// Update the access token (this will also schedule the next refresh)
-			this.setAccessToken(data.access);
-
-			// Note: We don't need to refetch user data and permissions on every refresh
-			// They should still be valid. Only fetch if we don't have them.
-			// The refresh itself succeeded, so a transient failure here (429, 5xx,
-			// network) must not end the session: keep the token and retry (#1207).
+			// Fetch only the user data/permissions we lack. A transient failure here
+			// (429, 5xx, network) keeps the session and retries (#1207).
 			await this.hydrate();
 		} catch (error) {
+			// No network, 429 or 5xx says nothing about the session: keep it and
+			// retry (#1496). Only a definitive failure (401, no token) ends it.
+			if (isTransientRefreshError(error) && !this._isLoggingOut) {
+				console.warn('[AUTH STORE] Token refresh failed, will retry:', error);
+				this._refreshRetry.schedule();
+				// A cold bootstrap has no token yet: release gated requests meanwhile.
+				if (!this._accessToken) this.settleBootstrapGate();
+				throw error;
+			}
 			console.error('[AUTH STORE] Token refresh failed:', error);
-			// Clear auth state on refresh failure
 			this.logout();
 			throw error;
 		}
@@ -714,6 +715,7 @@ class AuthStore {
 	 * Clean up timers when logging out
 	 */
 	private clearTokenRefreshTimer(): void {
+		this._refreshRetry.cancel();
 		if (this._tokenExpiryTimer) {
 			clearTimeout(this._tokenExpiryTimer);
 			this._tokenExpiryTimer = null;
