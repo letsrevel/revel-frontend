@@ -14,6 +14,7 @@
 
 import { decodeToken } from './jwt';
 import { hydrationRetryDelay } from './auth-transient';
+import { getImpersonationInfo } from '$lib/utils/impersonation';
 import { requestTokenRefresh } from './auth-refresh';
 
 /** A non-2xx answer from POST /api/auth/refresh. */
@@ -97,6 +98,25 @@ export async function fetchRefreshedAccessToken(): Promise<string> {
 	throw new Error('No access token returned');
 }
 
+/**
+ * Whether two access tokens belong to the same signed-in identity: the same user
+ * and the same impersonation state. An unreadable token never matches. Used to
+ * never replay a call under another identity's token after a session swap.
+ */
+export function sameIdentity(a: string, b: string): boolean {
+	const user = (token: string): string | null => {
+		const claims = decodeToken(token) as { user_id?: unknown; sub?: unknown } | null;
+		const id = claims?.user_id ?? claims?.sub;
+		return typeof id === 'string' && id ? id : null;
+	};
+	const ua = user(a);
+	if (!ua || ua !== user(b)) return false;
+	return getImpersonationInfo(a).impersonatedById === getImpersonationInfo(b).impersonatedById;
+}
+
+/** Wake events run a queued retry at most this often, so tab switching cannot defeat the backoff. */
+export const MIN_WAKE_GAP_MS = 2_000;
+
 /** Refresh on wake when the access token expires within this window (matches the timer's buffer). */
 export const WAKE_REFRESH_WINDOW_MS = 5 * 60 * 1000;
 
@@ -124,6 +144,7 @@ export interface RefreshRetryHooks {
  */
 export class RefreshRetry {
 	private timer: ReturnType<typeof setTimeout> | null = null;
+	private lastRunAt = 0;
 	private attempt = 0;
 
 	constructor(private readonly hooks: RefreshRetryHooks) {
@@ -155,6 +176,7 @@ export class RefreshRetry {
 	 */
 	schedule(): void {
 		if (this.timer) return;
+		this.lastRunAt = Date.now(); // the attempt that just failed
 		this.timer = setTimeout(() => {
 			this.timer = null;
 			this.run();
@@ -170,11 +192,13 @@ export class RefreshRetry {
 
 	private onWake(): void {
 		if (!this.pending && !this.hooks.shouldRefreshOnWake()) return;
+		if (Date.now() - this.lastRunAt < MIN_WAKE_GAP_MS) return;
 		this.clearTimer();
 		this.run();
 	}
 
 	private run(): void {
+		this.lastRunAt = Date.now();
 		// The store handles a failure itself (it schedules again or logs out); the
 		// rejection only reaches here and is dropped on purpose.
 		this.hooks.refresh().catch(() => undefined);

@@ -5,7 +5,11 @@
 import { client as generatedClient } from './generated/client.gen';
 import type { ResolvedRequestOptions } from './generated/client';
 import { authStore } from '$lib/stores/auth.svelte';
-import { RefreshNetworkError, responseAfterFailedRefresh } from '$lib/stores/auth-refresh-retry';
+import {
+	RefreshNetworkError,
+	responseAfterFailedRefresh,
+	sameIdentity
+} from '$lib/stores/auth-refresh-retry';
 import { API_BASE_URL } from '$lib/config/api';
 import { getLocale } from '$lib/paraglide/runtime.js';
 import { browser } from '$app/environment';
@@ -155,6 +159,7 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 	}
 
 	isRefreshing = true;
+	const sentWith = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? null;
 
 	try {
 		// Use the centralized refresh method from authStore
@@ -170,6 +175,14 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 			processQueue(new Error('No access token after refresh'), null);
 			isRefreshing = false;
 			return response; // Return original 401 response
+		}
+
+		// A session swap (impersonation, login as someone else) landed during the
+		// refresh: never replay this call or the queue under the new identity.
+		if (sentWith && !sameIdentity(sentWith, newAccessToken)) {
+			processQueue(new Error('Session changed during token refresh'), null);
+			isRefreshing = false;
+			return response; // the original 401
 		}
 
 		// Process all queued requests with the new token

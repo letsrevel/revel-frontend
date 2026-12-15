@@ -187,14 +187,25 @@
 			bootstrapAuth(impersonated);
 		}
 		// Case 2: Server has no access token, but client store still has one
-		// (logout, or session cleared server-side).
+		// (logout, or session cleared server-side). With the refresh cookie still
+		// there (an SSR refresh that failed during a backend blip), let a refresh
+		// decide (#1496): a transient failure keeps the session, a rejection logs out.
 		else if (!hasServerAccessToken && currentAccessToken) {
-			authStore.logout();
-			queryClient.clear();
-			// Drop the latch and invalidate any in-flight bootstrap so its
-			// `.finally` cannot write 'settled' over the logged-out state.
-			bootstrapGeneration++;
-			initializationPromise = null;
+			const dropSession = () => {
+				queryClient.clear();
+				// Drop the latch and invalidate any in-flight bootstrap so its
+				// `.finally` cannot write 'settled' over the logged-out state.
+				bootstrapGeneration++;
+				initializationPromise = null;
+			};
+			if (hasRefreshToken) {
+				authStore.refreshAccessToken().catch(() => {
+					if (!authStore.accessToken) dropSession();
+				});
+			} else {
+				authStore.logout();
+				dropSession();
+			}
 		}
 		// Case 3: Access token cookie expired but refresh token is still valid
 		// (e.g. "Remember Me" user returning after the 1-hour access window).

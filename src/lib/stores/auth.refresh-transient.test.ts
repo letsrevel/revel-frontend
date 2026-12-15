@@ -331,21 +331,38 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		expect(authStore.isAuthenticated).toBe(false);
 	});
 
-	it('runs a pending retry at once when the browser comes back online', async () => {
+	it('runs a pending retry early when the browser comes back online', async () => {
 		vi.useFakeTimers();
 		const authStore = await loadStore();
 		const fresh = fakeJwt();
 		fetchMock
 			.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+			.mockRejectedValueOnce(new TypeError('Failed to fetch')) // first rung (2 s) fails too
 			.mockResolvedValueOnce(jsonResponse(200, { access: fresh }));
 
 		await expect(authStore.refreshAccessToken()).rejects.toThrow();
+		await vi.advanceTimersByTimeAsync(2_100); // next rung is now 5 s away
+		await vi.advanceTimersByTimeAsync(2_100); // past the 2 s wake gap
 		window.dispatchEvent(new Event('online'));
-		// Far below the first backoff rung (2 s): only the online event can explain a refresh.
 		await vi.advanceTimersByTimeAsync(10);
 
 		expect(authStore.accessToken).toBe(fresh);
-		authStore.logout();
+	});
+
+	it('ignores wake events within 2 s of the last attempt (no backoff bypass)', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+		await expect(authStore.refreshAccessToken()).rejects.toThrow();
+		fetchMock.mockClear();
+		for (let i = 0; i < 5; i++) {
+			Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+			document.dispatchEvent(new Event('visibilitychange')); // tab switching
+			await vi.advanceTimersByTimeAsync(100);
+		}
+
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
 	it('refreshes at once when the page becomes visible after the device slept', async () => {

@@ -15,6 +15,11 @@ import { accountMe } from './client';
 
 const fetchMock = vi.fn<typeof fetch>();
 
+/** A JWT-shaped token for `userId` (the interceptor reads the identity claims). */
+function jwtFor(userId: string, extra: Record<string, unknown> = {}): string {
+	return `h.${btoa(JSON.stringify({ user_id: userId, exp: 9_999_999_999, ...extra }))}.s`;
+}
+
 beforeEach(() => {
 	fetchMock.mockReset();
 	vi.stubGlobal('fetch', fetchMock);
@@ -66,5 +71,47 @@ describe('API client 401 interceptor after a failed refresh', () => {
 
 		expect(response?.status).toBe(503);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not replay a call when the refresh lands on another identity (session swap)', async () => {
+		store.accessToken = jwtFor('user-a');
+		store.refreshAccessToken.mockImplementationOnce(async () => {
+			store.accessToken = jwtFor('user-b'); // impersonation started meanwhile
+		});
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(401);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not replay a call when impersonation started for the same user id', async () => {
+		store.accessToken = jwtFor('user-a');
+		store.refreshAccessToken.mockImplementationOnce(async () => {
+			store.accessToken = jwtFor('user-a', { is_impersonated: true, impersonated_by_id: 'admin' });
+		});
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(401);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('replays the call with the new token of the same identity', async () => {
+		store.accessToken = jwtFor('user-a');
+		const renewed = jwtFor('user-a', { jti: 'new' });
+		store.refreshAccessToken.mockImplementationOnce(async () => {
+			store.accessToken = renewed;
+		});
+		fetchMock
+			.mockResolvedValueOnce(new Response(null, { status: 401 }))
+			.mockResolvedValueOnce(Response.json({ id: 'user-a' }));
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(200);
+		expect((fetchMock.mock.calls[1][0] as Request).headers.get('Authorization')).toBe(
+			`Bearer ${renewed}`
+		);
 	});
 });
