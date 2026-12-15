@@ -36,6 +36,15 @@ export class RefreshNetworkError extends Error {
 }
 
 /**
+ * Whether a bootstrap failure is the browser refusing the request outright
+ * ("Failed to fetch"), most often an ad blocker. The refresh wraps it (#1496).
+ */
+export function isFetchBlocked(error: unknown): boolean {
+	const cause = error instanceof RefreshNetworkError ? error.cause : error;
+	return cause instanceof TypeError && cause.message === 'Failed to fetch';
+}
+
+/**
  * True when a failed refresh says nothing about the session: no response, a 429
  * or a 5xx. Any other error (401, a success without a token, a bug) is definitive.
  */
@@ -57,7 +66,14 @@ export async function fetchRefreshedAccessToken(): Promise<string> {
 		throw new RefreshNetworkError(error);
 	}
 	if (!response.ok) throw new RefreshResponseError(response.status);
-	const data: unknown = await response.json().catch(() => null);
+	let data: unknown = null;
+	try {
+		data = await response.json();
+	} catch (error) {
+		// The body stream broke (connection lost after the headers): no answer yet.
+		// A SyntaxError is a server bug, not a network fault: it stays definitive.
+		if (!(error instanceof SyntaxError)) throw new RefreshNetworkError(error);
+	}
 	if (
 		data &&
 		typeof data === 'object' &&

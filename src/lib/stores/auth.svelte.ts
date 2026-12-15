@@ -103,9 +103,11 @@ class AuthStore {
 		return this._bootstrapState;
 	}
 
-	/** Called by the root layout around the client token bootstrap. */
+	/** Called by the root layout around the client token bootstrap. A cold bootstrap
+	 * whose retry is queued stays 'pending' until the token lands (#1496). */
 	setBootstrapState(state: 'idle' | 'pending' | 'settled'): void {
-		this._bootstrapState = state;
+		const retrying = !this._accessToken && this._refreshRetry.pending;
+		this._bootstrapState = state === 'settled' && retrying ? 'pending' : state;
 	}
 
 	get isLoading() {
@@ -170,10 +172,12 @@ class AuthStore {
 	}
 
 	/**
-	 * Resolve once the bootstrap gate and any in-flight refresh settled, so a
-	 * late Set-Cookie cannot undo a logout. Never rejects; total wait capped at 15 s.
+	 * Logout guard: start no new refresh (timer or #1496 retry), then resolve once the
+	 * gate and any in-flight refresh settled, so a late Set-Cookie cannot undo the
+	 * logout. Never rejects; total wait capped at 15 s.
 	 */
 	async waitForAuthSettled(): Promise<void> {
+		this.clearTokenRefreshTimer();
 		let timeoutId: ReturnType<typeof setTimeout> | undefined = undefined;
 		const settle = this.waitForAuthReady().then(() => this._refreshPromise?.catch(() => undefined));
 		await Promise.race([
@@ -364,13 +368,10 @@ class AuthStore {
 	 * and cannot be extended.
 	 */
 	async refreshAccessToken(): Promise<void> {
-		// IMPORTANT: Do NOT refresh impersonated sessions
-		// Impersonation tokens are intentionally short-lived and non-renewable
 		if (this.isImpersonated) {
 			throw new Error('Impersonation sessions cannot be refreshed');
 		}
 
-		// If refresh is already in progress, wait for it to complete
 		if (this._refreshPromise) {
 			return this._refreshPromise;
 		}
@@ -571,10 +572,9 @@ class AuthStore {
 	 */
 	setAccessToken(token: string): void {
 		this._accessToken = token;
-		// The Authorization header is now available — release gated requests.
-		// Settling here (not after user/permissions load) is deliberate: those
-		// follow-up fetches use the API client themselves and would deadlock on
-		// the gate otherwise.
+		if (this._bootstrapState === 'pending') this._bootstrapState = 'settled';
+		// Release gated requests now, not after user/permissions load: those
+		// fetches use the API client themselves and would deadlock on the gate.
 		this.settleBootstrapGate();
 		// Schedule automatic refresh before token expires
 		this.scheduleTokenRefresh(token);
@@ -674,7 +674,6 @@ class AuthStore {
 		const expiresAt = decoded.exp * 1000; // Convert to milliseconds
 		const now = Date.now();
 
-		// Check if this is an impersonated session
 		const impersonationInfo = getImpersonationInfo(token);
 		if (impersonationInfo.isImpersonated) {
 			// For impersonation sessions: schedule logout when token expires

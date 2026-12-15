@@ -12,6 +12,7 @@
 	import { Toaster, toast } from 'svelte-sonner';
 	import { createMutationOnError } from '$lib/api/mutation-error-handler';
 	import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
+	import { isFetchBlocked } from '$lib/stores/auth-refresh-retry';
 	import SkipLink from '$lib/components/common/SkipLink.svelte';
 	import DemoBanner from '$lib/components/common/DemoBanner.svelte';
 	import ImpersonationBanner from '$lib/components/common/ImpersonationBanner.svelte';
@@ -115,7 +116,7 @@
 			.catch((err) => {
 				console.error('[ROOT LAYOUT] Auth bootstrap failed:', err);
 				// Surface the most common cause (ad blocker eating the request).
-				if (err instanceof TypeError && err.message === 'Failed to fetch') {
+				if (isFetchBlocked(err)) {
 					import('$lib/config/api').then(({ API_BASE_URL_DISPLAY }) => {
 						import('svelte-sonner').then(({ toast }) => {
 							toast.error(m['rootLayout.apiBlocked'](), {

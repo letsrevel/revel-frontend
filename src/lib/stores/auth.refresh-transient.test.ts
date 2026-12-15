@@ -121,6 +121,29 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
+	it('keeps the session when the connection drops while the 200 body streams', async () => {
+		const authStore = await loadStore();
+		const token = fakeJwt();
+		authStore.setAccessToken(token);
+		const broken = new Response('{"access":', { status: 200 });
+		vi.spyOn(broken, 'json').mockRejectedValue(new TypeError('network error'));
+		fetchMock.mockResolvedValueOnce(broken);
+
+		await expect(authStore.refreshAccessToken()).rejects.toThrow();
+
+		expect(authStore.accessToken).toBe(token);
+	});
+
+	it('still ends the session on a 200 whose body is not JSON (a server bug)', async () => {
+		const authStore = await loadStore();
+		authStore.setAccessToken(fakeJwt());
+		fetchMock.mockResolvedValueOnce(new Response('<html>', { status: 200 }));
+
+		await expect(authStore.refreshAccessToken()).rejects.toThrow('No access token');
+
+		expect(authStore.isAuthenticated).toBe(false);
+	});
+
 	it('retries a transient failure on its own and picks up the new token', async () => {
 		vi.useFakeTimers();
 		const authStore = await loadStore();
@@ -189,6 +212,38 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		expect(gateOpen).toBe(false);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		authStore.logout();
+	});
+
+	it('keeps the bootstrap pending while a cold retry is queued', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		const fresh = fakeJwt();
+		fetchMock
+			.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+			.mockResolvedValueOnce(jsonResponse(200, { access: fresh }));
+
+		authStore.setBootstrapState('pending');
+		await expect(authStore.refreshAccessToken()).rejects.toThrow();
+		authStore.setBootstrapState('settled'); // what the layout's .finally does
+		expect(authStore.bootstrapState).toBe('pending');
+
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(authStore.accessToken).toBe(fresh);
+		expect(authStore.bootstrapState).toBe('settled');
+	});
+
+	it('starts no queued retry once a logout is under way', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		authStore.setAccessToken(fakeJwt());
+		fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+		await expect(authStore.refreshAccessToken()).rejects.toThrow();
+		fetchMock.mockClear();
+
+		await authStore.waitForAuthSettled(); // postLogout's guard, before the /logout POST
+		await vi.advanceTimersByTimeAsync(120_000);
+
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
 	it('does not retry after the user logs out', async () => {
