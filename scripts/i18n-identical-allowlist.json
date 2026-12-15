@@ -110,7 +110,8 @@
 		"Pushover",
 		"Normal",
 		"Events:",
-		"FAQ"
+		"FAQ",
+		"Person {number}"
 	],
 	"fr": [
 		"Guide",

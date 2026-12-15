@@ -33,6 +33,9 @@
 		onConfirm,
 		onClose
 	}: Props = $props();
+
+	/** How many people the ticket admits (null for a single ticket). */
+	const groupSize = $derived(groupSizeOf(ticket));
 </script>
 
 <!-- Confirm Payment Dialog -->
@@ -56,13 +59,12 @@
 				</div>
 			</DialogHeader>
 
-			<!-- The notice names the group size, so it is shown only when the size is known. -->
-			{#if ticket.group_id && groupSizeOf(ticket) != null}
+			{#if groupSize != null}
 				<p
 					class="rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground"
 					data-testid="group-confirm-notice"
 				>
-					{m['groupTickets.confirmPayment.notice']({ count: groupSizeOf(ticket) ?? 0 })}
+					{m['groupTickets.confirmPayment.notice']({ count: groupSize })}
 				</p>
 			{/if}
 
@@ -70,7 +72,7 @@
 			{#if pwyc}
 				<div class="space-y-2">
 					<label for="pwyc-price-input" class="block text-sm font-medium text-foreground">
-						{ticket.group_id
+						{groupSize != null
 							? m['groupTickets.checkIn.groupTotalLabel']({
 									currency: ticket.tier?.currency?.toUpperCase() || 'EUR'
 								})

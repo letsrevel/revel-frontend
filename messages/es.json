@@ -12854,6 +12854,16 @@
 						"countPlural=*": "Hace el check-in de las {count} personas"
 					}
 				}
+			],
+			"alreadyCheckedIn": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "El check-in de esta entrada de grupo ya se hizo ({count} persona).",
+						"countPlural=*": "El check-in de esta entrada de grupo ya se hizo ({count} personas)."
+					}
+				}
 			]
 		},
 		"confirmPayment": {
@@ -12868,7 +12878,8 @@
 			"tierGroup": "Los tipos de entrada de grupo no se pueden publicar en esta plataforma."
 		},
 		"rename": {
-			"personLabel": "¿De quién quieres cambiar el nombre?"
+			"personLabel": "¿De quién quieres cambiar el nombre?",
+			"unnamedPerson": "Persona {number}"
 		}
 	}
 }

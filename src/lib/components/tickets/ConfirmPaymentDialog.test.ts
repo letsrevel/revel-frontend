@@ -27,26 +27,24 @@ function renderDialog(ticket: Record<string, unknown>) {
 
 describe('ConfirmPaymentDialog group ticket', () => {
 	it('labels the amount as the group total and shows the whole-group notice', () => {
-		renderDialog({ id: 'L', group_id: 'L', status: 'pending', tier: pwycTier });
-		expect(screen.getByLabelText('Group total (EUR)')).toBeInTheDocument();
-		expect(screen.getByTestId('group-confirm-notice')).toHaveTextContent(
-			'confirms all 4 tickets of the group'
-		);
+		renderDialog({ id: 'L', group_size: 4, status: 'pending', tier: pwycTier });
+		expect(screen.getByLabelText('Total for the group (EUR)')).toBeInTheDocument();
+		expect(screen.getByTestId('group-confirm-notice')).toHaveTextContent('4');
 	});
 
 	it('shows the notice for a free group too, without an amount input', () => {
 		renderDialog({
 			id: 'L',
-			group_id: 'L',
+			group_size: 4,
 			status: 'pending',
 			tier: { ...pwycTier, price_type: 'fixed' }
 		});
 		expect(screen.getByTestId('group-confirm-notice')).toBeInTheDocument();
-		expect(screen.queryByLabelText('Group total (EUR)')).not.toBeInTheDocument();
+		expect(screen.queryByLabelText('Total for the group (EUR)')).not.toBeInTheDocument();
 	});
 
 	it('shows no notice and the per-ticket label for a single ticket', () => {
-		renderDialog({ id: 'S', group_id: null, status: 'pending', tier: pwycTier });
+		renderDialog({ id: 'S', group_size: null, status: 'pending', tier: pwycTier });
 		expect(screen.queryByTestId('group-confirm-notice')).not.toBeInTheDocument();
 		expect(screen.getByLabelText(/amount paid/i)).toBeInTheDocument();
 	});

@@ -12864,6 +12864,16 @@
 						"countPlural=*": "Fa il check-in di tutte le {count} persone"
 					}
 				}
+			],
+			"alreadyCheckedIn": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "Il check-in di questo biglietto di gruppo è già stato fatto ({count} persona).",
+						"countPlural=*": "Il check-in di questo biglietto di gruppo è già stato fatto ({count} persone)."
+					}
+				}
 			]
 		},
 		"confirmPayment": {
@@ -12878,7 +12888,8 @@
 			"tierGroup": "I livelli di biglietto di gruppo non possono essere pubblicati su questa piattaforma."
 		},
 		"rename": {
-			"personLabel": "Di chi vuoi cambiare il nome?"
+			"personLabel": "Di chi vuoi cambiare il nome?",
+			"unnamedPerson": "Persona {number}"
 		}
 	}
 }

@@ -12854,6 +12854,16 @@
 						"countPlural=*": "Checkt alle {count} Personen ein"
 					}
 				}
+			],
+			"alreadyCheckedIn": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "Dieses Gruppenticket wurde bereits eingecheckt ({count} Person).",
+						"countPlural=*": "Dieses Gruppenticket wurde bereits eingecheckt ({count} Personen)."
+					}
+				}
 			]
 		},
 		"confirmPayment": {
@@ -12868,7 +12878,8 @@
 			"tierGroup": "Gruppenticket-Kategorien können auf dieser Plattform nicht gelistet werden."
 		},
 		"rename": {
-			"personLabel": "Wessen Namen möchtest du ändern?"
+			"personLabel": "Wessen Namen möchtest du ändern?",
+			"unnamedPerson": "Person {number}"
 		}
 	}
 }

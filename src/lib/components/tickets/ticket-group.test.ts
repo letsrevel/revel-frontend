@@ -43,6 +43,8 @@ describe('needsPwycPrice', () => {
 
 	it('is false for online PWYC and fixed prices', () => {
 		expect(needsPwycPrice({ tier: { price_type: 'pwyc', payment_method: 'online' } })).toBe(false);
-		expect(needsPwycPrice({ tier: { price_type: 'fixed', payment_method: 'offline' } })).toBe(false);
+		expect(needsPwycPrice({ tier: { price_type: 'fixed', payment_method: 'offline' } })).toBe(
+			false
+		);
 	});
 });

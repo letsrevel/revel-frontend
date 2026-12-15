@@ -12854,6 +12854,16 @@
 						"countPlural=*": "Checks in all {count} people"
 					}
 				}
+			],
+			"alreadyCheckedIn": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "This group ticket was already checked in ({count} person).",
+						"countPlural=*": "This group ticket was already checked in ({count} people)."
+					}
+				}
 			]
 		},
 		"confirmPayment": {
@@ -12868,7 +12878,8 @@
 			"tierGroup": "Group ticket tiers cannot be listed on this platform."
 		},
 		"rename": {
-			"personLabel": "Whose name do you want to change?"
+			"personLabel": "Whose name do you want to change?",
+			"unnamedPerson": "Person {number}"
 		}
 	}
 }

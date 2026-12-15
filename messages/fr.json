@@ -12856,6 +12856,16 @@
 						"countPlural=*": "Enregistre l'arrivée des {count} personnes"
 					}
 				}
+			],
+			"alreadyCheckedIn": [
+				{
+					"declarations": ["input count", "local countPlural = count: plural"],
+					"selectors": ["countPlural"],
+					"match": {
+						"countPlural=one": "L'arrivée de ce billet de groupe est déjà enregistrée ({count} personne).",
+						"countPlural=*": "L'arrivée de ce billet de groupe est déjà enregistrée ({count} personnes)."
+					}
+				}
 			]
 		},
 		"confirmPayment": {
@@ -12870,7 +12880,8 @@
 			"tierGroup": "Les catégories de billets de groupe ne peuvent pas être listées sur cette plateforme."
 		},
 		"rename": {
-			"personLabel": "De qui veux-tu changer le nom ?"
+			"personLabel": "De qui veux-tu changer le nom ?",
+			"unnamedPerson": "Personne {number}"
 		}
 	}
 }
