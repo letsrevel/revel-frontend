@@ -14,11 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - After the provider, you confirm on the main Revel site which website you sign in to, and you return to that website signed in.
 - Actions that need a sign-in on the main Revel site now say so when you try them on an organization's own domain. (#1478)
 
-### Fixed
-- Text resources on event and organization pages now show formatted text, and a Read button opens the full text in a dialog. (#1491)
-
 ### Changed
 - On the event page, the ticket section is now the last block of the main column, after the schedule, FAQ and resources. (#1493)
+
+### Fixed
+- Text resources on event and organization pages now show formatted text, and a Read button opens the full text in a dialog. (#1491)
 
 ## [2.53.1] - 2026-12-14
 
