@@ -517,14 +517,16 @@ domains"). The frontend parts:
   token, removes it from the address bar, and keeps it in memory only. Confirm is a button click,
   never an automatic submit. Before it navigates, the page checks that `redirect_url` goes to
   `/auth/callback` on the host it showed. Every failure shows one generic error with a link to the
-  login page. The page is not an embed path, so `frame-ancestors 'none'` applies. Tenant routing sends
+  login page. The page is not an embed path, so `frame-ancestors 'none'` applies. `handleDocumentCacheControl` (`src/lib/server/document-cache.ts`) sends
+  `Cache-Control: no-store` and `Referrer-Policy: no-referrer` on its document, because a load function
+  cannot set headers on an `ssr = false` document. Tenant routing sends
   `/auth/oidc/confirm` on a custom domain to `/` and drops the token.
 - **Callback.** `/auth/callback` on the custom domain exchanges the token. The backend binds the
   session to the token's host. The session is not persistent on a tenant host (no remember-me).
 - **Errors.** `?error=oidc_staff_tenant` (staff and superuser accounts are refused on custom domains)
   has its own login message. A `403` with `code: "tenant_session"` (an action that needs a platform
   session, for example creating invitation links or connecting Telegram) shows "sign in on the main
-  site" from `extractErrorMessage` and the global mutation error toast.
+  site" from `extractErrorMessage` and the global mutation error toast (`src/lib/api/mutation-error-handler.ts`).
 
 ## Known limits and follow-ups
 
