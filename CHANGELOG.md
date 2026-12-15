@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.54.0] - 2026-12-15
+
 ### Added
 - The event page has an "On this page" list of links to the schedule, FAQ, resources, your ticket and the ticket tiers. On desktop it is in the side column. On mobile it is a row of buttons under the action card. (#1493)
 - Single sign-on now works on an organization's own domain, with a confirm step on the main Revel site. (#1478)
@@ -16,9 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - On the event page, the ticket section is now the last block of the main column, after the schedule, FAQ and resources. (#1493)
+- Updated production and development dependencies to their latest minor and patch versions. (#1482, #1483)
 
 ### Fixed
 - Text resources on event and organization pages now show formatted text, and a Read button opens the full text in a dialog. (#1491)
+
+### Deployment
+- Deploy after backend v3.18.0 (SSO on custom domains needs it).
 
 ## [2.53.1] - 2026-12-14
 
