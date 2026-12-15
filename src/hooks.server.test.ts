@@ -78,3 +78,15 @@ describe('server-side SDK default fetch (#1498)', () => {
 		expect(req.url).toBe('https://api.example.com/api/account/me');
 	});
 });
+
+describe('handleFetch keeps the uncompressed retry uncompressed (#1498)', () => {
+	it('does not overwrite Accept-Encoding: identity on the internal rewrite', async () => {
+		mocks.env.INTERNAL_API_URL = 'http://web:8000';
+		const seen: Request[] = [];
+		await run(new Request(API, { headers: { 'accept-encoding': 'identity' } }), async (r) => {
+			seen.push(r);
+			return new Response('ok');
+		});
+		expect(seen[0].headers.get('accept-encoding')).toBe('identity');
+	});
+});

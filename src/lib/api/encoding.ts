@@ -22,8 +22,13 @@ export function hasUndecodableEncoding(response: Response): boolean {
 	return UNDECODABLE.some((token) => encoding.includes(token));
 }
 
-/** Pin Accept-Encoding to what Node can decode. Only call on the server. */
+/**
+ * Pin Accept-Encoding to what Node can decode. Only call on the server.
+ * An explicit `identity` (the uncompressed retry below) is kept: handleFetch
+ * runs this on every API request, retries included (#1498).
+ */
 export function applyServerAcceptEncoding(request: Request): Request {
+	if (request.headers.get('Accept-Encoding')?.trim().toLowerCase() === 'identity') return request;
 	request.headers.set('Accept-Encoding', SERVER_ACCEPT_ENCODING);
 	return request;
 }

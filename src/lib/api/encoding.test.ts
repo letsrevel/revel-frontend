@@ -20,6 +20,14 @@ describe('server accept-encoding', () => {
 		applyServerAcceptEncoding(req);
 		expect(req.headers.get('accept-encoding')).toBe(SERVER_ACCEPT_ENCODING);
 	});
+
+	it('keeps an explicit identity request (the uncompressed retry)', () => {
+		const req = new Request('https://api.example/x', {
+			headers: { 'accept-encoding': 'identity' }
+		});
+		applyServerAcceptEncoding(req);
+		expect(req.headers.get('accept-encoding')).toBe('identity');
+	});
 });
 
 describe('retryUndecodable', () => {
