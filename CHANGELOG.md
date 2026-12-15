@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The group gets one ticket that admits everyone. Scanning it at the door checks in the whole group at once.
   - The checkout asks for the ticket holder's name, and for every person's name only when the tier requires it.
   - Tickets and ticket lists show a "Group ticket, admits N" badge and the names of the other people. Staff can change the name of any person of the group.
-  - Cancelling, refunding or confirming the payment of one ticket of a group applies to the whole group, and the dialogs say so.
+  - Cancelling, refunding or confirming the payment of a group ticket applies to the whole group, and the dialogs say so.
   - At check-in, a price entered on a group ticket is the group total.
   - Group tiers are not offered at the box office or as series pass tiers.
   - The tier form says that only the buyer is checked against the event's requirements and questionnaire.
