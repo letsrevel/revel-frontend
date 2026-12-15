@@ -60,11 +60,10 @@
 		if (!target) return;
 		event.preventDefault();
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		target.style.scrollMarginTop = '1.5rem';
+		target.style.scrollMarginTop = '5rem';
 		target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 		if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
 		target.focus({ preventScroll: true });
-		history.replaceState(history.state, '', `#${id}`);
 	}
 </script>
 
