@@ -12,6 +12,7 @@
 	import OrganizationInfo from '$lib/components/events/OrganizationInfo.svelte';
 	import PotluckSection from '$lib/components/events/PotluckSection.svelte';
 	import DietarySummary from '$lib/components/events/DietarySummary.svelte';
+	import EventPageNav from '$lib/components/events/EventPageNav.svelte';
 	import EventResources from '$lib/components/events/EventResources.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import FaqSection from '$lib/components/faq/FaqSection.svelte';
@@ -374,7 +375,24 @@
 			showVenueOverview = true;
 		}
 	});
+
+	const faqGroups = $derived([
+		{ key: 'event', entries: data.event.faq ?? [] },
+		{ key: 'series', heading: m['faq.seriesGroupHeading'](), entries: data.seriesFaq },
+		{ key: 'org', heading: m['faq.orgGroupHeading'](), entries: data.organizationFaq }
+	]);
 </script>
+
+{#snippet pageNav(variant: 'mobile' | 'desktop')}
+	<EventPageNav
+		{variant}
+		schedule={event.schedule}
+		{faqGroups}
+		resources={data.resources}
+		hasMyTicket={!!userTicket}
+		hasTiers={event.requires_ticket && ticketTiers.length > 0 && (!userTicket || canBuyMore)}
+	/>
+{/snippet}
 
 {#snippet tierList(headingId: string)}
 	<TicketTierList
@@ -460,6 +478,7 @@
 			<!-- Mobile Action Card (at top, prominent) -->
 			<div class="mb-8 lg:hidden">
 				{@render actionSidebar()}
+				{@render pageNav('mobile')}
 			</div>
 
 			<div class="grid gap-8 lg:grid-cols-3">
@@ -470,7 +489,17 @@
 					{#if data.isAuthenticated}
 						<!-- Announcements Section (high visibility, directly under details) -->
 						<EventAnnouncements eventId={event.id} />
+					{/if}
 
+					<!-- Schedule / Timeline Section -->
+					<EventSchedule
+						schedule={event.schedule}
+						eventStart={event.start}
+						timezone={event.timezone}
+						place={event.city?.name}
+					/>
+
+					{#if data.isAuthenticated}
 						<!-- Potluck Coordination Section -->
 						<!-- Show if potluck is open OR if there are existing items -->
 						{#if event.potluck_open || data.potluckItems.length > 0}
@@ -497,21 +526,28 @@
 						<EventGuestSignInPrompt {event} />
 					{/if}
 
+					<FaqSection groups={faqGroups} />
+
+					<!-- Resources Section -->
+					<EventResources resources={data.resources} />
+
 					<!-- My Ticket (if user has a ticket). Its date uses formatEventDate in
 					     the EVENT's timezone (#818): same shape as the ticket list and its
 					     modal, and same clock time as the rest of this page. -->
 					{#if userTicket}
-						<MyTicket
-							ticket={userTicket}
-							eventName={event.name}
-							eventDate={event.start ? formatEventDate(event.start, event.timezone) : undefined}
-							eventLocation={formatEventLocation(event)}
-							timezone={event.timezone}
-							onResumePayment={handleResumePaymentFromSidebar}
-							isResumingPayment={resumePaymentMutation.isPending}
-							totalTickets={userTickets.length}
-							onViewAllTickets={openMyTicketModal}
-						/>
+						<div id="my-ticket">
+							<MyTicket
+								ticket={userTicket}
+								eventName={event.name}
+								eventDate={event.start ? formatEventDate(event.start, event.timezone) : undefined}
+								eventLocation={formatEventLocation(event)}
+								timezone={event.timezone}
+								onResumePayment={handleResumePaymentFromSidebar}
+								isResumingPayment={resumePaymentMutation.isPending}
+								totalTickets={userTickets.length}
+								onViewAllTickets={openMyTicketModal}
+							/>
+						</div>
 					{/if}
 
 					<!-- Season passes covering this event (shown with the regular tickets) -->
@@ -529,25 +565,6 @@
 					{#if event.requires_ticket && ticketTiers.length > 0 && (!userTicket || canBuyMore)}
 						{@render tierList('ticket-tiers')}
 					{/if}
-
-					<!-- Schedule / Timeline Section -->
-					<EventSchedule
-						schedule={event.schedule}
-						eventStart={event.start}
-						timezone={event.timezone}
-						place={event.city?.name}
-					/>
-
-					<FaqSection
-						groups={[
-							{ key: 'event', entries: data.event.faq ?? [] },
-							{ key: 'series', heading: m['faq.seriesGroupHeading'](), entries: data.seriesFaq },
-							{ key: 'org', heading: m['faq.orgGroupHeading'](), entries: data.organizationFaq }
-						]}
-					/>
-
-					<!-- Resources Section -->
-					<EventResources resources={data.resources} />
 
 					<!-- Organization Info (below details on mobile, hidden on desktop) -->
 					<div class="lg:hidden">
@@ -619,6 +636,8 @@
 							userVisibility={data.userVisibility}
 							showPronounDistribution={viewerVisibility.show_pronoun_distribution}
 						/>
+
+						{@render pageNav('desktop')}
 					</div>
 				</aside>
 			</div>

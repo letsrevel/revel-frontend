@@ -30,6 +30,9 @@ FAILED=0
 #   Raised 620→730 for the transient user/permissions retry + single-flight
 #   hydrate + session-generation guard (#1207): its single pending timer is cancelled by logout() and gated by _isLoggingOut, so it
 #   lives in the class too (pure classification is split into auth-transient.ts).
+#   events/[org_slug]/[event_slug]/+page.svelte → 770: the public event page wires
+#   checkout, cart, dialogs and every section into one load/state scope; the
+#   "On this page" nav (#1493) needs that scope's derived flags. Raised 750→770.
 #   designer-controller.svelte.ts → 540: the sector-block arranger unifies every
 #   pointer/keyboard/drag handler with the editable transform/shape/stage/selection
 #   state and the world↔canvas frame they all read and mutate. Splitting the
@@ -54,6 +57,7 @@ max_for() {
         src/lib/stores/auth.svelte.ts) echo 730 ;;
         src/lib/components/venues/designer/designer-controller.svelte.ts) echo 540 ;;
         src/lib/utils/date.ts) echo 670 ;;
+        'src/routes/(public)/events/[org_slug]/[event_slug]/+page.svelte') echo 770 ;;
         'src/routes/(auth)/org/[slug]/admin/events/[event_id]/invitations/+page.server.ts') echo 520 ;;
         *) echo "$2" ;;
     esac
