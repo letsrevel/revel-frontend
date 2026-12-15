@@ -5,7 +5,7 @@
 import { client as generatedClient } from './generated/client.gen';
 import type { ResolvedRequestOptions } from './generated/client';
 import { authStore } from '$lib/stores/auth.svelte';
-import { responseAfterFailedRefresh } from '$lib/stores/auth-refresh-retry';
+import { RefreshNetworkError, responseAfterFailedRefresh } from '$lib/stores/auth-refresh-retry';
 import { API_BASE_URL } from '$lib/config/api';
 import { getLocale } from '$lib/paraglide/runtime.js';
 import { browser } from '$app/environment';
@@ -148,7 +148,14 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 		});
 	}
 
+	// A refresh already failed transiently and its retry is queued (#1496): don't
+	// start another one per failing call; answer "unavailable" until it lands.
+	if (authStore.refreshRetryPending) {
+		return responseAfterFailedRefresh(new RefreshNetworkError(null), response);
+	}
+
 	isRefreshing = true;
+	const usedToken = authStore.accessToken;
 
 	try {
 		// Use the centralized refresh method from authStore
@@ -181,6 +188,14 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 		console.error('[API CLIENT] Token refresh error:', error);
 		isRefreshing = false;
 		const answer = responseAfterFailedRefresh(error, response);
+		// A new session (login, swap) took over while the old refresh failed: retry with its token.
+		const fresh = authStore.accessToken;
+		if (answer !== response && fresh && fresh !== usedToken) {
+			processQueue(null, fresh);
+			const retried = request.clone();
+			retried.headers.set('Authorization', `Bearer ${fresh}`);
+			return fetch(retried);
+		}
 		if (answer !== response) {
 			// Transient (#1496): the session stays and the store retries the refresh.
 			// Queued calls get the same "unavailable" answer instead of an error.

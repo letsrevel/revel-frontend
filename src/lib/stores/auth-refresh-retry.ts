@@ -148,9 +148,13 @@ export class RefreshRetry {
 		return this.timer !== null && this.attempt <= 1;
 	}
 
-	/** Schedule the next retry on the backoff ladder (replaces a pending one). */
+	/**
+	 * Schedule the next retry on the backoff ladder. A failure while a retry is
+	 * already queued (another caller's refresh) keeps that one: the ladder climbs
+	 * per retry, not per failing caller.
+	 */
 	schedule(): void {
-		this.clearTimer();
+		if (this.timer) return;
 		this.timer = setTimeout(() => {
 			this.timer = null;
 			this.run();

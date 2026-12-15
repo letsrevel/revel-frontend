@@ -124,6 +124,11 @@ class AuthStore {
 	/**
 	 * Check if the current session is impersonated
 	 */
+	/** A transiently failed refresh is queued for retry (#1496). */
+	get refreshRetryPending(): boolean {
+		return this._refreshRetry.pending;
+	}
+
 	get isImpersonated(): boolean {
 		return this.impersonationInfo.isImpersonated;
 	}
@@ -173,7 +178,6 @@ class AuthStore {
 	/** Logout guard: start no new refresh, then resolve once the gate and any in-flight
 	 * refresh settled, so a late Set-Cookie cannot undo the logout. Max 15 s, no reject. */
 	async waitForAuthSettled(): Promise<void> {
-		this._isLoggingOut = true; // blocks retries and wake refreshes; login() resets it
 		this.clearTokenRefreshTimer();
 		let timeoutId: ReturnType<typeof setTimeout> | undefined = undefined;
 		const settle = this.waitForAuthReady().then(() => this._refreshPromise?.catch(() => undefined));
@@ -184,6 +188,9 @@ class AuthStore {
 			})
 		]);
 		clearTimeout(timeoutId);
+		// Set after the wait, or a bootstrap refresh landing meanwhile would be dropped and
+		// never open the gate. Blocks retries and wake refreshes; login() resets it.
+		this._isLoggingOut = true;
 		this.clearTokenRefreshTimer(); // a refresh that failed during the wait may have queued one
 	}
 
@@ -193,7 +200,6 @@ class AuthStore {
 	 * Note: This is idempotent - safe to call multiple times
 	 */
 	async initialize(): Promise<void> {
-		// Only initialize if we have an access token
 		if (!this._accessToken) {
 			return;
 		}
@@ -373,14 +379,11 @@ class AuthStore {
 			return this._refreshPromise;
 		}
 
-		// Create a new refresh promise and store it
 		this._refreshPromise = this._performRefresh();
 
 		try {
-			// Wait for refresh to complete
 			await this._refreshPromise;
 		} finally {
-			// Clear the promise so next refresh can proceed
 			this._refreshPromise = null;
 		}
 	}
@@ -575,7 +578,6 @@ class AuthStore {
 		// Release gated requests now, not after user/permissions load: those
 		// fetches use the API client themselves and would deadlock on the gate.
 		this.settleBootstrapGate();
-		// Schedule automatic refresh before token expires
 		this.scheduleTokenRefresh(token);
 	}
 

@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
 	RefreshNetworkError,
 	RefreshResponseError,
+	RefreshRetry,
 	isFetchBlocked,
 	responseAfterFailedRefresh
 } from './auth-refresh-retry';
@@ -38,5 +39,21 @@ describe('responseAfterFailedRefresh (#1496)', () => {
 		['a 200 without a token', new Error('No access token returned')]
 	])('keeps the original 401 after %s', (_label, error) => {
 		expect(responseAfterFailedRefresh(error, original)).toBe(original);
+	});
+});
+
+describe('RefreshRetry.schedule (#1496)', () => {
+	it('keeps a queued retry when more callers fail, so the ladder does not climb per caller', async () => {
+		vi.useFakeTimers();
+		const refresh = vi.fn(async () => undefined);
+		const retry = new RefreshRetry({ refresh, shouldRefreshOnWake: () => false });
+
+		retry.schedule(); // first rung: 2 s
+		retry.schedule(); // a second failing caller
+		await vi.advanceTimersByTimeAsync(2_100);
+
+		expect(refresh).toHaveBeenCalledTimes(1);
+		retry.cancel();
+		vi.useRealTimers();
 	});
 });

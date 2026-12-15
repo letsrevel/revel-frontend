@@ -5,6 +5,7 @@ import { RefreshNetworkError, RefreshResponseError } from '$lib/stores/auth-refr
 const store = vi.hoisted(() => ({
 	accessToken: 'expired-token' as string | null,
 	isAuthenticated: true,
+	refreshRetryPending: false,
 	waitForAuthReady: vi.fn(async () => undefined),
 	refreshAccessToken: vi.fn<() => Promise<void>>()
 }));
@@ -18,6 +19,9 @@ beforeEach(() => {
 	fetchMock.mockReset();
 	vi.stubGlobal('fetch', fetchMock);
 	fetchMock.mockImplementation(async () => new Response(null, { status: 401 }));
+	store.accessToken = 'expired-token';
+	store.refreshRetryPending = false;
+	store.refreshAccessToken.mockReset();
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -41,5 +45,30 @@ describe('API client 401 interceptor after a failed refresh', () => {
 		const { response } = await accountMe();
 
 		expect(response?.status).toBe(401);
+	});
+
+	it('does not start another refresh while a retry is queued', async () => {
+		store.refreshRetryPending = true;
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(503);
+		expect(store.refreshAccessToken).not.toHaveBeenCalled();
+	});
+
+	it('retries with the new session token when a login took over meanwhile', async () => {
+		store.refreshAccessToken.mockImplementationOnce(async () => {
+			store.accessToken = 'new-session-token'; // login() landed during the failed refresh
+			throw new RefreshNetworkError(new TypeError('Failed to fetch'));
+		});
+		fetchMock
+			.mockResolvedValueOnce(new Response(null, { status: 401 }))
+			.mockResolvedValueOnce(Response.json({ id: 'u1' }));
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(200);
+		const retried = fetchMock.mock.calls[1][0] as Request;
+		expect(retried.headers.get('Authorization')).toBe('Bearer new-session-token');
 	});
 });

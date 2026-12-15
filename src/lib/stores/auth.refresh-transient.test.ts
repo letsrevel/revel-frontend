@@ -268,6 +268,23 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
+	it('a logout during a cold bootstrap does not wait for the 15 s cap', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		authStore.markBootstrapPending(); // the layout arms the gate on a cold load
+		let resolveFetch: (value: Response) => void = () => undefined;
+		fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (resolveFetch = r)));
+
+		const refresh = authStore.refreshAccessToken();
+		let done = false;
+		void authStore.waitForAuthSettled().then(() => (done = true));
+		resolveFetch(jsonResponse(200, { access: fakeJwt() }));
+		await refresh;
+		await vi.advanceTimersByTimeAsync(100);
+
+		expect(done).toBe(true);
+	});
+
 	it('a new login drops the queued retry of the previous session', async () => {
 		vi.useFakeTimers();
 		const authStore = await loadStore();
