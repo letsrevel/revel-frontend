@@ -142,6 +142,9 @@
 				</p>
 			</div>
 		</label>
+		<p id="tier-group-gates-note" class="text-xs text-muted-foreground">
+			{m['groupTickets.tierForm.companionsSkipGates']()}
+		</p>
 	{/if}
 
 	<p class="text-xs text-muted-foreground">{m['groupTickets.tierForm.rules']()}</p>

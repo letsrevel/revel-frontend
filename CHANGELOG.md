@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Cancelling, refunding or confirming the payment of one ticket of a group applies to the whole group, and the dialogs say so.
   - At check-in, a price entered on a group ticket is the group total.
   - Group tiers are not offered at the box office or as series pass tiers.
+  - The tier form says that only the buyer is checked against the event's requirements and questionnaire.
 
 ## [2.53.1] - 2026-12-14
 

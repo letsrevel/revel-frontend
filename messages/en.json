@@ -12809,6 +12809,7 @@
 			"lockedGrant": "Group tickets are not available when the tier grants a membership.",
 			"requireGuestNames": "Ask for the name of every person in the group",
 			"requireGuestNamesHelp": "When this is off, the checkout asks only for the name of the main ticket holder.",
+			"companionsSkipGates": "Only the buyer is checked against the event's requirements and questionnaire. The other people are not.",
 			"quantityPlaces": "The quantity counts people. With groups of {size}, {groups} groups can be sold."
 		},
 		"tickets": {
