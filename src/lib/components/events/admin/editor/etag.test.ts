@@ -37,7 +37,15 @@ describe('sameEtag', () => {
 		expect(sameEtag('w/"1"', '"1"')).toBe(true);
 	});
 
+	it('ignores a compression suffix added by the proxy (Caddy)', () => {
+		expect(sameEtag('"123"', 'W/"123-gzip"')).toBe(true);
+		expect(sameEtag('"123"', '"123-gzip"')).toBe(true);
+		expect(sameEtag('"123-zstd"', '"123-br"')).toBe(true);
+		expect(sameEtag('"123-deflate"', 'W/"123"')).toBe(true);
+	});
+
 	it('tells two versions apart', () => {
+		expect(sameEtag('"123"', 'W/"124-gzip"')).toBe(false);
 		expect(sameEtag('"1"', '"2"')).toBe(false);
 		expect(sameEtag('W/"1"', 'W/"2"')).toBe(false);
 	});

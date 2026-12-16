@@ -32,10 +32,17 @@ export function ifMatchHeaders(etag: string | null): { 'If-Match': string } | un
 }
 
 /**
- * True when two ETags name the same version. A weak `W/` prefix is ignored: Cloudflare weakens
- * ETags on the way to the browser, so the same version can arrive with and without it.
+ * True when two ETags name the same version. The proxy chain changes the tag of a compressed
+ * response: Cloudflare adds a weak `W/` prefix, and Caddy adds a `-gzip` style suffix. The same
+ * version can so arrive with and without them. The tag itself is digits, so the comparison
+ * ignores the prefix, the quotes and one trailing `-gzip`, `-zstd`, `-br` or `-deflate`.
  */
 export function sameEtag(a: string, b: string): boolean {
-	const strip = (tag: string): string => tag.trim().replace(/^W\//i, '');
+	const strip = (tag: string): string =>
+		tag
+			.trim()
+			.replace(/^W\//i, '')
+			.replace(/^"(.*)"$/, '$1')
+			.replace(/-(gzip|zstd|br|deflate)$/i, '');
 	return strip(a) === strip(b);
 }
