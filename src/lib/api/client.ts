@@ -5,6 +5,11 @@
 import { client as generatedClient } from './generated/client.gen';
 import type { ResolvedRequestOptions } from './generated/client';
 import { authStore } from '$lib/stores/auth.svelte';
+import {
+	RefreshNetworkError,
+	responseAfterFailedRefresh,
+	sameIdentity
+} from '$lib/stores/auth-refresh-retry';
 import { API_BASE_URL } from '$lib/config/api';
 import { getLocale } from '$lib/paraglide/runtime.js';
 import { browser } from '$app/environment';
@@ -26,7 +31,14 @@ let failedRequestsQueue: Array<{
 	reject: (error: unknown) => void;
 	request: Request;
 	options: ResolvedRequestOptions;
+	/** The call's own 401, the answer when it must not be replayed. */
+	response: Response;
 }> = [];
+
+/** The access token a request went out with, or null when it had none. */
+function sentToken(request: Request): string | null {
+	return request.headers.get('Authorization')?.replace(/^Bearer /, '') || null;
+}
 
 /**
  * Process all queued requests after token refresh completes
@@ -36,11 +48,15 @@ function processQueue(error: unknown | null, token: string | null = null) {
 		if (error) {
 			promise.reject(error);
 		} else {
-			// Retry the request with the new token
-			const newRequest = promise.request.clone();
-			if (token) {
-				newRequest.headers.set('Authorization', `Bearer ${token}`);
+			// Replay only under the identity the call was sent with (#1496): a call
+			// sent without a token, or by another user, keeps its own 401.
+			const sent = sentToken(promise.request);
+			if (!token || !sent || !sameIdentity(sent, token)) {
+				promise.resolve(promise.response);
+				return;
 			}
+			const newRequest = promise.request.clone();
+			newRequest.headers.set('Authorization', `Bearer ${token}`);
 			fetch(newRequest)
 				.then((response) => promise.resolve(response))
 				.catch((err) => promise.reject(err));
@@ -143,11 +159,18 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 	// If we're already refreshing, queue this request
 	if (isRefreshing) {
 		return new Promise((resolve, reject) => {
-			failedRequestsQueue.push({ resolve, reject, request, options });
+			failedRequestsQueue.push({ resolve, reject, request, options, response });
 		});
 	}
 
+	// A refresh already failed transiently and its retry is queued (#1496): don't
+	// start another one per failing call; answer "unavailable" until it lands.
+	if (authStore.refreshRetryPending) {
+		return responseAfterFailedRefresh(new RefreshNetworkError(null), response);
+	}
+
 	isRefreshing = true;
+	const sentWith = sentToken(request);
 
 	try {
 		// Use the centralized refresh method from authStore
@@ -165,8 +188,16 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 			return response; // Return original 401 response
 		}
 
-		// Process all queued requests with the new token
+		// Queued calls are checked one by one against their own token.
 		processQueue(null, newAccessToken);
+
+		// A session swap (impersonation, login as someone else) landed during the
+		// refresh, or the call went out without a token: never replay it under
+		// the new identity.
+		if (!sentWith || !sameIdentity(sentWith, newAccessToken)) {
+			isRefreshing = false;
+			return response; // the original 401
+		}
 
 		// Retry the original request with the new token
 		const newRequest = request.clone();
@@ -178,11 +209,18 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 		return fetch(newRequest);
 	} catch (error) {
 		console.error('[API CLIENT] Token refresh error:', error);
-		// Clear auth state and process queue with error
-		// Note: authStore.refreshAccessToken() already called logout() on failure
-		processQueue(error, null);
 		isRefreshing = false;
-		return response; // Return original 401 response
+		const answer = responseAfterFailedRefresh(error, response);
+		if (answer !== response) {
+			// Transient (#1496): the session stays and the store retries the refresh.
+			// Queued calls get the same "unavailable" answer instead of an error.
+			failedRequestsQueue.forEach((p) => p.resolve(responseAfterFailedRefresh(error, response)));
+			failedRequestsQueue = [];
+			return answer;
+		}
+		// Definitive: authStore.refreshAccessToken() already logged out.
+		processQueue(error, null);
+		return response; // the original 401
 	}
 });
 

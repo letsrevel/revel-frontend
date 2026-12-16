@@ -12,6 +12,7 @@
 	import { Toaster, toast } from 'svelte-sonner';
 	import { createMutationOnError } from '$lib/api/mutation-error-handler';
 	import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
+	import { isFetchBlocked } from '$lib/stores/auth-refresh-retry';
 	import SkipLink from '$lib/components/common/SkipLink.svelte';
 	import DemoBanner from '$lib/components/common/DemoBanner.svelte';
 	import ImpersonationBanner from '$lib/components/common/ImpersonationBanner.svelte';
@@ -115,7 +116,7 @@
 			.catch((err) => {
 				console.error('[ROOT LAYOUT] Auth bootstrap failed:', err);
 				// Surface the most common cause (ad blocker eating the request).
-				if (err instanceof TypeError && err.message === 'Failed to fetch') {
+				if (isFetchBlocked(err)) {
 					import('$lib/config/api').then(({ API_BASE_URL_DISPLAY }) => {
 						import('svelte-sonner').then(({ toast }) => {
 							toast.error(m['rootLayout.apiBlocked'](), {
@@ -186,14 +187,26 @@
 			bootstrapAuth(impersonated);
 		}
 		// Case 2: Server has no access token, but client store still has one
-		// (logout, or session cleared server-side).
+		// (logout, or session cleared server-side). With the refresh cookie still
+		// there (an SSR refresh that failed during a backend blip), let a refresh
+		// decide (#1496): a transient failure keeps the session, a rejection logs out.
 		else if (!hasServerAccessToken && currentAccessToken) {
-			authStore.logout();
-			queryClient.clear();
-			// Drop the latch and invalidate any in-flight bootstrap so its
-			// `.finally` cannot write 'settled' over the logged-out state.
-			bootstrapGeneration++;
-			initializationPromise = null;
+			const dropSession = () => {
+				queryClient.clear();
+				// Drop the latch and invalidate any in-flight bootstrap so its
+				// `.finally` cannot write 'settled' over the logged-out state.
+				bootstrapGeneration++;
+				initializationPromise = null;
+			};
+			// Impersonation sessions cannot be refreshed: they always log out here.
+			if (hasRefreshToken && !authStore.isImpersonated) {
+				authStore.refreshAccessToken().catch(() => {
+					if (!authStore.accessToken) dropSession();
+				});
+			} else {
+				authStore.logout();
+				dropSession();
+			}
 		}
 		// Case 3: Access token cookie expired but refresh token is still valid
 		// (e.g. "Remember Me" user returning after the 1-hour access window).
