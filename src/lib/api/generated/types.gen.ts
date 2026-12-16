@@ -17593,6 +17593,27 @@ export type PotluckItemCreateSchema = {
 };
 
 /**
+ * PotluckItemOrganizerCreateSchema
+ *
+ * Body of the organizer create route. No ``claim``: an organizer adds a host suggestion, nobody takes it.
+ */
+export type PotluckItemOrganizerCreateSchema = {
+    item_type: ItemTypes;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Quantity
+     */
+    quantity?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
  * FileUploadQuestionResponseSchema
  *
  * Schema for FileUploadQuestion in API responses.
@@ -40008,6 +40029,44 @@ export type PotluckCreatePotluckItemResponses = {
 };
 
 export type PotluckCreatePotluckItemResponse = PotluckCreatePotluckItemResponses[keyof PotluckCreatePotluckItemResponses];
+
+export type PotluckCreatePotluckItemAsOrganizerData = {
+    body: PotluckItemOrganizerCreateSchema;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/events/{event_id}/potluck/organizer-items';
+};
+
+export type PotluckCreatePotluckItemAsOrganizerErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type PotluckCreatePotluckItemAsOrganizerError = PotluckCreatePotluckItemAsOrganizerErrors[keyof PotluckCreatePotluckItemAsOrganizerErrors];
+
+export type PotluckCreatePotluckItemAsOrganizerResponses = {
+    /**
+     * OK
+     */
+    200: PotluckItemRetrieveSchema;
+};
+
+export type PotluckCreatePotluckItemAsOrganizerResponse = PotluckCreatePotluckItemAsOrganizerResponses[keyof PotluckCreatePotluckItemAsOrganizerResponses];
 
 export type PotluckDeletePotluckItemData = {
     body?: never;
