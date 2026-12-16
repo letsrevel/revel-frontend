@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The "Sign up" link in the header and the mobile menu keeps the page you are on, including its tracking tags, so a new buyer who signs up returns to the event with the tags and the ticket purchase is attributed correctly. (#1489)
+
 ## [2.55.0] - 2026-12-16
 
 ### Fixed

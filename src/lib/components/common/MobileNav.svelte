@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { page } from '$app/stores';
-	import { navLoginHref } from '$lib/utils/safe-redirect';
+	import { navLoginHref, navRegisterHref } from '$lib/utils/safe-redirect';
 	import { tick } from 'svelte';
 	import { X } from '@lucide/svelte';
 	import UserMenu from './UserMenu.svelte';
@@ -250,7 +249,7 @@
 			<!-- Auth Actions -->
 			{#if !isAuthenticated}
 				<div class="mt-6 space-y-2 border-t pt-6">
-					<!-- eslint-disable svelte/no-navigation-without-resolve -- navLoginHref() wraps resolve(); it only appends the query -->
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- navLoginHref()/navRegisterHref() wrap resolve(); they only append the query -->
 					<a
 						href={navLoginHref($page.url)}
 						class="block rounded-md px-4 py-3 text-center text-base font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
@@ -258,14 +257,14 @@
 					>
 						{m['auth.login']()}
 					</a>
-					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					<a
-						href={resolve('/(public)/register', {})}
+						href={navRegisterHref($page.url)}
 						class="block rounded-md bg-primary px-4 py-3 text-center text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90"
 						onclick={handleLinkClick}
 					>
 						{m['auth.signUp']()}
 					</a>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				</div>
 			{:else}
 				<!-- User Menu in Mobile -->

@@ -99,3 +99,19 @@ export function navLoginHref(url: Pick<URL, 'pathname' | 'search' | 'searchParam
 	if (AUTH_FLOW_PATH.test(url.pathname)) return loginHref(url.searchParams.get('returnUrl'));
 	return loginHrefFor(url);
 }
+
+/**
+ * The header/nav "Sign up" link (#1489). Same rules as `navLoginHref`, so a
+ * logged-out buyer on a tagged event link keeps the page and its query (the
+ * `utm_*` tags, "URL only, no storage") through registration and the
+ * verification email. A return target the backend would refuse (see
+ * `registrationReturnUrl`) is dropped, so the link never breaks sign-up.
+ */
+export function navRegisterHref(url: Pick<URL, 'pathname' | 'search' | 'searchParams'>): string {
+	const base = resolve('/(public)/register', {});
+	if (url.pathname === '/' && !url.search) return base;
+	const target = AUTH_FLOW_PATH.test(url.pathname)
+		? url.searchParams.get('returnUrl')
+		: url.pathname + url.search;
+	return withReturnUrl(base, registrationReturnUrl(target));
+}
