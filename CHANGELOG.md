@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.55.0] - 2026-12-16
+
 ### Fixed
 - When the internal API URL is configured, every server-side request to the backend now uses the internal API route and sends the visitor's address, so rate limits, location-based results and logs apply to the visitor, not to the web server. Before, some account, organization admin and questionnaire pages did not. (#1498)
 - You stay signed in when the session cannot be renewed for a moment, for example when a phone or laptop wakes up before its network is back. Revel tries again, and at once when the page is visible again or the network returns. A sign-in made by confirming your email address now also stays active for 30 days, like a "Remember me" sign-in. (#1496)
