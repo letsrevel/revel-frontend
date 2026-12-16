@@ -5,7 +5,8 @@ import {
 	withReturnUrl,
 	loginHref,
 	loginHrefFor,
-	navLoginHref
+	navLoginHref,
+	navRegisterHref
 } from './safe-redirect';
 
 describe('safeReturnUrl', () => {
@@ -155,5 +156,29 @@ describe('navLoginHref', () => {
 	});
 	it('does not treat look-alike paths as auth flow', () => {
 		expect(at('/registered-things')).toBe('/login?returnUrl=%2Fregistered-things');
+	});
+});
+
+describe('navRegisterHref (#1489)', () => {
+	const at = (u: string) => navRegisterHref(new URL(u, 'https://x.test'));
+	it('keeps the page and its utm tags through sign-up', () => {
+		expect(at('/events/org/party?utm_source=news&utm_campaign=dec')).toBe(
+			'/register?returnUrl=%2Fevents%2Forg%2Fparty%3Futm_source%3Dnews%26utm_campaign%3Ddec'
+		);
+	});
+	it('stays bare on the home page, keeps a home-page query', () => {
+		expect(at('/')).toBe('/register');
+		expect(at('/?ref=CODE')).toBe('/register?returnUrl=%2F%3Fref%3DCODE');
+	});
+	it('forwards the returnUrl of an auth-flow page and never a token', () => {
+		expect(at('/login?returnUrl=%2Fevents%2Fx%3Futm_source%3Da')).toBe(
+			'/register?returnUrl=%2Fevents%2Fx%3Futm_source%3Da'
+		);
+		expect(at('/login')).toBe('/register');
+		expect(at('/verify?token=abc')).toBe('/register');
+	});
+	it('drops a target the backend would refuse', () => {
+		expect(at('/events/x?q=' + 'a'.repeat(2100))).toBe('/register');
+		expect(at('/login?returnUrl=%2F%2Fevil.test')).toBe('/register');
 	});
 });
