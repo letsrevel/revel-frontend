@@ -9,6 +9,11 @@ import {
 import { ApiClient } from '../../support/api';
 import { authenticateContext } from '../../support/session';
 import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
+import {
+	completeStripeCheckout,
+	expectWebhookEffect,
+	requireStripeWebhooks
+} from '../../support/stripe';
 
 // J6 (#1770) — group tickets: a tier with `people_per_ticket` 2 sells ONE
 // ticket that admits a group of two at one price. The buyer and every
@@ -29,6 +34,7 @@ import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 interface MyTicketRow {
 	id: string;
 	status: string;
+	price_paid?: string | number | null;
 	group_size?: number | null;
 	group_members?: Array<{ id: string; guest_name: string }>;
 	event: { id: string };
@@ -231,5 +237,111 @@ test.describe('J6 group tickets @p2', () => {
 		await expect(
 			again.getByText('This group ticket was already checked in (2 people).')
 		).toBeVisible();
+	});
+});
+
+// J6 (#1770) — PAID online group checkout through Stripe test mode. A fixed
+// €12.00 tier for a group of two: the price is for the whole group, so the
+// cart, the Stripe payment and the ticket all carry €12.00. The per-person
+// price (€6.00) or a per-person total (€24.00) fails the test, and so does a
+// group that lands as two user-facing tickets.
+//
+// Requires the Stripe test-mode setup from tests/e2e/README.md (backend
+// bootstrapped with CONNECTED_TEST_STRIPE_ID + `stripe listen` forwarder),
+// like stripe-online.spec.ts: activation arrives through the webhook.
+//
+// Isolation: own event on the Stripe-connected default org + throwaway buyer;
+// the auto "General Admission" tier is dropped.
+
+const PAID_GROUP_TIER = {
+	name: 'Couples Online',
+	payment_method: 'online',
+	price: '12.00',
+	price_type: 'fixed',
+	people_per_ticket: 2,
+	require_guest_names: true
+} as const;
+
+test.describe('J6 group tickets, paid online @p1', () => {
+	test('pay one group of 2 on Stripe → ONE active group ticket at the group price', async ({
+		browser
+	}) => {
+		test.setTimeout(300_000);
+		requireStripeWebhooks();
+
+		const [event, buyer] = await Promise.all([
+			createTicketedEvent({ freeTier: false, event: { max_tickets_per_user: 4 } }),
+			createVerifiedUser('GroupPay')
+		]);
+		await deleteDefaultTier(event.id);
+		const tier = await createTicketTier(event.id, { ...PAID_GROUP_TIER });
+
+		const context = await browser.newContext();
+		await authenticateContext(context, buyer);
+		const page = await context.newPage();
+		try {
+			await gotoHydrated(page, event.path);
+			await waitForClientAuth(page);
+			await expect(page.getByText('per group of 2')).toBeVisible({ timeout: 15_000 });
+
+			const stepper = page.getByRole('group', { name: `Number of groups for ${tier.name}` });
+			await expect(stepper).toBeVisible();
+			const summaryBar = page.getByTestId('cart-summary-bar');
+			const sheet = page.getByRole('dialog', { name: 'Checkout' });
+
+			// One group in the cart costs the group price, not the price per person.
+			await stepper.getByRole('button', { name: `Add one ${tier.name}` }).click();
+			await expect(stepper.locator('span[aria-live="polite"]')).toHaveText('1');
+			await expect(summaryBar).toContainText('2 people');
+			await expect(summaryBar).toContainText('€12.00');
+
+			// Buy → sheet (a name per person) → Pay Now → Stripe. Idempotent loop:
+			// clicks during rerenders are occasionally dropped.
+			await expect(async () => {
+				if (page.url().includes('checkout.stripe.com')) return;
+				if (!(await sheet.isVisible())) {
+					if ((await stepper.locator('span[aria-live="polite"]').textContent()) === '0') {
+						await stepper.getByRole('button', { name: `Add one ${tier.name}` }).click();
+					}
+					await summaryBar.getByRole('button', { name: /^(Buy|Claim)$/ }).click();
+					await expect(sheet).toBeVisible({ timeout: 8_000 });
+				}
+				await sheet.getByLabel('Name of the ticket holder (group 1)').fill('E2E Pay Holder');
+				await sheet.getByLabel('Name of person 2 (group 1)').fill('E2E Pay Friend');
+				await sheet.getByRole('button', { name: 'Pay Now', exact: true }).click();
+				await page.waitForURL(/checkout\.stripe\.com/, { timeout: 15_000 });
+			}).toPass({ timeout: 90_000 });
+
+			await completeStripeCheckout(page);
+
+			// The webhook activates ONE ticket for the buyer: the group, at the group price.
+			await expectWebhookEffect(
+				'the group ticket to flip active',
+				async () => {
+					const tickets = await ticketsForEvent(buyer, event.id);
+					expect(tickets).toHaveLength(1);
+					expect(tickets[0].status).toBe('active');
+				},
+				{ timeout: 90_000 }
+			);
+			const [ticket] = await ticketsForEvent(buyer, event.id);
+			expect(ticket.group_size).toBe(2);
+			expect(ticket.group_members?.map((p) => p.guest_name)).toEqual(['E2E Pay Friend']);
+			expect(Number(ticket.price_paid)).toBe(12);
+
+			// My tickets: one card with the group badge and the companion's name.
+			await expect(async () => {
+				await gotoHydrated(page, '/dashboard/tickets');
+				await waitForClientAuth(page);
+				await expect(page.getByTestId('group-ticket-badge').first()).toBeVisible({
+					timeout: 5_000
+				});
+			}).toPass({ timeout: 45_000 });
+			await expect(page.getByTestId('group-ticket-badge')).toHaveCount(1);
+			await expect(page.getByTestId('group-ticket-badge')).toHaveText('Group ticket, admits 2');
+			await expect(page.getByText('With E2E Pay Friend')).toBeVisible();
+		} finally {
+			await context.close();
+		}
 	});
 });
