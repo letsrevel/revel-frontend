@@ -7,7 +7,7 @@
 	import type { EventDetailSchema } from '$lib/api/generated/types.gen';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
-	import { readEtag, sameEtag } from './editor/etag';
+	import { ifMatchHeaders, isPreconditionFailed, readEtag, sameEtag } from './editor/etag';
 
 	interface Props {
 		eventId?: string;
@@ -99,10 +99,18 @@
 		const response = await eventadmincoreEditSlug({
 			path: { event_id: eventId },
 			body: { slug: newSlug },
+			// Bind the write to the version the check saw, so a change made after the check is refused.
+			// Without a verified tag (adoptEtag false) the PATCH stays unconditioned and the old tag stays.
 			headers: {
-				Authorization: `Bearer ${accessToken}`
+				Authorization: `Bearer ${accessToken}`,
+				...(adoptEtag ? ifMatchHeaders(heldEtag) : undefined)
 			}
 		});
+
+		if (isPreconditionFailed(response)) {
+			onConflict?.();
+			return null;
+		}
 
 		if (response.error) {
 			const errorDetail =
