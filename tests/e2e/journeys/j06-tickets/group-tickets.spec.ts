@@ -7,6 +7,7 @@ import {
 	type ThrowawayUser
 } from '../../support/factories';
 import { ApiClient } from '../../support/api';
+import { PERSONAS } from '../../support/personas';
 import { authenticateContext } from '../../support/session';
 import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 import {
@@ -34,7 +35,6 @@ import {
 interface MyTicketRow {
 	id: string;
 	status: string;
-	price_paid?: string | number | null;
 	group_size?: number | null;
 	group_members?: Array<{ id: string; guest_name: string }>;
 	event: { id: string };
@@ -206,8 +206,11 @@ test.describe('J6 group tickets @p2', () => {
 
 		// The admin list shows ONE row for the group: holder as the title, the
 		// friend's name under it.
-		await expect(page.getByText('With E2E Scan Friend').first()).toBeVisible({ timeout: 15_000 });
-		await expect(page.getByText('E2E Scan Holder').first()).toBeVisible();
+		// visible: the list renders a desktop table AND mobile cards; one layout is hidden.
+		await expect(
+			page.getByText('With E2E Scan Friend').filter({ visible: true }).first()
+		).toBeVisible({ timeout: 15_000 });
+		await expect(page.getByText('E2E Scan Holder').filter({ visible: true }).first()).toBeVisible();
 
 		const scan = async () => {
 			await page.getByRole('button', { name: 'Scan QR Code to Check In' }).click();
@@ -327,7 +330,16 @@ test.describe('J6 group tickets, paid online @p1', () => {
 			const [ticket] = await ticketsForEvent(buyer, event.id);
 			expect(ticket.group_size).toBe(2);
 			expect(ticket.group_members?.map((p) => p.guest_name)).toEqual(['E2E Pay Friend']);
-			expect(Number(ticket.price_paid)).toBe(12);
+			// The money: ONE Stripe payment of the group price on the ticket. `price_paid`
+			// is set only for PWYC tiers, so read the payment from the admin ticket view.
+			const owner = await ApiClient.login(PERSONAS.owner.email, PERSONAS.owner.password);
+			const adminTicket = await owner.get<{
+				payment?: { amount: string; currency: string; status: string } | null;
+			}>(`/api/event-admin/${event.id}/tickets/${ticket.id}`);
+			expect(adminTicket.payment?.status).toBe('succeeded');
+			expect(adminTicket.payment?.currency).toBe('EUR');
+			// €6.00 (price per person) or €24.00 (price × people) fails here.
+			expect(Number(adminTicket.payment?.amount)).toBe(12);
 
 			// My tickets: one card with the group badge and the companion's name.
 			await expect(async () => {
