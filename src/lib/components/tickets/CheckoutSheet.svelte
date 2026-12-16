@@ -42,7 +42,7 @@
 	import { cartTotal, cartTotalArgs, totalLabel, vatPreviewItems } from './checkout-total';
 	import { pwycBounds, pwycErrorMessage, validatePwycAmount } from './pwyc-validation';
 	import { confirmBlocked, sheetValidationError } from './checkout-sheet-validation';
-	import { soleHolderPrefill } from './purchase-items';
+	import { isSoleTicketCart, soleHolderPrefill } from './purchase-items';
 	import { formatMoney } from '$lib/utils/format';
 	import type {
 		BuyerBillingInfoSchema,
@@ -128,13 +128,13 @@
 		onChooseAnotherTier?.();
 	}
 
-	// Single-ticket cart: pre-fill its holder name with the buyer's (profile
+	// Single-ticket cart (one group ticket counts as one): pre-fill its holder name with the buyer's (profile
 	// name, or a guest's identity names as they type them above). The current
 	// value is read untracked so clearing the field doesn't instantly refill
 	// it; soleHolderPrefill never overwrites what the buyer typed.
 	let lastPrefill = '';
 	$effect(() => {
-		if (!open || !requireTicketNames || cart.totalPlaces !== 1) return;
+		if (!open || !requireTicketNames || !isSoleTicketCart(cart.groups)) return;
 		const group = cart.groups[0];
 		const name = isAuthenticated
 			? buyerName.trim()

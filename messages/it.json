@@ -12923,7 +12923,8 @@
 		},
 		"rename": {
 			"personLabel": "Di chi vuoi cambiare il nome?",
-			"unnamedPerson": "Persona {number}"
+			"unnamedPerson": "Persona {number}",
+			"nameRequired": "Inserisci un nome. Questo biglietto richiede il nome di ogni persona del gruppo."
 		}
 	}
 }

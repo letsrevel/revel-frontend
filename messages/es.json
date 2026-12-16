@@ -12913,7 +12913,8 @@
 		},
 		"rename": {
 			"personLabel": "¿De quién quieres cambiar el nombre?",
-			"unnamedPerson": "Persona {number}"
+			"unnamedPerson": "Persona {number}",
+			"nameRequired": "Introduce un nombre. Esta entrada necesita el nombre de cada persona del grupo."
 		}
 	}
 }

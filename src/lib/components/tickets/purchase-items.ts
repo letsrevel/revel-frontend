@@ -70,3 +70,12 @@ export function soleHolderPrefill(
 	if (current !== '' && current !== lastPrefill) return null;
 	return current === buyerName ? null : buyerName;
 }
+
+/**
+ * Whether the cart buys exactly ONE ticket: one line with quantity 1. For a group
+ * tier that is one group ticket, whatever its size (#1770), so its holder (person
+ * index 0) is still the buyer's to prefill. Counting people instead would skip it.
+ */
+export function isSoleTicketCart(groups: ReadonlyArray<{ quantity: number }>): boolean {
+	return groups.length === 1 && groups[0].quantity === 1;
+}

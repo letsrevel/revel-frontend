@@ -12913,7 +12913,8 @@
 		},
 		"rename": {
 			"personLabel": "Whose name do you want to change?",
-			"unnamedPerson": "Person {number}"
+			"unnamedPerson": "Person {number}",
+			"nameRequired": "Enter a name. This ticket needs the name of every person in the group."
 		}
 	}
 }

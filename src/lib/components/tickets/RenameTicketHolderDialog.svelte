@@ -168,7 +168,15 @@
 				disabled={renameMutation.isPending}
 				maxlength={255}
 				required={nameRequired}
+				aria-invalid={nameMissing || undefined}
+				aria-describedby={nameMissing ? 'rename-holder-name-required' : undefined}
 			/>
+			{#if nameMissing}
+				<!-- Why Save is disabled: a group tier that asks for every person's name. -->
+				<p id="rename-holder-name-required" class="text-xs text-destructive">
+					{m['groupTickets.rename.nameRequired']()}
+				</p>
+			{/if}
 			{#if !nameRequired}
 				<p class="text-xs text-muted-foreground">{m['renameTicketDialog.clearHint']()}</p>
 			{/if}

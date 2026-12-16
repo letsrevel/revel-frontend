@@ -12913,7 +12913,8 @@
 		},
 		"rename": {
 			"personLabel": "Wessen Namen möchtest du ändern?",
-			"unnamedPerson": "Person {number}"
+			"unnamedPerson": "Person {number}",
+			"nameRequired": "Gib einen Namen ein. Dieses Ticket braucht den Namen jeder Person in der Gruppe."
 		}
 	}
 }

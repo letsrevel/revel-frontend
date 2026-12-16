@@ -49,3 +49,22 @@ export function pwycPrefill(
 ): string {
 	return ticket?.price_paid || ticket?.tier?.pwyc_min || '';
 }
+
+interface StockAware {
+	people_per_ticket?: number | null;
+	groups_available?: number | null;
+	total_available?: number | null;
+}
+
+/**
+ * Whether a tier is known to be sold out, as TierCard decides it. A group tier
+ * counts its stock in whole groups (`groups_available`), so it is sold out at 0
+ * groups even when a few single places are left over. Otherwise only
+ * `total_available === 0` counts: null is "unlimited" or "withheld".
+ */
+export function tierSoldOut(tier: StockAware): boolean {
+	if ((tier.people_per_ticket ?? 1) > 1 && tier.groups_available != null) {
+		return tier.groups_available === 0;
+	}
+	return tier.total_available === 0;
+}

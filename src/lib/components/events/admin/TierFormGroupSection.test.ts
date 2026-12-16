@@ -109,7 +109,11 @@ describe('TierFormGroupSection', () => {
 		renderSection({
 			saveError: { errors: { total_quantity: ['Must be a multiple of 4.'] } }
 		});
-		expect(screen.getByText('Must be a multiple of 4.')).toBeInTheDocument();
+		// TierFormAvailabilitySection's total-quantity input references this id.
+		expect(screen.getByText('Must be a multiple of 4.')).toHaveAttribute(
+			'id',
+			'total-quantity-error'
+		);
 		expect(sizeInput()).not.toHaveAttribute('aria-invalid');
 	});
 });

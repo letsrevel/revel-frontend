@@ -4,7 +4,8 @@ import TierFormAvailabilitySection from './TierFormAvailabilitySection.svelte';
 
 function renderSection(
 	totalQuantity: string,
-	eventCapacity: number | null
+	eventCapacity: number | null,
+	saveError: unknown = null
 ): ReturnType<typeof render> {
 	return render(TierFormAvailabilitySection, {
 		props: {
@@ -22,6 +23,7 @@ function renderSection(
 			membershipTiers: [],
 			salesPaused: false,
 			eventCapacity,
+			saveError,
 			isPending: false
 		}
 	});
@@ -98,5 +100,24 @@ describe('TierFormAvailabilitySection D3 warning (#1314)', () => {
 	it('is hidden for non_members', () => {
 		renderAudience('non_members');
 		expect(screen.getByTestId('tier-audience-warnings').querySelector('li')).toBeNull();
+	});
+});
+
+describe('TierFormAvailabilitySection total_quantity save error (#1770)', () => {
+	it('marks the input invalid and points it at the error text', () => {
+		renderSection('5', null, { errors: { total_quantity: ['Must be a multiple of 2.'] } });
+
+		const input = document.getElementById('total-quantity') as HTMLInputElement;
+		expect(input).toHaveAttribute('aria-invalid', 'true');
+		const describedBy = (input.getAttribute('aria-describedby') ?? '').split(' ');
+		expect(describedBy).toEqual(['total-quantity-hint', 'total-quantity-error']);
+	});
+
+	it('is not invalid without a total_quantity error', () => {
+		renderSection('5', null, { errors: { name: ['Required.'] } });
+
+		const input = document.getElementById('total-quantity') as HTMLInputElement;
+		expect(input).not.toHaveAttribute('aria-invalid');
+		expect(input.getAttribute('aria-describedby')).toBe('total-quantity-hint');
 	});
 });

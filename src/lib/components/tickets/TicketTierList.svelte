@@ -15,6 +15,7 @@
 	import type { EventCart } from './cart.svelte';
 	import { quickBuyEligible } from './cart.svelte';
 	import TierCard from './TierCard.svelte';
+	import { tierSoldOut } from './ticket-group';
 	import DemoCardInfo from '$lib/components/common/DemoCardInfo.svelte';
 	import EligibilityStatusDisplay from '$lib/components/events/EligibilityStatusDisplay.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -119,13 +120,14 @@
 	 * worth a Sticker (celebration volume allows at most one per viewport-height,
 	 * and this is the only one on the event page).
 	 *
-	 * Only `total_available === 0` counts: `null` is ambiguous since #825 (it can
+	 * A group tier is sold out at 0 groups left (#1770, as TierCard says it).
+	 * Otherwise only `total_available === 0` counts: `null` is ambiguous since #825 (it can
 	 * mean "unlimited" OR "withheld"), so a page that hides capacity never claims
 	 * to be sold out. The sticker is a REPEAT of what each tier card already says
 	 * in words and in its own audited badge, so nothing is conveyed by it alone.
 	 */
 	const allSoldOut = $derived(
-		visibleTiers.length > 0 && visibleTiers.every((tier) => tier.total_available === 0)
+		visibleTiers.length > 0 && visibleTiers.every((tier) => tierSoldOut(tier))
 	);
 
 	// Check if user is eligible to purchase tickets

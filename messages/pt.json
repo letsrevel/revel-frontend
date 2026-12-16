@@ -12963,7 +12963,8 @@
 		},
 		"rename": {
 			"personLabel": "De quem queres mudar o nome?",
-			"unnamedPerson": "Pessoa {number}"
+			"unnamedPerson": "Pessoa {number}",
+			"nameRequired": "Indica um nome. Este bilhete precisa do nome de cada pessoa do grupo."
 		}
 	}
 }

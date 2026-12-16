@@ -123,7 +123,10 @@
 			</p>
 		{/if}
 		{#if quantityError}
-			<p class="mt-1 text-sm text-destructive" role="alert">{quantityError}</p>
+			<!-- TierFormAvailabilitySection's total-quantity input points here (aria-describedby). -->
+			<p id="total-quantity-error" class="mt-1 text-sm text-destructive" role="alert">
+				{quantityError}
+			</p>
 		{/if}
 	</div>
 

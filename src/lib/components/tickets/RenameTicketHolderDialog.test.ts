@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import RenameTicketHolderDialog from './RenameTicketHolderDialog.svelte';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
+import * as m from '$lib/paraglide/messages.js';
 
 const dashboardUpdateTicketGuestName = vi.hoisted(() => vi.fn());
 const eventadminticketsUpdateTicketGuestName = vi.hoisted(() => vi.fn());
@@ -213,7 +214,15 @@ describe('RenameTicketHolderDialog', () => {
 			await user.selectOptions(screen.getByRole('combobox'), 'mem-1');
 			await user.clear(screen.getByRole('textbox'));
 			expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
-			expect(screen.getByRole('textbox')).toBeRequired();
+			const input = screen.getByRole('textbox');
+			expect(input).toBeRequired();
+			// The disabled Save is explained next to the input (WCAG 3.3.1).
+			expect(input).toHaveAttribute('aria-invalid', 'true');
+			expect(input).toHaveAccessibleDescription(m['groupTickets.rename.nameRequired']());
+
+			await user.type(input, 'Bo');
+			expect(input).not.toHaveAttribute('aria-invalid');
+			expect(screen.queryByText(m['groupTickets.rename.nameRequired']())).toBeNull();
 		});
 
 		it('keeps the holder on the existing rule even when names are required', async () => {

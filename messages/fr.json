@@ -12915,7 +12915,8 @@
 		},
 		"rename": {
 			"personLabel": "De qui veux-tu changer le nom ?",
-			"unnamedPerson": "Personne {number}"
+			"unnamedPerson": "Personne {number}",
+			"nameRequired": "Saisis un nom. Ce billet demande le nom de chaque personne du groupe."
 		}
 	}
 }
