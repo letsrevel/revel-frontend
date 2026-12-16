@@ -69,6 +69,20 @@
 	// the value that will be stored. Empty = unlimited (NaN), which never warns.
 	const parsedQuantity = $derived(parseInt(String(totalQuantity ?? '')));
 	const overCapacity = $derived(exceedsEventCapacity(parsedQuantity, eventCapacity));
+	// A backend error on total_quantity (e.g. not a multiple of the group size, #1770) shows
+	// in TierFormGroupSection as #total-quantity-error; the input points to it (WCAG 3.3.1).
+	const quantityInvalid = $derived(
+		extractFieldErrors(saveError).some((e) => e.field === 'total_quantity')
+	);
+	const quantityDescribedBy = $derived(
+		[
+			'total-quantity-hint',
+			overCapacity ? 'total-quantity-capacity-warning' : '',
+			quantityInvalid ? 'total-quantity-error' : ''
+		]
+			.filter(Boolean)
+			.join(' ')
+	);
 
 	// Backend rule: a non-members tier cannot be members-only visible. Disable whichever
 	// option would create the conflict and say why (hint below the purchasable-by select).
@@ -121,9 +135,8 @@
 		bind:value={totalQuantity}
 		placeholder={m['tierForm.unlimitedPlaceholder']()}
 		disabled={isPending}
-		aria-describedby={overCapacity
-			? 'total-quantity-hint total-quantity-capacity-warning'
-			: 'total-quantity-hint'}
+		aria-invalid={quantityInvalid || undefined}
+		aria-describedby={quantityDescribedBy}
 	/>
 	<p id="total-quantity-hint" class="mt-1 text-xs text-muted-foreground">
 		{m['tierForm.unlimitedTickets']()}

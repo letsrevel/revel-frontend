@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { buildPurchaseTicketItems, defaultGuestName, soleHolderPrefill } from './purchase-items';
+import {
+	buildPurchaseTicketItems,
+	defaultGuestName,
+	isSoleTicketCart,
+	soleHolderPrefill
+} from './purchase-items';
 
 const base = {
 	guestNames: ['Alice A', 'Bob B'],
@@ -109,5 +114,39 @@ describe('soleHolderPrefill', () => {
 
 	it('is a no-op when the field already holds the buyer name', () => {
 		expect(soleHolderPrefill('Ada Lovelace', 'Ada Lovelace', 'Ada Lovelace')).toBeNull();
+	});
+});
+
+describe('buildPurchaseTicketItems group tickets', () => {
+	it('chunks by peoplePerTicket: lead rule vs companion rule', () => {
+		const items = buildPurchaseTicketItems({
+			...base,
+			guestNames: ['L1', 'C1', 'L2', 'C2'],
+			peoplePerTicket: 2,
+			requireGuestNames: false
+		});
+		expect(items).toEqual([{ guest_name: 'L1' }, {}, { guest_name: 'L2' }, {}]);
+	});
+	it('companion gets its trimmed name only with requireGuestNames, never the default', () => {
+		const items = buildPurchaseTicketItems({
+			...base,
+			guestNames: ['', ' C '],
+			namesShown: false,
+			peoplePerTicket: 2,
+			requireGuestNames: true
+		});
+		expect(items).toEqual([{ guest_name: 'Buyer Name' }, { guest_name: 'C' }]);
+	});
+});
+
+describe('isSoleTicketCart', () => {
+	it('is true for one line with quantity 1, whatever the group size', () => {
+		expect(isSoleTicketCart([{ quantity: 1 }])).toBe(true);
+	});
+
+	it('is false for two tickets or two lines or an empty cart', () => {
+		expect(isSoleTicketCart([{ quantity: 2 }])).toBe(false);
+		expect(isSoleTicketCart([{ quantity: 1 }, { quantity: 1 }])).toBe(false);
+		expect(isSoleTicketCart([])).toBe(false);
 	});
 });

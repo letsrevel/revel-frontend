@@ -13,7 +13,7 @@ vi.mock('$lib/api/generated/sdk.gen', () => ({
 
 vi.mock('$lib/stores/auth.svelte', () => ({ authStore: { accessToken: 'tok' } }));
 
-function renderDialog() {
+function renderDialog(extra: Record<string, unknown> = {}) {
 	const client = new QueryClient({
 		defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
 	});
@@ -21,7 +21,7 @@ function renderDialog() {
 		props: {
 			client,
 			component: CancelTicketDialog,
-			componentProps: { open: true, ticketId: 'tick-1' }
+			componentProps: { open: true, ticketId: 'tick-1', ...extra }
 		}
 	});
 }
@@ -61,5 +61,26 @@ describe('CancelTicketDialog', () => {
 		});
 		renderDialog();
 		await waitFor(() => expect(screen.getByTestId('refund-summary')).toBeInTheDocument());
+	});
+
+	it('warns about the whole group, with the refund note, for a group ticket', async () => {
+		eventpublicticketsCancellationPreview.mockResolvedValue({
+			data: { ...BASE, payment_method: 'online', refund_amount: '10.00' },
+			error: undefined
+		});
+		renderDialog({ groupSize: 3 });
+		const notice = await screen.findByTestId('group-cancel-notice');
+		expect(notice).toHaveTextContent('3');
+		expect(screen.getByText('The refund is for the whole group.')).toBeInTheDocument();
+	});
+
+	it('shows no group notice for a single ticket', async () => {
+		eventpublicticketsCancellationPreview.mockResolvedValue({
+			data: { ...BASE, payment_method: 'online', refund_amount: '10.00' },
+			error: undefined
+		});
+		renderDialog();
+		await screen.findByTestId('refund-summary');
+		expect(screen.queryByTestId('group-cancel-notice')).not.toBeInTheDocument();
 	});
 });

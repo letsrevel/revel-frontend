@@ -77,7 +77,8 @@
 		if (tiersQuery.data) onTiersLoaded?.(tiersQuery.data);
 	});
 
-	/** Tiers that can back a pass: right currency, no assigned seating, not PWYC. */
+	/** Tiers that can back a pass: right currency, no assigned seating, not PWYC, not a group tier
+	 * (people_per_ticket > 1: a pass covers one person). */
 	const eligibleByEvent = $derived.by(() => {
 		const out: Record<string, TicketTierDetailSchema[]> = {};
 		for (const event of events) {
@@ -85,7 +86,8 @@
 				(tier) =>
 					tier.currency?.toUpperCase() === currency.toUpperCase() &&
 					(!tier.seat_assignment_mode || tier.seat_assignment_mode === 'none') &&
-					tier.price_type !== 'pwyc'
+					tier.price_type !== 'pwyc' &&
+					(tier.people_per_ticket ?? 1) <= 1
 			);
 		}
 		return out;

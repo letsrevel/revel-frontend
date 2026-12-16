@@ -27,6 +27,8 @@
 	import GuestIdentityFields from './GuestIdentityFields.svelte';
 	import GuestOnlinePaymentNotice from './GuestOnlinePaymentNotice.svelte';
 	import type { EventCart, CartGroup } from './cart.svelte';
+	import { namesErrorKind } from './companion-names-error';
+	import { cartCountLabel } from './cart-count-label';
 	import type { CartSeatHoldRegistry } from './cart-seat-registry.svelte';
 	import type { GuestIdentity } from './guest-identity.svelte';
 	import { guestIdentityError } from './guest-identity.svelte';
@@ -37,10 +39,10 @@
 		validateCartDiscount,
 		type CartDiscountResult
 	} from './cart-discount';
-	import { cartTotal, cartTotalArgs, vatPreviewItems } from './checkout-total';
+	import { cartTotal, cartTotalArgs, totalLabel, vatPreviewItems } from './checkout-total';
 	import { pwycBounds, pwycErrorMessage, validatePwycAmount } from './pwyc-validation';
 	import { confirmBlocked, sheetValidationError } from './checkout-sheet-validation';
-	import { soleHolderPrefill } from './purchase-items';
+	import { isSoleTicketCart, soleHolderPrefill } from './purchase-items';
 	import { formatMoney } from '$lib/utils/format';
 	import type {
 		BuyerBillingInfoSchema,
@@ -126,13 +128,13 @@
 		onChooseAnotherTier?.();
 	}
 
-	// Single-ticket cart: pre-fill its holder name with the buyer's (profile
+	// Single-ticket cart (one group ticket counts as one): pre-fill its holder name with the buyer's (profile
 	// name, or a guest's identity names as they type them above). The current
 	// value is read untracked so clearing the field doesn't instantly refill
 	// it; soleHolderPrefill never overwrites what the buyer typed.
 	let lastPrefill = '';
 	$effect(() => {
-		if (!open || !requireTicketNames || cart.totalCount !== 1) return;
+		if (!open || !requireTicketNames || !isSoleTicketCart(cart.groups)) return;
 		const group = cart.groups[0];
 		const name = isAuthenticated
 			? buyerName.trim()
@@ -206,6 +208,10 @@
 	// disabled confirm button and the footer hint below — the shipped
 	// disabled-with-hint UX, not per-field inline alerts on submit.
 	const validationError = $derived(sheetValidationError(cart.groups, requireTicketNames));
+	// A missing name in a group tier that names its companions gets the group wording.
+	const namesKind = $derived(
+		validationError === 'names' ? namesErrorKind(cart.groups, requireTicketNames) : 'single'
+	);
 
 	// Guest-only gate (#853 PR 4): checked BEFORE validationError below — an
 	// unauthenticated buyer without a usable email/name has nothing to submit
@@ -332,7 +338,7 @@
 		<DialogHeader>
 			<DialogTitle class="text-3xl font-black leading-[1.12]">{m['cartSheet.title']()}</DialogTitle>
 			<DialogDescription>
-				{m['cart.ticketCount']({ count: cart.totalCount })}
+				{cartCountLabel(cart)}
 				{#if isFree}
 					· {m['cart.free']()}
 				{:else if total !== null}
@@ -460,7 +466,7 @@
 						{eventId}
 						tierId={cart.groups[0]?.tier.id ?? ''}
 						tierName={cart.groups[0]?.tier.name ?? ''}
-						quantity={cart.totalCount}
+						quantity={cart.totalPlaces}
 						{currency}
 						price={cart.groups[0]?.tier.price ?? '0'}
 						isPwyc={false}
@@ -508,7 +514,13 @@
 				<p class="text-center text-sm text-highlight-foreground dark:text-highlight">
 					<AlertCircle class="mr-1 inline-block h-4 w-4" aria-hidden="true" />
 					{#if validationError === 'names'}
-						{m['cartSheet.nameRequired']()}
+						{#if namesKind === 'companions'}
+							{m['groupTickets.buy.companionNamesRequired']()}
+						{:else if namesKind === 'leads'}
+							{m['groupTickets.buy.leadNamesRequired']()}
+						{:else}
+							{m['cartSheet.nameRequired']()}
+						{/if}
 					{:else if validationError === 'pwyc' && firstInvalidPwyc}
 						{pwycErrorMessage(
 							firstInvalidPwyc.validation.error,
@@ -524,7 +536,11 @@
 			<p class="flex w-full items-center justify-between border-t border-border pt-2 text-sm">
 				<span class="text-muted-foreground">{m['checkoutFooter.total']()}</span>
 				<span class="text-base font-bold">
-					{isFree ? m['cart.free']() : formatMoney(total, currency)}
+					{#if isFree}{m['cart.free']()}{:else if total === null}<span aria-hidden="true">
+							{totalLabel(null, currency)}
+						</span><span class="sr-only">
+							{m['cartSheet.totalNotYetKnown']()}
+						</span>{:else}{totalLabel(total, currency)}{/if}
 				</span>
 			</p>
 			<div class="flex w-full gap-2 sm:justify-end">

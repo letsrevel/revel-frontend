@@ -46,6 +46,7 @@
 	import UserAvatar from '$lib/components/common/UserAvatar.svelte';
 	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
 	import RefundStatusBadge from './RefundStatusBadge.svelte';
+	import GroupTicketSummary from './GroupTicketSummary.svelte';
 	import TicketDiscountBadge from './TicketDiscountBadge.svelte';
 	import DayMemberBadge from './DayMemberBadge.svelte';
 	import { dayMemberBadgeState } from './day-member-badge';
@@ -119,7 +120,7 @@
 		{@const attributionLine = formatTicketAttributionLine(ticket.attribution)}
 		<div class="rounded-lg border bg-card p-4">
 			<div class="mb-3 flex items-start justify-between gap-2">
-				<div class="flex flex-1 items-start gap-3">
+				<div class="flex min-w-0 flex-1 items-start gap-3">
 					<UserAvatar
 						profilePictureUrl={ticket.user.profile_picture_url}
 						previewUrl={ticket.user.profile_picture_preview_url}
@@ -130,7 +131,7 @@
 						size="md"
 						clickable={true}
 					/>
-					<div>
+					<div class="min-w-0">
 						{#if guestName}
 							<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 								<span class="font-semibold">{guestName}</span>
@@ -178,9 +179,13 @@
 						{#if attributionLine}
 							<div class="text-xs text-muted-foreground">{attributionLine}</div>
 						{/if}
+						<GroupTicketSummary {ticket} class="mt-1" />
 					</div>
 				</div>
-				<div class="flex shrink-0 flex-col items-end gap-1">
+				<div
+					class="flex min-w-0 max-w-[45%] shrink-0 flex-wrap items-start justify-end gap-1"
+					data-testid="ticket-card-badges"
+				>
 					<StatusBadge
 						tone={getTicketStatusTone(ticket.status ?? '')}
 						label={getTicketStatusLabel(ticket.status ?? '')}
@@ -233,7 +238,7 @@
 					</div>
 				</div>
 				<div class="flex items-center justify-between">
-					<span class="text-muted-foreground">{m['eventTicketsAdmin.labelPayment']()}:</span>
+					<span class="text-muted-foreground">{m['eventTicketsAdmin.labelPayment']()}</span>
 					<span class="flex items-center gap-1">
 						{@render paymentMethodIcon(ticket.tier?.payment_method || '')}
 						{getTicketPaymentLabel(ticket)}

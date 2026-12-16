@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { stashTierDraft, takeTierDraft, stripeGateFor, type TierDraft } from './tier-draft';
+import {
+	stashTierDraft,
+	takeTierDraft,
+	stripeGateFor,
+	tierSeed,
+	type TierDraft
+} from './tier-draft';
 
 const draft: TierDraft = {
 	tierId: null,
@@ -81,5 +87,25 @@ describe('stripeGateFor', () => {
 		expect(stripeGateFor('online', false, true, false)).toBeNull();
 		expect(stripeGateFor('free', false, false, false)).toBeNull();
 		expect(stripeGateFor('online', true, false, false)).toBeNull();
+	});
+});
+
+describe('group fields survive the Stripe round-trip', () => {
+	beforeEach(() => sessionStorage.clear());
+
+	it('stashes and restores peoplePerTicket and requireGuestNames through tierSeed', () => {
+		stashTierDraft('e1', { ...draft, peoplePerTicket: 4, requireGuestNames: true });
+		const restored = takeTierDraft('e1');
+		const seed = tierSeed(null, restored);
+		expect(seed.peoplePerTicket).toBe(4);
+		expect(seed.requireGuestNames).toBe(true);
+	});
+
+	it('falls back to the tier, then to 1 / false', () => {
+		const tier = { id: 't', people_per_ticket: 3, require_guest_names: true } as never;
+		expect(tierSeed(tier, null).peoplePerTicket).toBe(3);
+		expect(tierSeed(tier, null).requireGuestNames).toBe(true);
+		expect(tierSeed(null, null).peoplePerTicket).toBe(1);
+		expect(tierSeed(null, null).requireGuestNames).toBe(false);
 	});
 });

@@ -27,6 +27,8 @@ export function toCheckInTicket(
 			last_name: ticket.user.last_name ?? undefined
 		},
 		seat: ticket.seat ?? undefined,
+		group_size: ticket.group_size ?? null,
+		group_members: ticket.group_members ?? [],
 		// Only the single-ticket GET (AdminTicketDetailSchema) carries the private
 		// note, gated server-side; list rows don't, so the callout simply stays hidden.
 		private_note: 'private_note' in ticket ? ticket.private_note : undefined,

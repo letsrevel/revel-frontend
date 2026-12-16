@@ -49,6 +49,7 @@
 	import UserAvatar from '$lib/components/common/UserAvatar.svelte';
 	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
 	import RefundStatusBadge from './RefundStatusBadge.svelte';
+	import GroupTicketSummary from './GroupTicketSummary.svelte';
 	import TicketDiscountBadge from './TicketDiscountBadge.svelte';
 	import DayMemberBadge from './DayMemberBadge.svelte';
 	import SeriesPassBadge from './SeriesPassBadge.svelte';
@@ -240,6 +241,7 @@
 								{#if attributionLine}
 									<div class="text-xs text-muted-foreground">{attributionLine}</div>
 								{/if}
+								<GroupTicketSummary {ticket} class="mt-1" />
 							</div>
 						</div>
 					</td>
@@ -276,7 +278,10 @@
 						</div>
 					</td>
 					<td class="px-4 py-3">
-						<div class="flex flex-col gap-1">
+						<div
+							class="flex max-w-[10rem] flex-wrap items-center gap-1"
+							data-testid="ticket-row-badges"
+						>
 							<StatusBadge
 								tone={getTicketStatusTone(ticket.status ?? '')}
 								label={getTicketStatusLabel(ticket.status ?? '')}

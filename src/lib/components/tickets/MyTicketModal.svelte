@@ -4,6 +4,8 @@
 	import { Dialog, DialogContent, DialogHeader, DialogTitle } from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import TicketStatusBadge from './TicketStatusBadge.svelte';
+	import GroupTicketSummary from './GroupTicketSummary.svelte';
+	import { groupSizeOf } from './ticket-group';
 	import AddToWalletButton from './AddToWalletButton.svelte';
 	import AddToGoogleWalletButton from './AddToGoogleWalletButton.svelte';
 	import TicketPdfDownloadButton from './TicketPdfDownloadButton.svelte';
@@ -78,6 +80,7 @@
 	let ticketIdToCancel = $state<string | null>(null);
 
 	// Normalize to array and filter out undefined/null values
+	// A group is one ticket, so the list keeps the order it is given.
 	const ticketArray = $derived(
 		(Array.isArray(tickets) ? tickets : [tickets]).filter((t): t is UserTicketSchema => t != null)
 	);
@@ -392,7 +395,10 @@
 					<p class="text-sm font-extrabold uppercase tracking-[0.1em] text-muted-foreground">
 						{ticket.tier?.name || m['myTicketModal.generalAdmission']()}
 					</p>
-					<TicketStatusBadge status={ticket.status} />
+					<div class="flex flex-col items-end gap-1">
+						<TicketStatusBadge status={ticket.status} />
+						<GroupTicketSummary {ticket} />
+					</div>
 				</div>
 
 				<!-- Ticket Holder & Seat Info -->
@@ -680,6 +686,7 @@
 	<CancelTicketDialog
 		bind:open={showCancelDialog}
 		ticketId={ticketIdToCancel}
+		groupSize={groupSizeOf(ticketArray.find((t) => t.id === ticketIdToCancel))}
 		onCancelled={handleTicketCancelled}
 	/>
 {/if}
@@ -689,6 +696,8 @@
 		open={showRenameDialog}
 		ticketId={ticket.id}
 		currentName={ticket.guest_name ?? ''}
+		groupMembers={ticket.group_members}
+		requireName={!!ticket.tier?.require_guest_names}
 		accessToken={authStore.accessToken}
 		onClose={() => (showRenameDialog = false)}
 		onRenamed={() => onTicketRenamed?.()}

@@ -2737,6 +2737,10 @@ export type TicketTierSchema = {
      */
     total_available: number | null;
     /**
+     * Groups Available
+     */
+    groups_available: number | null;
+    /**
      * Restricted To Membership Tiers
      */
     restricted_to_membership_tiers?: Array<MembershipTierSchema> | null;
@@ -2837,6 +2841,18 @@ export type TicketTierSchema = {
      * Manual Payment Instructions
      */
     manual_payment_instructions?: string | null;
+    /**
+     * People Per Ticket
+     *
+     * People admitted by one ticket of this tier (a group). 1 = one person.
+     */
+    people_per_ticket?: number;
+    /**
+     * Require Guest Names
+     *
+     * Require a name for every companion of a group ticket at checkout. The lead ticket follows the event rule.
+     */
+    require_guest_names?: boolean;
     /**
      * Display Order
      */
@@ -3010,6 +3026,22 @@ export type PaymentMethod = 'online' | 'offline' | 'at_the_door' | 'free';
  * TicketStatus
  */
 export type TicketStatus = 'pending' | 'active' | 'checked_in' | 'cancelled';
+
+/**
+ * GroupMemberSchema
+ *
+ * One person of a group ticket other than the ticket's holder (#1770).
+ */
+export type GroupMemberSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Guest Name
+     */
+    guest_name: string;
+};
 
 /**
  * MinimalEventSchema
@@ -3233,6 +3265,14 @@ export type UserTicketSchema = {
      * Compliance Lines
      */
     compliance_lines: Array<TicketComplianceLineSchema>;
+    /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
     /**
      * Id
      */
@@ -14867,6 +14907,10 @@ export type TicketTierDetailSchema = {
      */
     total_available?: number | null;
     /**
+     * Groups Available
+     */
+    groups_available?: number | null;
+    /**
      * Capped By Event
      */
     capped_by_event?: boolean;
@@ -15035,6 +15079,18 @@ export type TicketTierDetailSchema = {
      */
     manual_payment_instructions?: string | null;
     /**
+     * People Per Ticket
+     *
+     * People admitted by one ticket of this tier (a group). 1 = one person.
+     */
+    people_per_ticket?: number;
+    /**
+     * Require Guest Names
+     *
+     * Require a name for every companion of a group ticket at checkout. The lead ticket follows the event rule.
+     */
+    require_guest_names?: boolean;
+    /**
      * Display Order
      */
     display_order?: number;
@@ -15161,6 +15217,14 @@ export type TicketTierCreateSchema = {
      * Max Tickets Per User
      */
     max_tickets_per_user?: number | null;
+    /**
+     * People Per Ticket
+     */
+    people_per_ticket?: number;
+    /**
+     * Require Guest Names
+     */
+    require_guest_names?: boolean;
     /**
      * Venue Id
      */
@@ -15294,6 +15358,14 @@ export type TicketTierUpdateSchema = {
      */
     max_tickets_per_user?: number | null;
     /**
+     * People Per Ticket
+     */
+    people_per_ticket?: number | null;
+    /**
+     * Require Guest Names
+     */
+    require_guest_names?: boolean | null;
+    /**
      * Venue Id
      */
     venue_id?: string | null;
@@ -15391,6 +15463,14 @@ export type AdminTicketSchema = {
      */
     invoice_skipped?: boolean;
     membership_record?: TicketMembershipRecordSchema | null;
+    /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
     /**
      * Id
      */
@@ -15748,6 +15828,14 @@ export type AdminTicketDetailSchema = {
     invoice_skipped?: boolean;
     membership_record?: TicketMembershipRecordSchema | null;
     /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
+    /**
      * Id
      */
     id?: string | null;
@@ -15942,6 +16030,14 @@ export type CheckInResponseSchema = {
      */
     private_note?: string | null;
     membership?: CheckInMembershipSchema | null;
+    /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
     /**
      * Id
      */
@@ -17482,6 +17578,27 @@ export type PotluckItemCreateSchema = {
      * Claim
      */
     claim?: boolean;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Quantity
+     */
+    quantity?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * PotluckItemOrganizerCreateSchema
+ *
+ * Body of the organizer create route. No ``claim``: an organizer adds a host suggestion, nobody takes it.
+ */
+export type PotluckItemOrganizerCreateSchema = {
+    item_type: ItemTypes;
     /**
      * Name
      */
@@ -20721,7 +20838,7 @@ export type ConnectionStatus = 'pending' | 'active' | 'revoked' | 'error';
  *
  * Spec §9. Keep values stable — they are a contract with the frontend.
  */
-export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'ownership_change_pending' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'tier_below_online_minimum' | 'import_failed';
+export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'ownership_change_pending' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_group' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'tier_below_online_minimum' | 'import_failed';
 
 /**
  * IntegrationErrorSchema
@@ -39912,6 +40029,44 @@ export type PotluckCreatePotluckItemResponses = {
 };
 
 export type PotluckCreatePotluckItemResponse = PotluckCreatePotluckItemResponses[keyof PotluckCreatePotluckItemResponses];
+
+export type PotluckCreatePotluckItemAsOrganizerData = {
+    body: PotluckItemOrganizerCreateSchema;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/events/{event_id}/potluck/organizer-items';
+};
+
+export type PotluckCreatePotluckItemAsOrganizerErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type PotluckCreatePotluckItemAsOrganizerError = PotluckCreatePotluckItemAsOrganizerErrors[keyof PotluckCreatePotluckItemAsOrganizerErrors];
+
+export type PotluckCreatePotluckItemAsOrganizerResponses = {
+    /**
+     * OK
+     */
+    200: PotluckItemRetrieveSchema;
+};
+
+export type PotluckCreatePotluckItemAsOrganizerResponse = PotluckCreatePotluckItemAsOrganizerResponses[keyof PotluckCreatePotluckItemAsOrganizerResponses];
 
 export type PotluckDeletePotluckItemData = {
     body?: never;

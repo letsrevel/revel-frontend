@@ -31,14 +31,24 @@ const freeTier: TierSchemaWithId = {
 	allow_user_cancellation: false
 };
 
-function makeCart(quantity: number): EventCart {
+// #1770: one ticket that admits two people.
+const groupTier: TierSchemaWithId = {
+	...freeTier,
+	id: 'tier-group',
+	name: 'Couples Entry',
+	people_per_ticket: 2,
+	require_guest_names: true
+};
+
+function makeCart(quantity: number, tier: TierSchemaWithId = freeTier): EventCart {
 	const cart = new EventCart({ remainingFor: () => undefined, eventRemaining: () => null });
-	cart.setQuantity(freeTier, quantity);
+	cart.setQuantity(tier, quantity);
 	return cart;
 }
 
 interface Opts {
 	quantity?: number;
+	tier?: TierSchemaWithId;
 	requireTicketNames?: boolean;
 	isAuthenticated?: boolean;
 	buyerName?: string;
@@ -51,7 +61,7 @@ interface Opts {
 
 function renderSheet(opts: Opts = {}) {
 	const { quantity = 1, requireTicketNames = true, isAuthenticated = true, open = true } = opts;
-	const cart = makeCart(quantity);
+	const cart = makeCart(quantity, opts.tier);
 	const utils = render(CheckoutSheet, {
 		props: {
 			open,
@@ -112,6 +122,24 @@ describe('CheckoutSheet single-ticket holder name pre-fill', () => {
 
 		expect(holderInput(1)).toHaveValue('');
 		expect(holderInput(2)).toHaveValue('');
+		expect(cart.groups[0].guestNames.filter(Boolean)).toEqual([]);
+	});
+
+	it('pre-fills the holder of ONE group ticket, not the other person (#1770)', () => {
+		const { cart } = renderSheet({ tier: groupTier, buyerName: 'Ada Lovelace' });
+
+		expect(screen.getByLabelText(m['groupTickets.buy.leadNameLabel']({ index: 1 }))).toHaveValue(
+			'Ada Lovelace'
+		);
+		expect(
+			screen.getByLabelText(m['groupTickets.buy.companionNameLabel']({ person: 2, index: 1 }))
+		).toHaveValue('');
+		expect(cart.groups[0].guestNames.filter(Boolean)).toEqual(['Ada Lovelace']);
+	});
+
+	it('leaves holder names empty for two group tickets', () => {
+		const { cart } = renderSheet({ tier: groupTier, quantity: 2, buyerName: 'Ada Lovelace' });
+
 		expect(cart.groups[0].guestNames.filter(Boolean)).toEqual([]);
 	});
 

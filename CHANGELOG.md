@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Group tickets**: an organizer can set "People per ticket" on a ticket tier, for example 2 for a couples ticket. (revel-backend#1770)
+  - The price is for the whole group, and buyers choose a number of groups.
+  - The group gets one ticket that admits everyone. Scanning it at the door checks in the whole group at once.
+  - The checkout asks for the ticket holder's name, and for every person's name only when the tier requires it.
+  - Tickets and ticket lists show a "Group ticket, admits N" badge and the names of the other people. Staff can change the name of any person of the group.
+  - Cancelling, refunding or confirming the payment of a group ticket applies to the whole group, and the dialogs say so.
+  - At check-in, a price entered on a group ticket is the group total.
+  - Group tiers are not offered at the box office or as series pass tiers.
+  - The tier form says that only the buyer is checked against the event's requirements and questionnaire.
+
 ### Fixed
 - The "Sign up" link in the header and the mobile menu keeps the page you are on, including its tracking tags, so a new buyer who signs up returns to the event with the tags and the ticket purchase is attributed correctly. (#1489)
 

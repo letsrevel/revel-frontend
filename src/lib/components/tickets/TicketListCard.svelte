@@ -5,6 +5,7 @@
 	import { Card } from '$lib/components/ui/card';
 	import TicketStatusBadge from './TicketStatusBadge.svelte';
 	import SeriesPassBadge from './SeriesPassBadge.svelte';
+	import GroupTicketSummary from './GroupTicketSummary.svelte';
 	import MyTicketModal from './MyTicketModal.svelte';
 	import AddToWalletButton from './AddToWalletButton.svelte';
 	import AddToGoogleWalletButton from './AddToGoogleWalletButton.svelte';
@@ -125,6 +126,7 @@
 						{#if ticket.series_pass}
 							<SeriesPassBadge seriesPass={ticket.series_pass} class="mt-1" />
 						{/if}
+						<GroupTicketSummary {ticket} class="mt-1" />
 					</div>
 					<TicketStatusBadge status={ticket.status} />
 				</div>

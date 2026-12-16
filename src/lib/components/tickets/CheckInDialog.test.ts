@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import CheckInDialog from './CheckInDialog.svelte';
 import { toCheckInTicket } from './checkin-adapter';
@@ -81,5 +82,140 @@ describe('toCheckInTicket', () => {
 
 	it('leaves private_note undefined for list rows', () => {
 		expect(toCheckInTicket(base as unknown as AdminTicketSchema).private_note).toBeUndefined();
+	});
+});
+
+describe('CheckInDialog group ticket (#1770)', () => {
+	const group = {
+		id: 'grp-1',
+		status: 'active',
+		group_size: 3,
+		group_members: [
+			{ id: 'm1', guest_name: 'Bo Chen' },
+			{ id: 'm2', guest_name: 'Cy Diaz' }
+		],
+		user: { first_name: 'Ada', last_name: 'L', email: 'ada@example.com' },
+		tier: {
+			name: 'Group',
+			payment_method: 'at_the_door',
+			price_type: 'pwyc',
+			pwyc_min: '5.00',
+			currency: 'EUR'
+		}
+	};
+
+	function renderGroup(overrides: Record<string, unknown> = {}) {
+		const onConfirm = vi.fn();
+		render(CheckInDialog, {
+			props: {
+				isOpen: true,
+				ticket: toCheckInTicket({ ...group, ...overrides } as unknown as AdminTicketSchema),
+				needsPaymentConfirmation: overrides.status === 'pending',
+				onConfirm,
+				onCancel: vi.fn()
+			}
+		});
+		return onConfirm;
+	}
+
+	it('shows the group badge, the member names and that everyone is checked in', () => {
+		renderGroup();
+		expect(screen.getByTestId('group-ticket-badge')).toHaveTextContent(/3/);
+		expect(screen.getByTestId('group-ticket-members')).toHaveTextContent('Bo Chen, Cy Diaz');
+		expect(screen.getByText('Checks in all 3 people')).toBeInTheDocument();
+	});
+
+	it('labels the price input as the group total with help text', () => {
+		renderGroup();
+		const input = screen.getByLabelText('Total for the group (EUR)');
+		expect(input).toHaveAccessibleDescription(/price for the whole group/i);
+	});
+
+	it('prefills pwyc_min as the group total, requires a total, and sends the typed one', async () => {
+		const onConfirm = renderGroup();
+		const input = screen.getByLabelText('Total for the group (EUR)') as HTMLInputElement;
+		expect(input.value).toBe('5.00');
+		const btn = screen.getByRole('button', { name: /confirm payment/i });
+		await userEvent.clear(input);
+		expect(btn).toBeDisabled();
+		await userEvent.type(input, '45');
+		expect(btn).toBeEnabled();
+		await userEvent.click(btn);
+		expect(onConfirm).toHaveBeenCalledWith('45');
+	});
+
+	it('rejects a typed zero', async () => {
+		renderGroup();
+		const input = screen.getByLabelText('Total for the group (EUR)');
+		await userEvent.clear(input);
+		await userEvent.type(input, '0');
+		expect(screen.getByRole('button', { name: /confirm payment/i })).toBeDisabled();
+	});
+
+	it('says the whole group was already checked in for a checked-in group ticket', () => {
+		renderGroup({ status: 'checked_in' });
+		expect(
+			screen.getByText('This group ticket was already checked in (3 people).')
+		).toBeInTheDocument();
+	});
+
+	it.each(['checked_in', 'cancelled'])(
+		'keeps the badge but drops "Checks in all" for a %s group ticket',
+		(status) => {
+			renderGroup({ status });
+			expect(screen.getByTestId('group-ticket-badge')).toBeInTheDocument();
+			expect(screen.queryByText(/checks in all/i)).not.toBeInTheDocument();
+		}
+	);
+
+	it('keeps the single-ticket already-checked-in text for a single ticket', () => {
+		renderGroup({ status: 'checked_in', group_size: null, group_members: [] });
+		expect(screen.queryByText(/group ticket was already/i)).not.toBeInTheDocument();
+	});
+
+	it('shows no group parts for a single ticket and keeps the per-ticket label', () => {
+		renderGroup({ group_size: null, group_members: [] });
+		expect(screen.queryByTestId('group-ticket-badge')).not.toBeInTheDocument();
+		expect(screen.queryByText(/checks in all/i)).not.toBeInTheDocument();
+		expect(screen.queryByLabelText('Total for the group (EUR)')).not.toBeInTheDocument();
+		expect(screen.getByLabelText(/amount paid/i)).toBeInTheDocument();
+	});
+});
+
+describe('CheckInDialog focus management', () => {
+	it('moves focus to the price input on open and restores it on close', async () => {
+		const opener = document.createElement('button');
+		document.body.appendChild(opener);
+		opener.focus();
+		const ticket = toCheckInTicket({
+			id: 'p1',
+			status: 'active',
+			user: { first_name: 'Ada', last_name: 'L', email: 'a@example.com' },
+			tier: {
+				name: 'T',
+				payment_method: 'at_the_door',
+				price_type: 'pwyc',
+				pwyc_min: '5.00',
+				currency: 'EUR'
+			}
+		} as unknown as AdminTicketSchema);
+		const props = {
+			ticket,
+			needsPaymentConfirmation: false,
+			onConfirm: vi.fn(),
+			onCancel: vi.fn()
+		};
+		const { rerender } = render(CheckInDialog, { props: { ...props, isOpen: true } });
+		await vi.waitFor(() =>
+			expect(document.getElementById('checkin-pwyc-price-input')).toHaveFocus()
+		);
+		await rerender({ ...props, isOpen: false });
+		await vi.waitFor(() => expect(opener).toHaveFocus());
+		opener.remove();
+	});
+
+	it('focuses the dialog container when there is no price input', async () => {
+		renderDialog(toCheckInTicket(base as unknown as AdminTicketSchema));
+		await vi.waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus());
 	});
 });

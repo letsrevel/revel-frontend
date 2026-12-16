@@ -34,9 +34,19 @@
 		onClose: () => void;
 		/** Called after a refund has been initiated — parent refreshes its data. */
 		onRefunded: () => void;
+		/** Size of the ticket's group (tier.people_per_ticket) when it belongs to one, else null. */
+		groupSize?: number | null;
 	}
 
-	const { open, eventId, ticketId, accessToken, onClose, onRefunded }: Props = $props();
+	const {
+		open,
+		eventId,
+		ticketId,
+		accessToken,
+		onClose,
+		onRefunded,
+		groupSize = null
+	}: Props = $props();
 
 	type AmountMode = 'full' | 'policy' | 'custom';
 	let amountMode = $state<AmountMode>('full');
@@ -266,6 +276,14 @@
 			</DialogFooter>
 		{:else if context}
 			<div class="space-y-4">
+				{#if groupSize}
+					<Alert data-testid="group-refund-notice">
+						<Info class="h-4 w-4" aria-hidden="true" />
+						<AlertDescription>
+							{m['groupTickets.tickets.refundWholeGroup']()}
+						</AlertDescription>
+					</Alert>
+				{/if}
 				<!-- Amounts summary -->
 				<div class="rounded-lg border border-border bg-muted/30 p-4" data-testid="refund-context">
 					<dl class="space-y-1 text-sm">
