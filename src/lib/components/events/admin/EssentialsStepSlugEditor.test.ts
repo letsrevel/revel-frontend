@@ -110,6 +110,31 @@ describe('EssentialsStepSlugEditor: held ETag check (#1400)', () => {
 		expect(screen.queryByRole('alert')).toBeNull();
 	});
 
+	it('sends the held ETag as If-Match on the slug change', async () => {
+		sdk.eventadmincoreGetEventAdmin.mockResolvedValue(adminGet('W/"v1-gzip"'));
+		sdk.eventadmincoreEditSlug.mockResolvedValue(slugSaved());
+		await editSlug(vi.fn(), { heldEtag: '"v1"' });
+		await waitFor(() => expect(sdk.eventadmincoreEditSlug).toHaveBeenCalledTimes(1));
+		expect(sdk.eventadmincoreEditSlug.mock.calls[0][0].headers).toMatchObject({
+			'If-Match': '"v1"'
+		});
+	});
+
+	it('reports a conflict and adopts no ETag when the slug change gets a 412', async () => {
+		sdk.eventadmincoreGetEventAdmin.mockResolvedValue(adminGet('"v1"'));
+		sdk.eventadmincoreEditSlug.mockResolvedValue({
+			data: undefined,
+			error: { detail: 'changed' },
+			response: new Response(null, { status: 412 })
+		});
+		const onEtag = vi.fn();
+		const onConflict = vi.fn();
+		await editSlug(onEtag, { heldEtag: '"v1"', onConflict });
+		await waitFor(() => expect(onConflict).toHaveBeenCalledTimes(1));
+		expect(onEtag).not.toHaveBeenCalled();
+		expect(screen.queryByRole('alert')).toBeNull();
+	});
+
 	it('changes the slug but keeps the old ETag when the check fails', async () => {
 		sdk.eventadmincoreGetEventAdmin.mockResolvedValue({
 			data: undefined,
