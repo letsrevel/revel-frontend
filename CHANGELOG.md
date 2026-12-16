@@ -7,8 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.56.1] - 2026-12-16
+
 ### Fixed
-- Changing the slug of an event in the editor no longer fails with "changed elsewhere" when nobody else edited the event. (#1921 in revel-backend)
+- Changing the slug of an event in the editor no longer fails with "changed elsewhere" when nobody else edited the event. (#1506, revel-backend#1921)
 
 ## [2.56.0] - 2026-12-16
 
