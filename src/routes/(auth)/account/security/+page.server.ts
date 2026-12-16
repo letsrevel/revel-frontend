@@ -64,7 +64,7 @@ function impersonatedFailure() {
  * backend answer is handled in both.
  */
 async function confirmOtp<S extends object>(
-	{ request, cookies }: Pick<RequestEvent, 'request' | 'cookies'>,
+	{ request, cookies, fetch }: Pick<RequestEvent, 'request' | 'cookies' | 'fetch'>,
 	call: typeof otpEnableOtp,
 	opts: {
 		success: S;
@@ -97,6 +97,7 @@ async function confirmOtp<S extends object>(
 
 	try {
 		const response = await call({
+			fetch,
 			body: { otp: validation.data, password },
 			headers: { Authorization: `Bearer ${accessToken}` }
 		});
@@ -142,7 +143,7 @@ async function confirmOtp<S extends object>(
  * Load current user's 2FA status
  * Fetches fresh user data from the API to ensure totp_active is up-to-date
  */
-export const load: PageServerLoad = async ({ cookies, depends }) => {
+export const load: PageServerLoad = async ({ cookies, depends, fetch }) => {
 	depends('app:user');
 
 	const accessToken = cookies.get('access_token');
@@ -156,6 +157,7 @@ export const load: PageServerLoad = async ({ cookies, depends }) => {
 
 	try {
 		const { data } = await accountMe({
+			fetch,
 			headers: {
 				Authorization: `Bearer ${accessToken}`
 			}
@@ -181,7 +183,7 @@ export const actions: Actions = {
 	/**
 	 * Get TOTP provisioning URI to set up 2FA
 	 */
-	setup: async ({ cookies }) => {
+	setup: async ({ cookies, fetch }) => {
 		const accessToken = cookies.get('access_token');
 
 		if (!accessToken) {
@@ -191,6 +193,7 @@ export const actions: Actions = {
 		try {
 			log.debug('totp_setup_started');
 			const response = await otpSetupOtp({
+				fetch,
 				headers: {
 					Authorization: `Bearer ${accessToken}`
 				}

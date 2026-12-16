@@ -7,7 +7,7 @@ import { extractErrorMessage } from '$lib/utils/errors';
 import { log } from '$lib/server/logger';
 import { plainOrNull } from '$lib/utils/plain-data';
 
-export const load: PageServerLoad = async ({ cookies }) => {
+export const load: PageServerLoad = async ({ cookies, fetch }) => {
 	const accessToken = cookies.get('access_token');
 
 	if (!accessToken) {
@@ -19,6 +19,7 @@ export const load: PageServerLoad = async ({ cookies }) => {
 	let user: Awaited<ReturnType<typeof accountMe>>['data'];
 	try {
 		const { data } = await accountMe({
+			fetch,
 			headers: {
 				Authorization: `Bearer ${accessToken}`
 			}
@@ -37,7 +38,7 @@ export const load: PageServerLoad = async ({ cookies }) => {
 };
 
 export const actions: Actions = {
-	updateProfile: async ({ request, cookies }) => {
+	updateProfile: async ({ request, cookies, fetch }) => {
 		const accessToken = cookies.get('access_token');
 
 		if (!accessToken) {
@@ -74,6 +75,7 @@ export const actions: Actions = {
 
 		try {
 			const response = await accountUpdateProfile({
+				fetch,
 				body: result.data,
 				headers: {
 					Authorization: `Bearer ${accessToken}`

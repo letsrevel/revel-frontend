@@ -9,7 +9,7 @@ import { log } from '$lib/server/logger';
 import { loaderErrorStatus } from '$lib/server/load-errors';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, params, url }) => {
+export const load: PageServerLoad = async ({ locals, params, url, fetch }) => {
 	const user = locals.user;
 
 	if (!user) {
@@ -27,10 +27,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		// Fetch questionnaire detail and summary in parallel
 		const [questionnaireRes, summaryRes] = await Promise.all([
 			questionnaireGetOrgQuestionnaire({
+				fetch,
 				path: { org_questionnaire_id: id },
 				headers
 			}),
 			questionnaireGetSummary({
+				fetch,
 				path: { org_questionnaire_id: id },
 				query: {
 					event_id: eventId,

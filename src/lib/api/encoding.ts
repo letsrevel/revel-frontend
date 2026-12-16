@@ -22,8 +22,13 @@ export function hasUndecodableEncoding(response: Response): boolean {
 	return UNDECODABLE.some((token) => encoding.includes(token));
 }
 
-/** Pin Accept-Encoding to what Node can decode. Only call on the server. */
+/**
+ * Pin Accept-Encoding to what Node can decode. Only call on the server.
+ * An explicit `identity` (the uncompressed retry below) is kept: handleFetch
+ * runs this on every API request, retries included (#1498).
+ */
 export function applyServerAcceptEncoding(request: Request): Request {
+	if (request.headers.get('Accept-Encoding')?.trim().toLowerCase() === 'identity') return request;
 	request.headers.set('Accept-Encoding', SERVER_ACCEPT_ENCODING);
 	return request;
 }
@@ -31,12 +36,18 @@ export function applyServerAcceptEncoding(request: Request): Request {
 /**
  * If `response` carries an encoding Node cannot decode, repeat the (idempotent)
  * request asking for an uncompressed body. Otherwise return `response` as-is.
+ * `fetchFn` is the client's resolved fetch, so the retry takes the same route
+ * as the first request (on the server: the request's event.fetch, #1498).
  */
-export async function retryUndecodable(response: Response, request: Request): Promise<Response> {
+export async function retryUndecodable(
+	response: Response,
+	request: Request,
+	fetchFn: typeof fetch = fetch
+): Promise<Response> {
 	if (!hasUndecodableEncoding(response)) return response;
 	if (request.method !== 'GET' && request.method !== 'HEAD') return response;
 
 	const retry = request.clone();
 	retry.headers.set('Accept-Encoding', 'identity');
-	return fetch(retry);
+	return fetchFn(retry);
 }

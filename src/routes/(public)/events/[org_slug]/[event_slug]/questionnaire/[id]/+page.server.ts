@@ -29,6 +29,7 @@ export const load: PageServerLoad = async ({ params, locals, url, fetch }) => {
 		error: eventError,
 		response: eventResponse
 	} = await eventpublicdetailsGetEventBySlugs({
+		fetch,
 		path: { event_slug, org_slug },
 		headers
 	});
@@ -56,6 +57,7 @@ export const load: PageServerLoad = async ({ params, locals, url, fetch }) => {
 		error: questionnaireError,
 		response: questionnaireResponse
 	} = await eventpublicattendanceGetQuestionnaire({
+		fetch,
 		path: { event_id: event.id, questionnaire_id: questionnaireId },
 		headers: {
 			Authorization: `Bearer ${locals.user.accessToken}`

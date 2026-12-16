@@ -1,12 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ env: {} as Record<string, string | undefined> }));
+const mocks = vi.hoisted(() => ({
+	env: {} as Record<string, string | undefined>,
+	event: null as { fetch: typeof fetch } | null
+}));
 
 vi.mock('$env/dynamic/private', () => ({ env: mocks.env }));
 vi.mock('$lib/config/api', () => ({ API_BASE_URL: 'https://api.example.com' }));
 vi.mock('$lib/server/metrics', () => ({ startMetricsServer: vi.fn() }));
+vi.mock('$app/server', () => ({
+	getRequestEvent: () => {
+		if (!mocks.event) throw new Error('outside a request');
+		return mocks.event;
+	}
+}));
 
 import { handleFetch } from './hooks.server';
+import { accountMe } from '$lib/api/client';
 
 const API = 'https://api.example.com/api/tenant/lookup?host=x';
 
@@ -51,5 +61,32 @@ describe('handleFetch INTERNAL_API_URL rewrite', () => {
 			return new Response('ok');
 		});
 		expect(seen[0].signal.aborted).toBe(true);
+	});
+});
+
+describe('server-side SDK default fetch (#1498)', () => {
+	it('sends an SDK call without an explicit fetch through the request event fetch', async () => {
+		const eventFetch = vi.fn(async () => Response.json({ id: 'u1' }));
+		mocks.event = { fetch: eventFetch as unknown as typeof fetch };
+		try {
+			await accountMe();
+		} finally {
+			mocks.event = null;
+		}
+		expect(eventFetch).toHaveBeenCalledTimes(1);
+		const [req] = eventFetch.mock.calls[0] as unknown as [Request];
+		expect(req.url).toBe('https://api.example.com/api/account/me');
+	});
+});
+
+describe('handleFetch keeps the uncompressed retry uncompressed (#1498)', () => {
+	it('does not overwrite Accept-Encoding: identity on the internal rewrite', async () => {
+		mocks.env.INTERNAL_API_URL = 'http://web:8000';
+		const seen: Request[] = [];
+		await run(new Request(API, { headers: { 'accept-encoding': 'identity' } }), async (r) => {
+			seen.push(r);
+			return new Response('ok');
+		});
+		expect(seen[0].headers.get('accept-encoding')).toBe('identity');
 	});
 });

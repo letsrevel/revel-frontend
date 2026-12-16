@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- When the internal API URL is configured, every server-side request to the backend now uses the internal API route and sends the visitor's address, so rate limits, location-based results and logs apply to the visitor, not to the web server. Before, some account, organization admin and questionnaire pages did not. (#1498)
+
 ## [2.54.0] - 2026-12-15
 
 ### Added
