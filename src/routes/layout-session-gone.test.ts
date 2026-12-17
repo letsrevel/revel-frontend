@@ -17,7 +17,11 @@ const store = vi.hoisted(() => ({
 	waitForAuthReady: vi.fn(async () => undefined)
 }));
 vi.mock('$lib/stores/auth.svelte', () => ({ authStore: store }));
-vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	goto: vi.fn(),
+	invalidateAll: vi.fn(async () => undefined)
+}));
 vi.mock('$app/state', () => ({ page: { data: {} } }));
 vi.mock('mode-watcher', async () => ({
 	ModeWatcher: (await import('$lib/components/common/__mocks__/StubPlatformFooter.svelte')).default

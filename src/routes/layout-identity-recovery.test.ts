@@ -1,10 +1,10 @@
 import { render } from '@testing-library/svelte';
 import { createRawSnippet, flushSync } from 'svelte';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import Layout from './+layout.svelte';
 import type { LayoutData } from './$types';
-import { afterNavigate } from '$app/navigation';
+import { afterNavigate, invalidateAll } from '$app/navigation';
 import * as fingerprints from '$lib/utils/identity-fingerprint';
 const { identityFingerprint } = fingerprints;
 
@@ -24,7 +24,11 @@ const store = vi.hoisted(() => ({
 	waitForAuthReady: vi.fn(async () => undefined)
 }));
 vi.mock('$lib/stores/auth.svelte', () => ({ authStore: store }));
-vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	goto: vi.fn(),
+	invalidateAll: vi.fn(async () => undefined)
+}));
 vi.mock('$app/state', () => ({ page: { data: {} } }));
 vi.mock('mode-watcher', async () => ({
 	ModeWatcher: (await import('$lib/components/common/__mocks__/StubPlatformFooter.svelte')).default
@@ -61,6 +65,10 @@ beforeEach(() => {
 	store.sessionGeneration = 1;
 	store.sessionRecoveries = 0;
 	store.refreshAccessToken.mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
 });
 
 // #1500 case 6: the SSR had no usable access cookie (fingerprint null), the browser
@@ -106,6 +114,28 @@ describe('root layout: server identity appears after a client-side recovery', ()
 		expect(clear).not.toHaveBeenCalled();
 	});
 
+	it('compares the current token when a renewal replaced it during the check', async () => {
+		const compare = vi.spyOn(fingerprints, 'tokenFingerprint');
+		let release = (): void => undefined;
+		compare.mockImplementationOnce(async () => {
+			await new Promise<void>((resolve) => (release = resolve));
+			return identityFingerprint('user-a', { isImpersonated: false }); // the old token's identity
+		});
+		await recoverThenLoad('user-a');
+		await vi.waitFor(() => expect(compare).toHaveBeenCalledTimes(1));
+		store.accessToken = jwtFor('user-b'); // the renewal came back for another identity
+		release();
+
+		await vi.waitFor(() => expect(store.resetForSwap).toHaveBeenCalledTimes(1));
+	});
+
+	it('swaps when the fingerprint cannot be computed', async () => {
+		vi.spyOn(fingerprints, 'tokenFingerprint').mockRejectedValueOnce(new Error('no crypto'));
+		await recoverThenLoad('user-a');
+
+		await vi.waitFor(() => expect(store.resetForSwap).toHaveBeenCalledTimes(1));
+	});
+
 	it('still swaps when the server identity is someone else', async () => {
 		await recoverThenLoad('user-b');
 
@@ -132,6 +162,7 @@ describe('root layout: session restored by a refresh retry', () => {
 		flushSync();
 
 		expect(invalidate).toHaveBeenCalled();
+		expect(invalidateAll).toHaveBeenCalled();
 	});
 
 	it('does not invalidate without a recovery', () => {
@@ -150,6 +181,7 @@ describe('root layout: session restored by a refresh retry', () => {
 		flushSync();
 
 		expect(invalidate).not.toHaveBeenCalled();
+		expect(invalidateAll).not.toHaveBeenCalled();
 	});
 });
 

@@ -11,13 +11,14 @@ const store = vi.hoisted(() => ({
 	sessionGeneration: 1,
 	sessionAlive: true,
 	waitForAuthReady: vi.fn(async () => undefined),
+	resumeStalledRefresh: vi.fn(),
 	renewAccessToken: vi.fn<() => Promise<RenewResult>>()
 }));
 
 const RENEWED: RenewResult = { hydrated: Promise.resolve() };
 vi.mock('$lib/stores/auth.svelte', () => ({ authStore: store }));
 
-import { accountMe } from './client';
+import { accountMe, accountUpdateProfile } from './client';
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -266,5 +267,42 @@ describe('API client 401 interceptor after a failed refresh', () => {
 
 		expect(response?.status).toBe(503);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	// CodeRabbit on #1511: sending a request consumes its body.
+	it('replays a call with a body after the first send consumed it', async () => {
+		store.accessToken = jwtFor('user-a');
+		const renewed = jwtFor('user-a', { jti: 'new' });
+		store.renewAccessToken.mockImplementationOnce(async () => {
+			store.accessToken = renewed;
+			return RENEWED;
+		});
+		const bodies: string[] = [];
+		fetchMock.mockImplementation(async (input) => {
+			const req = input as Request;
+			bodies.push(await req.text()); // a real fetch reads the body
+			return bodies.length === 1
+				? new Response(null, { status: 401 })
+				: Response.json({ id: 'user-a' });
+		});
+
+		const { response } = await accountUpdateProfile({ body: { first_name: 'Ada' } as never });
+
+		expect(response?.status).toBe(200);
+		expect(bodies[1]).toBe(bodies[0]);
+		expect(bodies[1]).toContain('Ada');
+	});
+
+	it('asks a stalled cold session to renew on a 401, without replaying the call', async () => {
+		store.accessToken = null;
+		store.isAuthenticated = false;
+		store.resumeStalledRefresh.mockClear();
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(401);
+		expect(store.resumeStalledRefresh).toHaveBeenCalledTimes(1);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		store.isAuthenticated = true;
 	});
 });

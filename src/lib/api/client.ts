@@ -38,6 +38,9 @@ function sentToken(request: Request): string | null {
 
 // The auth session (store generation) each request went out in, recorded with its token.
 const sentGenerations = new WeakMap<Request, number>();
+// An unsent copy of each authenticated request with a body: sending a Request
+// consumes its body, and a consumed Request can no longer be cloned for a replay.
+const replayCopies = new WeakMap<Request, Request>();
 
 /**
  * Whether `token` may replace the token `request` went out with: the call carried a
@@ -55,7 +58,7 @@ function mayReplayWith(request: Request, token: string): boolean {
 
 /** Send `request` again, once, with `token` (not through the interceptors: no loop). */
 function replay(request: Request, token: string): Promise<Response> {
-	const newRequest = request.clone();
+	const newRequest = (replayCopies.get(request) ?? request).clone();
 	newRequest.headers.set('Authorization', `Bearer ${token}`);
 	return fetch(newRequest);
 }
@@ -98,6 +101,7 @@ generatedClient.interceptors.request.use(async (request, _options) => {
 	if (token) {
 		request.headers.set('Authorization', `Bearer ${token}`);
 		sentGenerations.set(request, authStore.sessionGeneration);
+		if (request.body) replayCopies.set(request, request.clone());
 	}
 
 	// Guest seat-hold session (#1072): anonymous callers only, listed endpoints
@@ -172,6 +176,9 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 	// IMPORTANT: Only attempt token refresh if user was previously authenticated
 	// If there's no auth state at all, don't try to refresh (prevents infinite loops)
 	if (!authStore.accessToken && !authStore.isAuthenticated) {
+		// A cold-loaded session whose refresh retries stopped after server errors
+		// (#1500): renew now. The anonymous call itself is not sent again.
+		authStore.resumeStalledRefresh();
 		return response;
 	}
 

@@ -2,7 +2,7 @@
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import { afterNavigate } from '$app/navigation';
+	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ModeWatcher } from 'mode-watcher';
 	import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
@@ -152,17 +152,24 @@
 	/** #1500: `null` -> fingerprint is a swap only when the in-memory token is someone else's. */
 	async function swapUnlessSameIdentity(serverFingerprint: string, token: string): Promise<void> {
 		const session = authStore.sessionGeneration;
-		const mine = await tokenFingerprint(token);
+		// Fail safe: a fingerprint that cannot be computed counts as another identity.
+		const mine = await tokenFingerprint(token).catch(() => null);
 		// A login, sign-out or swap landed meanwhile: the effect has decided again.
 		if (session !== authStore.sessionGeneration || !authStore.accessToken) return;
 		if (data.auth.fingerprint !== serverFingerprint) return;
+		// A renewal replaced the token meanwhile: compare the identity it carries now.
+		if (authStore.accessToken !== token) {
+			return swapUnlessSameIdentity(serverFingerprint, authStore.accessToken);
+		}
 		if (mine !== serverFingerprint) swapSession();
 	}
 
-	// #1500: queries that failed while a cold load had no token refetch once a
-	// refresh retry restores the session.
+	// #1500: queries and server loads that ran while a cold load had no token run
+	// again once a refresh restores the session.
 	$effect(() => {
-		if (authStore.sessionRecoveries > 0) void queryClient.invalidateQueries();
+		if (authStore.sessionRecoveries === 0) return;
+		void queryClient.invalidateQueries();
+		void invalidateAll(); // server-loaded page data ran without the session too
 	});
 
 	// #1500: automatic refresh retries stopped after repeated server errors; a
