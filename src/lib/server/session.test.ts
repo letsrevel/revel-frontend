@@ -22,7 +22,6 @@ function fakeCookies(initial: Record<string, string> = {}) {
 
 const tokens = { access: 'acc-token', refresh: 'ref-token' };
 
-
 describe('establishSession', () => {
 	it('sets the three auth cookies (persistent when rememberMe)', async () => {
 		const { cookies, jar } = fakeCookies();
