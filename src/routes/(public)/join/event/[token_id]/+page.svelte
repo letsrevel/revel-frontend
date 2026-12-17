@@ -109,9 +109,12 @@
 		untrack(() => claimMutation.reset());
 	});
 
+	// Carried through sign-in, so "Not now" survives it.
+	const notNowQuery = $derived(notNowHref ? `?returnUrl=${encodeURIComponent(notNowHref)}` : '');
+
 	function handleClaim() {
 		if (!isAuthenticated) {
-			const returnUrl = `/join/event/${tokenId}`;
+			const returnUrl = `/join/event/${tokenId}${notNowQuery}`;
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginHref() wraps resolve(); it only appends the query
 			goto(loginHref(returnUrl));
 			return;
@@ -244,6 +247,13 @@
 					{:else}
 						<Button size="lg" class="w-full" href={resolve('/(public)/events', {})}>
 							{m['joinEventPage.rejectedCta']()}
+						</Button>
+					{/if}
+					{#if notNowHref}
+						<!-- A plain same-origin path (safeReturnUrl), so it is not a resolve() route. -->
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<Button size="lg" variant="ghost" class="w-full" href={notNowHref}>
+							{m['authLinks.notNow']()}
 						</Button>
 					{/if}
 				</CardContent>

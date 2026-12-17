@@ -397,3 +397,36 @@ describe('join event page, "Not now" link', () => {
 		expect(screen.queryByRole('link', { name: 'Not now' })).not.toBeInTheDocument();
 	});
 });
+
+describe('join event page, "Not now" survives rejection and sign-in', () => {
+	const back = '/org/acme';
+	beforeEach(() => {
+		vi.clearAllMocks();
+		pageState.search = `?returnUrl=${encodeURIComponent(back)}`;
+	});
+
+	it('is offered on the rejection state', () => {
+		authState.isAuthenticated = true;
+		renderPage({
+			token: null,
+			rejection: {
+				message: 'gone',
+				reason: 'used_up',
+				event_name: 'E',
+				event_slug: '',
+				organization_slug: ''
+			}
+		});
+		expect(screen.getByRole('link', { name: 'Not now' })).toHaveAttribute('href', back);
+	});
+
+	it('carries returnUrl through sign-in', async () => {
+		authState.isAuthenticated = false;
+		renderPage({});
+		await userEvent.click(screen.getByRole('button', { name: m['joinEventPage.signInButton']() }));
+		const target = String(gotoMock.mock.calls[0]?.[0]);
+		expect(target).toContain(
+			encodeURIComponent(`/join/event/token-1?returnUrl=${encodeURIComponent(back)}`)
+		);
+	});
+});

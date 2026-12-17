@@ -15,6 +15,11 @@
 	const { data, form }: Props = $props();
 
 	const codeError = $derived(form?.errors?.code ?? null);
+	// The card comes from the load, or from the `exchange` action when the session
+	// changed between the card and the click (the action's card wins).
+	const confirm = $derived(
+		form && 'confirm' in form && form.confirm ? form.confirm : (data.confirm ?? null)
+	);
 	// The challenge comes from the load (flow cookie present) or from the `exchange` action.
 	const otp = $derived(form && 'otp' in form && form.otp ? form.otp : (data.otp ?? null));
 	let submitting = $state(false);
@@ -41,14 +46,14 @@
 			intro={m['otpChallenge.oidcIntro']()}
 			error={codeError}
 		/>
-	{:else if data.confirm}
+	{:else if confirm}
 		<div class="space-y-4 text-center">
 			<h1 class="text-2xl font-extrabold tracking-tight">{m['authLinks.oidcTitle']()}</h1>
 			<p class="text-muted-foreground">{m['authLinks.oidcBody']()}</p>
-			{#if data.confirm.currentEmail !== null}
+			{#if confirm.currentEmail !== null}
 				<p class="rounded-md border border-border bg-muted p-3 text-sm text-foreground">
-					{data.confirm.currentEmail
-						? m['authLinks.signedInAs']({ email: data.confirm.currentEmail })
+					{confirm.currentEmail
+						? m['authLinks.signedInAs']({ email: confirm.currentEmail })
 						: m['authLinks.signedIn']()}
 				</p>
 			{/if}
@@ -58,12 +63,16 @@
 				use:enhance={() => {
 					submitting = true;
 					return async ({ update }) => {
-						await update();
+						// No invalidateAll: the load would run again with no token in the URL
+						// (it was stripped above) and send the user to the login error page,
+						// instead of showing the code step the action returned.
+						await update({ invalidateAll: false });
 						submitting = false;
 					};
 				}}
 			>
-				<input type="hidden" name="token" value={data.confirm.token} />
+				<input type="hidden" name="token" value={confirm.token} />
+				<input type="hidden" name="expectedUser" value={confirm.expectedUser} />
 				<Button type="submit" class="w-full" disabled={submitting}>
 					{submitting ? m['authLinks.continuing']() : m['authLinks.oidcButton']()}
 				</Button>

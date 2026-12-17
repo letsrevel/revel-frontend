@@ -85,3 +85,52 @@ describe('verify page: confirmation step', () => {
 		expect(screen.getByText(/Nope/)).toBeTruthy();
 	});
 });
+
+describe('verify page: session changed between card and click', () => {
+	it('posts the confirmed account with the token', () => {
+		render(Page, {
+			props: {
+				data: {
+					seo: {},
+					confirm: {
+						token: 'tok',
+						returnUrl: '',
+						returnHost: '',
+						email: null,
+						currentEmail: 'a@b.example',
+						expectedUser: 'u1'
+					}
+				} as never,
+				form: null
+			}
+		});
+		const form = screen
+			.getByRole('button', { name: m['authLinks.continueButton']() })
+			.closest('form');
+		expect(form?.querySelector('input[name="expectedUser"]')).toHaveValue('u1');
+	});
+
+	it('shows the card of form.confirm, with the account that would really be replaced', () => {
+		render(Page, {
+			props: {
+				data,
+				form: {
+					confirm: {
+						token: 'tok2',
+						returnUrl: '/y',
+						returnHost: '',
+						email: null,
+						currentEmail: 'now@b.example',
+						expectedUser: 'u2'
+					}
+				} as never
+			}
+		});
+		expect(screen.getByText(m['authLinks.signedInAs']({ email: 'now@b.example' }))).toBeTruthy();
+		const form = screen
+			.getByRole('button', { name: m['authLinks.continueButton']() })
+			.closest('form');
+		expect(form?.querySelector('input[name="token"]')).toHaveValue('tok2');
+		expect(form?.querySelector('input[name="expectedUser"]')).toHaveValue('u2');
+	});
+});

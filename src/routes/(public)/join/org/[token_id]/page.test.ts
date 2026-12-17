@@ -16,14 +16,14 @@ vi.mock('$app/state', () => ({
 		}
 	}
 }));
-vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+const gotoMock = vi.hoisted(() => vi.fn());
+vi.mock('$app/navigation', () => ({ goto: gotoMock }));
 vi.mock('svelte-sonner', () => ({
 	toast: { error: toastError, success: vi.fn(), warning: vi.fn() }
 }));
 vi.mock('$lib/api/generated/sdk.gen', () => ({ organizationClaimInvitation: claim }));
-vi.mock('$lib/stores/auth.svelte', () => ({
-	authStore: { isAuthenticated: true, accessToken: 'acc' }
-}));
+const authState = vi.hoisted(() => ({ isAuthenticated: true, accessToken: 'acc' }));
+vi.mock('$lib/stores/auth.svelte', () => ({ authStore: authState }));
 
 import JoinOrgPage from './+page.svelte';
 
@@ -40,11 +40,11 @@ const token = {
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-function pageProps(t: typeof token): Record<string, unknown> {
+function pageProps(t: typeof token, rejection: unknown = null): Record<string, unknown> {
 	return {
 		client,
 		component: JoinOrgPage,
-		componentProps: { data: { token: t, rejection: null, tokenId: t.id } }
+		componentProps: { data: { token: rejection ? null : t, rejection, tokenId: t.id } }
 	};
 }
 
@@ -139,5 +139,58 @@ describe('join/org page, "Not now" link', () => {
 	it('is absent without a returnUrl', () => {
 		renderPage();
 		expect(screen.queryByRole('link', { name: 'Not now' })).not.toBeInTheDocument();
+	});
+});
+
+describe('join/org page, "Not now" survives every step', () => {
+	const back = '/org/acme?ot=x';
+	beforeEach(() => {
+		claim.mockReset();
+		gotoMock.mockReset();
+		authState.isAuthenticated = true;
+		pageState.search = `?returnUrl=${encodeURIComponent(back)}`;
+	});
+
+	it('is offered on the rejection state', () => {
+		render(QueryClientTestWrapper, {
+			props: pageProps(token, {
+				reason: 'expired',
+				organization_name: 'Verein X',
+				message: 'gone'
+			})
+		});
+		expect(screen.getByRole('link', { name: 'Not now' })).toHaveAttribute('href', back);
+	});
+
+	it('stays visible when the profile step replaces the claim button, and rides on its return path', async () => {
+		claim.mockResolvedValue({
+			response: { ok: false },
+			error: {
+				allowed: false,
+				next_step: 'complete_profile',
+				reason_code: 'requires_full_profile',
+				missing_profile_fields: ['pronouns']
+			}
+		});
+		renderPage();
+		await userEvent.click(screen.getByRole('button', { name: /^claim/i }));
+		const step = await screen.findByTestId('membership-profile-step');
+
+		expect(screen.getByRole('link', { name: 'Not now' })).toHaveAttribute('href', back);
+		const href =
+			within(step).getByRole('link', { name: 'Complete your profile' }).getAttribute('href') ?? '';
+		expect(href).toContain(
+			`redirect=${encodeURIComponent(`/join/org/tok/1?returnUrl=${encodeURIComponent(back)}`)}`
+		);
+	});
+
+	it('carries returnUrl through sign-in', async () => {
+		authState.isAuthenticated = false;
+		renderPage();
+		await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
+		const target = String(gotoMock.mock.calls[0]?.[0]);
+		expect(target).toContain(
+			encodeURIComponent(`/join/org/tok/1?returnUrl=${encodeURIComponent(back)}`)
+		);
 	});
 });

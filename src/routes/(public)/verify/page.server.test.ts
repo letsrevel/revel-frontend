@@ -38,7 +38,11 @@ function jwt(payload: object): string {
 	return `${enc({ alg: 'HS256' })}.${enc(payload)}.sig`;
 }
 
-function verifyEvent(fields: Record<string, string>, cookieValues: Record<string, string> = {}) {
+function verifyEvent(
+	fields: Record<string, string>,
+	cookieValues: Record<string, string> = {},
+	user?: { id: string; email?: string }
+) {
 	const body = new FormData();
 	for (const [k, v] of Object.entries(fields)) body.set(k, v);
 	const cookies = {
@@ -54,7 +58,7 @@ function verifyEvent(fields: Record<string, string>, cookieValues: Record<string
 			request: { formData: async () => body },
 			cookies,
 			fetch: fetchFn,
-			locals: { tenant: null },
+			locals: { tenant: null, user },
 			setHeaders: vi.fn()
 		} as unknown as Parameters<typeof actions.verify>[0]
 	};
@@ -62,9 +66,10 @@ function verifyEvent(fields: Record<string, string>, cookieValues: Record<string
 
 async function runVerify(
 	fields: Record<string, string>,
-	cookieValues: Record<string, string> = {}
+	cookieValues: Record<string, string> = {},
+	user?: { id: string; email?: string }
 ) {
-	const { cookies, fetchFn, event } = verifyEvent(fields, cookieValues);
+	const { cookies, fetchFn, event } = verifyEvent(fields, cookieValues, user);
 	try {
 		return { cookies, fetchFn, result: await actions.verify(event) };
 	} catch (err) {
@@ -111,7 +116,8 @@ describe('/verify GET is inert', () => {
 				returnUrl: '/x',
 				returnHost: 'h.example',
 				email: 'ann@example.com',
-				currentEmail: null
+				currentEmail: null,
+				expectedUser: ''
 			}
 		});
 		expect(args.setHeaders).toHaveBeenCalledWith(
@@ -121,7 +127,7 @@ describe('/verify GET is inert', () => {
 
 	it('reports the signed-in address, or an empty string when it is unknown', async () => {
 		expect(await load(loadArgs('?token=t', { id: 'u1', email: 'me@example.com' }))).toMatchObject({
-			confirm: { currentEmail: 'me@example.com' }
+			confirm: { currentEmail: 'me@example.com', expectedUser: 'u1' }
 		});
 		expect(await load(loadArgs('?token=t', { id: 'u1' }))).toMatchObject({
 			confirm: { currentEmail: '' }
@@ -188,6 +194,38 @@ describe('/verify redirect target', () => {
 		expect(out.redirect).toBeUndefined();
 		expect(out.result).toMatchObject({ success: false });
 		expect(out.cookies.set).not.toHaveBeenCalled();
+	});
+
+	it('does not spend the token when the session changed since the confirm step', async () => {
+		const token = jwt({ email: 'ann@example.com' });
+		const out = await runVerify(
+			{ token, returnUrl: '/x', returnHost: 'h.example', expectedUser: '' },
+			{},
+			{ id: 'u2', email: 'new@example.com' }
+		);
+		expect(mockedVerify).not.toHaveBeenCalled();
+		expect(out.cookies.set).not.toHaveBeenCalled();
+		expect(out.redirect).toBeUndefined();
+		expect(out.result).toEqual({
+			confirm: {
+				token,
+				returnUrl: '/x',
+				returnHost: 'h.example',
+				email: 'ann@example.com',
+				currentEmail: 'new@example.com',
+				expectedUser: 'u2'
+			}
+		});
+	});
+
+	it('spends the token when the session is the one that was confirmed', async () => {
+		const out = await runVerify(
+			{ token: 't', expectedUser: 'u1' },
+			{},
+			{ id: 'u1', email: 'a@example.com' }
+		);
+		expect(mockedVerify).toHaveBeenCalled();
+		expect(out.redirect).toBe('/account/profile');
 	});
 
 	it('refuses a post without a token', async () => {

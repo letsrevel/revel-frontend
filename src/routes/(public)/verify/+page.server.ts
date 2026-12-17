@@ -104,7 +104,9 @@ export const load: PageServerLoad = async ({ url, request, locals, setHeaders })
 			returnUrl: url.searchParams.get('returnUrl') ?? '',
 			returnHost: url.searchParams.get('return_host') ?? '',
 			email: emailFromToken(token),
-			currentEmail: locals.user ? (locals.user.email ?? '') : null
+			currentEmail: locals.user ? (locals.user.email ?? '') : null,
+			// The account the card names; the action checks it again on the click.
+			expectedUser: locals.user?.id ?? ''
 		}
 	};
 };
@@ -119,6 +121,24 @@ export const actions = {
 		const failed = (error: string) => ({ success: false, error, returnUrl, returnHost });
 
 		if (!token) return failed(m['serverErrors.public.verificationTokenMissing']());
+
+		// The session changed since the card was shown (another tab signed in or
+		// out): spend nothing, and show the card again with the account that
+		// Continue would really replace.
+		const current = locals.user?.id ?? '';
+		if (textField(formData, 'expectedUser') !== current) {
+			otpPageHeaders(setHeaders);
+			return {
+				confirm: {
+					token,
+					returnUrl,
+					returnHost,
+					email: emailFromToken(token),
+					currentEmail: locals.user ? (locals.user.email ?? '') : null,
+					expectedUser: current
+				}
+			};
+		}
 
 		try {
 			log.debug('verify_started');

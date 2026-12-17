@@ -55,11 +55,12 @@ describe('pendingInvitationTarget', () => {
 		);
 	});
 
-	it('goes back to an event page that already carries the same token (its claim button asks)', () => {
+	it('sends an event invitation to its join page even from the event page that carries it', () => {
 		const event = fakeCookies({ pending_event_token: 'evt tok' });
 		expect(pendingInvitationTarget(event.cookies, '/events/acme/party?a=b&et=evt%20tok#t')).toBe(
-			'/events/acme/party?a=b&et=evt%20tok#t'
+			'/join/event/evt%20tok?returnUrl=%2Fevents%2Facme%2Fparty%3Fa%3Db%26et%3Devt%2520tok%23t'
 		);
+		expect(event.jar.has('pending_event_token')).toBe(false);
 	});
 
 	it('still prompts when the target carries a different token', () => {

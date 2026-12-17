@@ -17,8 +17,8 @@ export const PENDING_EVENT_TOKEN_COOKIE = 'pending_event_token';
  *   `returnUrl=<target>`, so "Not now" leads back to where they were. Only the
  *   join page offers staff invitations, so this holds even when `target` is
  *   the org page carrying the same `?ot=`.
- * - event invitation: the same with `/join/event/{token}`, unless `target`
- *   already carries the same `?et=`; the event page offers its own claim.
+ * - event invitation: the same with `/join/event/{token}`, also when `target`
+ *   is the event page carrying the same `?et=`.
  *
  * The cookie that leads to a join page is deleted, so the prompt shows once
  * per sign-in. "Not now" may lead back to a page that carries the token (an
@@ -42,7 +42,7 @@ export function pendingInvitationTarget(cookies: Cookies, target: string): strin
 	}
 
 	const eventToken = cookies.get(PENDING_EVENT_TOKEN_COOKIE);
-	if (eventToken && !carriesToken(target, 'et', eventToken)) {
+	if (eventToken) {
 		cookies.delete(PENDING_EVENT_TOKEN_COOKIE, getAuthCookieOptions());
 		return joinTarget('event', eventToken, target);
 	}
@@ -53,36 +53,5 @@ export function pendingInvitationTarget(cookies: Cookies, target: string): strin
 function joinTarget(kind: 'org' | 'event', token: string, returnUrl: string): string {
 	return safeReturnUrl(
 		`/join/${kind}/${encodeURIComponent(token)}?returnUrl=${encodeURIComponent(returnUrl)}`
-	);
-}
-
-/**
- * Whether `target`'s query string has `key=value`. Reads the raw query only;
- * never re-parses the path with `new URL()` (see return-url-no-reparse).
- */
-function carriesToken(target: string, key: string, value: string): boolean {
-	const hashAt = target.indexOf('#');
-	const beforeHash = hashAt === -1 ? target : target.slice(0, hashAt);
-	const queryAt = beforeHash.indexOf('?');
-	if (queryAt === -1) return false;
-	return beforeHash
-		.slice(queryAt + 1)
-		.split('&')
-		.some((pair) => isQueryPair(pair, key, value));
-}
-
-function decodeQueryPart(part: string): string {
-	try {
-		return decodeURIComponent(part.replace(/\+/g, ' '));
-	} catch {
-		return part;
-	}
-}
-
-function isQueryPair(pair: string, key: string, value: string): boolean {
-	const eq = pair.indexOf('=');
-	if (eq === -1) return false;
-	return (
-		decodeQueryPart(pair.slice(0, eq)) === key && decodeQueryPart(pair.slice(eq + 1)) === value
 	);
 }

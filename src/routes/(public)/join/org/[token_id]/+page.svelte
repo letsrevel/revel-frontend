@@ -39,6 +39,9 @@
 	// same-origin path is honoured; anything else hides the link.
 	const notNowHref = $derived(safeReturnUrl(appPage.url.searchParams.get('returnUrl'), '') || null);
 
+	// Carried through sign-in and the profile step, so "Not now" survives both.
+	const notNowQuery = $derived(notNowHref ? `?returnUrl=${encodeURIComponent(notNowHref)}` : '');
+
 	// The organization asks for a complete profile before the join (#1455). Kept
 	// out of the error path: it is a next step, not a failure, so no error toast.
 	// Kept with the token it answers: SvelteKit reuses this page when another
@@ -87,7 +90,7 @@
 	function handleClaim() {
 		if (!isAuthenticated) {
 			// Redirect to login with return URL
-			const returnUrl = `/join/org/${tokenId}`;
+			const returnUrl = `/join/org/${tokenId}${notNowQuery}`;
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginHref() wraps resolve(); it only appends the query
 			goto(loginHref(returnUrl));
 			return;
@@ -169,6 +172,13 @@
 					<Button size="lg" class="w-full" href={resolve('/(public)/events', {})}>
 						{m['joinOrgPage.rejectedCta']()}
 					</Button>
+					{#if notNowHref}
+						<!-- A plain same-origin path (safeReturnUrl), so it is not a resolve() route. -->
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<Button size="lg" variant="ghost" class="w-full" href={notNowHref}>
+							{m['authLinks.notNow']()}
+						</Button>
+					{/if}
 				</CardContent>
 			</Card>
 		</div>
@@ -280,7 +290,7 @@
 						<MembershipProfileStep
 							organizationName={token.organization_name}
 							missingFields={profileBlock.missing_profile_fields}
-							returnPath={`/join/org/${tokenId}`}
+							returnPath={`/join/org/${tokenId}${notNowQuery}`}
 							headingLevel={2}
 							autofocus
 						/>
@@ -300,14 +310,14 @@
 								{m['joinOrgPage.claimButton']({ accessType })}
 							{/if}
 						</Button>
+					{/if}
 
-						{#if notNowHref}
-							<!-- A plain same-origin path (safeReturnUrl), so it is not a resolve() route. -->
-							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-							<Button size="lg" variant="ghost" class="w-full" href={notNowHref}>
-								{m['authLinks.notNow']()}
-							</Button>
-						{/if}
+					{#if notNowHref}
+						<!-- A plain same-origin path (safeReturnUrl), so it is not a resolve() route. -->
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<Button size="lg" variant="ghost" class="w-full" href={notNowHref}>
+							{m['authLinks.notNow']()}
+						</Button>
 					{/if}
 
 					<p class="text-center text-xs text-muted-foreground">

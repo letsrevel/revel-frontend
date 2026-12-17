@@ -78,9 +78,19 @@ async function redeem({ token, cookies, fetch, locals, setHeaders }: ExchangeArg
  * started from this site, recently), and nobody is signed in yet. Otherwise
  * the page asks the user to confirm in a POST.
  */
-export const load: PageServerLoad = async ({ url, cookies, fetch, locals, setHeaders }) => {
+export const load: PageServerLoad = async ({
+	url,
+	request,
+	cookies,
+	fetch,
+	locals,
+	setHeaders
+}) => {
 	const token = url.searchParams.get('token');
 	if (!token) {
+		// A native form POST renders the page again with the action's URL, which has
+		// no token: the action's result (the code step) is what the page shows.
+		if (request.method === 'POST') return {};
 		throw redirect(303, LOGIN_ERROR);
 	}
 
@@ -90,7 +100,11 @@ export const load: PageServerLoad = async ({ url, cookies, fetch, locals, setHea
 		otpPageHeaders(setHeaders);
 		// The OIDC token carries no email, so the account to be signed in cannot be named.
 		return {
-			confirm: { token, currentEmail: locals.user ? (locals.user.email ?? '') : null }
+			confirm: {
+				token,
+				currentEmail: locals.user ? (locals.user.email ?? '') : null,
+				expectedUser: locals.user?.id ?? ''
+			}
 		};
 	}
 
@@ -102,8 +116,24 @@ export const actions = {
 	exchange: async ({ request, fetch, cookies, locals, setHeaders }) => {
 		const formData = await request.formData();
 		const token = textField(formData, 'token');
+		if (!token) {
+			clearOidcFlow(cookies);
+			throw redirect(303, LOGIN_ERROR);
+		}
+		// The session changed since the confirm step was shown (another tab signed
+		// in or out): show the card again with the account that would be replaced.
+		const current = locals.user?.id ?? '';
+		if (textField(formData, 'expectedUser') !== current) {
+			otpPageHeaders(setHeaders);
+			return {
+				confirm: {
+					token,
+					currentEmail: locals.user ? (locals.user.email ?? '') : null,
+					expectedUser: current
+				}
+			};
+		}
 		clearOidcFlow(cookies);
-		if (!token) throw redirect(303, LOGIN_ERROR);
 		return redeem({ token, cookies, fetch, locals, setHeaders });
 	},
 

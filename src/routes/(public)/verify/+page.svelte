@@ -17,7 +17,14 @@
 
 	const { data, form }: Props = $props();
 
-	const confirm = $derived('confirm' in data && form === null ? data.confirm : null);
+	// The action answers with a new card when the session changed since the load.
+	const confirm = $derived(
+		form && 'confirm' in form && form.confirm
+			? form.confirm
+			: 'confirm' in data && form === null
+				? data.confirm
+				: null
+	);
 	let submitting = $state(false);
 	const success = $derived(
 		form !== null && 'success' in form ? form.success === true : 'success' in data && data.success
@@ -124,6 +131,7 @@
 				<input type="hidden" name="token" value={confirm.token} />
 				<input type="hidden" name="returnUrl" value={confirm.returnUrl} />
 				<input type="hidden" name="returnHost" value={confirm.returnHost} />
+				<input type="hidden" name="expectedUser" value={confirm.expectedUser} />
 				<Button type="submit" class="w-full sm:w-auto" disabled={submitting}>
 					{submitting ? m['authLinks.continuing']() : m['authLinks.continueButton']()}
 				</Button>

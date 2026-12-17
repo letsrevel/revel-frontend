@@ -28,4 +28,18 @@ describe('MarkdownContent', () => {
 
 		expect(container.querySelector('strong')?.textContent).toBe('world');
 	});
+
+	it('is keyboard focusable when it is a named scroll region', () => {
+		const { getByRole } = render(MarkdownContent, {
+			props: { content: 'text', ariaLabel: 'Description' }
+		});
+
+		expect(getByRole('region', { name: 'Description' })).toHaveAttribute('tabindex', '0');
+	});
+
+	it('is not a tab stop without a name', () => {
+		const { container } = render(MarkdownContent, { props: { content: 'text' } });
+
+		expect(container.querySelector('.markdown-content')).not.toHaveAttribute('tabindex');
+	});
 });

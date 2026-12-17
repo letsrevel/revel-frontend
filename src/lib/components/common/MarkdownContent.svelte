@@ -71,6 +71,7 @@
 		class={cn('markdown-content prose prose-sm max-w-none dark:prose-invert', className)}
 		role="region"
 		aria-label={ariaLabel}
+		tabindex={ariaLabel ? 0 : undefined}
 	>
 		<!-- eslint-disable-next-line svelte/no-at-html-tags -- content is sanitized via sanitizeHtml (DOMPurify allowlist) before rendering -->
 		{@html renderedHtml}

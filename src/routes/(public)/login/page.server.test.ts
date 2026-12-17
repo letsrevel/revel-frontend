@@ -133,11 +133,13 @@ describe('login never claims an invitation silently', () => {
 		}
 	);
 
-	it('returns to an event page that carries the pending token (its claim button asks)', async () => {
+	it('sends an event page that carries the pending token to the join page too', async () => {
 		const { location } = await redirectFor('login', credentials, '/events/acme/gala?et=et-1', {
 			pending_event_token: 'et-1'
 		});
-		expect(location).toBe('/events/acme/gala?et=et-1');
+		expect(location).toBe(
+			`/join/event/et-1?returnUrl=${encodeURIComponent('/events/acme/gala?et=et-1')}`
+		);
 	});
 });
 
