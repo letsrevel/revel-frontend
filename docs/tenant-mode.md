@@ -527,8 +527,10 @@ domains"). The frontend parts:
 - **Callback.** `/auth/callback` on the custom domain exchanges the token. It does so at once only
   when the `oidc_flow` cookie is present and nobody is signed in on that host; it clears the cookie
   (single use). Otherwise it shows a "Continue signing in" button that posts the token. The cookie
-  means "a sign-in was started from this site, recently"; it is not tied to one token. The login page
-  clears it after `?error=oidc_*`. The backend binds the session to the token's host. The session is
+  means "a sign-in was started from this site, recently"; it is not tied to one token. The platform
+  login page clears the platform cookie after `?error=oidc_*`; a failed sign-in started on a custom
+  domain also lands on the platform login page, so that host's cookie simply expires (10 minutes).
+  The backend binds the session to the token's host. The session is
   not persistent on a tenant host (no remember-me).
 - **Errors.** `?error=oidc_staff_tenant` (staff and superuser accounts are refused on custom domains)
   has its own login message. A `403` with `code: "tenant_session"` (an action that needs a platform

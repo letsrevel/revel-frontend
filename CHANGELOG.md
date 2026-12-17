@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Invitations now need an explicit accept. Signing in no longer joins an organization or accepts an event invitation on its own: after sign-in you go to the invitation page, where you accept it or choose "Not now" to go back.
 
 ### Fixed
-- Formatted descriptions keep their content inside their own box. A wide table scrolls inside the box.
+- Formatted descriptions keep their content inside their own box. Wide content, such as a table, scrolls inside the box.
 
 ## [2.56.1] - 2026-12-16
 

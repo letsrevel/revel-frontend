@@ -78,15 +78,11 @@
 {/if}
 
 <style>
-	/* Clips any content that tries to escape the box. */
+	/* Clips any content that tries to escape the box. Wide content (a table)
+	   scrolls inside the box instead of being cut off; the table keeps its
+	   own display, so screen readers still read it as a table. */
 	.markdown-content {
 		contain: paint;
-	}
-
-	/* A wide table scrolls inside the box instead of being clipped. */
-	.markdown-content :global(table) {
-		display: block;
-		max-width: 100%;
 		overflow-x: auto;
 	}
 

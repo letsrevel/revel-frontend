@@ -21,8 +21,12 @@ export const PENDING_EVENT_TOKEN_COOKIE = 'pending_event_token';
  *   already carries the same `?et=`; the event page offers its own claim.
  *
  * The cookie that leads to a join page is deleted, so the prompt shows once
- * per link. The organization invitation goes first; a pending event cookie is
- * kept for the next sign-in or for the event page's own claim button.
+ * per sign-in. "Not now" may lead back to a page that carries the token (an
+ * `/org/{slug}?ot=` link keeps `?ot=`, which a private organization needs to
+ * be visible), and that page stores it again, so the next sign-in asks again
+ * while the link is live. The organization invitation goes first; a pending
+ * event cookie is kept for the next sign-in or for the event page's own claim
+ * button.
  *
  * @param cookies - SvelteKit cookies object
  * @param target - A same-origin path (already passed through safeReturnUrl)
