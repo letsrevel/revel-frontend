@@ -12966,5 +12966,16 @@
 			"unnamedPerson": "Pessoa {number}",
 			"nameRequired": "Indica um nome. Este bilhete precisa do nome de cada pessoa do grupo."
 		}
-	}
+	},
+	"authLinks.verifyTitle": "Confirma o teu endereço de e-mail",
+	"authLinks.verifyBodyEmail": "Seleciona Continuar para confirmar {email} e iniciar sessão nessa conta.",
+	"authLinks.verifyBody": "Seleciona Continuar para confirmar o teu endereço de e-mail e iniciar sessão.",
+	"authLinks.continueButton": "Continuar",
+	"authLinks.continuing": "A continuar...",
+	"authLinks.oidcTitle": "Concluir o início de sessão",
+	"authLinks.oidcBody": "Continua apenas se foste tu a iniciar esta sessão, neste navegador. Caso contrário, fecha esta página.",
+	"authLinks.oidcButton": "Continuar o início de sessão",
+	"authLinks.signedInAs": "Tens sessão iniciada como {email}. Se continuares, sais dessa conta.",
+	"authLinks.signedIn": "Já tens sessão iniciada. Se continuares, sais dessa conta.",
+	"authLinks.notNow": "Agora não"
 }

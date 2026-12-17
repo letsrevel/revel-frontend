@@ -1,38 +1,32 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { Cookies } from '@sveltejs/kit';
-
-vi.mock('$lib/server/token-claim', () => ({
-	claimPendingTokens: vi.fn().mockResolvedValue({}),
-	setClaimFlashCookie: vi.fn()
-}));
-
-import { claimPendingTokens, setClaimFlashCookie } from '$lib/server/token-claim';
 import { establishSession, sessionRememberMe } from './session';
 
-function fakeCookies() {
-	const jar = new Map<string, { value: string; options: Record<string, unknown> }>();
+function fakeCookies(initial: Record<string, string> = {}) {
+	const jar = new Map<string, { value: string; options: Record<string, unknown> }>(
+		Object.entries(initial).map(([name, value]) => [name, { value, options: {} }])
+	);
 	return {
 		cookies: {
+			get: vi.fn((name: string) => jar.get(name)?.value),
 			set: vi.fn((name: string, value: string, options: Record<string, unknown>) => {
 				jar.set(name, { value, options });
+			}),
+			delete: vi.fn((name: string) => {
+				jar.delete(name);
 			})
 		} as unknown as Cookies,
 		jar
 	};
 }
 
-const fakeFetch = vi.fn() as unknown as typeof fetch;
 const tokens = { access: 'acc-token', refresh: 'ref-token' };
 
-beforeEach(() => {
-	vi.mocked(claimPendingTokens).mockClear();
-	vi.mocked(setClaimFlashCookie).mockClear();
-});
 
 describe('establishSession', () => {
 	it('sets the three auth cookies (persistent when rememberMe)', async () => {
 		const { cookies, jar } = fakeCookies();
-		await establishSession(cookies, tokens, true, fakeFetch);
+		establishSession(cookies, tokens, true);
 
 		expect(jar.get('access_token')?.value).toBe('acc-token');
 		expect(jar.get('refresh_token')?.value).toBe('ref-token');
@@ -42,21 +36,24 @@ describe('establishSession', () => {
 
 	it('uses a session refresh cookie when rememberMe is false', async () => {
 		const { cookies, jar } = fakeCookies();
-		await establishSession(cookies, tokens, false, fakeFetch);
+		establishSession(cookies, tokens, false);
 
 		expect(jar.get('refresh_token')?.options.maxAge).toBeUndefined();
 		expect(jar.get('remember_me')?.value).toBe('false');
 	});
 
-	it('claims pending invitation tokens with the fresh access token', async () => {
-		const { cookies } = fakeCookies();
-		const results = { organization: { success: true, name: 'Org' } };
-		vi.mocked(claimPendingTokens).mockResolvedValueOnce(results);
+	it('never claims a pending invitation: joining always needs a click', async () => {
+		const { cookies, jar } = fakeCookies({
+			pending_org_token: 'org-tok',
+			pending_event_token: 'evt-tok'
+		});
 
-		await establishSession(cookies, tokens, true, fakeFetch);
+		establishSession(cookies, tokens, true);
 
-		expect(claimPendingTokens).toHaveBeenCalledWith(cookies, 'acc-token', fakeFetch);
-		expect(setClaimFlashCookie).toHaveBeenCalledWith(cookies, results);
+		// Nothing is claimed: the pending tokens stay for the join page.
+		expect(jar.get('pending_org_token')?.value).toBe('org-tok');
+		expect(jar.get('pending_event_token')?.value).toBe('evt-tok');
+		expect(jar.has('claim_flash')).toBe(false);
 	});
 });
 

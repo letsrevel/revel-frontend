@@ -10,7 +10,7 @@ import {
 import { extractErrorMessage } from '$lib/utils/errors';
 import { classifyOtpFailure, totpLockedMessage } from '$lib/utils/totp-lock';
 import { establishSession, sessionRememberMe } from '$lib/server/session';
-import { dropClaimedEventToken } from '$lib/server/token-claim';
+import { pendingInvitationTarget } from '$lib/server/token-claim';
 import { getDemoMode, getSsoProviders } from '$lib/server/features';
 import { log } from '$lib/server/logger';
 import { textField } from '$lib/server/form';
@@ -91,16 +91,12 @@ export const actions = {
 			// Success - check if we have tokens
 			if (response.response?.ok && response.data && 'access' in response.data) {
 				const { access, refresh } = response.data;
-				const claimResults = await establishSession(
-					cookies,
-					{ access, refresh },
-					sessionRememberMe(data.rememberMe, locals),
-					fetch
-				);
+				establishSession(cookies, { access, refresh }, sessionRememberMe(data.rememberMe, locals));
 
-				// Redirect to returnUrl (same-origin only) or dashboard
+				// Redirect to returnUrl (same-origin only) or dashboard; a pending
+				// invitation goes to its confirmation page first.
 				const returnUrl = safeReturnUrl(url.searchParams.get('returnUrl'));
-				throw redirect(303, dropClaimedEventToken(returnUrl, claimResults));
+				throw redirect(303, pendingInvitationTarget(cookies, returnUrl));
 			}
 
 			if (isEmailNotVerified(response.response, response.error)) {
@@ -177,16 +173,12 @@ export const actions = {
 			// Success - check if we have tokens
 			if (response.response?.ok && response.data) {
 				const { access, refresh } = response.data;
-				const claimResults = await establishSession(
-					cookies,
-					{ access, refresh },
-					sessionRememberMe(data.rememberMe, locals),
-					fetch
-				);
+				establishSession(cookies, { access, refresh }, sessionRememberMe(data.rememberMe, locals));
 
-				// Redirect to returnUrl (same-origin only) or dashboard
+				// Redirect to returnUrl (same-origin only) or dashboard; a pending
+				// invitation goes to its confirmation page first.
 				const returnUrl = safeReturnUrl(url.searchParams.get('returnUrl'));
-				throw redirect(303, dropClaimedEventToken(returnUrl, claimResults));
+				throw redirect(303, pendingInvitationTarget(cookies, returnUrl));
 			}
 
 			if (isEmailNotVerified(response.response, response.error)) {

@@ -12918,5 +12918,16 @@
 			"unnamedPerson": "Personne {number}",
 			"nameRequired": "Saisis un nom. Ce billet demande le nom de chaque personne du groupe."
 		}
-	}
+	},
+	"authLinks.verifyTitle": "Confirme ton adresse e-mail",
+	"authLinks.verifyBodyEmail": "Sélectionne Continuer pour confirmer {email} et te connecter à ce compte.",
+	"authLinks.verifyBody": "Sélectionne Continuer pour confirmer ton adresse e-mail et te connecter.",
+	"authLinks.continueButton": "Continuer",
+	"authLinks.continuing": "En cours...",
+	"authLinks.oidcTitle": "Termine ta connexion",
+	"authLinks.oidcBody": "Continue seulement si tu as lancé cette connexion toi-même, dans ce navigateur. Sinon, ferme cette page.",
+	"authLinks.oidcButton": "Continuer la connexion",
+	"authLinks.signedInAs": "Ta session est ouverte avec le compte {email}. Si tu continues, tu quittes ce compte.",
+	"authLinks.signedIn": "Tu as déjà une session ouverte. Si tu continues, tu quittes ce compte.",
+	"authLinks.notNow": "Pas maintenant"
 }

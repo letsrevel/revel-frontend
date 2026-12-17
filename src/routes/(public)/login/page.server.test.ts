@@ -6,27 +6,25 @@ vi.mock('$lib/api/client', () => ({
 	authObtainTokenWithOtp: vi.fn(),
 	accountResendVerificationEmail: vi.fn()
 }));
-vi.mock('$lib/server/token-claim', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/server/token-claim')>()),
-	claimPendingTokens: vi.fn().mockResolvedValue({}),
-	setClaimFlashCookie: vi.fn()
-}));
 
 import {
 	accountResendVerificationEmail,
 	authObtainToken,
 	authObtainTokenWithOtp
 } from '$lib/api/client';
-import { claimPendingTokens } from '$lib/server/token-claim';
 import { actions } from './+page.server';
 
-function fakeCookies() {
+function fakeCookies(initial: Record<string, string> = {}) {
 	const options = new Map<string, Record<string, unknown>>();
-	const values = new Map<string, string>();
+	const values = new Map<string, string>(Object.entries(initial));
 	const cookies = {
+		get: vi.fn((name: string) => values.get(name)),
 		set: vi.fn((name: string, value: string, opts: Record<string, unknown>) => {
 			values.set(name, value);
 			options.set(name, opts);
+		}),
+		delete: vi.fn((name: string) => {
+			values.delete(name);
 		})
 	} as unknown as Cookies;
 	return { cookies, options, values };
@@ -94,16 +92,18 @@ describe('login action session lifetime', () => {
 	});
 });
 
-describe('login redirect after an event-token claim (#1274)', () => {
+describe('login never claims an invitation silently', () => {
 	async function redirectFor(
 		action: 'login' | 'verify2FA',
 		fields: Record<string, string>,
-		returnUrl: string
-	): Promise<string> {
-		const { cookies } = fakeCookies();
+		returnUrl: string,
+		pending: Record<string, string> = {}
+	): Promise<{ location: string; fetch: ReturnType<typeof vi.fn> }> {
+		const { cookies } = fakeCookies(pending);
+		const fetch = vi.fn();
 		const event = {
 			request: form(fields),
-			fetch: vi.fn(),
+			fetch,
 			cookies,
 			url: new URL(`https://example.test/login?returnUrl=${encodeURIComponent(returnUrl)}`),
 			locals: {}
@@ -112,7 +112,7 @@ describe('login redirect after an event-token claim (#1274)', () => {
 			await actions[action](event);
 		} catch (err) {
 			const r = err as { status?: number; location?: string };
-			if (r.status === 303 && r.location) return r.location;
+			if (r.status === 303 && r.location) return { location: r.location, fetch };
 			throw err;
 		}
 		throw new Error('no redirect');
@@ -121,19 +121,23 @@ describe('login redirect after an event-token claim (#1274)', () => {
 	it.each<['login' | 'verify2FA', Record<string, string>]>([
 		['login', credentials],
 		['verify2FA', { code: '123456', tempToken: 'temp', rememberMe: 'true' }]
-	])('%s drops the ?et= of the token it just claimed', async (action, fields) => {
-		vi.mocked(claimPendingTokens).mockResolvedValueOnce({
-			event: { type: 'event', success: true, token: 'et-1' }
-		});
-		expect(await redirectFor(action, fields, '/events/acme/gala?et=et-1')).toBe(
-			'/events/acme/gala'
-		);
-	});
+	])(
+		'%s sends a pending organization invitation to its confirmation page',
+		async (action, fields) => {
+			const { location, fetch } = await redirectFor(action, fields, '/dashboard', {
+				pending_org_token: 'org-tok'
+			});
+			expect(location).toBe('/join/org/org-tok?returnUrl=%2Fdashboard');
+			// No claim request went out.
+			expect(fetch).not.toHaveBeenCalled();
+		}
+	);
 
-	it('keeps the ?et= when the claim did not succeed', async () => {
-		expect(await redirectFor('login', credentials, '/events/acme/gala?et=et-1')).toBe(
-			'/events/acme/gala?et=et-1'
-		);
+	it('returns to an event page that carries the pending token (its claim button asks)', async () => {
+		const { location } = await redirectFor('login', credentials, '/events/acme/gala?et=et-1', {
+			pending_event_token: 'et-1'
+		});
+		expect(location).toBe('/events/acme/gala?et=et-1');
 	});
 });
 
