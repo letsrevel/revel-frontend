@@ -29,11 +29,16 @@ export const PENDING_EVENT_TOKEN_COOKIE = 'pending_event_token';
  * live. The organization invitation goes first; a pending event cookie is kept
  * for the next sign-in or for the event page's own claim button.
  *
+ * A target that already is a join page wins: the user signed in for that
+ * invitation, so it comes first. The pending cookies stay for the next sign-in.
+ *
  * @param cookies - SvelteKit cookies object
  * @param target - A same-origin path (already passed through safeReturnUrl)
  * @returns The redirect target
  */
 export function pendingInvitationTarget(cookies: Cookies, target: string): string {
+	if (target.startsWith('/join/org/') || target.startsWith('/join/event/')) return target;
+
 	const orgToken = cookies.get(PENDING_ORG_TOKEN_COOKIE);
 	if (orgToken) {
 		// Always the join page, even from `/org/{slug}?ot=`: the org page offers

@@ -77,6 +77,19 @@ describe('pendingInvitationTarget', () => {
 		expect(jar.get('pending_event_token')).toBe('evt-tok');
 	});
 
+	it.each(['/join/event/evt-A?returnUrl=%2Fevents%2Facme%2Fparty', '/join/org/org-A'])(
+		'keeps an explicit join page target (%s) ahead of a pending invitation',
+		(target) => {
+			const { cookies, jar } = fakeCookies({
+				pending_org_token: 'org-B',
+				pending_event_token: 'evt-B'
+			});
+			expect(pendingInvitationTarget(cookies, target)).toBe(target);
+			expect(jar.get('pending_org_token')).toBe('org-B');
+			expect(jar.get('pending_event_token')).toBe('evt-B');
+		}
+	);
+
 	it('encodes a hostile token value into one path segment', () => {
 		const { cookies } = fakeCookies({ pending_org_token: '../../evil?x=1' });
 		const target = pendingInvitationTarget(cookies, '/dashboard');

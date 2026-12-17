@@ -38,7 +38,8 @@
 
 	// On the live invitation, "Not now" keeps the token for the event page, so a
 	// private event stays visible. Only for this invitation's own event page
-	// (exact path): the token must never travel to another event or host.
+	// (exact path): the token must never travel to another event (or to another
+	// organization's host).
 	// Edits the query string only: the path is never re-parsed (`/.//host`
 	// would turn into `//host`).
 	const notNowLink = $derived.by(() => {

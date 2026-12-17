@@ -144,4 +144,17 @@ describe('join/org load, pending cookie', () => {
 		expect(cookies.delete).not.toHaveBeenCalled();
 		expect(cookieJar.get(COOKIE)).toBe('tok1');
 	});
+
+	it('keeps the cookie when a 2xx body cannot be read', async () => {
+		cookieJar.set(COOKIE, 'tok1');
+		sdk.organizationGetOrganizationTokenDetails.mockResolvedValue({
+			error: new TypeError('terminated'),
+			data: undefined,
+			response: new Response(null, { status: 200 })
+		});
+		const err = await thrown(`?returnUrl=${encodeURIComponent('/org/acme')}`);
+		expect(err.status).toBe(503);
+		expect(cookies.delete).not.toHaveBeenCalled();
+		expect(cookieJar.get(COOKIE)).toBe('tok1');
+	});
 });
