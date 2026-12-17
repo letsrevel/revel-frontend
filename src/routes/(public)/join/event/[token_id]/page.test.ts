@@ -393,12 +393,19 @@ describe('join event page, "Not now" link', () => {
 	});
 
 	it.each([
-		['/events/acme/party', '/events/acme/party?et=token-1'],
-		['/events/acme/party?x=1', '/events/acme/party?x=1&et=token-1'],
-		['/events/acme/party?x=1#top', '/events/acme/party?x=1&et=token-1#top'],
-		['/events/acme/party#top', '/events/acme/party?et=token-1#top'],
-		['/events/acme/party?et=other', '/events/acme/party?et=other'],
-		['/events/acme/party?a=1&et=', '/events/acme/party?a=1&et='],
+		['/events/test-org/test-event', '/events/test-org/test-event?et=token-1'],
+		['/events/test-org/test-event?x=1', '/events/test-org/test-event?x=1&et=token-1'],
+		['/events/test-org/test-event?x=1#top', '/events/test-org/test-event?x=1&et=token-1#top'],
+		['/events/test-org/test-event#top', '/events/test-org/test-event?et=token-1#top'],
+		['/events/test-org/test-event?et=other', '/events/test-org/test-event?et=other'],
+		['/events/test-org/test-event?a=1&et=', '/events/test-org/test-event?a=1&et=token-1'],
+		['/events/test-org/test-event?et&a=1', '/events/test-org/test-event?a=1&et=token-1'],
+		['/events/test-org/test-event?', '/events/test-org/test-event?et=token-1'],
+		// Another event, a longer path or another org never receive the token.
+		['/events/other-org/party', '/events/other-org/party'],
+		['/events/test-org/other-event?x=1', '/events/test-org/other-event?x=1'],
+		['/events/test-org/test-event/tickets', '/events/test-org/test-event/tickets'],
+		['/events/test-org/test-event-2', '/events/test-org/test-event-2'],
 		['/org/acme', '/org/acme'],
 		['/eventsx/acme', '/eventsx/acme']
 	])('carries the token to the event page: %s -> %s', (back, expected) => {
@@ -410,6 +417,24 @@ describe('join event page, "Not now" link', () => {
 	it('is absent without a returnUrl', () => {
 		renderPage({});
 		expect(screen.queryByRole('link', { name: 'Not now' })).not.toBeInTheDocument();
+	});
+
+	it('does not add the token on the rejection state', () => {
+		pageState.search = `?returnUrl=${encodeURIComponent('/events/test-org/test-event')}`;
+		renderPage({
+			token: null,
+			rejection: {
+				message: 'gone',
+				reason: 'used_up',
+				event_name: 'E',
+				event_slug: 'test-event',
+				organization_slug: 'test-org'
+			}
+		});
+		expect(screen.getByRole('link', { name: 'Not now' })).toHaveAttribute(
+			'href',
+			'/events/test-org/test-event'
+		);
 	});
 });
 

@@ -29,6 +29,9 @@ export const load: PageServerLoad = async ({ params, fetch, url, cookies }) => {
 	}
 
 	if (response.error || !response.data) {
+		// No response at all (connection failure): the token may be fine, so keep
+		// the pending invitation and ask to try again.
+		if (!response.response) throw error(503, m['serverErrors.public.serviceUnavailable']());
 		throwIfTransientUpstream(response.response);
 		forgetPendingToken(cookies, PENDING_ORG_TOKEN_COOKIE, tokenId);
 		// A stale invitation must not cost a user who just signed in the page they

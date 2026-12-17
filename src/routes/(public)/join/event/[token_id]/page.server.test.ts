@@ -131,4 +131,17 @@ describe('join/event load, pending cookie', () => {
 		expect(err.status).toBe(503);
 		expect(cookies.delete).not.toHaveBeenCalled();
 	});
+
+	it('keeps the cookie when the lookup gets no response (connection failure)', async () => {
+		cookieJar.set(COOKIE, 'tok1');
+		sdk.eventpublicdiscoveryGetEventTokenDetails.mockResolvedValue({
+			error: new TypeError('fetch failed'),
+			data: undefined,
+			response: undefined
+		});
+		const err = await thrown(`?returnUrl=${encodeURIComponent('/org/acme')}`);
+		expect(err.status).toBe(503);
+		expect(cookies.delete).not.toHaveBeenCalled();
+		expect(cookieJar.get(COOKIE)).toBe('tok1');
+	});
 });

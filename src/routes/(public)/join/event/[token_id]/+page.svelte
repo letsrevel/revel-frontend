@@ -37,19 +37,30 @@
 	const notNowHref = $derived(safeReturnUrl(appPage.url.searchParams.get('returnUrl'), '') || null);
 
 	// On the live invitation, "Not now" keeps the token for the event page, so a
-	// private event stays visible. Edits the query string only: the path is never
-	// re-parsed (`/.//host` would turn into `//host`).
+	// private event stays visible. Only for this invitation's own event page
+	// (exact path): the token must never travel to another event or host.
+	// Edits the query string only: the path is never re-parsed (`/.//host`
+	// would turn into `//host`).
 	const notNowLink = $derived.by(() => {
 		const back = notNowHref;
-		if (!back || !back.startsWith('/events/')) return back;
+		if (!back || !token) return back;
+		const ownEventPath = resolve('/(public)/events/[org_slug]/[event_slug]', {
+			org_slug: token.organization_slug,
+			event_slug: token.event_slug
+		});
 		const hashAt = back.indexOf('#');
 		const beforeHash = hashAt === -1 ? back : back.slice(0, hashAt);
 		const hash = hashAt === -1 ? '' : back.slice(hashAt);
 		const queryAt = beforeHash.indexOf('?');
+		const path = queryAt === -1 ? beforeHash : beforeHash.slice(0, queryAt);
+		if (path !== ownEventPath) return back;
 		const query = queryAt === -1 ? '' : beforeHash.slice(queryAt + 1);
-		if (query.split('&').some((pair) => pair === 'et' || pair.startsWith('et='))) return back;
-		const separator = queryAt === -1 ? '?' : query === '' ? '' : '&';
-		return `${beforeHash}${separator}et=${encodeURIComponent(tokenId)}${hash}`;
+		const pairs = query.split('&').filter((pair) => pair !== '');
+		if (pairs.some((pair) => pair.startsWith('et=') && pair.length > 3)) return back;
+		// An empty `et` / `et=` is no token: replace it rather than add a second one.
+		const kept = pairs.filter((pair) => pair !== 'et' && pair !== 'et=');
+		kept.push(`et=${encodeURIComponent(tokenId)}`);
+		return `${path}?${kept.join('&')}${hash}`;
 	});
 
 	/**
