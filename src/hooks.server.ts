@@ -155,20 +155,12 @@ async function refreshSession(
  */
 const handleTokenCapture: Handle = async ({ event, resolve }) => {
 	// Invitation tokens are captured only on pages that can carry one.
-	const captureInvitations = isInvitationCapturePath(event.url.pathname, !!event.locals.tenant);
-
-	// Check for organization token (?ot=)
-	const orgToken = captureInvitations ? event.url.searchParams.get('ot') : null;
-	if (orgToken) {
-		log.debug('org_token_captured');
-		event.cookies.set('pending_org_token', orgToken, getAuthCookieOptions(60 * 60 * 24 * 7));
-	}
-
-	// Check for event token (?et=)
-	const eventToken = captureInvitations ? event.url.searchParams.get('et') : null;
-	if (eventToken) {
-		log.debug('event_token_captured');
-		event.cookies.set('pending_event_token', eventToken, getAuthCookieOptions(60 * 60 * 24 * 7));
+	if (isInvitationCapturePath(event.url.pathname, !!event.locals.tenant)) {
+		const week = getAuthCookieOptions(60 * 60 * 24 * 7);
+		const orgToken = event.url.searchParams.get('ot');
+		if (orgToken) event.cookies.set('pending_org_token', orgToken, week);
+		const eventToken = event.url.searchParams.get('et');
+		if (eventToken) event.cookies.set('pending_event_token', eventToken, week);
 	}
 
 	// Check for referral code (?ref=) — new code always prevails
