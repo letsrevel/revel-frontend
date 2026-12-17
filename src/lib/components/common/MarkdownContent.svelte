@@ -78,6 +78,11 @@
 {/if}
 
 <style>
+	/* Clips any content that tries to escape the box. */
+	.markdown-content {
+		contain: paint;
+	}
+
 	/* Make links clearly visible and distinct from regular text */
 	.markdown-content :global(a) {
 		color: hsl(var(--primary));
