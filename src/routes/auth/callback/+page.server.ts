@@ -1,35 +1,47 @@
-import { fail, redirect, isRedirect } from '@sveltejs/kit';
+import { fail, redirect, isRedirect, type Cookies } from '@sveltejs/kit';
+import { dev } from '$app/environment';
 import type { Actions, PageServerLoad } from './$types';
 import { authOidcExchange } from '$lib/api/client';
 import { establishSession, sessionRememberMe } from '$lib/server/session';
 import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
 import { textField } from '$lib/server/form';
-import { dropClaimedEventToken } from '$lib/server/token-claim';
+import { pendingInvitationTarget } from '$lib/server/token-claim';
 import { safeReturnUrl } from '$lib/utils/safe-redirect';
 import { log } from '$lib/server/logger';
 import * as m from '$lib/paraglide/messages.js';
 
+const FLOW_COOKIE = 'oidc_flow';
+const LOGIN_ERROR = '/login?error=oidc_state';
+
+/** Same attributes as the cookie set by `/auth/oidc/start/[provider]`, so the delete matches. */
+function dropFlowCookie(cookies: Cookies): void {
+	cookies.delete(FLOW_COOKIE, { httpOnly: true, secure: !dev, sameSite: 'lax', path: '/auth' });
+}
+
+type ExchangeArgs = {
+	token: string;
+	cookies: Cookies;
+	fetch: typeof fetch;
+	locals: App.Locals;
+	setHeaders: (headers: Record<string, string>) => void;
+};
+
 /**
- * OIDC hand-off landing. The backend 302s the browser here with a 60 s
- * single-use JWT in `?token`; we exchange it server-side for the normal
+ * Redeem the hand-off token: exchange it server-side for the normal
  * access/refresh pair, establish the session and redirect. Every path
  * redirects, except one: when the account has 2FA the exchange answers with a
  * temporary token, and the page renders the code step (the temp token lives
  * only in that form, never in a cookie or URL). IdP logins default to
- * persistent (remember-me).
+ * persistent (remember-me). Pending invitations are not claimed here: the
+ * redirect goes to the invitation's page, where the user confirms.
  */
-export const load: PageServerLoad = async ({ url, cookies, fetch, locals, setHeaders }) => {
-	const token = url.searchParams.get('token');
-	if (!token) {
-		throw redirect(303, '/login?error=oidc_state');
-	}
-
+async function redeem({ token, cookies, fetch, locals, setHeaders }: ExchangeArgs) {
 	try {
 		const { data, response } = await authOidcExchange({ body: { token }, fetch });
 
 		if (!response?.ok || !data) {
 			log.warning('oidc_exchange_rejected', { status: response?.status });
-			throw redirect(303, '/login?error=oidc_state');
+			throw redirect(303, LOGIN_ERROR);
 		}
 
 		if (isOtpChallenge(data)) {
@@ -44,27 +56,60 @@ export const load: PageServerLoad = async ({ url, cookies, fetch, locals, setHea
 
 		if (!('access' in data) || !('refresh' in data)) {
 			log.warning('oidc_exchange_unexpected_shape');
-			throw redirect(303, '/login?error=oidc_state');
+			throw redirect(303, LOGIN_ERROR);
 		}
 
-		const claimResults = await establishSession(
+		establishSession(
 			cookies,
 			{ access: data.access, refresh: data.refresh },
-			sessionRememberMe(true, locals),
-			fetch
+			sessionRememberMe(true, locals)
 		);
 
-		throw redirect(303, dropClaimedEventToken(safeReturnUrl(data.return_url), claimResults));
+		throw redirect(303, pendingInvitationTarget(cookies, safeReturnUrl(data.return_url)));
 	} catch (err) {
 		if (isRedirect(err)) {
 			throw err;
 		}
 		log.error('oidc_exchange_error', { error: err });
-		throw redirect(303, '/login?error=oidc_state');
+		throw redirect(303, LOGIN_ERROR);
 	}
+}
+
+/**
+ * OIDC hand-off landing. The backend 302s the browser here with a 60 s
+ * single-use JWT in `?token`. A GET must not sign anyone in on its own: a link
+ * crafted by someone else would sign the visitor into the wrong account. So the
+ * token is redeemed here only when the browser holds the `oidc_flow` cookie,
+ * which `/auth/oidc/start/[provider]` sets (the flow started in this browser).
+ * Without the cookie, the page asks the user to confirm in a POST.
+ */
+export const load: PageServerLoad = async ({ url, cookies, fetch, locals, setHeaders }) => {
+	const token = url.searchParams.get('token');
+	if (!token) {
+		throw redirect(303, LOGIN_ERROR);
+	}
+
+	if (!cookies.get(FLOW_COOKIE)) {
+		otpPageHeaders(setHeaders);
+		// The OIDC token carries no email, so the account to be signed in cannot be named.
+		return {
+			confirm: { token, currentEmail: locals.user ? (locals.user.email ?? '') : null }
+		};
+	}
+
+	dropFlowCookie(cookies);
+	return redeem({ token, cookies, fetch, locals, setHeaders });
 };
 
 export const actions = {
+	exchange: async ({ request, fetch, cookies, locals, setHeaders }) => {
+		const formData = await request.formData();
+		const token = textField(formData, 'token');
+		dropFlowCookie(cookies);
+		if (!token) throw redirect(303, LOGIN_ERROR);
+		return redeem({ token, cookies, fetch, locals, setHeaders });
+	},
+
 	otp: async ({ request, fetch, cookies, locals, setHeaders }) => {
 		const formData = await request.formData();
 		const tempToken = textField(formData, 'tempToken');
@@ -74,19 +119,18 @@ export const actions = {
 		const result = await completeOtpChallenge(tempToken, textField(formData, 'code'), fetch);
 
 		if (result.ok) {
-			const claimResults = await establishSession(
+			establishSession(
 				cookies,
 				{ access: result.access, refresh: result.refresh },
-				sessionRememberMe(true, locals),
-				fetch
+				sessionRememberMe(true, locals)
 			);
-			throw redirect(303, dropClaimedEventToken(returnUrl, claimResults));
+			throw redirect(303, pendingInvitationTarget(cookies, returnUrl));
 		}
 
 		// The temp token is spent after a wrong code or the lock: start over.
 		if (result.kind === 'wrong') throw redirect(303, '/login?error=oidc_otp');
 		if (result.kind === 'locked') throw redirect(303, '/login?error=oidc_otp_locked');
-		if (result.kind === 'error') throw redirect(303, '/login?error=oidc_state');
+		if (result.kind === 'error') throw redirect(303, LOGIN_ERROR);
 
 		// throttled / invalid_code_format: the token is intact, stay on the step.
 		otpPageHeaders(setHeaders);
