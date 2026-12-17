@@ -66,7 +66,7 @@ test.describe('J8 org tokens @p1', () => {
 
 		await uiLogin(claimerPage, 'user2', { landsOn: /\/join\/org\// });
 		await claimerPage.getByRole('button', { name: /^Claim /i }).click();
-		await expect(claimerPage.getByText(`You've been added to ${org.name}!`)).toBeVisible({
+		await expect(claimerPage.getByText(`You're now a member of ${org.name}!`)).toBeVisible({
 			timeout: 15_000
 		});
 

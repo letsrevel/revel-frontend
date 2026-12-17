@@ -1,6 +1,6 @@
 import { test, expect, PERSONAS } from '../../support/fixtures';
 import { uniqueEmail } from '../../support/factories';
-import { extractLink, waitForEmail } from '../../support/mailpit';
+import { extractLink, openVerificationLink, waitForEmail } from '../../support/mailpit';
 import { fillRegistrationForm } from '../../support/auth-forms';
 
 // J2.1 (USER_JOURNEYS.md) — email registration: form → check-email page →
@@ -29,7 +29,7 @@ test.describe('J2 registration & email verification @p0', () => {
 		const link = extractLink(message, /token=/);
 
 		// Following the link verifies the account and lands authenticated.
-		await page.goto(link);
+		await openVerificationLink(page, link);
 		await page.waitForURL(/\/account\/profile/);
 
 		// The session is live: the profile page shows the verified address. Assert

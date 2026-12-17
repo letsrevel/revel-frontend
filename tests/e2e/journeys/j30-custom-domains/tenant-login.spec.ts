@@ -43,7 +43,10 @@ test.describe('J30 tenant login @p1', () => {
 		if (keycloak) {
 			const sso = page.getByRole('link', { name: /Continue with/ }).first();
 			await expect(sso).toBeVisible();
-			const href = new URL((await sso.getAttribute('href')) ?? '');
+			// The button goes through the app's own start endpoint (it sets the flow cookie).
+			const href = new URL((await sso.getAttribute('href')) ?? '', page.url());
+			expect(href.pathname).toMatch(/^\/auth\/oidc\/start\/[^/]+$/);
+			expect(href.host).toBe(new URL(TENANT_ORIGIN).host);
 			expect(href.searchParams.get('return_host')).toBe(TENANT_HOST);
 
 			// The platform login keeps its start link without `return_host`.
@@ -52,7 +55,7 @@ test.describe('J30 tenant login @p1', () => {
 			await revealLoginForm(platform);
 			const platformSso = platform.getByRole('link', { name: /Continue with/ }).first();
 			await expect(platformSso).toBeVisible();
-			const platformHref = new URL((await platformSso.getAttribute('href')) ?? '');
+			const platformHref = new URL((await platformSso.getAttribute('href')) ?? '', platform.url());
 			expect(platformHref.searchParams.has('return_host')).toBe(false);
 			await platform.close();
 		}

@@ -3,7 +3,12 @@ import { test, expect } from '../../support/fixtures';
 import { createVerifiedUser, uniqueEmail } from '../../support/factories';
 import { fillRegistrationForm } from '../../support/auth-forms';
 import { gotoHydrated } from '../../support/navigation';
-import { extractLink, listEmailIds, waitForEmail } from '../../support/mailpit';
+import {
+	extractLink,
+	listEmailIds,
+	openVerificationLink,
+	waitForEmail
+} from '../../support/mailpit';
 import { uiLogin } from '../../support/session';
 import {
 	FRONTEND_ORIGIN,
@@ -147,7 +152,7 @@ test.describe('J30 account emails return to the custom domain @p1', () => {
 
 		// Verifying happens on the platform. The way back is an explicit button,
 		// never an automatic redirect to the (owner-controlled) custom domain.
-		await page.goto(link.toString());
+		await openVerificationLink(page, link.toString());
 		const cont = page.getByRole('link', { name: /^Continue to / });
 		await expect(cont).toHaveAttribute('href', `${TENANT_ORIGIN}/login`);
 		expect(new URL(page.url()).host).toBe(new URL(FRONTEND_ORIGIN).host);
