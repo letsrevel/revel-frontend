@@ -3,6 +3,7 @@ import {
 	RefreshNetworkError,
 	RefreshResponseError,
 	RefreshRetry,
+	STALLED_RESUME_GAP_MS,
 	isCapacityRefreshError,
 	isFetchBlocked,
 	responseAfterFailedRefresh
@@ -60,6 +61,30 @@ describe('RefreshRetry.schedule (#1496)', () => {
 		retry.schedule(); // a second failing caller
 		await vi.advanceTimersByTimeAsync(2_100);
 
+		expect(refresh).toHaveBeenCalledTimes(1);
+		retry.cancel();
+		vi.useRealTimers();
+	});
+});
+
+describe('RefreshRetry.resume (#1500)', () => {
+	it('resumes a stalled refresh at most once per gap, however many callers ask', async () => {
+		vi.useFakeTimers();
+		const refresh = vi.fn(async () => undefined);
+		const retry = new RefreshRetry({ refresh, shouldRefreshOnWake: () => false });
+		const serverError = new RefreshResponseError(500);
+		for (let i = 0; i < 3; i++) {
+			if (i > 0) await vi.advanceTimersByTimeAsync(60_000); // the scheduled retry fires
+			expect(retry.handleFailure(serverError)).toBe(true); // ...and fails again
+		}
+		expect(retry.stalled).toBe(true);
+		refresh.mockClear();
+
+		for (let i = 0; i < 20; i++) retry.resume(); // a burst of 401s right after the stall
+		expect(refresh).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync(STALLED_RESUME_GAP_MS);
+		for (let i = 0; i < 20; i++) retry.resume();
 		expect(refresh).toHaveBeenCalledTimes(1);
 		retry.cancel();
 		vi.useRealTimers();

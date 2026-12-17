@@ -101,7 +101,6 @@ generatedClient.interceptors.request.use(async (request, _options) => {
 	if (token) {
 		request.headers.set('Authorization', `Bearer ${token}`);
 		sentGenerations.set(request, authStore.sessionGeneration);
-		if (request.body) replayCopies.set(request, request.clone());
 	}
 
 	// Guest seat-hold session (#1072): anonymous callers only, listed endpoints
@@ -122,6 +121,9 @@ generatedClient.interceptors.request.use(async (request, _options) => {
 	if (!browser) {
 		applyServerAcceptEncoding(request);
 	}
+
+	// Last, so the copy carries every header set above.
+	if (token && request.body) replayCopies.set(request, request.clone());
 
 	return request;
 });

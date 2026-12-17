@@ -144,6 +144,9 @@ export const MIN_WAKE_GAP_MS = 2_000;
 /** A non-capacity 5xx is retried automatically until this many failures in a row (#1500). */
 export const MAX_SERVER_ERROR_FAILURES = 3;
 
+/** A stalled refresh resumes (navigation, a 401) at most this often: no storm against a failing server. */
+export const STALLED_RESUME_GAP_MS = 30_000;
+
 /** Refresh on wake when the access token expires within this window (matches the timer's buffer). */
 export const WAKE_REFRESH_WINDOW_MS = 5 * 60 * 1000;
 
@@ -203,15 +206,18 @@ export class RefreshRetry {
 		if (this.timer) return true; // another caller's failure: the queued retry stays
 		if (!isCapacityRefreshError(error) && ++this.serverErrors >= MAX_SERVER_ERROR_FAILURES) {
 			this.stalledFlag = true;
+			this.lastRunAt = Date.now(); // the attempt that just failed
 			return true;
 		}
 		this.schedule();
 		return true;
 	}
 
-	/** Run a stalled refresh again now (user navigation). */
+	/** Run a stalled refresh again now (navigation, a 401), at most once per `STALLED_RESUME_GAP_MS`. */
 	resume(): void {
-		if (this.stalledFlag && !this.timer) this.run();
+		if (!this.stalledFlag || this.timer) return;
+		if (Date.now() - this.lastRunAt < STALLED_RESUME_GAP_MS) return;
+		this.run();
 	}
 
 	/** Whether a retry is waiting. */

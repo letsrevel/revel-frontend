@@ -291,6 +291,9 @@ describe('API client 401 interceptor after a failed refresh', () => {
 		expect(response?.status).toBe(200);
 		expect(bodies[1]).toBe(bodies[0]);
 		expect(bodies[1]).toContain('Ada');
+		const [first, again] = fetchMock.mock.calls.map(([req]) => req as Request);
+		expect(again.headers.get('Accept-Language')).toBe(first.headers.get('Accept-Language'));
+		expect(again.headers.get('Accept-Language')).toBeTruthy();
 	});
 
 	it('asks a stalled cold session to renew on a 401, without replaying the call', async () => {
