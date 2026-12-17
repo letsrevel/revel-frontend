@@ -19,15 +19,13 @@ import { requiresAuth, loginRedirectPath } from '$lib/server/auth-guard';
 import { handleDocumentCacheControl } from '$lib/server/document-cache';
 import {
 	getAccessTokenCookieOptions,
-	getAuthCookieOptions,
-	getClientCookieOptions,
 	getRefreshTokenCookieOptions,
 	getRememberMeCookieOptions
 } from '$lib/utils/cookies';
 import { log } from '$lib/server/logger';
 import { sessionRememberMe } from '$lib/server/session';
 import { handleTenant } from '$lib/server/tenant';
-import { isInvitationCapturePath } from '$lib/server/invitation-capture';
+import { handleTokenCapture } from '$lib/server/invitation-capture';
 import { handleTenantRouting } from '$lib/server/tenant-routing';
 import { handleTenantHead } from '$lib/server/tenant-head';
 import { startMetricsServer } from '$lib/server/metrics';
@@ -149,28 +147,6 @@ async function refreshSession(
 		return false;
 	}
 }
-
-/**
- * Token capture hook - stores invitation tokens from URL params in cookies
- */
-const handleTokenCapture: Handle = async ({ event, resolve }) => {
-	// Invitation tokens are captured only on pages that can carry one.
-	if (isInvitationCapturePath(event.url.pathname, !!event.locals.tenant)) {
-		const week = getAuthCookieOptions(60 * 60 * 24 * 7);
-		const orgToken = event.url.searchParams.get('ot');
-		if (orgToken) event.cookies.set('pending_org_token', orgToken, week);
-		const eventToken = event.url.searchParams.get('et');
-		if (eventToken) event.cookies.set('pending_event_token', eventToken, week);
-	}
-
-	// Check for referral code (?ref=) — new code always prevails
-	const referralCode = event.url.searchParams.get('ref');
-	if (referralCode) {
-		event.cookies.set('referral_code', referralCode, getClientCookieOptions(60 * 60 * 24 * 30));
-	}
-
-	return resolve(event);
-};
 
 /**
  * Embed document shell hook (#689)

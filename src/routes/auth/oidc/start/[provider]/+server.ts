@@ -1,29 +1,29 @@
 import { error, redirect } from '@sveltejs/kit';
-import { dev } from '$app/environment';
 import { API_BASE_URL } from '$lib/config/api';
+import { setOidcFlow } from '$lib/server/oidc-flow';
 import type { RequestHandler } from './$types';
 
 const PROVIDER_RE = /^[a-z0-9_-]{1,64}$/i;
 const FORWARDED_PARAMS = ['return_url', 'return_host'] as const;
 
 /**
- * Start of the platform OIDC sign-in. Before sending the browser to the
- * backend, set a short-lived httpOnly `oidc_flow` cookie. The `/auth/callback`
- * hand-off redeems its token only when this cookie is present, so a callback
- * link crafted by someone else cannot sign the visitor into the wrong account:
- * the cookie binds the hand-off to the browser that started the flow.
+ * Start of the OIDC sign-in. Before sending the browser to the backend, set a
+ * short-lived httpOnly `oidc_flow` cookie. `/auth/callback` redeems its token
+ * at once only when this cookie is present; otherwise it asks the user to
+ * confirm. The cookie says "a sign-in was started from this site, in this
+ * browser, recently": it is set only for a same-origin request (our own SSO
+ * button), never for a navigation another site started. It does not tie the
+ * cookie to one specific hand-off token; that needs a backend nonce.
  */
-export const GET: RequestHandler = ({ params, url, cookies, setHeaders }) => {
+export const GET: RequestHandler = ({ params, url, request, cookies, setHeaders }) => {
 	const provider = params.provider;
 	if (!PROVIDER_RE.test(provider)) throw error(404, 'Not found');
 
-	cookies.set('oidc_flow', crypto.randomUUID(), {
-		httpOnly: true,
-		secure: !dev,
-		sameSite: 'lax',
-		path: '/auth',
-		maxAge: 600
-	});
+	// Fail closed: a cross-site, typed or header-less start gets no cookie, so its
+	// callback shows the confirm step instead of signing in at once.
+	if (request.headers.get('sec-fetch-site') === 'same-origin') {
+		setOidcFlow(cookies);
+	}
 	setHeaders({ 'Cache-Control': 'no-store' });
 
 	const target = new URL(`${API_BASE_URL}/api/auth/oidc/${encodeURIComponent(provider)}/start`);

@@ -83,6 +83,13 @@
 		contain: paint;
 	}
 
+	/* A wide table scrolls inside the box instead of being clipped. */
+	.markdown-content :global(table) {
+		display: block;
+		max-width: 100%;
+		overflow-x: auto;
+	}
+
 	/* Make links clearly visible and distinct from regular text */
 	.markdown-content :global(a) {
 		color: hsl(var(--primary));

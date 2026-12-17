@@ -1,22 +1,16 @@
 import { fail, redirect, isRedirect, type Cookies } from '@sveltejs/kit';
-import { dev } from '$app/environment';
 import type { Actions, PageServerLoad } from './$types';
 import { authOidcExchange } from '$lib/api/client';
 import { establishSession, sessionRememberMe } from '$lib/server/session';
 import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
 import { textField } from '$lib/server/form';
+import { clearOidcFlow, OIDC_FLOW_COOKIE } from '$lib/server/oidc-flow';
 import { pendingInvitationTarget } from '$lib/server/token-claim';
 import { safeReturnUrl } from '$lib/utils/safe-redirect';
 import { log } from '$lib/server/logger';
 import * as m from '$lib/paraglide/messages.js';
 
-const FLOW_COOKIE = 'oidc_flow';
 const LOGIN_ERROR = '/login?error=oidc_state';
-
-/** Same attributes as the cookie set by `/auth/oidc/start/[provider]`, so the delete matches. */
-function dropFlowCookie(cookies: Cookies): void {
-	cookies.delete(FLOW_COOKIE, { httpOnly: true, secure: !dev, sameSite: 'lax', path: '/auth' });
-}
 
 type ExchangeArgs = {
 	token: string;
@@ -80,8 +74,9 @@ async function redeem({ token, cookies, fetch, locals, setHeaders }: ExchangeArg
  * single-use JWT in `?token`. A GET must not sign anyone in on its own: a link
  * crafted by someone else would sign the visitor into the wrong account. So the
  * token is redeemed here only when the browser holds the `oidc_flow` cookie,
- * which `/auth/oidc/start/[provider]` sets (the flow started in this browser).
- * Without the cookie, the page asks the user to confirm in a POST.
+ * which `/auth/oidc/start/[provider]` sets for a same-origin start (a sign-in
+ * started from this site, recently), and nobody is signed in yet. Otherwise
+ * the page asks the user to confirm in a POST.
  */
 export const load: PageServerLoad = async ({ url, cookies, fetch, locals, setHeaders }) => {
 	const token = url.searchParams.get('token');
@@ -89,7 +84,9 @@ export const load: PageServerLoad = async ({ url, cookies, fetch, locals, setHea
 		throw redirect(303, LOGIN_ERROR);
 	}
 
-	if (!cookies.get(FLOW_COOKIE)) {
+	// No flow cookie, or someone is already signed in: ask before signing in
+	// (and before replacing that session).
+	if (!cookies.get(OIDC_FLOW_COOKIE) || locals.user) {
 		otpPageHeaders(setHeaders);
 		// The OIDC token carries no email, so the account to be signed in cannot be named.
 		return {
@@ -97,7 +94,7 @@ export const load: PageServerLoad = async ({ url, cookies, fetch, locals, setHea
 		};
 	}
 
-	dropFlowCookie(cookies);
+	clearOidcFlow(cookies);
 	return redeem({ token, cookies, fetch, locals, setHeaders });
 };
 
@@ -105,7 +102,7 @@ export const actions = {
 	exchange: async ({ request, fetch, cookies, locals, setHeaders }) => {
 		const formData = await request.formData();
 		const token = textField(formData, 'token');
-		dropFlowCookie(cookies);
+		clearOidcFlow(cookies);
 		if (!token) throw redirect(303, LOGIN_ERROR);
 		return redeem({ token, cookies, fetch, locals, setHeaders });
 	},
@@ -142,7 +139,9 @@ export const actions = {
 						: (result.message ?? m['authValidation.otpLength']())
 			},
 			tempToken,
-			returnUrl
+			returnUrl,
+			// The page renders the code step from `form.otp`: the confirm path has no load-driven otp.
+			otp: { tempToken, returnUrl }
 		});
 	}
 } satisfies Actions;

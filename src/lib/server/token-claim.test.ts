@@ -47,12 +47,15 @@ describe('pendingInvitationTarget', () => {
 		expect(jar.has('pending_event_token')).toBe(false);
 	});
 
-	it('goes back to a page that already carries the same token (that page offers the claim)', () => {
+	it('sends an organization invitation to its join page even from the org page that carries it', () => {
+		// The org page offers no claim for a staff invitation, or for a member; the join page does.
 		const org = fakeCookies({ pending_org_token: 'org-tok' });
 		expect(pendingInvitationTarget(org.cookies, '/org/acme?ot=org-tok')).toBe(
-			'/org/acme?ot=org-tok'
+			'/join/org/org-tok?returnUrl=%2Forg%2Facme%3Fot%3Dorg-tok'
 		);
+	});
 
+	it('goes back to an event page that already carries the same token (its claim button asks)', () => {
 		const event = fakeCookies({ pending_event_token: 'evt tok' });
 		expect(pendingInvitationTarget(event.cookies, '/events/acme/party?a=b&et=evt%20tok#t')).toBe(
 			'/events/acme/party?a=b&et=evt%20tok#t'

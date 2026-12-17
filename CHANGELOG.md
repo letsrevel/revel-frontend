@@ -8,11 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Sign-in links now ask for a click to continue. The email verification link shows the address it confirms and a "Continue" button, and a single sign-on return that this browser did not start asks before it signs you in. If you are already signed in, the page says which account you leave.
+- Sign-in links now ask for a click to continue. The email verification link shows the address it confirms and a "Continue" button, and a single sign-on return asks before it signs you in when the sign-in was not started from this site, or when you are already signed in. If you are already signed in, the page says which account you leave.
 - Invitations now need an explicit accept. Signing in no longer joins an organization or accepts an event invitation on its own: after sign-in you go to the invitation page, where you accept it or choose "Not now" to go back.
 
 ### Fixed
-- Formatted descriptions keep their content inside their own box.
+- Formatted descriptions keep their content inside their own box. A wide table scrolls inside the box.
 
 ## [2.56.1] - 2026-12-16
 

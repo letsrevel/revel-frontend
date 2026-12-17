@@ -13,10 +13,12 @@ export const PENDING_EVENT_TOKEN_COOKIE = 'pending_event_token';
  * as staff) or accepting an event invitation always needs a click by the
  * invited user on the confirmation page. So, after any sign-in:
  *
- * - `target` already carries the same token (`?ot=` / `?et=`): the user goes
- *   back there; that page offers the claim button itself.
- * - otherwise: the user goes to `/join/org/{token}` (or `/join/event/{token}`)
- *   with `returnUrl=<target>`, so "Not now" leads back to where they were.
+ * - organization invitation: the user goes to `/join/org/{token}` with
+ *   `returnUrl=<target>`, so "Not now" leads back to where they were. Only the
+ *   join page offers staff invitations, so this holds even when `target` is
+ *   the org page carrying the same `?ot=`.
+ * - event invitation: the same with `/join/event/{token}`, unless `target`
+ *   already carries the same `?et=`; the event page offers its own claim.
  *
  * The cookie that leads to a join page is deleted, so the prompt shows once
  * per link. The organization invitation goes first; a pending event cookie is
@@ -30,7 +32,9 @@ export function pendingInvitationTarget(cookies: Cookies, target: string): strin
 	const orgToken = cookies.get(PENDING_ORG_TOKEN_COOKIE);
 	if (orgToken) {
 		cookies.delete(PENDING_ORG_TOKEN_COOKIE, getAuthCookieOptions());
-		if (!carriesToken(target, 'ot', orgToken)) return joinTarget('org', orgToken, target);
+		// Always the join page, even from `/org/{slug}?ot=`: the org page offers
+		// no claim for a staff invitation, or to someone who is already a member.
+		return joinTarget('org', orgToken, target);
 	}
 
 	const eventToken = cookies.get(PENDING_EVENT_TOKEN_COOKIE);

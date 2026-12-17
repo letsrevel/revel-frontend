@@ -270,11 +270,18 @@ describe('/auth/callback 2FA challenge', () => {
 			status: 429,
 			data: { tempToken: 'tmp-1', returnUrl: '/events' }
 		});
+		// The page keeps the code step from `form.otp`, also on the confirm path (no load-driven otp).
+		expect(out.result).toMatchObject({
+			data: { otp: { tempToken: 'tmp-1', returnUrl: '/events' } }
+		});
 	});
 
 	it('stays on the step, without an API call, for a malformed code', async () => {
 		const out = await runOtp({ tempToken: 'tmp-1', code: '12', returnUrl: '/events' });
-		expect(out.result).toMatchObject({ status: 400, data: { tempToken: 'tmp-1' } });
+		expect(out.result).toMatchObject({
+			status: 400,
+			data: { tempToken: 'tmp-1', otp: { tempToken: 'tmp-1', returnUrl: '/events' } }
+		});
 		expect(mockedOtp).not.toHaveBeenCalled();
 	});
 
@@ -368,6 +375,18 @@ describe('/auth/callback browser binding', () => {
 		expect(await load(loadArgs('?token=t', undefined, {}, null))).toEqual({
 			confirm: { token: 't', currentEmail: null }
 		});
+	});
+
+	it('asks before switching accounts: a signed-in visitor gets the confirm step even with the flow cookie', async () => {
+		const args = loadArgs(
+			'?token=t',
+			undefined,
+			{ oidc_flow: 'n' },
+			{ id: 'u1', email: 'a@b.example' }
+		);
+		const result = await load(args);
+		expect(mockedExchange).not.toHaveBeenCalled();
+		expect(result).toEqual({ confirm: { token: 't', currentEmail: 'a@b.example' } });
 	});
 
 	it('deletes the flow cookie when it redeems (single use)', async () => {

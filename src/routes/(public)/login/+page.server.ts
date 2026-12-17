@@ -13,6 +13,7 @@ import { establishSession, sessionRememberMe } from '$lib/server/session';
 import { pendingInvitationTarget } from '$lib/server/token-claim';
 import { getDemoMode, getSsoProviders } from '$lib/server/features';
 import { log } from '$lib/server/logger';
+import { clearOidcFlowAfterLoginError } from '$lib/server/oidc-flow';
 import { textField } from '$lib/server/form';
 import { buildSeo } from '$lib/seo';
 import { resolveLang } from '$lib/seo/server';
@@ -33,7 +34,8 @@ function isEmailNotVerified(response: Response | undefined, error: unknown): boo
 	);
 }
 
-export const load: PageServerLoad = async ({ url, request, fetch, locals }) => {
+export const load: PageServerLoad = async ({ url, request, fetch, locals, cookies }) => {
+	clearOidcFlowAfterLoginError(cookies, url);
 	const lang = resolveLang(request);
 	const seo = buildSeo({ kind: 'auth', url, lang, page: 'login', tenant: locals.tenant });
 	// SSR the correct login variant: on demo backends the page shows a

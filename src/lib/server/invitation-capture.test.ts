@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { isInvitationCapturePath } from './invitation-capture';
+import { describe, it, expect, vi } from 'vitest';
+import { handleTokenCapture, isInvitationCapturePath } from './invitation-capture';
 
 describe('isInvitationCapturePath', () => {
 	it.each([
@@ -26,5 +26,42 @@ describe('isInvitationCapturePath', () => {
 	])('rejects %s', (path) => {
 		expect(isInvitationCapturePath(path, true)).toBe(false);
 		expect(isInvitationCapturePath(path, false)).toBe(false);
+	});
+});
+
+describe('handleTokenCapture', () => {
+	async function run(path: string, tenant: unknown = null) {
+		const set = vi.fn();
+		const event = {
+			url: new URL(`https://example.test${path}`),
+			locals: { tenant },
+			cookies: { set }
+		} as unknown as Parameters<typeof handleTokenCapture>[0]['event'];
+		const resolve = vi.fn(async () => new Response('ok'));
+		await handleTokenCapture({ event, resolve });
+		expect(resolve).toHaveBeenCalledOnce();
+		return set.mock.calls.map(([name, value]) => [name, value]);
+	}
+
+	it.each(['/login?ot=o1&et=e1', '/dashboard?ot=o1&et=e1', '/?ot=o1&et=e1'])(
+		'captures no invitation token on %s (platform host)',
+		async (path) => {
+			const names = (await run(path)).map(([name]) => name);
+			expect(names).not.toContain('pending_org_token');
+			expect(names).not.toContain('pending_event_token');
+		}
+	);
+
+	it('captures invitation tokens on invitation pages', async () => {
+		expect(await run('/org/acme?ot=o1')).toContainEqual(['pending_org_token', 'o1']);
+		expect(await run('/events/acme/party?et=e1')).toContainEqual(['pending_event_token', 'e1']);
+	});
+
+	it('captures on the root only on a tenant host', async () => {
+		expect(await run('/?ot=o1', { slug: 'acme' })).toContainEqual(['pending_org_token', 'o1']);
+	});
+
+	it('keeps capturing the referral code on every path', async () => {
+		expect(await run('/login?ref=r1')).toContainEqual(['referral_code', 'r1']);
 	});
 });

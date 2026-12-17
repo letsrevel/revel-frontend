@@ -511,8 +511,9 @@ The backend contract is revel-backend#1895 (`docs/architecture/white-label.md`, 
 domains"). The frontend parts:
 
 - **Start.** `SsoProviderButtons.svelte` links to the app's own `/auth/oidc/start/{provider}`
-  (allowed on a tenant host), which sets a short-lived httpOnly `oidc_flow` cookie (path `/auth`) and
-  redirects to the backend start URL. On a tenant host the link adds `return_host=<page.url.hostname>`.
+  (allowed on a tenant host). For a same-origin request (`Sec-Fetch-Site: same-origin`, so our own
+  button) it sets a short-lived httpOnly `oidc_flow` cookie (path `/auth`), then it redirects to the
+  backend start URL. On a tenant host the link adds `return_host=<page.url.hostname>`.
 - **Confirm (platform only).** `src/routes/auth/oidc/confirm/` has `ssr = false`, because
   `POST /api/auth/oidc/confirm/describe` and `POST /api/auth/oidc/confirm` need the browser's
   credentialed fetch: an HttpOnly cookie on the API host and the platform `Origin`. The page reads the
@@ -524,8 +525,11 @@ domains"). The frontend parts:
   cannot set headers on an `ssr = false` document. Tenant routing sends
   `/auth/oidc/confirm` on a custom domain to `/` and drops the token.
 - **Callback.** `/auth/callback` on the custom domain exchanges the token. It does so at once only
-  when the `oidc_flow` cookie is present, and clears it. Without the cookie it shows a "Continue
-  signing in" button that posts the token. The backend binds the session to the token's host. The session is not persistent on a tenant host (no remember-me).
+  when the `oidc_flow` cookie is present and nobody is signed in on that host; it clears the cookie
+  (single use). Otherwise it shows a "Continue signing in" button that posts the token. The cookie
+  means "a sign-in was started from this site, recently"; it is not tied to one token. The login page
+  clears it after `?error=oidc_*`. The backend binds the session to the token's host. The session is
+  not persistent on a tenant host (no remember-me).
 - **Errors.** `?error=oidc_staff_tenant` (staff and superuser accounts are refused on custom domains)
   has its own login message. A `403` with `code: "tenant_session"` (an action that needs a platform
   session, for example creating invitation links or connecting Telegram) shows "sign in on the main
