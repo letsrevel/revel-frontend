@@ -12929,5 +12929,6 @@
 	"authLinks.oidcButton": "Continuer la connexion",
 	"authLinks.signedInAs": "Ta session est ouverte avec le compte {email}. Si tu continues, tu quittes ce compte.",
 	"authLinks.signedIn": "Tu as déjà une session ouverte. Si tu continues, tu quittes ce compte.",
-	"authLinks.notNow": "Pas maintenant"
+	"authLinks.notNow": "Pas maintenant",
+	"markdown.regionLabel": "Texte mis en forme"
 }

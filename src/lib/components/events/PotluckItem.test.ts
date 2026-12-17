@@ -300,6 +300,10 @@ describe('PotluckItem', () => {
 			}
 		});
 
+		// The note is a focusable scroll region, so it is the first tab stop
+		await user.tab();
+		expect(screen.getByRole('region', { name: 'Formatted text' })).toHaveFocus();
+
 		// Tab to claim button
 		await user.tab();
 		const claimButton = screen.getByRole('button', { name: /claim pasta salad/i });

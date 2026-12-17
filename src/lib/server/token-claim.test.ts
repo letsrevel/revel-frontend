@@ -30,12 +30,9 @@ describe('pendingInvitationTarget', () => {
 		const target = pendingInvitationTarget(cookies, '/events/acme/party?x=1');
 
 		expect(target).toBe('/join/org/org-tok?returnUrl=%2Fevents%2Facme%2Fparty%3Fx%3D1');
-		expect(jar.has('pending_org_token')).toBe(false);
-		// Deleted with the attributes it was set with (path /, httpOnly).
-		expect(deleted[0]).toMatchObject({
-			name: 'pending_org_token',
-			options: { path: '/', httpOnly: true }
-		});
+		// An interrupted redirect must keep the cookie: the join page deletes it.
+		expect(jar.get('pending_org_token')).toBe('org-tok');
+		expect(deleted).toEqual([]);
 	});
 
 	it('sends a pending event invitation to its confirmation page', () => {
@@ -44,7 +41,7 @@ describe('pendingInvitationTarget', () => {
 		expect(pendingInvitationTarget(cookies, '/dashboard')).toBe(
 			'/join/event/evt-tok?returnUrl=%2Fdashboard'
 		);
-		expect(jar.has('pending_event_token')).toBe(false);
+		expect(jar.get('pending_event_token')).toBe('evt-tok');
 	});
 
 	it('sends an organization invitation to its join page even from the org page that carries it', () => {
@@ -60,7 +57,7 @@ describe('pendingInvitationTarget', () => {
 		expect(pendingInvitationTarget(event.cookies, '/events/acme/party?a=b&et=evt%20tok#t')).toBe(
 			'/join/event/evt%20tok?returnUrl=%2Fevents%2Facme%2Fparty%3Fa%3Db%26et%3Devt%2520tok%23t'
 		);
-		expect(event.jar.has('pending_event_token')).toBe(false);
+		expect(event.jar.get('pending_event_token')).toBe('evt tok');
 	});
 
 	it('still prompts when the target carries a different token', () => {

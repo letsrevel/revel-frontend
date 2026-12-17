@@ -20,13 +20,14 @@ export const PENDING_EVENT_TOKEN_COOKIE = 'pending_event_token';
  * - event invitation: the same with `/join/event/{token}`, also when `target`
  *   is the event page carrying the same `?et=`.
  *
- * The cookie that leads to a join page is deleted, so the prompt shows once
- * per sign-in. "Not now" may lead back to a page that carries the token (an
- * `/org/{slug}?ot=` link keeps `?ot=`, which a private organization needs to
- * be visible), and that page stores it again, so the next sign-in asks again
- * while the link is live. The organization invitation goes first; a pending
- * event cookie is kept for the next sign-in or for the event page's own claim
- * button.
+ * The cookies stay: an interrupted redirect (a closed tab, a dropped
+ * connection) must not lose the invitation. The join page deletes the cookie
+ * of its own token when it renders, so the prompt shows once per sign-in.
+ * "Not now" may lead back to a page that carries the token (an `/org/{slug}?ot=`
+ * link keeps `?ot=`, which a private organization needs to be visible), and
+ * that page stores it again, so the next sign-in asks again while the link is
+ * live. The organization invitation goes first; a pending event cookie is kept
+ * for the next sign-in or for the event page's own claim button.
  *
  * @param cookies - SvelteKit cookies object
  * @param target - A same-origin path (already passed through safeReturnUrl)
@@ -35,7 +36,6 @@ export const PENDING_EVENT_TOKEN_COOKIE = 'pending_event_token';
 export function pendingInvitationTarget(cookies: Cookies, target: string): string {
 	const orgToken = cookies.get(PENDING_ORG_TOKEN_COOKIE);
 	if (orgToken) {
-		cookies.delete(PENDING_ORG_TOKEN_COOKIE, getAuthCookieOptions());
 		// Always the join page, even from `/org/{slug}?ot=`: the org page offers
 		// no claim for a staff invitation, or to someone who is already a member.
 		return joinTarget('org', orgToken, target);
@@ -43,7 +43,6 @@ export function pendingInvitationTarget(cookies: Cookies, target: string): strin
 
 	const eventToken = cookies.get(PENDING_EVENT_TOKEN_COOKIE);
 	if (eventToken) {
-		cookies.delete(PENDING_EVENT_TOKEN_COOKIE, getAuthCookieOptions());
 		return joinTarget('event', eventToken, target);
 	}
 
@@ -54,4 +53,17 @@ function joinTarget(kind: 'org' | 'event', token: string, returnUrl: string): st
 	return safeReturnUrl(
 		`/join/${kind}/${encodeURIComponent(token)}?returnUrl=${encodeURIComponent(returnUrl)}`
 	);
+}
+
+/**
+ * Delete a pending invitation cookie once its join page is rendered or left
+ * by redirect. Only the cookie of the same token goes; another token stays.
+ * Same attributes as when the cookie was set.
+ */
+export function forgetPendingToken(
+	cookies: Cookies,
+	name: typeof PENDING_ORG_TOKEN_COOKIE | typeof PENDING_EVENT_TOKEN_COOKIE,
+	tokenId: string
+): void {
+	if (cookies.get(name) === tokenId) cookies.delete(name, getAuthCookieOptions());
 }

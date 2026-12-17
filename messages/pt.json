@@ -12977,5 +12977,6 @@
 	"authLinks.oidcButton": "Continuar o início de sessão",
 	"authLinks.signedInAs": "Tens sessão iniciada como {email}. Se continuares, sais dessa conta.",
 	"authLinks.signedIn": "Já tens sessão iniciada. Se continuares, sais dessa conta.",
-	"authLinks.notNow": "Agora não"
+	"authLinks.notNow": "Agora não",
+	"markdown.regionLabel": "Texto formatado"
 }

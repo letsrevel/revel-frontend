@@ -36,6 +36,22 @@
 	// same-origin path is honoured; anything else hides the link.
 	const notNowHref = $derived(safeReturnUrl(appPage.url.searchParams.get('returnUrl'), '') || null);
 
+	// On the live invitation, "Not now" keeps the token for the event page, so a
+	// private event stays visible. Edits the query string only: the path is never
+	// re-parsed (`/.//host` would turn into `//host`).
+	const notNowLink = $derived.by(() => {
+		const back = notNowHref;
+		if (!back || !back.startsWith('/events/')) return back;
+		const hashAt = back.indexOf('#');
+		const beforeHash = hashAt === -1 ? back : back.slice(0, hashAt);
+		const hash = hashAt === -1 ? '' : back.slice(hashAt);
+		const queryAt = beforeHash.indexOf('?');
+		const query = queryAt === -1 ? '' : beforeHash.slice(queryAt + 1);
+		if (query.split('&').some((pair) => pair === 'et' || pair.startsWith('et='))) return back;
+		const separator = queryAt === -1 ? '?' : query === '' ? '' : '&';
+		return `${beforeHash}${separator}et=${encodeURIComponent(tokenId)}${hash}`;
+	});
+
 	/**
 	 * What one claim acts on, captured when the user clicks. The page component
 	 * is reused when the route param changes, so the callbacks must not read
@@ -369,7 +385,7 @@
 					{#if notNowHref}
 						<!-- A plain same-origin path (safeReturnUrl), so it is not a resolve() route. -->
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-						<Button size="lg" variant="ghost" class="w-full" href={notNowHref}>
+						<Button size="lg" variant="ghost" class="w-full" href={notNowLink}>
 							{m['authLinks.notNow']()}
 						</Button>
 					{/if}

@@ -18,6 +18,7 @@
 </script>
 
 <script lang="ts">
+	import * as m from '$lib/paraglide/messages.js';
 	import { cn } from '$lib/utils/cn';
 	import { sanitizeHtml } from '$lib/utils/sanitize';
 
@@ -70,8 +71,8 @@
 	<div
 		class={cn('markdown-content prose prose-sm max-w-none dark:prose-invert', className)}
 		role="region"
-		aria-label={ariaLabel}
-		tabindex={ariaLabel ? 0 : undefined}
+		aria-label={ariaLabel ?? m['markdown.regionLabel']()}
+		tabindex="0"
 	>
 		<!-- eslint-disable-next-line svelte/no-at-html-tags -- content is sanitized via sanitizeHtml (DOMPurify allowlist) before rendering -->
 		{@html renderedHtml}

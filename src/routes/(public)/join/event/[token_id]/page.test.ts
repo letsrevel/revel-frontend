@@ -392,6 +392,21 @@ describe('join event page, "Not now" link', () => {
 		expect(screen.queryByRole('link', { name: 'Not now' })).not.toBeInTheDocument();
 	});
 
+	it.each([
+		['/events/acme/party', '/events/acme/party?et=token-1'],
+		['/events/acme/party?x=1', '/events/acme/party?x=1&et=token-1'],
+		['/events/acme/party?x=1#top', '/events/acme/party?x=1&et=token-1#top'],
+		['/events/acme/party#top', '/events/acme/party?et=token-1#top'],
+		['/events/acme/party?et=other', '/events/acme/party?et=other'],
+		['/events/acme/party?a=1&et=', '/events/acme/party?a=1&et='],
+		['/org/acme', '/org/acme'],
+		['/eventsx/acme', '/eventsx/acme']
+	])('carries the token to the event page: %s -> %s', (back, expected) => {
+		pageState.search = `?returnUrl=${encodeURIComponent(back)}`;
+		renderPage({});
+		expect(screen.getByRole('link', { name: 'Not now' })).toHaveAttribute('href', expected);
+	});
+
 	it('is absent without a returnUrl', () => {
 		renderPage({});
 		expect(screen.queryByRole('link', { name: 'Not now' })).not.toBeInTheDocument();

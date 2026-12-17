@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { page as appPage } from '$app/state';
 	import { withSiteName } from '$lib/seo/tenant';
 	import * as m from '$lib/paraglide/messages.js';
@@ -26,6 +27,13 @@
 	} from '$lib/utils/membership-profile';
 
 	const { data }: { data: PageData } = $props();
+
+	// Not reactive on purpose: the claim callbacks read it after the request.
+	// Once the page is gone (the user chose "Not now"), they must stay quiet.
+	let mounted = true;
+	onDestroy(() => {
+		mounted = false;
+	});
 
 	const token = $derived(data.token);
 	const rejection = $derived(data.rejection);
@@ -74,7 +82,7 @@
 			return response.data;
 		},
 		onSuccess: (org) => {
-			if (!org) return;
+			if (!org || !mounted) return;
 			toast.success(
 				token?.grants_staff_status
 					? m['joinOrgPage.toast_joinedAsStaff']({ organizationName: org.name })
@@ -83,6 +91,7 @@
 			goto(resolve('/(public)/org/[slug]', { slug: org.slug }));
 		},
 		onError: (error: Error) => {
+			if (!mounted) return;
 			toast.error(error.message || m['joinOrgPage.toast_claimError']());
 		}
 	}));

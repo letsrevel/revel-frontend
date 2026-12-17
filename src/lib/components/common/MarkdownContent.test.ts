@@ -37,9 +37,10 @@ describe('MarkdownContent', () => {
 		expect(getByRole('region', { name: 'Description' })).toHaveAttribute('tabindex', '0');
 	});
 
-	it('is not a tab stop without a name', () => {
-		const { container } = render(MarkdownContent, { props: { content: 'text' } });
+	it('is a named, focusable region even without an ariaLabel', () => {
+		const { getByRole } = render(MarkdownContent, { props: { content: 'text' } });
 
-		expect(container.querySelector('.markdown-content')).not.toHaveAttribute('tabindex');
+		const region = getByRole('region', { name: 'Formatted text' });
+		expect(region).toHaveAttribute('tabindex', '0');
 	});
 });

@@ -12927,5 +12927,6 @@
 	"authLinks.oidcButton": "Continue signing in",
 	"authLinks.signedInAs": "You are signed in as {email}. If you continue, you leave that account.",
 	"authLinks.signedIn": "You are already signed in. If you continue, you leave that account.",
-	"authLinks.notNow": "Not now"
+	"authLinks.notNow": "Not now",
+	"markdown.regionLabel": "Formatted text"
 }

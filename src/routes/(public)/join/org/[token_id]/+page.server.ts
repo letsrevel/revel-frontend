@@ -5,9 +5,10 @@ import { organizationGetOrganizationTokenDetails } from '$lib/api/generated/sdk.
 import type { OrganizationTokenRejectionSchema } from '$lib/api/generated/types.gen';
 import { extractErrorMessage } from '$lib/utils/errors';
 import { throwIfTransientUpstream } from '$lib/server/upstream';
+import { forgetPendingToken, PENDING_ORG_TOKEN_COOKIE } from '$lib/server/token-claim';
 import { safeReturnUrl } from '$lib/utils/safe-redirect';
 
-export const load: PageServerLoad = async ({ params, fetch, url }) => {
+export const load: PageServerLoad = async ({ params, fetch, url, cookies }) => {
 	const tokenId = params.token_id;
 
 	// Fetch token details (no auth required)
@@ -19,6 +20,7 @@ export const load: PageServerLoad = async ({ params, fetch, url }) => {
 	// An EXISTING but unservable token answers 410 with a reason + display
 	// fields (revel-backend#681) — render guidance instead of a dead 404.
 	if (response.response?.status === 410 && response.error) {
+		forgetPendingToken(cookies, PENDING_ORG_TOKEN_COOKIE, tokenId);
 		return {
 			token: null,
 			rejection: response.error as unknown as OrganizationTokenRejectionSchema,
@@ -28,6 +30,7 @@ export const load: PageServerLoad = async ({ params, fetch, url }) => {
 
 	if (response.error || !response.data) {
 		throwIfTransientUpstream(response.response);
+		forgetPendingToken(cookies, PENDING_ORG_TOKEN_COOKIE, tokenId);
 		// A stale invitation must not cost a user who just signed in the page they
 		// came from: go there instead of showing a 404.
 		const returnUrl = safeReturnUrl(url.searchParams.get('returnUrl'), '');
@@ -38,6 +41,8 @@ export const load: PageServerLoad = async ({ params, fetch, url }) => {
 		);
 		throw error(404, errorMessage);
 	}
+
+	forgetPendingToken(cookies, PENDING_ORG_TOKEN_COOKIE, tokenId);
 
 	return {
 		token: response.data,

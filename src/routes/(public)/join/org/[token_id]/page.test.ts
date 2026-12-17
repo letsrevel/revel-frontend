@@ -6,6 +6,7 @@ import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelt
 
 const claim = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
+const toastSuccess = vi.hoisted(() => vi.fn());
 vi.mock('$lib/api/client', () => ({ client: {} }));
 const pageState = vi.hoisted(() => ({ search: '' }));
 vi.mock('$app/state', () => ({
@@ -19,7 +20,7 @@ vi.mock('$app/state', () => ({
 const gotoMock = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto: gotoMock }));
 vi.mock('svelte-sonner', () => ({
-	toast: { error: toastError, success: vi.fn(), warning: vi.fn() }
+	toast: { error: toastError, success: toastSuccess, warning: vi.fn() }
 }));
 vi.mock('$lib/api/generated/sdk.gen', () => ({ organizationClaimInvitation: claim }));
 const authState = vi.hoisted(() => ({ isAuthenticated: true, accessToken: 'acc' }));
@@ -110,6 +111,55 @@ describe('join/org page, complete-profile refusal (#1455)', () => {
 
 		await waitFor(() => expect(toastError).toHaveBeenCalledWith('Link used up'));
 		expect(screen.queryByTestId('membership-profile-step')).not.toBeInTheDocument();
+	});
+});
+
+describe('join/org page, claim finishing after the page is gone', () => {
+	beforeEach(() => {
+		claim.mockReset();
+		toastError.mockReset();
+		toastSuccess.mockReset();
+		gotoMock.mockReset();
+	});
+
+	it('does not toast or navigate when the page unmounted before the claim succeeded', async () => {
+		let finish: (() => void) | undefined;
+		claim.mockImplementation(
+			() =>
+				new Promise((resolveClaim) => {
+					finish = () =>
+						resolveClaim({
+							response: { ok: true },
+							data: { name: 'Verein X', slug: 'verein-x' }
+						});
+				})
+		);
+		const view = renderPage();
+		await userEvent.click(screen.getByRole('button', { name: /^claim/i }));
+		view.unmount();
+		finish?.();
+		await new Promise((r) => setTimeout(r, 20));
+
+		expect(toastSuccess).not.toHaveBeenCalled();
+		expect(gotoMock).not.toHaveBeenCalled();
+	});
+
+	it('does not toast an error when the page unmounted before the claim failed', async () => {
+		let fail: (() => void) | undefined;
+		claim.mockImplementation(
+			() =>
+				new Promise((resolveClaim) => {
+					fail = () =>
+						resolveClaim({ response: { ok: false }, error: { message: 'Link used up' } });
+				})
+		);
+		const view = renderPage();
+		await userEvent.click(screen.getByRole('button', { name: /^claim/i }));
+		view.unmount();
+		fail?.();
+		await new Promise((r) => setTimeout(r, 20));
+
+		expect(toastError).not.toHaveBeenCalled();
 	});
 });
 

@@ -9,8 +9,17 @@ vi.mock('$app/server', () => ({ getRequestEvent: vi.fn() }));
 
 import { load } from './+page.server';
 
+const cookieJar = new Map<string, string>();
+const cookies = {
+	get: vi.fn((name: string) => cookieJar.get(name)),
+	delete: vi.fn((name: string) => {
+		cookieJar.delete(name);
+	})
+};
+
 function args(search: string) {
 	return {
+		cookies,
 		params: { token_id: 'tok1' },
 		url: new URL(`http://localhost/join/event/tok1${search}`),
 		fetch: vi.fn()
@@ -25,6 +34,12 @@ async function thrown(search: string): Promise<{ status: number; location?: stri
 	}
 	throw new Error('load() did not throw');
 }
+
+beforeEach(() => {
+	cookieJar.clear();
+	cookies.get.mockClear();
+	cookies.delete.mockClear();
+});
 
 describe('join/event load, unknown token', () => {
 	beforeEach(() => {
@@ -58,5 +73,62 @@ describe('join/event load, unknown token', () => {
 		});
 		const err = await thrown(`?returnUrl=${encodeURIComponent('/org/acme')}`);
 		expect(err.status).toBe(503);
+	});
+});
+
+describe('join/event load, pending cookie', () => {
+	const COOKIE = 'pending_event_token';
+
+	it('deletes the cookie of the same token after a live token renders', async () => {
+		cookieJar.set(COOKIE, 'tok1');
+		sdk.eventpublicdiscoveryGetEventTokenDetails.mockResolvedValue({
+			data: { id: 'tok1', event: 'e1' },
+			response: { status: 200 }
+		});
+		await load(args(''));
+		expect(cookies.delete).toHaveBeenCalledWith(
+			COOKIE,
+			expect.objectContaining({ path: '/', httpOnly: true })
+		);
+	});
+
+	it('deletes it on a rejection (410) and on the unknown-token redirect', async () => {
+		cookieJar.set(COOKIE, 'tok1');
+		sdk.eventpublicdiscoveryGetEventTokenDetails.mockResolvedValue({
+			error: { reason: 'expired' },
+			response: { status: 410 }
+		});
+		await load(args(''));
+		expect(cookieJar.has(COOKIE)).toBe(false);
+
+		cookieJar.set(COOKIE, 'tok1');
+		sdk.eventpublicdiscoveryGetEventTokenDetails.mockResolvedValue({
+			error: { detail: 'Not found' },
+			response: { status: 404 }
+		});
+		await thrown(`?returnUrl=${encodeURIComponent('/org/acme')}`);
+		expect(cookieJar.has(COOKIE)).toBe(false);
+	});
+
+	it('keeps the cookie of another token', async () => {
+		cookieJar.set(COOKIE, 'other');
+		sdk.eventpublicdiscoveryGetEventTokenDetails.mockResolvedValue({
+			data: { id: 'tok1', event: 'e1' },
+			response: { status: 200 }
+		});
+		await load(args(''));
+		expect(cookies.delete).not.toHaveBeenCalled();
+		expect(cookieJar.get(COOKIE)).toBe('other');
+	});
+
+	it('keeps the cookie on a transient upstream error', async () => {
+		cookieJar.set(COOKIE, 'tok1');
+		sdk.eventpublicdiscoveryGetEventTokenDetails.mockResolvedValue({
+			error: { detail: 'x' },
+			response: { status: 503, headers: new Headers() }
+		});
+		const err = await thrown('');
+		expect(err.status).toBe(503);
+		expect(cookies.delete).not.toHaveBeenCalled();
 	});
 });

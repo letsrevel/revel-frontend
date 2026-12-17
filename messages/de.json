@@ -12927,5 +12927,6 @@
 	"authLinks.oidcButton": "Anmeldung fortsetzen",
 	"authLinks.signedInAs": "Du bist als {email} angemeldet. Wenn du fortfährst, verlässt du dieses Konto.",
 	"authLinks.signedIn": "Du bist bereits angemeldet. Wenn du fortfährst, verlässt du dieses Konto.",
-	"authLinks.notNow": "Nicht jetzt"
+	"authLinks.notNow": "Nicht jetzt",
+	"markdown.regionLabel": "Formatierter Text"
 }

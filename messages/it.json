@@ -12937,5 +12937,6 @@
 	"authLinks.oidcButton": "Continua l'accesso",
 	"authLinks.signedInAs": "Hai effettuato l'accesso come {email}. Se continui, esci da questo account.",
 	"authLinks.signedIn": "Hai già effettuato l'accesso. Se continui, esci da questo account.",
-	"authLinks.notNow": "Non ora"
+	"authLinks.notNow": "Non ora",
+	"markdown.regionLabel": "Testo formattato"
 }
