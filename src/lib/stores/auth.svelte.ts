@@ -50,9 +50,7 @@ class AuthStore {
 			if (this._isLoggingOut || this._signingOut) return;
 			const recovering = !this._accessToken;
 			await this.refreshAccessToken();
-			if (!recovering || !this._accessToken) return;
-			this._sessionRecoveries++;
-			if (hasAnonymousHolds()) void releaseAnonymousHolds();
+			if (recovering && this._accessToken && hasAnonymousHolds()) void releaseAnonymousHolds();
 		},
 		shouldRefreshOnWake: () =>
 			!this._isLoggingOut &&
@@ -80,8 +78,10 @@ class AuthStore {
 	private _signingOut = false;
 	// The refresh endpoint refused the session (#1089): (auth) pages send the user to login.
 	private _sessionRefused = $state(false);
-	// Bumped when a retry restores a session that had no token (#1500).
+	// Bumped when any refresh restores a session that had no token after a failed
+	// refresh (#1500): requests went out without a token meanwhile.
 	private _sessionRecoveries = $state(0);
+	private _coldRefreshFailed = false;
 	// True only while `logout()` is running. Used by `_performRefresh` to
 	// discard an in-flight refresh result if the user explicitly logged out
 	// mid-refresh. Previously we used `!_accessToken` for this check, but that
@@ -131,7 +131,7 @@ class AuthStore {
 		return this._sessionRefused;
 	}
 
-	/** Count of sessions restored by a refresh retry after loading without a token (#1500). */
+	/** Count of sessions restored, by any refresh, after a refresh without a token had failed (#1500). */
 	get sessionRecoveries(): number {
 		return this._sessionRecoveries;
 	}
@@ -415,7 +415,10 @@ class AuthStore {
 			return Promise.reject(new Error('Impersonation sessions cannot be refreshed'));
 		}
 		if (this._refreshPromise) return this._refreshPromise;
-		if (this._signingOut) return Promise.reject(new RefreshBlockedError());
+		if (this._signingOut) {
+			this.settleBootstrapGate(); // no token is coming: never hold requests on it
+			return Promise.reject(new RefreshBlockedError());
+		}
 		const run: Promise<RenewResult> = this._performRefresh().finally(() => {
 			if (this._refreshPromise === run) this._refreshPromise = null;
 		});
@@ -435,6 +438,8 @@ class AuthStore {
 			if (this._isLoggingOut || gen !== this._sessionGen) return NOTHING_TO_HYDRATE;
 
 			this._refreshRetry.cancel();
+			if (this._coldRefreshFailed && !this._accessToken) this._sessionRecoveries++;
+			this._coldRefreshFailed = false;
 			this.setAccessToken(access); // also schedules the next refresh
 		} catch (error) {
 			if (gen !== this._sessionGen) throw error; // stale: the new session decides
@@ -445,6 +450,7 @@ class AuthStore {
 				console.warn('[AUTH STORE] Token refresh failed, will retry:', error);
 				// Cold bootstrap: release gated requests; "loading" lasts one retry only.
 				if (!this._accessToken) this.settleBootstrapGate();
+				this._coldRefreshFailed ||= !this._accessToken;
 				if (!this._refreshRetry.firstRetryPending && this._bootstrapState === 'pending')
 					this._bootstrapState = 'settled';
 				throw error;

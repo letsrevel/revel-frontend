@@ -125,6 +125,21 @@ describe('renewals during sign-out (#1500)', () => {
 		await settled;
 	});
 
+	it('does not hold requests on a gate armed after sign-out began', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		const settled = authStore.waitForAuthSettled();
+		await vi.advanceTimersByTimeAsync(0);
+		authStore.markBootstrapPending(); // a session swap lands during sign-out
+		await expect(authStore.refreshAccessToken()).rejects.toThrow('sign-out');
+
+		let ready = false;
+		void authStore.waitForAuthReady().then(() => (ready = true));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(ready).toBe(true);
+		await settled;
+	});
+
 	it('lets a renewal that was already running finish', async () => {
 		const authStore = await loadStore();
 		authStore.setAccessToken(fakeJwt());
@@ -164,6 +179,18 @@ describe('session recovery signal (#1500)', () => {
 		await vi.advanceTimersByTimeAsync(2_100);
 
 		expect(authStore.isAuthenticated).toBe(true);
+		expect(authStore.sessionRecoveries).toBe(1);
+	});
+
+	it('counts it too when the layout bootstrap, not the retry, restores the session', async () => {
+		const authStore = await loadStore();
+		fetchMock
+			.mockResolvedValueOnce(jsonResponse(502, { message: 'x' }))
+			.mockResolvedValueOnce(jsonResponse(200, { access: fakeJwt() }));
+
+		await expect(authStore.refreshAccessToken()).rejects.toThrow('502');
+		await authStore.refreshAccessToken(); // the root layout's re-bootstrap after a navigation
+
 		expect(authStore.sessionRecoveries).toBe(1);
 	});
 

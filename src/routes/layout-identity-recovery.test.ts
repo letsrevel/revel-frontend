@@ -4,7 +4,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import Layout from './+layout.svelte';
 import type { LayoutData } from './$types';
-import { identityFingerprint } from '$lib/utils/identity-fingerprint';
+import { afterNavigate } from '$app/navigation';
+import * as fingerprints from '$lib/utils/identity-fingerprint';
+const { identityFingerprint } = fingerprints;
 
 const store = vi.hoisted(() => ({
 	accessToken: null as string | null,
@@ -93,9 +95,13 @@ describe('root layout: server identity appears after a client-side recovery', ()
 
 	it('keeps the session and the cache when it is the same identity', async () => {
 		const clear = vi.spyOn(QueryClient.prototype, 'clear');
+		const compare = vi.spyOn(fingerprints, 'tokenFingerprint');
 		await recoverThenLoad('user-a');
 
-		await new Promise((resolve) => setTimeout(resolve, 20));
+		// Wait for the comparison itself, then let the decision after it run.
+		await vi.waitFor(() => expect(compare).toHaveBeenCalledTimes(1));
+		await compare.mock.results[0].value;
+		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(store.resetForSwap).not.toHaveBeenCalled();
 		expect(clear).not.toHaveBeenCalled();
 	});
@@ -144,5 +150,26 @@ describe('root layout: session restored by a refresh retry', () => {
 		flushSync();
 
 		expect(invalidate).not.toHaveBeenCalled();
+	});
+});
+
+// #1500 case 5: automatic retries stopped after repeated server errors; a navigation renews.
+describe('root layout: navigation', () => {
+	it('asks the store to renew a stalled refresh after each navigation', () => {
+		render(Layout, {
+			props: {
+				data: asData({
+					hasAccessToken: false,
+					hasRefreshToken: false,
+					fingerprint: null,
+					impersonated: false
+				}),
+				children
+			}
+		});
+		const callback = vi.mocked(afterNavigate).mock.calls[0][0];
+		callback({} as Parameters<typeof callback>[0]);
+
+		expect(store.resumeStalledRefresh).toHaveBeenCalledTimes(1);
 	});
 });
