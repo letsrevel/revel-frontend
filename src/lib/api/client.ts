@@ -5,11 +5,7 @@
 import { client as generatedClient } from './generated/client.gen';
 import type { ResolvedRequestOptions } from './generated/client';
 import { authStore } from '$lib/stores/auth.svelte';
-import {
-	RefreshNetworkError,
-	responseAfterFailedRefresh,
-	sameIdentity
-} from '$lib/stores/auth-refresh-retry';
+import { responseAfterFailedRefresh, sameIdentity } from '$lib/stores/auth-refresh-retry';
 import { API_BASE_URL } from '$lib/config/api';
 import { getLocale } from '$lib/paraglide/runtime.js';
 import { browser } from '$app/environment';
@@ -40,6 +36,30 @@ function sentToken(request: Request): string | null {
 	return request.headers.get('Authorization')?.replace(/^Bearer /, '') || null;
 }
 
+// The auth session (store generation) each request went out in, recorded with its token.
+const sentGenerations = new WeakMap<Request, number>();
+
+/**
+ * Whether `token` may replace the token `request` went out with: the call carried a
+ * token, it was sent in the CURRENT session (not one that a login, sign-out or swap
+ * replaced since, #1500), and `token` is the same identity (#1496).
+ */
+function mayReplayWith(request: Request, token: string): boolean {
+	const sent = sentToken(request);
+	return (
+		!!sent &&
+		sentGenerations.get(request) === authStore.sessionGeneration &&
+		sameIdentity(sent, token)
+	);
+}
+
+/** Send `request` again, once, with `token` (not through the interceptors: no loop). */
+function replay(request: Request, token: string): Promise<Response> {
+	const newRequest = request.clone();
+	newRequest.headers.set('Authorization', `Bearer ${token}`);
+	return fetch(newRequest);
+}
+
 /**
  * Process all queued requests after token refresh completes
  */
@@ -48,16 +68,14 @@ function processQueue(error: unknown | null, token: string | null = null) {
 		if (error) {
 			promise.reject(error);
 		} else {
-			// Replay only under the identity the call was sent with (#1496): a call
-			// sent without a token, or by another user, keeps its own 401.
-			const sent = sentToken(promise.request);
-			if (!token || !sent || !sameIdentity(sent, token)) {
+			// Replay only in the session and under the identity the call was sent with
+			// (#1496, #1500): a call sent without a token, by another user or in an
+			// earlier session keeps its own 401.
+			if (!token || !mayReplayWith(promise.request, token)) {
 				promise.resolve(promise.response);
 				return;
 			}
-			const newRequest = promise.request.clone();
-			newRequest.headers.set('Authorization', `Bearer ${token}`);
-			fetch(newRequest)
+			replay(promise.request, token)
 				.then((response) => promise.resolve(response))
 				.catch((err) => promise.reject(err));
 		}
@@ -79,6 +97,7 @@ generatedClient.interceptors.request.use(async (request, _options) => {
 
 	if (token) {
 		request.headers.set('Authorization', `Bearer ${token}`);
+		sentGenerations.set(request, authStore.sessionGeneration);
 	}
 
 	// Guest seat-hold session (#1072): anonymous callers only, listed endpoints
@@ -156,6 +175,18 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 		return response;
 	}
 
+	// Impersonation sessions cannot be renewed: the 401 stands.
+	if (authStore.isImpersonated) {
+		return response;
+	}
+
+	// A newer token of the same session is already in memory (a renewal landed while
+	// this call was in flight, #1500): use it once instead of renewing again.
+	const current = authStore.accessToken;
+	if (current && current !== sentToken(request) && mayReplayWith(request, current)) {
+		return replay(request, current);
+	}
+
 	// If we're already refreshing, queue this request
 	if (isRefreshing) {
 		return new Promise((resolve, reject) => {
@@ -166,17 +197,16 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 	// A refresh already failed transiently and its retry is queued (#1496): don't
 	// start another one per failing call; answer "unavailable" until it lands.
 	if (authStore.refreshRetryPending) {
-		return responseAfterFailedRefresh(new RefreshNetworkError(null), response);
+		return responseAfterFailedRefresh(true, response);
 	}
 
 	isRefreshing = true;
-	const sentWith = sentToken(request);
 
 	try {
-		// Use the centralized refresh method from authStore
-		// This ensures only ONE refresh happens at a time, even if the proactive
-		// timer in auth.svelte.ts also fires
-		await authStore.refreshAccessToken();
+		// The centralized, single-flight renewal (shared with the store's timer).
+		// Wait for the TOKEN only, never for the user/permissions hydration that
+		// follows it: those requests pass through here too (#1501).
+		await authStore.renewAccessToken();
 
 		// Get the new access token
 		const newAccessToken = authStore.accessToken;
@@ -188,37 +218,28 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 			return response; // Return original 401 response
 		}
 
-		// Queued calls are checked one by one against their own token.
+		// Queued calls are checked one by one against their own token and session.
 		processQueue(null, newAccessToken);
+		isRefreshing = false;
 
-		// A session swap (impersonation, login as someone else) landed during the
-		// refresh, or the call went out without a token: never replay it under
-		// the new identity.
-		if (!sentWith || !sameIdentity(sentWith, newAccessToken)) {
-			isRefreshing = false;
+		// A session swap or a new login landed during the refresh, or the call went
+		// out without a token: never replay it under the new session's token.
+		if (!mayReplayWith(request, newAccessToken)) {
 			return response; // the original 401
 		}
 
-		// Retry the original request with the new token
-		const newRequest = request.clone();
-		newRequest.headers.set('Authorization', `Bearer ${newAccessToken}`);
-
-		isRefreshing = false;
-
-		// Return the retried request response
-		return fetch(newRequest);
+		return replay(request, newAccessToken);
 	} catch (error) {
 		console.error('[API CLIENT] Token refresh error:', error);
 		isRefreshing = false;
-		const answer = responseAfterFailedRefresh(error, response);
-		if (answer !== response) {
-			// Transient (#1496): the session stays and the store retries the refresh.
-			// Queued calls get the same "unavailable" answer instead of an error.
-			failedRequestsQueue.forEach((p) => p.resolve(responseAfterFailedRefresh(error, response)));
+		// Session still alive (transient failure with a retry ahead, or a refused
+		// refresh of an older session, #1500): a neutral "unavailable" for every
+		// waiting call. Session gone (refused, so the store logged out): the 401.
+		if (authStore.sessionAlive) {
+			failedRequestsQueue.forEach((p) => p.resolve(responseAfterFailedRefresh(true, p.response)));
 			failedRequestsQueue = [];
-			return answer;
+			return responseAfterFailedRefresh(true, response);
 		}
-		// Definitive: authStore.refreshAccessToken() already logged out.
 		processQueue(error, null);
 		return response; // the original 401
 	}

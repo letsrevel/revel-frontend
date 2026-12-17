@@ -9,16 +9,24 @@ import { browser } from '$app/environment';
 import { setLocale } from '$lib/paraglide/runtime.js';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '$lib/schemas/profile';
 import { getImpersonationInfo, type ImpersonationInfo } from '$lib/utils/impersonation';
-import { decodeToken } from './jwt';
 import { clearGuestHoldToken } from '$lib/utils/guest-hold';
 import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 import { AuthFetchError, hydrationRetryDelay, isTransientAuthError } from './auth-transient';
 import {
+	RefreshBlockedError,
 	RefreshRetry,
 	fetchRefreshedAccessToken,
-	isTransientRefreshError,
+	isRefusedRefresh,
 	tokenNeedsRefresh
 } from './auth-refresh-retry';
+import { BootstrapGate } from './auth-bootstrap-gate';
+import { TokenTimer } from './auth-token-timer';
+
+/** A renewed token is installed; `hydrated` settles once user data and permissions are loaded. */
+export interface RenewResult {
+	hydrated: Promise<void>;
+}
+const NOTHING_TO_HYDRATE: RenewResult = { hydrated: Promise.resolve() };
 
 /**
  * Auth store using Svelte 5 Runes
@@ -30,17 +38,25 @@ class AuthStore {
 	private _accessToken = $state<string | null>(null);
 	private _permissions = $state<OrganizationPermissionsSchema | null>(null);
 	private _isLoading = $state<boolean>(false);
-	private _tokenExpiryTimer: ReturnType<typeof setTimeout> | null = null;
+	private _tokenTimer = new TokenTimer({
+		refresh: () => this.refreshAccessToken(),
+		expire: () => void this.logout()
+	});
 	// Retries a transiently failed refresh, and refreshes on wake (#1496). A retry that
-	// completes a cold bootstrap releases anonymous seat holds, as the layout's would.
+	// restores a session without a token (cold bootstrap) releases anonymous seat holds,
+	// as the layout's would, and bumps `sessionRecoveries` so failed queries refetch.
 	private _refreshRetry = new RefreshRetry({
 		refresh: async () => {
+			if (this._isLoggingOut || this._signingOut) return;
 			const recovering = !this._accessToken;
 			await this.refreshAccessToken();
-			if (recovering && this._accessToken && hasAnonymousHolds()) void releaseAnonymousHolds();
+			if (!recovering || !this._accessToken) return;
+			this._sessionRecoveries++;
+			if (hasAnonymousHolds()) void releaseAnonymousHolds();
 		},
 		shouldRefreshOnWake: () =>
 			!this._isLoggingOut &&
+			!this._signingOut &&
 			!this.isImpersonated &&
 			!!this._accessToken &&
 			tokenNeedsRefresh(this._accessToken)
@@ -58,22 +74,23 @@ class AuthStore {
 	// the single-flight promise is only shared within one generation.
 	private _sessionGen = 0;
 	private _hydrateGen = -1;
-	// Shared promise to prevent concurrent refresh attempts
-	private _refreshPromise: Promise<void> | null = null;
+	// Single-flight token renewal; settles when the token is installed, before hydration (#1501).
+	private _refreshPromise: Promise<RenewResult> | null = null;
+	// Set when sign-out begins (waitForAuthSettled): no new renewal starts (#1500).
+	private _signingOut = false;
+	// The refresh endpoint refused the session (#1089): (auth) pages send the user to login.
+	private _sessionRefused = $state(false);
+	// Bumped when a retry restores a session that had no token (#1500).
+	private _sessionRecoveries = $state(0);
 	// True only while `logout()` is running. Used by `_performRefresh` to
 	// discard an in-flight refresh result if the user explicitly logged out
 	// mid-refresh. Previously we used `!_accessToken` for this check, but that
 	// gave a false positive during cold-hydration bootstrap (where the store
 	// is intentionally empty until the bootstrap refresh completes).
 	private _isLoggingOut = false;
-	// Bootstrap gate: while the post-load token bootstrap is pending, API
-	// requests must NOT go out without an Authorization header (they would
-	// surface "Unauthorized" errors / empty states to a logged-in user). The
-	// root layout arms this gate synchronously during hydration when the
-	// server session exists but the in-memory store is still empty; it settles
-	// as soon as a token lands (`setAccessToken`) or the session is truly gone
-	// (`logout`). See waitForAuthReady().
-	private _bootstrapGate: { promise: Promise<void>; resolve: () => void } | null = null;
+	// Bootstrap gate (see auth-bootstrap-gate.ts): settles when a token lands
+	// (`setAccessToken`) or the session is truly gone (`logout`).
+	private _bootstrapGate = new BootstrapGate();
 	// Reactive lifecycle of the root layout's token bootstrap: 'idle' (not
 	// started), 'pending' (in flight), 'settled' (done, with or without a token).
 	// The gate above is not reactive and settles on logout too.
@@ -97,6 +114,31 @@ class AuthStore {
 		// Don't require user to be fetched - this makes the UI update immediately after login
 		// The user will be fetched asynchronously by initialize()
 		return this._accessToken !== null;
+	}
+
+	/** Bumped by login, logout and session swaps, never by a refresh: one value per session. */
+	get sessionGeneration(): number {
+		return this._sessionGen;
+	}
+
+	/** A token is in memory or a refresh retry is ahead: the session is not over. */
+	get sessionAlive(): boolean {
+		return !!this._accessToken || this._refreshRetry.pending || this._refreshRetry.stalled;
+	}
+
+	/** The refresh endpoint refused this browser's session (#1089). */
+	get sessionRefused(): boolean {
+		return this._sessionRefused;
+	}
+
+	/** Count of sessions restored by a refresh retry after loading without a token (#1500). */
+	get sessionRecoveries(): number {
+		return this._sessionRecoveries;
+	}
+
+	/** Renew now if automatic retries stopped after repeated server errors (#1500). */
+	resumeStalledRefresh(): void {
+		this._refreshRetry.resume();
 	}
 
 	get bootstrapState(): 'idle' | 'pending' | 'settled' {
@@ -142,17 +184,11 @@ class AuthStore {
 	 * layout's component-init script does this (children init after it).
 	 */
 	markBootstrapPending(): void {
-		if (this._bootstrapGate) return;
-		let resolve!: () => void;
-		const promise = new Promise<void>((r) => {
-			resolve = r;
-		});
-		this._bootstrapGate = { promise, resolve };
+		this._bootstrapGate.arm();
 	}
 
 	private settleBootstrapGate(): void {
-		this._bootstrapGate?.resolve();
-		this._bootstrapGate = null;
+		this._bootstrapGate.settle();
 	}
 
 	/**
@@ -162,22 +198,15 @@ class AuthStore {
 	 * the entire API layer — after the cap, requests proceed and surface their
 	 * real 401s.
 	 */
-	async waitForAuthReady(): Promise<void> {
-		const gate = this._bootstrapGate;
-		if (!gate) return;
-		let timeoutId: ReturnType<typeof setTimeout> | undefined = undefined;
-		await Promise.race([
-			gate.promise,
-			new Promise<void>((r) => {
-				timeoutId = setTimeout(r, 15_000);
-			})
-		]);
-		clearTimeout(timeoutId);
+	waitForAuthReady(): Promise<void> {
+		return this._bootstrapGate.wait();
 	}
 
-	/** Logout guard: start no new refresh, then resolve once the gate and any in-flight
-	 * refresh settled, so a late Set-Cookie cannot undo the logout. Max 15 s, no reject. */
+	/** Logout guard: start no new refresh (timer, retry, wake, 401: #1500), then resolve once
+	 * the gate and any in-flight refresh settled, so a late Set-Cookie cannot undo the
+	 * logout. Max 15 s, no reject. */
 	async waitForAuthSettled(): Promise<void> {
+		this._signingOut = true;
 		this.clearTokenRefreshTimer();
 		let timeoutId: ReturnType<typeof setTimeout> | undefined = undefined;
 		const settle = this.waitForAuthReady().then(() => this._refreshPromise?.catch(() => undefined));
@@ -227,7 +256,7 @@ class AuthStore {
 	async login(username: string, password: string): Promise<void> {
 		// Intentional new session — clear any lingering logout guard from an
 		// earlier logout() in this same SPA session.
-		this._isLoggingOut = false;
+		this._isLoggingOut = this._signingOut = false;
 		this._isLoading = true;
 		try {
 			const { data, error } = await authObtainToken({
@@ -294,7 +323,7 @@ class AuthStore {
 	 */
 	async loginWithOTP(tempToken: string, otpCode: string): Promise<void> {
 		// Intentional new session — clear any lingering logout guard.
-		this._isLoggingOut = false;
+		this._isLoggingOut = this._signingOut = false;
 		this._isLoading = true;
 		try {
 			const { data, error } = await authObtainTokenWithOtp({
@@ -371,24 +400,30 @@ class AuthStore {
 	 * and cannot be extended.
 	 */
 	async refreshAccessToken(): Promise<void> {
-		if (this.isImpersonated) {
-			throw new Error('Impersonation sessions cannot be refreshed');
-		}
-
-		if (this._refreshPromise) {
-			return this._refreshPromise;
-		}
-
-		this._refreshPromise = this._performRefresh();
-
-		try {
-			await this._refreshPromise;
-		} finally {
-			this._refreshPromise = null;
-		}
+		const { hydrated } = await this.renewAccessToken();
+		await hydrated;
 	}
 
-	private async _performRefresh(): Promise<void> {
+	/**
+	 * The token half of `refreshAccessToken`, single-flight: settles once the new
+	 * token is installed, and hydration (user data, permissions) runs after it
+	 * (#1501). The 401 interceptor awaits only this: hydration's own requests go
+	 * through that interceptor, so waiting for hydration there could wait forever.
+	 */
+	renewAccessToken(): Promise<RenewResult> {
+		if (this.isImpersonated) {
+			return Promise.reject(new Error('Impersonation sessions cannot be refreshed'));
+		}
+		if (this._refreshPromise) return this._refreshPromise;
+		if (this._signingOut) return Promise.reject(new RefreshBlockedError());
+		const run: Promise<RenewResult> = this._performRefresh().finally(() => {
+			if (this._refreshPromise === run) this._refreshPromise = null;
+		});
+		this._refreshPromise = run;
+		return run;
+	}
+
+	private async _performRefresh(): Promise<RenewResult> {
 		const gen = this._sessionGen;
 		try {
 			// POST /api/auth/refresh (the refresh token is an httpOnly cookie):
@@ -397,21 +432,17 @@ class AuthStore {
 
 			// Logout or a session swap wins a race with an in-flight refresh.
 			// (`!_accessToken` is not the check: a cold bootstrap starts empty.)
-			if (this._isLoggingOut || gen !== this._sessionGen) return;
+			if (this._isLoggingOut || gen !== this._sessionGen) return NOTHING_TO_HYDRATE;
 
 			this._refreshRetry.cancel();
 			this.setAccessToken(access); // also schedules the next refresh
-
-			// Fetch only the user data/permissions we lack. A transient failure here
-			// (429, 5xx, network) keeps the session and retries (#1207).
-			await this.hydrate();
 		} catch (error) {
 			if (gen !== this._sessionGen) throw error; // stale: the new session decides
 			// No network, 429 or 5xx says nothing about the session: keep it and
-			// retry (#1496). Only a definitive failure (401, no token) ends it.
-			if (isTransientRefreshError(error) && !this._isLoggingOut) {
+			// retry (#1496; a repeating non-capacity 5xx stops retrying, #1500).
+			// Only a definitive failure (401, no token) ends it.
+			if (!this._isLoggingOut && this._refreshRetry.handleFailure(error)) {
 				console.warn('[AUTH STORE] Token refresh failed, will retry:', error);
-				this._refreshRetry.schedule();
 				// Cold bootstrap: release gated requests; "loading" lasts one retry only.
 				if (!this._accessToken) this.settleBootstrapGate();
 				if (!this._refreshRetry.firstRetryPending && this._bootstrapState === 'pending')
@@ -419,9 +450,20 @@ class AuthStore {
 				throw error;
 			}
 			console.error('[AUTH STORE] Token refresh failed:', error);
+			const refused = !this._isLoggingOut && isRefusedRefresh(error);
 			this.logout();
+			this._sessionRefused = refused;
 			throw error;
 		}
+		// Fetch only the user data/permissions we lack. A transient failure here
+		// (429, 5xx, network) keeps the session and retries (#1207). A definitive
+		// one ends it even when no caller awaits `hydrated` (the 401 interceptor).
+		const hydrated = this.hydrate().catch((error: unknown) => {
+			if (gen === this._sessionGen && !this._isLoggingOut) this.logout();
+			throw error;
+		});
+		hydrated.catch(() => undefined);
+		return { hydrated };
 	}
 
 	/**
@@ -574,6 +616,7 @@ class AuthStore {
 	 */
 	setAccessToken(token: string): void {
 		this._accessToken = token;
+		this._sessionRefused = false;
 		if (this._bootstrapState === 'pending') this._bootstrapState = 'settled';
 		// Release gated requests now, not after user/permissions load: those
 		// fetches use the API client themselves and would deadlock on the gate.
@@ -645,73 +688,9 @@ class AuthStore {
 		this.markBootstrapPending();
 	}
 
-	/**
-	 * Schedule automatic token refresh before expiration
-	 *
-	 * Refreshes 5 minutes before the token expires to provide buffer time.
-	 * This is a proactive measure to prevent 401 errors.
-	 *
-	 * IMPORTANT: Always call this after setting/updating the access token
-	 * to ensure the refresh chain continues.
-	 *
-	 * IMPERSONATION: For impersonated sessions, we schedule a logout
-	 * instead of a refresh. Impersonation sessions cannot be extended.
-	 */
+	/** Refresh before expiry; impersonation sessions end at expiry (auth-token-timer.ts). */
 	private scheduleTokenRefresh(token: string): void {
-		// Clear any existing timer
-		if (this._tokenExpiryTimer) {
-			clearTimeout(this._tokenExpiryTimer);
-			this._tokenExpiryTimer = null;
-		}
-
-		// Decode token to get expiration
-		const decoded = decodeToken(token);
-		if (!decoded || !decoded.exp) {
-			console.warn('[AUTH STORE] Could not decode token expiration, skipping auto-refresh');
-			return;
-		}
-
-		// Calculate time until expiration
-		const expiresAt = decoded.exp * 1000; // Convert to milliseconds
-		const now = Date.now();
-
-		const impersonationInfo = getImpersonationInfo(token);
-		if (impersonationInfo.isImpersonated) {
-			// For impersonation sessions: schedule logout when token expires
-			// Do NOT attempt to refresh - impersonation sessions are intentionally limited
-			const timeUntilExpiry = expiresAt - now;
-
-			if (timeUntilExpiry <= 0) {
-				this.logout();
-				return;
-			}
-
-			this._tokenExpiryTimer = setTimeout(() => {
-				this.logout();
-			}, timeUntilExpiry);
-			return;
-		}
-
-		// Regular session: schedule refresh 5 minutes before expiration
-		const refreshBuffer = 5 * 60 * 1000; // 5 minutes in milliseconds
-		const timeUntilRefresh = expiresAt - now - refreshBuffer;
-
-		// If token expires in less than 5 minutes, refresh immediately
-		if (timeUntilRefresh <= 0) {
-			this.refreshAccessToken().catch((err) => {
-				console.error('[AUTH STORE] Immediate auto-refresh failed:', err);
-				// Don't try to schedule again on failure
-			});
-			return;
-		}
-
-		// Schedule the refresh
-		this._tokenExpiryTimer = setTimeout(() => {
-			this.refreshAccessToken().catch((err) => {
-				console.error('[AUTH STORE] Auto-refresh failed:', err);
-				// Don't try to schedule again on failure - logout will be called
-			});
-		}, timeUntilRefresh);
+		this._tokenTimer.schedule(token);
 	}
 
 	/**
@@ -719,10 +698,7 @@ class AuthStore {
 	 */
 	private clearTokenRefreshTimer(): void {
 		this._refreshRetry.cancel();
-		if (this._tokenExpiryTimer) {
-			clearTimeout(this._tokenExpiryTimer);
-			this._tokenExpiryTimer = null;
-		}
+		this._tokenTimer.clear();
 	}
 }
 

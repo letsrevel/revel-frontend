@@ -1,14 +1,20 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { RefreshNetworkError, RefreshResponseError } from '$lib/stores/auth-refresh-retry';
+import type { RenewResult } from '$lib/stores/auth.svelte';
 
 // The real interceptors of client.ts, with the store reduced to what they read.
 const store = vi.hoisted(() => ({
 	accessToken: 'expired-token' as string | null,
 	isAuthenticated: true,
 	refreshRetryPending: false,
+	isImpersonated: false,
+	sessionGeneration: 1,
+	sessionAlive: true,
 	waitForAuthReady: vi.fn(async () => undefined),
-	refreshAccessToken: vi.fn<() => Promise<void>>()
+	renewAccessToken: vi.fn<() => Promise<RenewResult>>()
 }));
+
+const RENEWED: RenewResult = { hydrated: Promise.resolve() };
 vi.mock('$lib/stores/auth.svelte', () => ({ authStore: store }));
 
 import { accountMe } from './client';
@@ -26,7 +32,9 @@ beforeEach(() => {
 	fetchMock.mockImplementation(async () => new Response(null, { status: 401 }));
 	store.accessToken = 'expired-token';
 	store.refreshRetryPending = false;
-	store.refreshAccessToken.mockReset();
+	store.sessionGeneration = 1;
+	store.sessionAlive = true;
+	store.renewAccessToken.mockReset();
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -35,7 +43,7 @@ afterEach(() => vi.unstubAllGlobals());
 // session to the caller (hydration would log out on a 401).
 describe('API client 401 interceptor after a failed refresh', () => {
 	it('answers 503 when the refresh failed transiently', async () => {
-		store.refreshAccessToken.mockRejectedValueOnce(
+		store.renewAccessToken.mockRejectedValueOnce(
 			new RefreshNetworkError(new TypeError('Failed to fetch'))
 		);
 
@@ -45,7 +53,10 @@ describe('API client 401 interceptor after a failed refresh', () => {
 	});
 
 	it('keeps the 401 when the refresh was rejected', async () => {
-		store.refreshAccessToken.mockRejectedValueOnce(new RefreshResponseError(401));
+		store.renewAccessToken.mockImplementationOnce(async () => {
+			store.sessionAlive = false; // the store logged out
+			throw new RefreshResponseError(401);
+		});
 
 		const { response } = await accountMe();
 
@@ -58,12 +69,13 @@ describe('API client 401 interceptor after a failed refresh', () => {
 		const { response } = await accountMe();
 
 		expect(response?.status).toBe(503);
-		expect(store.refreshAccessToken).not.toHaveBeenCalled();
+		expect(store.renewAccessToken).not.toHaveBeenCalled();
 	});
 
 	it('never replays a call under a token that took over meanwhile', async () => {
-		store.refreshAccessToken.mockImplementationOnce(async () => {
+		store.renewAccessToken.mockImplementationOnce(async () => {
 			store.accessToken = 'other-identity-token'; // login or swap landed meanwhile
+			store.sessionGeneration = 2;
 			throw new RefreshNetworkError(new TypeError('Failed to fetch'));
 		});
 
@@ -75,8 +87,9 @@ describe('API client 401 interceptor after a failed refresh', () => {
 
 	it('does not replay a call when the refresh lands on another identity (session swap)', async () => {
 		store.accessToken = jwtFor('user-a');
-		store.refreshAccessToken.mockImplementationOnce(async () => {
+		store.renewAccessToken.mockImplementationOnce(async () => {
 			store.accessToken = jwtFor('user-b'); // impersonation started meanwhile
+			return RENEWED;
 		});
 
 		const { response } = await accountMe();
@@ -87,8 +100,9 @@ describe('API client 401 interceptor after a failed refresh', () => {
 
 	it('does not replay a call when impersonation started for the same user id', async () => {
 		store.accessToken = jwtFor('user-a');
-		store.refreshAccessToken.mockImplementationOnce(async () => {
+		store.renewAccessToken.mockImplementationOnce(async () => {
 			store.accessToken = jwtFor('user-a', { is_impersonated: true, impersonated_by_id: 'admin' });
+			return RENEWED;
 		});
 
 		const { response } = await accountMe();
@@ -100,8 +114,9 @@ describe('API client 401 interceptor after a failed refresh', () => {
 	it('replays the call with the new token of the same identity', async () => {
 		store.accessToken = jwtFor('user-a');
 		const renewed = jwtFor('user-a', { jti: 'new' });
-		store.refreshAccessToken.mockImplementationOnce(async () => {
+		store.renewAccessToken.mockImplementationOnce(async () => {
 			store.accessToken = renewed;
+			return RENEWED;
 		});
 		fetchMock
 			.mockResolvedValueOnce(new Response(null, { status: 401 }))
@@ -117,8 +132,9 @@ describe('API client 401 interceptor after a failed refresh', () => {
 
 	it('does not replay a call that went out without a token', async () => {
 		store.accessToken = null; // sent header-less; the store still counts as signed in
-		store.refreshAccessToken.mockImplementationOnce(async () => {
+		store.renewAccessToken.mockImplementationOnce(async () => {
 			store.accessToken = jwtFor('user-b');
+			return RENEWED;
 		});
 
 		const { response } = await accountMe();
@@ -142,12 +158,12 @@ describe('API client 401 interceptor after a failed refresh', () => {
 			)
 			.mockImplementationOnce(async () => new Response(null, { status: 401 }));
 		let releaseRefresh = (): void => undefined;
-		store.refreshAccessToken.mockImplementationOnce(
+		store.renewAccessToken.mockImplementationOnce(
 			() =>
-				new Promise<void>((resolve) => {
+				new Promise<RenewResult>((resolve) => {
 					releaseRefresh = () => {
 						store.accessToken = renewedB;
-						resolve();
+						resolve(RENEWED);
 					};
 				})
 		);
@@ -156,8 +172,9 @@ describe('API client 401 interceptor after a failed refresh', () => {
 		const callA = accountMe();
 		await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 		store.accessToken = tokenB; // a login as B lands while A's call is in flight
+		store.sessionGeneration = 2;
 		const callB = accountMe();
-		await vi.waitFor(() => expect(store.refreshAccessToken).toHaveBeenCalledTimes(1));
+		await vi.waitFor(() => expect(store.renewAccessToken).toHaveBeenCalledTimes(1));
 		releaseA(); // A's 401 arrives during B's refresh and is queued
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		releaseRefresh();
@@ -169,5 +186,85 @@ describe('API client 401 interceptor after a failed refresh', () => {
 			.slice(2)
 			.map(([req]) => (req as Request).headers.get('Authorization'));
 		expect(replayedWith).toEqual([`Bearer ${renewedB}`]);
+	});
+
+	// #1500 case 1: the refused refresh belonged to a session that a new login replaced.
+	it('answers a neutral 503, not 401, when an older session refresh is refused', async () => {
+		store.accessToken = jwtFor('user-a');
+		store.renewAccessToken.mockImplementationOnce(async () => {
+			store.accessToken = jwtFor('user-a', { jti: 'new-login' }); // the user signed in again
+			store.sessionGeneration = 2;
+			throw new RefreshResponseError(401); // the old session's refresh is refused
+		});
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(503);
+		expect(fetchMock).toHaveBeenCalledTimes(1); // never replayed with the new session's token
+	});
+
+	it('never replays under a new session of the same user', async () => {
+		store.accessToken = jwtFor('user-a');
+		store.renewAccessToken.mockImplementationOnce(async () => {
+			store.accessToken = jwtFor('user-a', { jti: 'new-login' });
+			store.sessionGeneration = 2; // signed out and in again meanwhile
+			return RENEWED;
+		});
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(401);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	// #1500 case 2: a renewal landed while the call was in flight, then a later one failed.
+	it('replays once with the current token of the same session while a retry is queued', async () => {
+		const older = jwtFor('user-a', { jti: 'old' });
+		const current = jwtFor('user-a', { jti: 'current' });
+		store.accessToken = older;
+		let releaseFirst = (): void => undefined;
+		fetchMock
+			.mockImplementationOnce(
+				() =>
+					new Promise<Response>((resolve) => {
+						releaseFirst = () => resolve(new Response(null, { status: 401 }));
+					})
+			)
+			.mockResolvedValueOnce(Response.json({ id: 'user-a' }));
+
+		const call = accountMe();
+		await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+		store.accessToken = current; // a renewal landed meanwhile...
+		store.refreshRetryPending = true; // ...and a later one failed and queued a retry
+		releaseFirst();
+		const { response } = await call;
+
+		expect(response?.status).toBe(200);
+		expect(store.renewAccessToken).not.toHaveBeenCalled();
+		expect((fetchMock.mock.calls[1][0] as Request).headers.get('Authorization')).toBe(
+			`Bearer ${current}`
+		);
+	});
+
+	it('does not use the current token when it belongs to another session', async () => {
+		store.accessToken = jwtFor('user-a', { jti: 'old' });
+		let releaseFirst = (): void => undefined;
+		fetchMock.mockImplementationOnce(
+			() =>
+				new Promise<Response>((resolve) => {
+					releaseFirst = () => resolve(new Response(null, { status: 401 }));
+				})
+		);
+
+		const call = accountMe();
+		await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+		store.accessToken = jwtFor('user-a', { jti: 'new-login' });
+		store.sessionGeneration = 2; // a new login, not a renewal
+		store.refreshRetryPending = true;
+		releaseFirst();
+		const { response } = await call;
+
+		expect(response?.status).toBe(503);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 });

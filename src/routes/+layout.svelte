@@ -2,6 +2,7 @@
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ModeWatcher } from 'mode-watcher';
 	import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
@@ -12,6 +13,7 @@
 	import { createMutationOnError } from '$lib/api/mutation-error-handler';
 	import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 	import { isFetchBlocked } from '$lib/stores/auth-refresh-retry';
+	import { tokenFingerprint } from '$lib/utils/identity-fingerprint';
 	import SkipLink from '$lib/components/common/SkipLink.svelte';
 	import DemoBanner from '$lib/components/common/DemoBanner.svelte';
 	import ImpersonationBanner from '$lib/components/common/ImpersonationBanner.svelte';
@@ -136,6 +138,37 @@
 			});
 	}
 
+	function swapSession(): void {
+		authStore.resetForSwap();
+		queryClient.clear();
+		// Release the latch so the new identity can bootstrap (Case 1). A bootstrap
+		// for the previous identity may still be in flight; its generation guard
+		// makes it bail out when it resolves.
+		bootstrapGeneration++;
+		initializationPromise = null;
+		if (data.auth.hasAccessToken && !authStore.accessToken) bootstrapAuth(data.auth.impersonated);
+	}
+
+	/** #1500: `null` -> fingerprint is a swap only when the in-memory token is someone else's. */
+	async function swapUnlessSameIdentity(serverFingerprint: string, token: string): Promise<void> {
+		const session = authStore.sessionGeneration;
+		const mine = await tokenFingerprint(token);
+		// A login, sign-out or swap landed meanwhile: the effect has decided again.
+		if (session !== authStore.sessionGeneration || !authStore.accessToken) return;
+		if (data.auth.fingerprint !== serverFingerprint) return;
+		if (mine !== serverFingerprint) swapSession();
+	}
+
+	// #1500: queries that failed while a cold load had no token refetch once a
+	// refresh retry restores the session.
+	$effect(() => {
+		if (authStore.sessionRecoveries > 0) void queryClient.invalidateQueries();
+	});
+
+	// #1500: automatic refresh retries stopped after repeated server errors; a
+	// navigation renews again (the session was kept).
+	afterNavigate(() => authStore.resumeStalledRefresh());
+
 	$effect(() => {
 		// Embed documents render anonymously and (via `csr = false`) ship no
 		// client bundle at all; this is belt-and-braces so the auth machinery
@@ -159,6 +192,7 @@
 			return;
 		}
 
+		const serverHadIdentity = previousFingerprint !== null;
 		previousServerHasToken = hasServerAccessToken;
 		previousFingerprint = fingerprint;
 
@@ -167,13 +201,11 @@
 		// logout guard, which would block the bootstrap below) so the new
 		// identity is loaded fresh.
 		if (hasServerAccessToken && currentAccessToken && identityChanged) {
-			authStore.resetForSwap();
-			queryClient.clear();
-			// Release the latch so the new identity can bootstrap below (Case 1).
-			// A bootstrap for the previous identity may still be in flight; its
-			// generation guard makes it bail out when it resolves.
-			bootstrapGeneration++;
-			initializationPromise = null;
+			// No server identity before (an SSR without a usable access cookie) while
+			// the browser recovered the session itself: the new fingerprint is
+			// usually that same identity, so compare before treating it as a swap.
+			if (serverHadIdentity) swapSession();
+			else if (fingerprint) void swapUnlessSameIdentity(fingerprint, currentAccessToken);
 		}
 
 		// Case 1: Server is authenticated but the in-memory store is empty (cold

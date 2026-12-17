@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
 import type { LayoutServerLoad } from './$types';
 import { env as publicEnv } from '$env/dynamic/public';
 import { getImpersonationInfo } from '$lib/utils/impersonation';
+import { identityFingerprint } from '$lib/utils/identity-fingerprint';
 import { getFeatures } from '$lib/server/features';
 import { DEFAULT_FEATURES } from '$lib/utils/features';
 import { isEmbedPath } from '$lib/embed/constants';
@@ -80,12 +80,7 @@ export const load: LayoutServerLoad = async ({ cookies, locals, fetch, url }) =>
 		// Hash the identity markers so we never expose raw ids in the SSR HTML.
 		// Stable across token rotation (same user) → no re-bootstrap on refresh;
 		// changes on any identity/impersonation change → re-bootstrap.
-		fingerprint = createHash('sha256')
-			.update(
-				`${locals.user.id ?? ''}:${imp.isImpersonated ? '1' : '0'}:${imp.impersonatedById ?? ''}`
-			)
-			.digest('hex')
-			.slice(0, 16);
+		fingerprint = await identityFingerprint(locals.user.id ?? '', imp);
 	}
 
 	return {
