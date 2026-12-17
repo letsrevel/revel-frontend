@@ -19,12 +19,12 @@ vi.mock('$app/navigation', () => ({
 	afterNavigate: (fn: () => void) => navListeners.push(fn)
 }));
 
-const pageState = vi.hoisted(() => ({ pathname: '/join/event/token-1' }));
+const pageState = vi.hoisted(() => ({ pathname: '/join/event/token-1', search: '' }));
 vi.mock('$app/state', () => ({
 	page: {
 		data: {},
 		get url() {
-			return new URL(`http://localhost${pageState.pathname}`);
+			return new URL(`http://localhost${pageState.pathname}${pageState.search}`);
 		}
 	}
 }));
@@ -369,5 +369,31 @@ describe('join event page — token change during a claim', () => {
 
 		expect(gotoMock).not.toHaveBeenCalled();
 		expect(toastSuccess).not.toHaveBeenCalled();
+	});
+});
+
+describe('join event page, "Not now" link', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		authState.isAuthenticated = true;
+		authState.accessToken = 'jwt';
+		pageState.search = '';
+	});
+
+	it('links back to a safe returnUrl', () => {
+		pageState.search = `?returnUrl=${encodeURIComponent('/org/acme')}`;
+		renderPage({});
+		expect(screen.getByRole('link', { name: 'Not now' })).toHaveAttribute('href', '/org/acme');
+	});
+
+	it.each(['//evil.example', 'https://evil.example'])('ignores hostile returnUrl %s', (raw) => {
+		pageState.search = `?returnUrl=${encodeURIComponent(raw)}`;
+		renderPage({});
+		expect(screen.queryByRole('link', { name: 'Not now' })).not.toBeInTheDocument();
+	});
+
+	it('is absent without a returnUrl', () => {
+		renderPage({});
+		expect(screen.queryByRole('link', { name: 'Not now' })).not.toBeInTheDocument();
 	});
 });

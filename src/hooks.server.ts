@@ -27,6 +27,7 @@ import {
 import { log } from '$lib/server/logger';
 import { sessionRememberMe } from '$lib/server/session';
 import { handleTenant } from '$lib/server/tenant';
+import { isInvitationCapturePath } from '$lib/server/invitation-capture';
 import { handleTenantRouting } from '$lib/server/tenant-routing';
 import { handleTenantHead } from '$lib/server/tenant-head';
 import { startMetricsServer } from '$lib/server/metrics';
@@ -153,15 +154,18 @@ async function refreshSession(
  * Token capture hook - stores invitation tokens from URL params in cookies
  */
 const handleTokenCapture: Handle = async ({ event, resolve }) => {
+	// Invitation tokens are captured only on pages that can carry one.
+	const captureInvitations = isInvitationCapturePath(event.url.pathname, !!event.locals.tenant);
+
 	// Check for organization token (?ot=)
-	const orgToken = event.url.searchParams.get('ot');
+	const orgToken = captureInvitations ? event.url.searchParams.get('ot') : null;
 	if (orgToken) {
 		log.debug('org_token_captured');
 		event.cookies.set('pending_org_token', orgToken, getAuthCookieOptions(60 * 60 * 24 * 7));
 	}
 
 	// Check for event token (?et=)
-	const eventToken = event.url.searchParams.get('et');
+	const eventToken = captureInvitations ? event.url.searchParams.get('et') : null;
 	if (eventToken) {
 		log.debug('event_token_captured');
 		event.cookies.set('pending_event_token', eventToken, getAuthCookieOptions(60 * 60 * 24 * 7));

@@ -7,6 +7,15 @@ import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelt
 const claim = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock('$lib/api/client', () => ({ client: {} }));
+const pageState = vi.hoisted(() => ({ search: '' }));
+vi.mock('$app/state', () => ({
+	page: {
+		data: {},
+		get url() {
+			return new URL(`http://localhost/join/org/tok%2F1${pageState.search}`);
+		}
+	}
+}));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('svelte-sonner', () => ({
 	toast: { error: toastError, success: vi.fn(), warning: vi.fn() }
@@ -101,5 +110,34 @@ describe('join/org page, complete-profile refusal (#1455)', () => {
 
 		await waitFor(() => expect(toastError).toHaveBeenCalledWith('Link used up'));
 		expect(screen.queryByTestId('membership-profile-step')).not.toBeInTheDocument();
+	});
+});
+
+describe('join/org page, "Not now" link', () => {
+	beforeEach(() => {
+		pageState.search = '';
+	});
+
+	it('links back to a safe returnUrl', () => {
+		pageState.search = `?returnUrl=${encodeURIComponent('/events/acme/party?x=1')}`;
+		renderPage();
+		expect(screen.getByRole('link', { name: 'Not now' })).toHaveAttribute(
+			'href',
+			'/events/acme/party?x=1'
+		);
+	});
+
+	it.each(['//evil.example', 'https://evil.example', '/\\evil.example'])(
+		'ignores hostile returnUrl %s',
+		(raw) => {
+			pageState.search = `?returnUrl=${encodeURIComponent(raw)}`;
+			renderPage();
+			expect(screen.queryByRole('link', { name: 'Not now' })).not.toBeInTheDocument();
+		}
+	);
+
+	it('is absent without a returnUrl', () => {
+		renderPage();
+		expect(screen.queryByRole('link', { name: 'Not now' })).not.toBeInTheDocument();
 	});
 });

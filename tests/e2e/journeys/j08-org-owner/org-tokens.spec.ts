@@ -8,8 +8,9 @@ import { registerEntry, registerPath } from '../../support/member-register';
 // J8.4 (USER_JOURNEYS.md) — org invitation tokens, fully through the UI:
 // owner creates a membership-granting link, and a fresh visitor follows the
 // ACTUAL share link (`/org/<slug>?ot=<code>`): the hook captures the token
-// into a cookie, the login that follows auto-claims it (claimPendingTokens),
-// and the visitor lands as an active member.
+// into a cookie, the login that follows sends the visitor to the join page
+// (/join/org/<code>), and an explicit click on the claim button makes the
+// visitor an active member. Sign-in itself never claims an invitation.
 //
 // The claimer is the SEEDED persona ivan (`user2`) because the share-link
 // journey requires a UI login — throwaway users can't use the demo-mode
@@ -45,7 +46,7 @@ test.describe('J8 org tokens @p1', () => {
 
 		// Grab the shareable URL from the token card's share dialog: the public
 		// org page with `?ot=<code>`, which the server hook captures into a
-		// cookie that the next login claims.
+		// cookie that the next login follows to the join page.
 		await ownerPage.getByRole('button', { name: 'Share link' }).click();
 		const shareDialog = ownerPage.getByRole('dialog', { name: 'Share Invitation Link' });
 		const shareUrl = await shareDialog.getByLabel('Shareable URL').inputValue();
@@ -57,13 +58,14 @@ test.describe('J8 org tokens @p1', () => {
 		await closeDialog(ownerPage, shareDialog);
 
 		// A logged-OUT visitor follows the share link: the ?ot= hook stores the
-		// token, and logging in claims it and flashes a confirmation toast.
+		// token; logging in lands on the join page, where the claim is a click.
 		const claimerContext = await browser.newContext();
 		const claimerPage = await claimerContext.newPage();
 		await gotoHydrated(claimerPage, shareTarget.pathname + shareTarget.search);
 		await expect(claimerPage.getByRole('heading', { name: org.name }).first()).toBeVisible();
 
-		await uiLogin(claimerPage, 'user2');
+		await uiLogin(claimerPage, 'user2', { landsOn: /\/join\/org\// });
+		await claimerPage.getByRole('button', { name: /^Claim /i }).click();
 		await expect(claimerPage.getByText(`You've been added to ${org.name}!`)).toBeVisible({
 			timeout: 15_000
 		});

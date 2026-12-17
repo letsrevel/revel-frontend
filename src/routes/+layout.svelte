@@ -2,14 +2,13 @@
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ModeWatcher } from 'mode-watcher';
 	import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
 	import { shouldRetry } from '$lib/api/query-retry';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { appStore } from '$lib/stores/app.svelte';
-	import { Toaster, toast } from 'svelte-sonner';
+	import { Toaster } from 'svelte-sonner';
 	import { createMutationOnError } from '$lib/api/mutation-error-handler';
 	import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 	import { isFetchBlocked } from '$lib/stores/auth-refresh-retry';
@@ -20,8 +19,6 @@
 	import MaintenanceBanner from '$lib/components/common/MaintenanceBanner.svelte';
 	import type { LayoutData } from './$types';
 	import * as m from '$lib/paraglide/messages.js';
-	import { showClaimFlashToasts } from '$lib/utils/claim-flash-toasts';
-	import type { ClaimResult } from '$lib/server/token-claim';
 
 	interface Props {
 		data: LayoutData;
@@ -217,38 +214,6 @@
 		}
 		// Case 4 (no-op): already authenticated with an unchanged identity (handled
 		// by the auto-refresh timer + 401 interceptor), or browsing as a guest.
-	});
-
-	// Handle flash messages after navigation (including client-side navigation from login)
-	// Using afterNavigate instead of onMount because login uses use:enhance for client-side navigation
-	afterNavigate(() => {
-		if (data.embed) return;
-
-		// Check for claim flash cookie (from login/signup with pending tokens)
-		const claimFlashCookie = document.cookie
-			.split('; ')
-			.find((row) => row.startsWith('claim_flash='));
-
-		if (claimFlashCookie) {
-			try {
-				// Cookie value is URL-encoded base64 JSON (SvelteKit URL-encodes cookie values)
-				const urlEncodedValue = claimFlashCookie.substring('claim_flash='.length);
-				const base64Value = decodeURIComponent(urlEncodedValue);
-				const binaryString = atob(base64Value);
-				const bytes = Uint8Array.from(binaryString, (c) => c.charCodeAt(0));
-				const jsonString = new TextDecoder().decode(bytes);
-				const claims = JSON.parse(jsonString) as ClaimResult[];
-
-				showClaimFlashToasts(claims, { toast, goto });
-
-				// Delete the cookie after reading
-				document.cookie = 'claim_flash=; path=/; max-age=0';
-			} catch (error) {
-				console.warn('[ROOT LAYOUT] Error processing claim_flash cookie:', error);
-				// Clear the cookie even on error
-				document.cookie = 'claim_flash=; path=/; max-age=0';
-			}
-		}
 	});
 
 	// Fetch backend version on initial mount

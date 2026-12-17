@@ -6,7 +6,7 @@
 	import type { PageData } from './$types';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { loginHref } from '$lib/utils/safe-redirect';
+	import { loginHref, safeReturnUrl } from '$lib/utils/safe-redirect';
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent } from '$lib/components/ui/card';
 	import { Calendar, CheckCircle, Loader2, Ticket } from '@lucide/svelte';
@@ -31,6 +31,10 @@
 	const tokenId = $derived(token?.id ?? data.tokenId);
 	const isAuthenticated = $derived(authStore.isAuthenticated);
 	const accessToken = $derived(authStore.accessToken);
+
+	// Where "Not now" leads back to: the page the sign-in flow came from. Only a
+	// same-origin path is honoured; anything else hides the link.
+	const notNowHref = $derived(safeReturnUrl(appPage.url.searchParams.get('returnUrl'), '') || null);
 
 	/**
 	 * What one claim acts on, captured when the user clicks. The page component
@@ -351,6 +355,14 @@
 							{m['joinEventPage.claimButton']()}
 						{/if}
 					</Button>
+
+					{#if notNowHref}
+						<!-- A plain same-origin path (safeReturnUrl), so it is not a resolve() route. -->
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<Button size="lg" variant="ghost" class="w-full" href={notNowHref}>
+							{m['authLinks.notNow']()}
+						</Button>
+					{/if}
 
 					{#if guestEventHref}
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() builds the event path; the ?et= query cannot be expressed through resolve() -->
