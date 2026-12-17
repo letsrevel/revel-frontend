@@ -12916,5 +12916,17 @@
 			"unnamedPerson": "Persona {number}",
 			"nameRequired": "Introduce un nombre. Esta entrada necesita el nombre de cada persona del grupo."
 		}
-	}
+	},
+	"authLinks.verifyTitle": "Confirma tu dirección de correo electrónico",
+	"authLinks.verifyBodyEmail": "Selecciona Continuar para confirmar {email} e iniciar sesión con esa cuenta.",
+	"authLinks.verifyBody": "Selecciona Continuar para confirmar tu dirección de correo electrónico e iniciar sesión.",
+	"authLinks.continueButton": "Continuar",
+	"authLinks.continuing": "Continuando...",
+	"authLinks.oidcTitle": "Termina de iniciar sesión",
+	"authLinks.oidcBody": "Continúa solo si iniciaste esta sesión tú en este navegador. Si no, cierra esta página.",
+	"authLinks.oidcButton": "Continuar con el inicio de sesión",
+	"authLinks.signedInAs": "Has iniciado sesión como {email}. Si continúas, saldrás de esa cuenta.",
+	"authLinks.signedIn": "Ya has iniciado sesión. Si continúas, saldrás de esa cuenta.",
+	"authLinks.notNow": "Ahora no",
+	"markdown.regionLabel": "Texto con formato"
 }

@@ -1,6 +1,6 @@
 import { test, expect } from '../../support/fixtures';
 import { uniqueEmail } from '../../support/factories';
-import { extractLink, waitForEmail } from '../../support/mailpit';
+import { extractLink, openVerificationLink, waitForEmail } from '../../support/mailpit';
 import { fillRegistrationForm } from '../../support/auth-forms';
 
 // J2.1 + #953 PR 0 — a user sent to /register?returnUrl=… (e.g. from a login
@@ -32,7 +32,7 @@ test.describe('J2 registration honors returnUrl @p1', () => {
 		const link = extractLink(message, /token=/);
 		expect(link).toContain('returnUrl=%2Faccount%2Fmemberships');
 
-		await page.goto(link);
+		await openVerificationLink(page, link);
 		await page.waitForURL(/\/account\/memberships/);
 	});
 
@@ -61,7 +61,7 @@ test.describe('J2 registration honors returnUrl @p1', () => {
 		const link = extractLink(resent, /token=/);
 		expect(link).toContain('returnUrl=%2Faccount%2Fmemberships');
 
-		await page.goto(link);
+		await openVerificationLink(page, link);
 		await page.waitForURL(/\/account\/memberships/);
 	});
 
@@ -78,7 +78,7 @@ test.describe('J2 registration honors returnUrl @p1', () => {
 		const link = extractLink(message, /token=/);
 		expect(link).not.toContain('returnUrl=');
 
-		await page.goto(link);
+		await openVerificationLink(page, link);
 		await page.waitForURL(/\/account\/profile/);
 	});
 });

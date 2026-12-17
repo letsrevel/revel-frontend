@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 import SsoProviderButtons from './SsoProviderButtons.svelte';
-import { API_BASE_URL } from '$lib/config/api';
 
 const { pageData, pageUrl } = vi.hoisted(() => ({
 	pageData: { tenant: null as unknown },
@@ -34,7 +33,7 @@ describe('SsoProviderButtons', () => {
 		render(SsoProviderButtons, { props: { providers, returnUrl: '/events' } });
 
 		const google = screen.getByRole('link', { name: 'Continue with Google' });
-		expect(google.getAttribute('href')).toContain('/api/auth/oidc/google/start');
+		expect(google.getAttribute('href')).toMatch(/^\/auth\/oidc\/start\/google\?/);
 		expect(google.getAttribute('href')).toContain(`return_url=${encodeURIComponent('/events')}`);
 		expect(screen.getByRole('link', { name: 'Continue with Keycloak (e2e)' })).toBeTruthy();
 	});
@@ -82,7 +81,7 @@ describe('SsoProviderButtons', () => {
 		render(SsoProviderButtons, { props: { providers } });
 		const google = screen.getByRole('link', { name: 'Continue with Google' });
 		expect(google.getAttribute('href')).toBe(
-			`${API_BASE_URL}/api/auth/oidc/google/start?return_host=acme.example.org`
+			`/auth/oidc/start/google?return_host=acme.example.org`
 		);
 	});
 
@@ -92,15 +91,15 @@ describe('SsoProviderButtons', () => {
 		render(SsoProviderButtons, { props: { providers, returnUrl: '/events' } });
 		const google = screen.getByRole('link', { name: 'Continue with Google' });
 		expect(google.getAttribute('href')).toBe(
-			`${API_BASE_URL}/api/auth/oidc/google/start?return_url=${encodeURIComponent('/events')}&return_host=acme.example.org`
+			`/auth/oidc/start/google?return_url=${encodeURIComponent('/events')}&return_host=acme.example.org`
 		);
 	});
 
-	it('adds no return_host on the platform host and keeps the previous start URL', () => {
+	it('adds no return_host on the platform host', () => {
 		render(SsoProviderButtons, { props: { providers, returnUrl: '/events' } });
 		const google = screen.getByRole('link', { name: 'Continue with Google' });
 		expect(google.getAttribute('href')).toBe(
-			`${API_BASE_URL}/api/auth/oidc/google/start?return_url=${encodeURIComponent('/events')}`
+			`/auth/oidc/start/google?return_url=${encodeURIComponent('/events')}`
 		);
 		expect(google.getAttribute('href')).not.toContain('return_host');
 	});

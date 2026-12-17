@@ -6,7 +6,7 @@
 	import type { PageData } from './$types';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { loginHref } from '$lib/utils/safe-redirect';
+	import { loginHref, safeReturnUrl } from '$lib/utils/safe-redirect';
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent } from '$lib/components/ui/card';
 	import { Calendar, CheckCircle, Loader2, Ticket } from '@lucide/svelte';
@@ -31,6 +31,38 @@
 	const tokenId = $derived(token?.id ?? data.tokenId);
 	const isAuthenticated = $derived(authStore.isAuthenticated);
 	const accessToken = $derived(authStore.accessToken);
+
+	// Where "Not now" leads back to: the page the sign-in flow came from. Only a
+	// same-origin path is honoured; anything else hides the link.
+	const notNowHref = $derived(safeReturnUrl(appPage.url.searchParams.get('returnUrl'), '') || null);
+
+	// On the live invitation, "Not now" keeps the token for the event page, so a
+	// private event stays visible. Only for this invitation's own event page
+	// (exact path): the token must never travel to another event (or to another
+	// organization's host).
+	// Edits the query string only: the path is never re-parsed (`/.//host`
+	// would turn into `//host`).
+	const notNowLink = $derived.by(() => {
+		const back = notNowHref;
+		if (!back || !token) return back;
+		const ownEventPath = resolve('/(public)/events/[org_slug]/[event_slug]', {
+			org_slug: token.organization_slug,
+			event_slug: token.event_slug
+		});
+		const hashAt = back.indexOf('#');
+		const beforeHash = hashAt === -1 ? back : back.slice(0, hashAt);
+		const hash = hashAt === -1 ? '' : back.slice(hashAt);
+		const queryAt = beforeHash.indexOf('?');
+		const path = queryAt === -1 ? beforeHash : beforeHash.slice(0, queryAt);
+		if (path !== ownEventPath) return back;
+		const query = queryAt === -1 ? '' : beforeHash.slice(queryAt + 1);
+		const pairs = query.split('&').filter((pair) => pair !== '');
+		if (pairs.some((pair) => pair.startsWith('et=') && pair.length > 3)) return back;
+		// An empty `et` / `et=` is no token: replace it rather than add a second one.
+		const kept = pairs.filter((pair) => pair !== 'et' && pair !== 'et=');
+		kept.push(`et=${encodeURIComponent(tokenId)}`);
+		return `${path}?${kept.join('&')}${hash}`;
+	});
 
 	/**
 	 * What one claim acts on, captured when the user clicks. The page component
@@ -105,9 +137,12 @@
 		untrack(() => claimMutation.reset());
 	});
 
+	// Carried through sign-in, so "Not now" survives it.
+	const notNowQuery = $derived(notNowHref ? `?returnUrl=${encodeURIComponent(notNowHref)}` : '');
+
 	function handleClaim() {
 		if (!isAuthenticated) {
-			const returnUrl = `/join/event/${tokenId}`;
+			const returnUrl = `/join/event/${tokenId}${notNowQuery}`;
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginHref() wraps resolve(); it only appends the query
 			goto(loginHref(returnUrl));
 			return;
@@ -242,6 +277,13 @@
 							{m['joinEventPage.rejectedCta']()}
 						</Button>
 					{/if}
+					{#if notNowHref}
+						<!-- A plain same-origin path (safeReturnUrl), so it is not a resolve() route. -->
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<Button size="lg" variant="ghost" class="w-full" href={notNowHref}>
+							{m['authLinks.notNow']()}
+						</Button>
+					{/if}
 				</CardContent>
 			</Card>
 		</div>
@@ -351,6 +393,14 @@
 							{m['joinEventPage.claimButton']()}
 						{/if}
 					</Button>
+
+					{#if notNowHref}
+						<!-- A plain same-origin path (safeReturnUrl), so it is not a resolve() route. -->
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<Button size="lg" variant="ghost" class="w-full" href={notNowLink}>
+							{m['authLinks.notNow']()}
+						</Button>
+					{/if}
 
 					{#if guestEventHref}
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() builds the event path; the ?et= query cannot be expressed through resolve() -->

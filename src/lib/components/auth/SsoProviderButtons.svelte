@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { SsoProviderSchema } from '$lib/api/generated/types.gen';
 	import { page } from '$app/state';
-	import { API_BASE_URL } from '$lib/config/api';
+	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages.js';
 
 	interface Props {
@@ -12,14 +12,15 @@
 
 	let { providers, returnUrl = null }: Props = $props();
 
-	// On a custom domain the start link names the current host. The backend validates
-	// it and returns the user to that host after a confirm step on the main site (#1478).
-	function startUrl(key: string): string {
-		const base = `${API_BASE_URL}/api/auth/oidc/${encodeURIComponent(key)}/start`;
+	// The link goes to our own start endpoint, which sets the browser-binding cookie
+	// and then redirects to the backend. On a custom domain the link names the current
+	// host. The backend validates it and returns the user to that host after a confirm
+	// step on the main site (#1478).
+	function startQuery(): string {
 		const params: string[] = [];
 		if (returnUrl) params.push(`return_url=${encodeURIComponent(returnUrl)}`);
 		if (page.data?.tenant) params.push(`return_host=${encodeURIComponent(page.url.hostname)}`);
-		return params.length ? `${base}?${params.join('&')}` : base;
+		return params.length ? `?${params.join('&')}` : '';
 	}
 </script>
 
@@ -33,7 +34,7 @@
 			<div class="h-px flex-1 bg-border" aria-hidden="true"></div>
 		</div>
 		{#each providers as provider (provider.key)}
-			<!-- eslint-disable svelte/no-navigation-without-resolve -- external URL: browser navigation to the backend's OIDC start endpoint -->
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() output; startQuery only appends the return_url/return_host query -->
 			{#if provider.key === 'google'}
 				<!-- Google's sign-in button, rendered to the branding-guidelines spec
 				     verbatim (simplifies Google brand verification — deliberately NO
@@ -43,7 +44,8 @@
 				     The focus ring is ours (WCAG focus-visible requirement); it
 				     doesn't alter the resting button. -->
 				<a
-					href={startUrl(provider.key)}
+					href={`${resolve('/auth/oidc/start/[provider]', { provider: provider.key })}${startQuery()}`}
+					data-sveltekit-reload
 					class="inline-flex h-10 w-full items-center justify-center gap-2.5 rounded border border-[var(--brand-google-stroke)] bg-[var(--brand-google-fill)] px-3 text-sm font-medium leading-5 text-[var(--brand-google-text)] transition-shadow [font-family:'Google_Sans',sans-serif] hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
 				>
 					<!-- Official 20×20 "G" — path data byte-for-byte from Google's
@@ -79,7 +81,8 @@
 				</a>
 			{:else}
 				<a
-					href={startUrl(provider.key)}
+					href={`${resolve('/auth/oidc/start/[provider]', { provider: provider.key })}${startQuery()}`}
+					data-sveltekit-reload
 					class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
 				>
 					{#if provider.key === 'github'}

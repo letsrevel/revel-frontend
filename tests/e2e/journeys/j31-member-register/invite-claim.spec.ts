@@ -1,7 +1,7 @@
 import { test, expect } from '../../support/fixtures';
 import { createOrganization, uniqueEmail, uniqueName } from '../../support/factories';
 import { fillRegistrationForm } from '../../support/auth-forms';
-import { extractLink, waitForEmail } from '../../support/mailpit';
+import { extractLink, openVerificationLink, waitForEmail } from '../../support/mailpit';
 import { authenticateContext } from '../../support/session';
 import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 import {
@@ -60,7 +60,7 @@ test.describe('J31 member invite claim with a different email @p1', () => {
 			const verification = await waitForEmail({ to: claimerEmail });
 			const link = extractLink(verification, /token=/);
 			expect(link).toContain('returnUrl=%2Fmember-invite%2F');
-			await page.goto(link);
+			await openVerificationLink(page, link);
 			await page.waitForURL(/\/member-invite\//);
 			await waitForClientAuth(page);
 

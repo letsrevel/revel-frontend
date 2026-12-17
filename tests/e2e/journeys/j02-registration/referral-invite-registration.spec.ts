@@ -1,7 +1,12 @@
 import { test, expect } from '../../support/fixtures';
 import { API_URL, ApiClient, fetchWithRetry } from '../../support/api';
 import { revealRegistrationForm } from '../../support/auth-forms';
-import { extractLink, waitForEmail, type MailpitMessage } from '../../support/mailpit';
+import {
+	extractLink,
+	openVerificationLink,
+	waitForEmail,
+	type MailpitMessage
+} from '../../support/mailpit';
 import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 
 // J2.5 "Registration via Referral Invite Link" + J21.10 "Enrollment"
@@ -191,7 +196,7 @@ test.describe.serial('J02 referral-invite registration: seeded invite @p2', () =
 			{ to: INVITED_EMAIL, subject: 'Verify your email' },
 			since
 		);
-		await page.goto(extractLink(message, /token=/));
+		await openVerificationLink(page, extractLink(message, /token=/));
 		await page.waitForURL(/\/account\/profile/);
 
 		// J21.10: enrolled at account creation under the invite's code, so the

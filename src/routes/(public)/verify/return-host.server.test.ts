@@ -8,11 +8,6 @@ vi.mock('$lib/utils/cookies', async (importOriginal) => ({
 	getAccessTokenCookieOptions: () => ({ path: '/' }),
 	getRefreshTokenCookieOptions: () => ({ path: '/' })
 }));
-vi.mock('$lib/server/token-claim', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/server/token-claim')>()),
-	claimPendingTokens: vi.fn().mockResolvedValue({}),
-	setClaimFlashCookie: vi.fn()
-}));
 vi.mock('$lib/server/logger', () => ({
 	log: { debug: vi.fn(), warning: vi.fn(), error: vi.fn() }
 }));
@@ -20,24 +15,29 @@ vi.mock('$lib/seo', () => ({ buildSeo: () => ({}) }));
 vi.mock('$lib/seo/server', () => ({ resolveLang: () => 'en' }));
 
 import { accountVerifyEmail } from '$lib/api/generated/sdk.gen';
-import { load } from './+page.server';
+import { actions } from './+page.server';
 
 const mockedVerify = vi.mocked(accountVerifyEmail);
 const fetchFn = vi.fn();
 
-function loadArgs(search: string) {
+function verifyArgs(search: string) {
+	const params = new URL(`http://localhost:5173/verify${search}`).searchParams;
+	const body = new FormData();
+	body.set('token', params.get('token') ?? '');
+	body.set('returnUrl', params.get('returnUrl') ?? '');
+	body.set('returnHost', params.get('return_host') ?? '');
 	return {
-		url: new URL(`http://localhost:5173/verify${search}`),
-		request: new Request(`http://localhost:5173/verify${search}`),
+		request: { formData: async () => body },
 		cookies: { set: vi.fn(), get: vi.fn(), delete: vi.fn() },
 		fetch: fetchFn,
-		locals: { tenant: null }
-	} as unknown as Parameters<typeof load>[0];
+		locals: { tenant: null },
+		setHeaders: vi.fn()
+	} as unknown as Parameters<typeof actions.verify>[0];
 }
 
 async function outcome(search: string): Promise<string | object> {
 	try {
-		return await load(loadArgs(search));
+		return (await actions.verify(verifyArgs(search))) as object;
 	} catch (err) {
 		const r = err as { status?: number; location?: string };
 		if (r.status === 303 && typeof r.location === 'string') return r.location;

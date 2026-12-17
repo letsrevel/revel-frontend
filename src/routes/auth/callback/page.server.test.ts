@@ -6,7 +6,7 @@ vi.mock('$lib/api/client', () => ({
 }));
 vi.mock('$lib/server/session', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/server/session')>()),
-	establishSession: vi.fn().mockResolvedValue({})
+	establishSession: vi.fn()
 }));
 vi.mock('$lib/server/logger', () => ({
 	log: { debug: vi.fn(), warning: vi.fn(), error: vi.fn() }
@@ -19,12 +19,25 @@ import { load, actions } from './+page.server';
 
 const mockedExchange = vi.mocked(authOidcExchange);
 
-function loadArgs(search: string, tenant?: unknown) {
+function makeCookies(jar: Record<string, string> = {}) {
+	return { set: vi.fn(), get: vi.fn((k: string) => jar[k]), delete: vi.fn() };
+}
+
+/** Default: the browser holds the flow cookie, so the hand-off may be redeemed. */
+function loadArgs(
+	search: string,
+	tenant?: unknown,
+	jar: Record<string, string> = { oidc_flow: 'n' },
+	user?: unknown,
+	method = 'GET'
+) {
 	return {
-		locals: { tenant },
+		locals: { tenant, user },
 		url: new URL(`http://localhost:5173/auth/callback${search}`),
-		cookies: { set: vi.fn(), get: vi.fn(), delete: vi.fn() },
-		fetch: vi.fn()
+		request: new Request(`http://localhost:5173/auth/callback${search}`, { method }),
+		cookies: makeCookies(jar),
+		fetch: vi.fn(),
+		setHeaders: vi.fn()
 	} as unknown as Parameters<typeof load>[0];
 }
 
@@ -47,8 +60,7 @@ async function loadRedirect(
 
 beforeEach(() => {
 	mockedExchange.mockReset();
-	vi.mocked(establishSession).mockClear();
-	vi.mocked(establishSession).mockResolvedValue({});
+	vi.mocked(establishSession).mockReset();
 });
 
 describe('/auth/callback load', () => {
@@ -86,8 +98,7 @@ describe('/auth/callback load', () => {
 		expect(establishSession).toHaveBeenCalledWith(
 			expect.anything(),
 			{ access: 'acc', refresh: 'ref' },
-			true,
-			expect.anything()
+			true
 		);
 		expect(redirect).toEqual({ status: 303, location: '/events' });
 	});
@@ -104,8 +115,7 @@ describe('/auth/callback load', () => {
 		expect(establishSession).toHaveBeenCalledWith(
 			expect.anything(),
 			{ access: 'acc', refresh: 'ref' },
-			false,
-			expect.anything()
+			false
 		);
 	});
 
@@ -119,58 +129,20 @@ describe('/auth/callback load', () => {
 		expect((await loadRedirect('?token=good')).location).toBe('/dashboard');
 	});
 
-	it('drops the ?et= of the event token that the login just claimed (#1274)', async () => {
+	it('sends the user to the pending organization invitation page after sign-in', async () => {
 		mockedExchange.mockResolvedValue({
-			data: {
-				username: 'u',
-				access: 'acc',
-				refresh: 'ref',
-				return_url: '/events/acme/gala?et=et-1'
-			},
+			data: { username: 'u', access: 'acc', refresh: 'ref', return_url: '/events' },
 			error: undefined,
 			response: { ok: true, status: 200 }
 		} as never);
-		vi.mocked(establishSession).mockResolvedValueOnce({
-			event: { type: 'event', success: true, token: 'et-1' }
-		});
-
-		expect((await loadRedirect('?token=good')).location).toBe('/events/acme/gala');
-	});
-
-	it('keeps the ?et= when the event claim did not succeed', async () => {
-		mockedExchange.mockResolvedValue({
-			data: {
-				username: 'u',
-				access: 'acc',
-				refresh: 'ref',
-				return_url: '/events/acme/gala?et=et-1'
-			},
-			error: undefined,
-			response: { ok: true, status: 200 }
-		} as never);
-		vi.mocked(establishSession).mockResolvedValueOnce({
-			event: { type: 'event', success: false }
-		});
-
-		expect((await loadRedirect('?token=good')).location).toBe('/events/acme/gala?et=et-1');
-	});
-
-	it('keeps an ?et= for another token than the one it claimed', async () => {
-		mockedExchange.mockResolvedValue({
-			data: {
-				username: 'u',
-				access: 'acc',
-				refresh: 'ref',
-				return_url: '/events/acme/gala?et=other'
-			},
-			error: undefined,
-			response: { ok: true, status: 200 }
-		} as never);
-		vi.mocked(establishSession).mockResolvedValueOnce({
-			event: { type: 'event', success: true, token: 'et-1' }
-		});
-
-		expect((await loadRedirect('?token=good')).location).toBe('/events/acme/gala?et=other');
+		const args = loadArgs('?token=good', undefined, { oidc_flow: 'n', pending_org_token: 'ot-1' });
+		let location = '';
+		try {
+			await load(args);
+		} catch (err) {
+			location = (err as { location: string }).location;
+		}
+		expect(location).toBe(`/join/org/ot-1?returnUrl=${encodeURIComponent('/events')}`);
 	});
 
 	it('redirects to the login error page when the exchange throws', async () => {
@@ -259,9 +231,19 @@ describe('/auth/callback 2FA challenge', () => {
 		expect(establishSession).toHaveBeenCalledWith(
 			expect.anything(),
 			{ access: 'a2', refresh: 'r2' },
-			true,
-			expect.anything()
+			true
 		);
+	});
+
+	it('redirects the otp action to the pending invitation page', async () => {
+		otpReply(200, { access: 'a2', refresh: 'r2' });
+		const args = actionArgs({ tempToken: 'tmp-1', code: '123456', returnUrl: '/events' });
+		(args.cookies.get as ReturnType<typeof vi.fn>).mockImplementation((k: string) =>
+			k === 'pending_org_token' ? 'ot-9' : undefined
+		);
+		await expect(actions.otp(args)).rejects.toMatchObject({
+			location: `/join/org/ot-9?returnUrl=${encodeURIComponent('/events')}`
+		});
 	});
 
 	it('falls back to the dashboard for an unsafe hidden returnUrl', async () => {
@@ -290,11 +272,18 @@ describe('/auth/callback 2FA challenge', () => {
 			status: 429,
 			data: { tempToken: 'tmp-1', returnUrl: '/events' }
 		});
+		// The page keeps the code step from `form.otp`, also on the confirm path (no load-driven otp).
+		expect(out.result).toMatchObject({
+			data: { otp: { tempToken: 'tmp-1', returnUrl: '/events' } }
+		});
 	});
 
 	it('stays on the step, without an API call, for a malformed code', async () => {
 		const out = await runOtp({ tempToken: 'tmp-1', code: '12', returnUrl: '/events' });
-		expect(out.result).toMatchObject({ status: 400, data: { tempToken: 'tmp-1' } });
+		expect(out.result).toMatchObject({
+			status: 400,
+			data: { tempToken: 'tmp-1', otp: { tempToken: 'tmp-1', returnUrl: '/events' } }
+		});
 		expect(mockedOtp).not.toHaveBeenCalled();
 	});
 
@@ -357,8 +346,151 @@ describe('/auth/callback on a custom domain (tenant)', () => {
 		expect(establishSession).toHaveBeenCalledWith(
 			expect.anything(),
 			{ access: 'a2', refresh: 'r2' },
-			false,
-			expect.anything()
+			false
 		);
+	});
+});
+
+describe('/auth/callback browser binding', () => {
+	const goodReply = {
+		data: { username: 'u', access: 'acc', refresh: 'ref', return_url: '/events' },
+		error: undefined,
+		response: { ok: true, status: 200 }
+	};
+
+	it('does not call the exchange without the flow cookie, and asks to confirm', async () => {
+		const args = loadArgs('?token=crafted', undefined, {}, { id: 'u1', email: 'a@b.example' });
+		const result = await load(args);
+		expect(mockedExchange).not.toHaveBeenCalled();
+		expect(establishSession).not.toHaveBeenCalled();
+		expect(result).toEqual({
+			confirm: { token: 'crafted', currentEmail: 'a@b.example', expectedUser: 'u1' }
+		});
+		expect(args.setHeaders).toHaveBeenCalledWith({
+			'Cache-Control': 'no-store',
+			'Referrer-Policy': 'no-referrer'
+		});
+	});
+
+	it('reports a signed-in user without email as an empty string, and a guest as null', async () => {
+		expect(await load(loadArgs('?token=t', undefined, {}, { id: 'u1' }))).toEqual({
+			confirm: { token: 't', currentEmail: '', expectedUser: 'u1' }
+		});
+		expect(await load(loadArgs('?token=t', undefined, {}, null))).toEqual({
+			confirm: { token: 't', currentEmail: null, expectedUser: '' }
+		});
+	});
+
+	it('asks before switching accounts: a signed-in visitor gets the confirm step even with the flow cookie', async () => {
+		const args = loadArgs(
+			'?token=t',
+			undefined,
+			{ oidc_flow: 'n' },
+			{ id: 'u1', email: 'a@b.example' }
+		);
+		const result = await load(args);
+		expect(mockedExchange).not.toHaveBeenCalled();
+		expect(result).toEqual({
+			confirm: { token: 't', currentEmail: 'a@b.example', expectedUser: 'u1' }
+		});
+	});
+
+	it('deletes the flow cookie when it redeems (single use)', async () => {
+		mockedExchange.mockResolvedValue(goodReply as never);
+		const args = loadArgs('?token=good');
+		await expect(load(args)).rejects.toMatchObject({ location: '/events' });
+		expect(args.cookies.delete).toHaveBeenCalledWith(
+			'oidc_flow',
+			expect.objectContaining({ path: '/auth' })
+		);
+	});
+
+	it('the exchange action redeems the hidden token and deletes the flow cookie', async () => {
+		mockedExchange.mockResolvedValue(goodReply as never);
+		const body = new FormData();
+		body.set('token', 'tok');
+		const cookies = makeCookies({ oidc_flow: 'n' });
+		await expect(
+			actions.exchange({
+				request: { formData: async () => body },
+				locals: {},
+				cookies,
+				fetch: vi.fn(),
+				setHeaders: vi.fn()
+			} as unknown as Parameters<typeof actions.exchange>[0])
+		).rejects.toMatchObject({ status: 303, location: '/events' });
+		expect(mockedExchange).toHaveBeenCalledWith(
+			expect.objectContaining({ body: { token: 'tok' } })
+		);
+		expect(cookies.delete).toHaveBeenCalledWith(
+			'oidc_flow',
+			expect.objectContaining({ path: '/auth' })
+		);
+		expect(establishSession).toHaveBeenCalledWith(
+			expect.anything(),
+			{ access: 'acc', refresh: 'ref' },
+			true
+		);
+	});
+
+	it('the exchange action with no token goes to the login error page', async () => {
+		const body = new FormData();
+		await expect(
+			actions.exchange({
+				request: { formData: async () => body },
+				locals: {},
+				cookies: makeCookies(),
+				fetch: vi.fn(),
+				setHeaders: vi.fn()
+			} as unknown as Parameters<typeof actions.exchange>[0])
+		).rejects.toMatchObject({ location: '/login?error=oidc_state' });
+		expect(mockedExchange).not.toHaveBeenCalled();
+	});
+
+	function exchangeEvent(fields: Record<string, string>, locals: unknown) {
+		const body = new FormData();
+		for (const [k, v] of Object.entries(fields)) body.set(k, v);
+		return {
+			request: { formData: async () => body },
+			locals,
+			cookies: makeCookies({ oidc_flow: 'n' }),
+			fetch: vi.fn(),
+			setHeaders: vi.fn()
+		} as unknown as Parameters<typeof actions.exchange>[0];
+	}
+
+	it('the exchange action does not redeem when the session changed since the confirm step', async () => {
+		const result = await actions.exchange(
+			exchangeEvent(
+				{ token: 'tok', expectedUser: '' },
+				{ user: { id: 'u2', email: 'new@b.example' } }
+			)
+		);
+		expect(mockedExchange).not.toHaveBeenCalled();
+		expect(establishSession).not.toHaveBeenCalled();
+		expect(result).toEqual({
+			confirm: { token: 'tok', currentEmail: 'new@b.example', expectedUser: 'u2' }
+		});
+	});
+
+	it('the exchange action redeems when the session is the one that was confirmed', async () => {
+		mockedExchange.mockResolvedValue(goodReply as never);
+		await expect(
+			actions.exchange(
+				exchangeEvent({ token: 'tok', expectedUser: 'u1' }, { user: { id: 'u1', email: 'a@b' } })
+			)
+		).rejects.toMatchObject({ status: 303, location: '/events' });
+		expect(mockedExchange).toHaveBeenCalled();
+	});
+
+	it('a POST re-render with no token in the URL does not redirect (the code step shows)', async () => {
+		const args = loadArgs('', undefined, {}, undefined, 'POST');
+		await expect(load(args)).resolves.toEqual({});
+	});
+
+	it('a GET with no token still redirects to the login error page', async () => {
+		await expect(load(loadArgs(''))).rejects.toMatchObject({
+			location: '/login?error=oidc_state'
+		});
 	});
 });

@@ -134,11 +134,14 @@ describe('tenantRouteDecision', () => {
 		expect(decide('/events', '?organization=other&organization_slug=other')).toEqual(ALLOW);
 	});
 
-	it('allows only /auth/callback under /auth on a tenant host', () => {
+	it('allows only /auth/callback and /auth/oidc/start/<provider> under /auth on a tenant host', () => {
 		expect(decide('/auth/callback', '?token=t')).toEqual(ALLOW);
 		expect(decide('/auth/oidc/confirm', '?token=t')).toEqual(HOME);
 		expect(decide('/auth')).toEqual(HOME);
 		expect(decide('/auth/callback/extra')).toEqual(HOME);
+		expect(decide('/auth/oidc/start/google')).toEqual(ALLOW);
+		expect(decide('/auth/oidc/start')).toEqual(HOME);
+		expect(decide('/auth/oidc/start/a/b')).toEqual(HOME);
 	});
 
 	it('platform-only paths redirect to the platform origin, keeping path and query', () => {

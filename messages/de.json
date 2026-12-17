@@ -12916,5 +12916,17 @@
 			"unnamedPerson": "Person {number}",
 			"nameRequired": "Gib einen Namen ein. Dieses Ticket braucht den Namen jeder Person in der Gruppe."
 		}
-	}
+	},
+	"authLinks.verifyTitle": "Bestätige deine E-Mail-Adresse",
+	"authLinks.verifyBodyEmail": "Wähle „Weiter“, um {email} zu bestätigen und dich mit diesem Konto anzumelden.",
+	"authLinks.verifyBody": "Wähle „Weiter“, um deine E-Mail-Adresse zu bestätigen und dich anzumelden.",
+	"authLinks.continueButton": "Weiter",
+	"authLinks.continuing": "Wird fortgesetzt...",
+	"authLinks.oidcTitle": "Anmeldung abschließen",
+	"authLinks.oidcBody": "Fahre nur fort, wenn du diese Anmeldung selbst in diesem Browser gestartet hast. Sonst schließe diese Seite.",
+	"authLinks.oidcButton": "Anmeldung fortsetzen",
+	"authLinks.signedInAs": "Du bist als {email} angemeldet. Wenn du fortfährst, verlässt du dieses Konto.",
+	"authLinks.signedIn": "Du bist bereits angemeldet. Wenn du fortfährst, verlässt du dieses Konto.",
+	"authLinks.notNow": "Nicht jetzt",
+	"markdown.regionLabel": "Formatierter Text"
 }

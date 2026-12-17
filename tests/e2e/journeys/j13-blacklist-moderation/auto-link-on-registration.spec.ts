@@ -4,7 +4,7 @@ import { addToBlacklist, createOrganization, uniqueEmail } from '../../support/f
 import { fillRegistrationForm } from '../../support/auth-forms';
 import { authenticateContext } from '../../support/session';
 import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
-import { extractLink, waitForEmail } from '../../support/mailpit';
+import { extractLink, openVerificationLink, waitForEmail } from '../../support/mailpit';
 
 // J13.4 (USER_JOURNEYS.md) — auto-linking. A blacklist entry can be added for
 // an email that has no account yet; when someone later REGISTERS that email,
@@ -64,7 +64,7 @@ test.describe('J13 blacklist auto-links on registration @p2', () => {
 
 			// Linking runs only once the email is VERIFIED, so open the verification link.
 			const message = await waitForEmail({ to: email });
-			await page.goto(extractLink(message, /token=/));
+			await openVerificationLink(page, extractLink(message, /token=/));
 			await page.waitForURL(/\/account\/profile/);
 
 			// After: the same entry is now bound to the new account.

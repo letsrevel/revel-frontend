@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { page as appPage } from '$app/state';
 	import { withSiteName } from '$lib/seo/tenant';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { PageData } from './$types';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { loginHref } from '$lib/utils/safe-redirect';
+	import { loginHref, safeReturnUrl } from '$lib/utils/safe-redirect';
 	import { Button } from '$lib/components/ui/button';
 	import { Card, CardContent } from '$lib/components/ui/card';
 	import { Users, Shield, CheckCircle, Clock, Loader2 } from '@lucide/svelte';
@@ -27,6 +28,13 @@
 
 	const { data }: { data: PageData } = $props();
 
+	// Not reactive on purpose: the claim callbacks read it after the request.
+	// Once the page is gone (the user chose "Not now"), they must stay quiet.
+	let mounted = true;
+	onDestroy(() => {
+		mounted = false;
+	});
+
 	const token = $derived(data.token);
 	const rejection = $derived(data.rejection);
 	// The schema marks id as nullable, but the preview endpoint always returns
@@ -34,6 +42,13 @@
 	const tokenId = $derived(token?.id ?? data.tokenId);
 	const isAuthenticated = $derived(authStore.isAuthenticated);
 	const accessToken = $derived(authStore.accessToken);
+
+	// Where "Not now" leads back to: the page the sign-in flow came from. Only a
+	// same-origin path is honoured; anything else hides the link.
+	const notNowHref = $derived(safeReturnUrl(appPage.url.searchParams.get('returnUrl'), '') || null);
+
+	// Carried through sign-in and the profile step, so "Not now" survives both.
+	const notNowQuery = $derived(notNowHref ? `?returnUrl=${encodeURIComponent(notNowHref)}` : '');
 
 	// The organization asks for a complete profile before the join (#1455). Kept
 	// out of the error path: it is a next step, not a failure, so no error toast.
@@ -67,7 +82,7 @@
 			return response.data;
 		},
 		onSuccess: (org) => {
-			if (!org) return;
+			if (!org || !mounted) return;
 			toast.success(
 				token?.grants_staff_status
 					? m['joinOrgPage.toast_joinedAsStaff']({ organizationName: org.name })
@@ -76,6 +91,7 @@
 			goto(resolve('/(public)/org/[slug]', { slug: org.slug }));
 		},
 		onError: (error: Error) => {
+			if (!mounted) return;
 			toast.error(error.message || m['joinOrgPage.toast_claimError']());
 		}
 	}));
@@ -83,7 +99,7 @@
 	function handleClaim() {
 		if (!isAuthenticated) {
 			// Redirect to login with return URL
-			const returnUrl = `/join/org/${tokenId}`;
+			const returnUrl = `/join/org/${tokenId}${notNowQuery}`;
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginHref() wraps resolve(); it only appends the query
 			goto(loginHref(returnUrl));
 			return;
@@ -165,6 +181,13 @@
 					<Button size="lg" class="w-full" href={resolve('/(public)/events', {})}>
 						{m['joinOrgPage.rejectedCta']()}
 					</Button>
+					{#if notNowHref}
+						<!-- A plain same-origin path (safeReturnUrl), so it is not a resolve() route. -->
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<Button size="lg" variant="ghost" class="w-full" href={notNowHref}>
+							{m['authLinks.notNow']()}
+						</Button>
+					{/if}
 				</CardContent>
 			</Card>
 		</div>
@@ -276,7 +299,7 @@
 						<MembershipProfileStep
 							organizationName={token.organization_name}
 							missingFields={profileBlock.missing_profile_fields}
-							returnPath={`/join/org/${tokenId}`}
+							returnPath={`/join/org/${tokenId}${notNowQuery}`}
 							headingLevel={2}
 							autofocus
 						/>
@@ -295,6 +318,14 @@
 							{:else}
 								{m['joinOrgPage.claimButton']({ accessType })}
 							{/if}
+						</Button>
+					{/if}
+
+					{#if notNowHref}
+						<!-- A plain same-origin path (safeReturnUrl), so it is not a resolve() route. -->
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<Button size="lg" variant="ghost" class="w-full" href={notNowHref}>
+							{m['authLinks.notNow']()}
 						</Button>
 					{/if}
 

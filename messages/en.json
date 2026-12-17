@@ -12916,5 +12916,17 @@
 			"unnamedPerson": "Person {number}",
 			"nameRequired": "Enter a name. This ticket needs the name of every person in the group."
 		}
-	}
+	},
+	"authLinks.verifyTitle": "Confirm your email address",
+	"authLinks.verifyBodyEmail": "Select Continue to confirm {email} and sign in to that account.",
+	"authLinks.verifyBody": "Select Continue to confirm your email address and sign in.",
+	"authLinks.continueButton": "Continue",
+	"authLinks.continuing": "Continuing...",
+	"authLinks.oidcTitle": "Finish signing in",
+	"authLinks.oidcBody": "Continue only if you started this sign-in yourself, in this browser. If you did not, close this page.",
+	"authLinks.oidcButton": "Continue signing in",
+	"authLinks.signedInAs": "You are signed in as {email}. If you continue, you leave that account.",
+	"authLinks.signedIn": "You are already signed in. If you continue, you leave that account.",
+	"authLinks.notNow": "Not now",
+	"markdown.regionLabel": "Formatted text"
 }

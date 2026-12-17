@@ -10,11 +10,6 @@ vi.mock('$lib/utils/cookies', async (importOriginal) => ({
 	getAccessTokenCookieOptions: () => ({ path: '/' }),
 	getRefreshTokenCookieOptions: () => ({ path: '/' })
 }));
-vi.mock('$lib/server/token-claim', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/server/token-claim')>()),
-	claimPendingTokens: vi.fn().mockResolvedValue({}),
-	setClaimFlashCookie: vi.fn()
-}));
 vi.mock('$lib/server/logger', () => ({
 	log: { debug: vi.fn(), warning: vi.fn(), error: vi.fn() }
 }));
@@ -22,31 +17,74 @@ vi.mock('$lib/seo', () => ({ buildSeo: () => ({}) }));
 vi.mock('$lib/seo/server', () => ({ resolveLang: () => 'en' }));
 
 import { accountVerifyEmail } from '$lib/api/generated/sdk.gen';
-import { claimPendingTokens } from '$lib/server/token-claim';
 import { authObtainTokenWithOtp } from '$lib/api/client';
 import { load, actions } from './+page.server';
 
 const mockedVerify = vi.mocked(accountVerifyEmail);
 
-function loadArgs(search: string) {
+function loadArgs(search: string, user?: { id: string; email?: string }) {
 	return {
 		url: new URL(`http://localhost:5173/verify${search}`),
 		request: new Request(`http://localhost:5173/verify${search}`),
 		cookies: { set: vi.fn(), get: vi.fn(), delete: vi.fn() },
 		fetch: vi.fn(),
-		locals: { tenant: null }
+		setHeaders: vi.fn(),
+		locals: { tenant: null, user }
 	} as unknown as Parameters<typeof load>[0];
 }
 
-async function loadRedirect(search: string): Promise<string> {
+function jwt(payload: object): string {
+	const enc = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+	return `${enc({ alg: 'HS256' })}.${enc(payload)}.sig`;
+}
+
+function verifyEvent(
+	fields: Record<string, string>,
+	cookieValues: Record<string, string> = {},
+	user?: { id: string; email?: string }
+) {
+	const body = new FormData();
+	for (const [k, v] of Object.entries(fields)) body.set(k, v);
+	const cookies = {
+		set: vi.fn(),
+		get: vi.fn((k: string) => cookieValues[k]),
+		delete: vi.fn()
+	};
+	const fetchFn = vi.fn();
+	return {
+		cookies,
+		fetchFn,
+		event: {
+			request: { formData: async () => body },
+			cookies,
+			fetch: fetchFn,
+			locals: { tenant: null, user },
+			setHeaders: vi.fn()
+		} as unknown as Parameters<typeof actions.verify>[0]
+	};
+}
+
+async function runVerify(
+	fields: Record<string, string>,
+	cookieValues: Record<string, string> = {},
+	user?: { id: string; email?: string }
+) {
+	const { cookies, fetchFn, event } = verifyEvent(fields, cookieValues, user);
 	try {
-		await load(loadArgs(search));
+		return { cookies, fetchFn, result: await actions.verify(event) };
 	} catch (err) {
-		const redirect = err as { status?: number; location?: string };
-		if (redirect.status === 303 && typeof redirect.location === 'string') return redirect.location;
+		const r = err as { status?: number; location?: string };
+		if (r.status === 303 && typeof r.location === 'string') {
+			return { cookies, fetchFn, redirect: r.location };
+		}
 		throw err;
 	}
-	throw new Error('load() did not redirect');
+}
+
+async function redirectFor(returnUrl?: string): Promise<string> {
+	const out = await runVerify({ token: 't', ...(returnUrl === undefined ? {} : { returnUrl }) });
+	if (!out.redirect) throw new Error('verify did not redirect');
+	return out.redirect;
 }
 
 beforeEach(() => {
@@ -58,47 +96,93 @@ beforeEach(() => {
 	} as never);
 });
 
+describe('/verify GET is inert', () => {
+	it('shows the missing-token error without a token', async () => {
+		expect(await load(loadArgs(''))).toMatchObject({
+			success: false,
+			error: m['serverErrors.public.verificationTokenMissing']()
+		});
+	});
+
+	it('calls no API and sets no cookie, and returns the confirm data', async () => {
+		const token = jwt({ email: 'ann@example.com' });
+		const args = loadArgs(`?token=${token}&returnUrl=%2Fx&return_host=h.example`);
+		const result = await load(args);
+		expect(mockedVerify).not.toHaveBeenCalled();
+		expect(args.cookies.set).not.toHaveBeenCalled();
+		expect(result).toMatchObject({
+			confirm: {
+				token,
+				returnUrl: '/x',
+				returnHost: 'h.example',
+				email: 'ann@example.com',
+				currentEmail: null,
+				expectedUser: ''
+			}
+		});
+		expect(args.setHeaders).toHaveBeenCalledWith(
+			expect.objectContaining({ 'Cache-Control': 'no-store' })
+		);
+	});
+
+	it('reports the signed-in address, or an empty string when it is unknown', async () => {
+		expect(await load(loadArgs('?token=t', { id: 'u1', email: 'me@example.com' }))).toMatchObject({
+			confirm: { currentEmail: 'me@example.com', expectedUser: 'u1' }
+		});
+		expect(await load(loadArgs('?token=t', { id: 'u1' }))).toMatchObject({
+			confirm: { currentEmail: '' }
+		});
+	});
+
+	it('shows no address for a token that does not decode or has no string email', async () => {
+		expect(await load(loadArgs('?token=garbage'))).toMatchObject({ confirm: { email: null } });
+		expect(await load(loadArgs(`?token=${jwt({ email: 5 })}`))).toMatchObject({
+			confirm: { email: null }
+		});
+	});
+});
+
 describe('/verify redirect target', () => {
 	it('lands on the profile page when there is no returnUrl', async () => {
-		expect(await loadRedirect('?token=t')).toBe('/account/profile');
+		const out = await runVerify({ token: 't' });
+		expect(out.redirect).toBe('/account/profile');
+		expect(out.cookies.set).toHaveBeenCalledWith('access_token', 'acc', expect.anything());
+		expect(out.cookies.set).toHaveBeenCalledWith('refresh_token', 'ref', expect.anything());
 	});
 
 	it('follows a safe relative returnUrl', async () => {
 		const target = '/oauth/authorize?client_id=x&resource=a&resource=b';
-		expect(await loadRedirect(`?token=t&returnUrl=${encodeURIComponent(target)}`)).toBe(target);
+		expect(await redirectFor(target)).toBe(target);
 	});
 
-	it('drops the ?et= of the event token that the verification just claimed (#1274)', async () => {
-		vi.mocked(claimPendingTokens).mockResolvedValueOnce({
-			event: { type: 'event', success: true, token: 'et-1' }
-		});
+	it('keeps the ?et= and makes no claim request (an invitation is never claimed here)', async () => {
 		const target = '/events/acme/gala?et=et-1';
-		expect(await loadRedirect(`?token=t&returnUrl=${encodeURIComponent(target)}`)).toBe(
-			'/events/acme/gala'
+		const out = await runVerify({ token: 't', returnUrl: target });
+		expect(out.redirect).toBe(target);
+		expect(out.fetchFn).not.toHaveBeenCalled();
+	});
+
+	it('sends a pending organization invitation to its join page, with no claim request', async () => {
+		const out = await runVerify(
+			{ token: 't', returnUrl: '/events/acme/gala' },
+			{ pending_org_token: 'org-tok' }
 		);
-	});
-
-	it('keeps the ?et= when no event token was claimed', async () => {
-		const target = '/events/acme/gala?et=et-1';
-		expect(await loadRedirect(`?token=t&returnUrl=${encodeURIComponent(target)}`)).toBe(target);
+		expect(out.redirect).toBe(
+			`/join/org/org-tok?returnUrl=${encodeURIComponent('/events/acme/gala')}`
+		);
+		expect(out.fetchFn).not.toHaveBeenCalled();
 	});
 
 	it('treats the once-decoded /%2F%2Fevil as a harmless path, not //evil', async () => {
-		expect(await loadRedirect('?token=t&returnUrl=%2F%252F%252Fevil')).toBe('/%2F%2Fevil');
+		expect(await redirectFor('/%2F%2Fevil')).toBe('/%2F%2Fevil');
 	});
 
-	it.each(['https://evil.com', '//evil.com', '/\\evil.com', 'javascript:alert(1)'])(
+	it.each(['https://evil.com', '//evil.com', '/\\evil.com', 'javascript:alert(1)', '/\t//evil'])(
 		'falls back to the profile page for %s',
 		async (value) => {
-			expect(await loadRedirect(`?token=t&returnUrl=${encodeURIComponent(value)}`)).toBe(
-				'/account/profile'
-			);
+			expect(await redirectFor(value)).toBe('/account/profile');
 		}
 	);
-
-	it('falls back for a tab-smuggled protocol-relative returnUrl (/\\t//evil)', async () => {
-		expect(await loadRedirect('?token=t&returnUrl=%2F%09%2F%2Fevil')).toBe('/account/profile');
-	});
 
 	it('does not redirect when verification fails', async () => {
 		mockedVerify.mockResolvedValue({
@@ -106,23 +190,67 @@ describe('/verify redirect target', () => {
 			error: { detail: 'expired' },
 			response: { ok: false, status: 400 }
 		} as never);
-		const result = await load(loadArgs('?token=t&returnUrl=%2Fx'));
-		expect(result).toMatchObject({ success: false });
+		const out = await runVerify({ token: 't', returnUrl: '/x' });
+		expect(out.redirect).toBeUndefined();
+		expect(out.result).toMatchObject({ success: false });
+		expect(out.cookies.set).not.toHaveBeenCalled();
+	});
+
+	it('does not spend the token when the session changed since the confirm step', async () => {
+		const token = jwt({ email: 'ann@example.com' });
+		const out = await runVerify(
+			{ token, returnUrl: '/x', returnHost: 'h.example', expectedUser: '' },
+			{},
+			{ id: 'u2', email: 'new@example.com' }
+		);
+		expect(mockedVerify).not.toHaveBeenCalled();
+		expect(out.cookies.set).not.toHaveBeenCalled();
+		expect(out.redirect).toBeUndefined();
+		expect(out.result).toEqual({
+			confirm: {
+				token,
+				returnUrl: '/x',
+				returnHost: 'h.example',
+				email: 'ann@example.com',
+				currentEmail: 'new@example.com',
+				expectedUser: 'u2'
+			}
+		});
+	});
+
+	it('spends the token when the session is the one that was confirmed', async () => {
+		const out = await runVerify(
+			{ token: 't', expectedUser: 'u1' },
+			{},
+			{ id: 'u1', email: 'a@example.com' }
+		);
+		expect(mockedVerify).toHaveBeenCalled();
+		expect(out.redirect).toBe('/account/profile');
+	});
+
+	it('refuses a post without a token', async () => {
+		const out = await runVerify({});
+		expect(out.result).toMatchObject({
+			success: false,
+			error: m['serverErrors.public.verificationTokenMissing']()
+		});
+		expect(mockedVerify).not.toHaveBeenCalled();
 	});
 });
 
 describe('/verify typed link-token errors (BE #1373)', () => {
-	function rejectWith(error: unknown): void {
+	function rejectWith(error: unknown, status = 400): void {
 		mockedVerify.mockResolvedValue({
 			data: undefined,
 			error,
-			response: new Response(null, { status: 400 })
+			response: new Response(null, { status })
 		} as never);
 	}
+	const run = async () => (await runVerify({ token: 't' })).result;
 
 	it('shows the expired copy for code token_expired', async () => {
 		rejectWith({ detail: 'Token has expired.', code: 'token_expired' });
-		expect(await load(loadArgs('?token=t'))).toMatchObject({
+		expect(await run()).toMatchObject({
 			success: false,
 			error: m['serverErrors.public.verificationTokenExpired']()
 		});
@@ -130,7 +258,7 @@ describe('/verify typed link-token errors (BE #1373)', () => {
 
 	it('shows the invalid copy for code invalid_token', async () => {
 		rejectWith({ detail: 'Invalid token.', code: 'invalid_token' });
-		expect(await load(loadArgs('?token=t'))).toMatchObject({
+		expect(await run()).toMatchObject({
 			success: false,
 			error: m['serverErrors.public.verificationTokenInvalid']()
 		});
@@ -138,17 +266,14 @@ describe('/verify typed link-token errors (BE #1373)', () => {
 
 	it('shows the backend detail for a code-less 400', async () => {
 		rejectWith({ detail: 'Token has been used.' });
-		expect(await load(loadArgs('?token=t'))).toMatchObject({
-			success: false,
-			error: 'Token has been used.'
-		});
+		expect(await run()).toMatchObject({ success: false, error: 'Token has been used.' });
 	});
 
 	it.each(['Invalid token: Not enough segments', 'Ungültiger Token: boom'])(
 		'treats the legacy code-less "%s" as invalid, never showing the raw text',
 		async (detail) => {
 			rejectWith({ detail });
-			const result = await load(loadArgs('?token=t'));
+			const result = await run();
 			expect(result).toMatchObject({
 				error: m['serverErrors.public.verificationTokenInvalid']()
 			});
@@ -157,25 +282,15 @@ describe('/verify typed link-token errors (BE #1373)', () => {
 	);
 
 	it('maps a 429 to the rate-limit copy, never the raw detail', async () => {
-		mockedVerify.mockResolvedValue({
-			data: undefined,
-			error: { detail: 'Request was throttled.' },
-			response: new Response(null, { status: 429 })
-		} as never);
-		expect(await load(loadArgs('?token=t'))).toMatchObject({
-			error: m['serverErrors.public.tooManyAttempts']()
-		});
+		rejectWith({ detail: 'Request was throttled.' }, 429);
+		expect(await run()).toMatchObject({ error: m['serverErrors.public.tooManyAttempts']() });
 	});
 
 	it.each([401, 403, 500])(
 		'maps a %i to the generic failure copy, no raw detail',
 		async (status) => {
-			mockedVerify.mockResolvedValue({
-				data: undefined,
-				error: { detail: 'Internal secret detail' },
-				response: new Response(null, { status })
-			} as never);
-			const result = await load(loadArgs('?token=t'));
+			rejectWith({ detail: 'Internal secret detail' }, status);
+			const result = await run();
 			expect(result).toMatchObject({ error: m['serverErrors.public.verificationFailed']() });
 			expect(JSON.stringify(result)).not.toContain('secret');
 		}
@@ -187,8 +302,7 @@ describe('/verify typed link-token errors (BE #1373)', () => {
 			error: new TypeError('fetch failed'),
 			response: undefined
 		} as never);
-		const result = await load(loadArgs('?token=t'));
-		expect(result).toMatchObject({
+		expect(await run()).toMatchObject({
 			success: false,
 			error: m['serverErrors.public.unexpectedErrorVerification']()
 		});
@@ -237,19 +351,20 @@ describe('/verify 2FA challenge', () => {
 			error: undefined,
 			response: { ok: true, status: 200 }
 		} as never);
-		const args = {
-			...loadArgs('?token=t&returnUrl=%2Fx&return_host=h.example'),
-			setHeaders: vi.fn()
-		};
-		const result = await load(args as never);
+		const { cookies, event } = verifyEvent({
+			token: 't',
+			returnUrl: '/x',
+			returnHost: 'h.example'
+		});
+		const result = await actions.verify(event);
 		expect(result).toMatchObject({
 			success: true,
 			otp: { tempToken: 'tmp-1' },
 			returnUrl: '/x',
 			returnHost: 'h.example'
 		});
-		expect(args.cookies.set).not.toHaveBeenCalled();
-		expect(args.setHeaders).toHaveBeenCalledWith({
+		expect(cookies.set).not.toHaveBeenCalled();
+		expect(event.setHeaders).toHaveBeenCalledWith({
 			'Cache-Control': 'no-store',
 			'Referrer-Policy': 'no-referrer'
 		});

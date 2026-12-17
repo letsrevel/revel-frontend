@@ -87,7 +87,7 @@ post-processes the response (see [Canonical redirects](#canonical-redirects-from
 | `login`, `logout`, `register`, `password-reset`, `verify`                        | Allowed                                                                   |
 | `account` (except the four platform pages below), `dashboard`, `legal`, `unsubscribe`, `join` | Allowed                                                      |
 | `/account/referral...`, `/account/developer-apps...`, `/account/connected-apps...`, `/account/ownership-transfers...` | 302 to the same path and query on the platform origin                   |
-| `api`, `_app`, `.well-known`, `auth/callback` (other `auth/*` paths, such as the platform-only `/auth/oidc/confirm`, go to `/`)                                             | Allowed                                                                   |
+| `api`, `_app`, `.well-known`, `auth/callback`, `auth/oidc/start/{provider}` (other `auth/*` paths, such as the platform-only `/auth/oidc/confirm`, go to `/`)                                             | Allowed                                                                   |
 | `robots.txt`, `feed.xml`, `opensearch.xml`, `oembed`                             | Allowed (each handler is tenant-aware, see [SEO](#seo-on-tenant-hosts))   |
 | `llms.txt`                                                                       | Allowed through the router; the handler itself returns 404 on a tenant host (platform marketing copy) |
 | `sitemap.xml`, `sitemap-static.xml`, `sitemap-{events,series,orgs}-N.xml`, `favicon[-x].{png,ico,svg}`, `manifest.{json,webmanifest}` (anchored patterns, so a lookalike such as `/manifesto` is not matched) | Allowed |
@@ -510,7 +510,10 @@ above. See [`tests/e2e/README.md`](../tests/e2e/README.md) for the full environm
 The backend contract is revel-backend#1895 (`docs/architecture/white-label.md`, "SSO on custom
 domains"). The frontend parts:
 
-- **Start.** `SsoProviderButtons.svelte` adds `return_host=<page.url.hostname>` on a tenant host.
+- **Start.** `SsoProviderButtons.svelte` links to the app's own `/auth/oidc/start/{provider}`
+  (allowed on a tenant host). For a same-origin request (`Sec-Fetch-Site: same-origin`, so our own
+  button) it sets a short-lived httpOnly `oidc_flow` cookie (path `/auth`), then it redirects to the
+  backend start URL. On a tenant host the link adds `return_host=<page.url.hostname>`.
 - **Confirm (platform only).** `src/routes/auth/oidc/confirm/` has `ssr = false`, because
   `POST /api/auth/oidc/confirm/describe` and `POST /api/auth/oidc/confirm` need the browser's
   credentialed fetch: an HttpOnly cookie on the API host and the platform `Origin`. The page reads the
@@ -521,8 +524,14 @@ domains"). The frontend parts:
   `Cache-Control: no-store` and `Referrer-Policy: no-referrer` on its document, because a load function
   cannot set headers on an `ssr = false` document. Tenant routing sends
   `/auth/oidc/confirm` on a custom domain to `/` and drops the token.
-- **Callback.** `/auth/callback` on the custom domain exchanges the token. The backend binds the
-  session to the token's host. The session is not persistent on a tenant host (no remember-me).
+- **Callback.** `/auth/callback` on the custom domain exchanges the token. It does so at once only
+  when the `oidc_flow` cookie is present and nobody is signed in on that host; it clears the cookie
+  (single use). Otherwise it shows a "Continue signing in" button that posts the token. The cookie
+  means "a sign-in was started from this site, recently"; it is not tied to one token. The platform
+  login page clears the platform cookie after `?error=oidc_*`; a failed sign-in started on a custom
+  domain also lands on the platform login page, so that host's cookie simply expires (10 minutes).
+  The backend binds the session to the token's host. The session is
+  not persistent on a tenant host (no remember-me).
 - **Errors.** `?error=oidc_staff_tenant` (staff and superuser accounts are refused on custom domains)
   has its own login message. A `403` with `code: "tenant_session"` (an action that needs a platform
   session, for example creating invitation links or connecting Telegram) shows "sign in on the main

@@ -1,178 +1,98 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { Cookies } from '@sveltejs/kit';
+import { pendingInvitationTarget } from './token-claim';
 
-const eventClaim = vi.hoisted(() => vi.fn());
-const orgClaim = vi.hoisted(() => vi.fn());
-vi.mock('$lib/api/generated/sdk.gen', () => ({
-	organizationClaimInvitation: orgClaim,
-	eventpublicdiscoveryClaimInvitation: eventClaim
-}));
-
-import {
-	claimPendingTokens,
-	dropClaimedEventToken,
-	setClaimFlashCookie,
-	type ClaimResults
-} from './token-claim';
-
-interface FakeCookies {
-	cookies: Cookies;
-	set: ReturnType<typeof vi.fn>;
-	del: ReturnType<typeof vi.fn>;
-}
-
-function fakeCookies(values: Record<string, string>): FakeCookies {
-	const set = vi.fn();
-	const del = vi.fn();
-	const cookies = {
-		get: (name: string) => values[name],
-		set,
-		delete: del
-	} as unknown as Cookies;
-	return { cookies, set, del };
-}
-
-const fakeFetch = vi.fn() as unknown as typeof fetch;
-
-describe('claimPendingTokens (event token)', () => {
-	beforeEach(() => eventClaim.mockReset());
-
-	it('records the claimed token and deletes the cookie with the attributes it was set with', async () => {
-		eventClaim.mockResolvedValue({ response: { ok: true }, data: { name: 'Gala', slug: 'gala' } });
-		const { cookies, del } = fakeCookies({ pending_event_token: 'et-1' });
-
-		const results = await claimPendingTokens(cookies, 'acc', fakeFetch);
-
-		expect(results.event).toMatchObject({ success: true, token: 'et-1', slug: 'gala' });
-		expect(del).toHaveBeenCalledWith(
-			'pending_event_token',
-			expect.objectContaining({ path: '/', httpOnly: true, sameSite: 'lax' })
-		);
-	});
-
-	it('records no token for a failed claim', async () => {
-		eventClaim.mockResolvedValue({ response: { ok: false }, data: undefined });
-		const { cookies } = fakeCookies({ pending_event_token: 'et-1' });
-
-		const results = await claimPendingTokens(cookies, 'acc', fakeFetch);
-
-		expect(results.event).toEqual({ type: 'event', success: false });
-	});
-});
-
-const profileBlockBody = {
-	allowed: false,
-	next_step: 'complete_profile',
-	reason_code: 'requires_full_profile',
-	missing_profile_fields: ['pronouns']
-};
-
-describe('claimPendingTokens (organization token, complete profile #1455)', () => {
-	beforeEach(() => orgClaim.mockReset());
-
-	it('reports a profile refusal as a fixable failure and still deletes the cookie', async () => {
-		orgClaim.mockResolvedValue({ response: { ok: false }, error: profileBlockBody });
-		const { cookies, del } = fakeCookies({ pending_org_token: 'ot-secret' });
-
-		const results = await claimPendingTokens(cookies, 'acc', fakeFetch);
-
-		expect(results.organization).toEqual({
-			type: 'organization',
-			success: false,
-			reason: 'complete_profile'
-		});
-		expect(del).toHaveBeenCalledWith('pending_org_token', expect.anything());
-	});
-
-	it('flashes the profile refusal without the token id', () => {
-		const { cookies, set } = fakeCookies({});
-		setClaimFlashCookie(cookies, {
-			organization: { type: 'organization', success: false, reason: 'complete_profile' }
-		});
-
-		expect(set).toHaveBeenCalledTimes(1);
-		const decoded = Buffer.from(set.mock.calls[0][1] as string, 'base64').toString();
-		expect(JSON.parse(decoded)).toEqual([
-			{ type: 'organization', success: false, reason: 'complete_profile' }
-		]);
-		expect(decoded).not.toContain('ot-secret');
-	});
-
-	it('does not flash a generic failure', async () => {
-		orgClaim.mockResolvedValue({ response: { ok: false }, error: { message: 'expired' } });
-		const { cookies } = fakeCookies({ pending_org_token: 'ot-1' });
-		const results = await claimPendingTokens(cookies, 'acc', fakeFetch);
-		expect(results.organization).toEqual({ type: 'organization', success: false });
-
-		const flash = fakeCookies({});
-		setClaimFlashCookie(flash.cookies, results);
-		expect(flash.set).not.toHaveBeenCalled();
-	});
-});
-
-describe('setClaimFlashCookie', () => {
-	it('never puts the token id into the client-readable flash cookie', () => {
-		const { cookies, set } = fakeCookies({});
-		setClaimFlashCookie(cookies, {
-			event: { type: 'event', success: true, name: 'Gala', slug: 'gala', token: 'et-secret' }
-		});
-
-		const encoded = set.mock.calls[0][1] as string;
-		const decoded = Buffer.from(encoded, 'base64').toString();
-		expect(decoded).toContain('gala');
-		expect(decoded).not.toContain('et-secret');
-	});
-});
-
-describe('dropClaimedEventToken', () => {
-	const claimed: ClaimResults = {
-		event: { type: 'event', success: true, token: 'et-1' }
+function fakeCookies(initial: Record<string, string> = {}) {
+	const jar = new Map<string, string>(Object.entries(initial));
+	const deleted: Array<{ name: string; options: Record<string, unknown> }> = [];
+	return {
+		cookies: {
+			get: vi.fn((name: string) => jar.get(name)),
+			delete: vi.fn((name: string, options: Record<string, unknown>) => {
+				jar.delete(name);
+				deleted.push({ name, options });
+			})
+		} as unknown as Cookies,
+		jar,
+		deleted
 	};
+}
 
-	it('removes the claimed ?et= and keeps the rest of the URL', () => {
-		expect(dropClaimedEventToken('/events/acme/gala?et=et-1&tab=info#tickets', claimed)).toBe(
-			'/events/acme/gala?tab=info#tickets'
-		);
-		expect(dropClaimedEventToken('/events/acme/gala?et=et-1', claimed)).toBe('/events/acme/gala');
+describe('pendingInvitationTarget', () => {
+	it('returns the target unchanged when no invitation is pending', () => {
+		const { cookies } = fakeCookies();
+		expect(pendingInvitationTarget(cookies, '/dashboard')).toBe('/dashboard');
 	});
 
-	it('keeps an ?et= for another token', () => {
-		expect(dropClaimedEventToken('/events/acme/gala?et=et-2', claimed)).toBe(
-			'/events/acme/gala?et=et-2'
+	it('sends a pending organization invitation to its confirmation page, keeping the way back', () => {
+		const { cookies, jar, deleted } = fakeCookies({ pending_org_token: 'org-tok' });
+
+		const target = pendingInvitationTarget(cookies, '/events/acme/party?x=1');
+
+		expect(target).toBe('/join/org/org-tok?returnUrl=%2Fevents%2Facme%2Fparty%3Fx%3D1');
+		// An interrupted redirect must keep the cookie: the join page deletes it.
+		expect(jar.get('pending_org_token')).toBe('org-tok');
+		expect(deleted).toEqual([]);
+	});
+
+	it('sends a pending event invitation to its confirmation page', () => {
+		const { cookies, jar } = fakeCookies({ pending_event_token: 'evt-tok' });
+
+		expect(pendingInvitationTarget(cookies, '/dashboard')).toBe(
+			'/join/event/evt-tok?returnUrl=%2Fdashboard'
+		);
+		expect(jar.get('pending_event_token')).toBe('evt-tok');
+	});
+
+	it('sends an organization invitation to its join page even from the org page that carries it', () => {
+		// The org page offers no claim for a staff invitation, or for a member; the join page does.
+		const org = fakeCookies({ pending_org_token: 'org-tok' });
+		expect(pendingInvitationTarget(org.cookies, '/org/acme?ot=org-tok')).toBe(
+			'/join/org/org-tok?returnUrl=%2Forg%2Facme%3Fot%3Dorg-tok'
 		);
 	});
 
-	it('keeps the target when no event token was claimed', () => {
-		const failed: ClaimResults = { event: { type: 'event', success: false } };
-		expect(dropClaimedEventToken('/events/acme/gala?et=et-1', failed)).toBe(
-			'/events/acme/gala?et=et-1'
+	it('sends an event invitation to its join page even from the event page that carries it', () => {
+		const event = fakeCookies({ pending_event_token: 'evt tok' });
+		expect(pendingInvitationTarget(event.cookies, '/events/acme/party?a=b&et=evt%20tok#t')).toBe(
+			'/join/event/evt%20tok?returnUrl=%2Fevents%2Facme%2Fparty%3Fa%3Db%26et%3Devt%2520tok%23t'
 		);
-		expect(dropClaimedEventToken('/events/acme/gala?et=et-1', {})).toBe(
-			'/events/acme/gala?et=et-1'
+		expect(event.jar.get('pending_event_token')).toBe('evt tok');
+	});
+
+	it('still prompts when the target carries a different token', () => {
+		const { cookies } = fakeCookies({ pending_org_token: 'org-tok' });
+		expect(pendingInvitationTarget(cookies, '/org/acme?ot=other')).toBe(
+			'/join/org/org-tok?returnUrl=%2Forg%2Facme%3Fot%3Dother'
 		);
 	});
 
-	it.each(['/.//evil.com/x?et=et-1', '/a/..//evil.com?et=et-1', '/%2e//evil.com?et=et-1'])(
-		'never turns the safe path %s into a protocol-relative URL',
+	it('prompts for the organization first and keeps the event invitation for later', () => {
+		const { cookies, jar } = fakeCookies({
+			pending_org_token: 'org-tok',
+			pending_event_token: 'evt-tok'
+		});
+
+		expect(pendingInvitationTarget(cookies, '/dashboard')).toMatch(/^\/join\/org\/org-tok\?/);
+		expect(jar.get('pending_event_token')).toBe('evt-tok');
+	});
+
+	it.each(['/join/event/evt-A?returnUrl=%2Fevents%2Facme%2Fparty', '/join/org/org-A'])(
+		'keeps an explicit join page target (%s) ahead of a pending invitation',
 		(target) => {
-			const result = dropClaimedEventToken(target, claimed);
-			expect(result.startsWith('//')).toBe(false);
-			expect(result).toBe(target.slice(0, target.indexOf('?')));
+			const { cookies, jar } = fakeCookies({
+				pending_org_token: 'org-B',
+				pending_event_token: 'evt-B'
+			});
+			expect(pendingInvitationTarget(cookies, target)).toBe(target);
+			expect(jar.get('pending_org_token')).toBe('org-B');
+			expect(jar.get('pending_event_token')).toBe('evt-B');
 		}
 	);
 
-	it('keeps the other query parts byte for byte', () => {
-		expect(dropClaimedEventToken('/events/o/e?tab&q=a%20b&et=et-1&x=1+2', claimed)).toBe(
-			'/events/o/e?tab&q=a%20b&x=1+2'
-		);
-	});
-
-	it('matches an encoded token value', () => {
-		const special: ClaimResults = { event: { type: 'event', success: true, token: 'a b/c' } };
-		expect(dropClaimedEventToken('/e?et=a%20b%2Fc', special)).toBe('/e');
-	});
-
-	it('keeps a target without ?et= as it is', () => {
-		expect(dropClaimedEventToken('/dashboard', claimed)).toBe('/dashboard');
+	it('encodes a hostile token value into one path segment', () => {
+		const { cookies } = fakeCookies({ pending_org_token: '../../evil?x=1' });
+		const target = pendingInvitationTarget(cookies, '/dashboard');
+		expect(target.startsWith('/join/org/..%2F..%2Fevil%3Fx%3D1?returnUrl=')).toBe(true);
 	});
 });

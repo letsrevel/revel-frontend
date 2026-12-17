@@ -1,7 +1,7 @@
 import { test, expect } from '../../support/fixtures';
 import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 import { createTicketedEvent, inviteToEvent, uniqueEmail } from '../../support/factories';
-import { extractLink, waitForEmail } from '../../support/mailpit';
+import { extractLink, openVerificationLink, waitForEmail } from '../../support/mailpit';
 import { fillRegistrationForm } from '../../support/auth-forms';
 
 // J2.3 (USER_JOURNEYS.md) — inviting an email with no account creates a
@@ -35,7 +35,7 @@ test.describe('J2 pending invitation auto-links on registration @p1', () => {
 		// …and verify it (subject filter keeps us off the invitation email).
 		const verification = await waitForEmail({ to: email, subject: 'Verify your email' });
 		const link = extractLink(verification, /token=/);
-		await page.goto(link);
+		await openVerificationLink(page, link);
 		await page.waitForURL(/\/account\/profile/);
 
 		// The pending invitation was auto-converted: it shows up as a real

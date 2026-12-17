@@ -19,12 +19,12 @@ vi.mock('$app/navigation', () => ({
 	afterNavigate: (fn: () => void) => navListeners.push(fn)
 }));
 
-const pageState = vi.hoisted(() => ({ pathname: '/join/event/token-1' }));
+const pageState = vi.hoisted(() => ({ pathname: '/join/event/token-1', search: '' }));
 vi.mock('$app/state', () => ({
 	page: {
 		data: {},
 		get url() {
-			return new URL(`http://localhost${pageState.pathname}`);
+			return new URL(`http://localhost${pageState.pathname}${pageState.search}`);
 		}
 	}
 }));
@@ -369,5 +369,104 @@ describe('join event page — token change during a claim', () => {
 
 		expect(gotoMock).not.toHaveBeenCalled();
 		expect(toastSuccess).not.toHaveBeenCalled();
+	});
+});
+
+describe('join event page, "Not now" link', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		authState.isAuthenticated = true;
+		authState.accessToken = 'jwt';
+		pageState.search = '';
+	});
+
+	it('links back to a safe returnUrl', () => {
+		pageState.search = `?returnUrl=${encodeURIComponent('/org/acme')}`;
+		renderPage({});
+		expect(screen.getByRole('link', { name: 'Not now' })).toHaveAttribute('href', '/org/acme');
+	});
+
+	it.each(['//evil.example', 'https://evil.example'])('ignores hostile returnUrl %s', (raw) => {
+		pageState.search = `?returnUrl=${encodeURIComponent(raw)}`;
+		renderPage({});
+		expect(screen.queryByRole('link', { name: 'Not now' })).not.toBeInTheDocument();
+	});
+
+	it.each([
+		['/events/test-org/test-event', '/events/test-org/test-event?et=token-1'],
+		['/events/test-org/test-event?x=1', '/events/test-org/test-event?x=1&et=token-1'],
+		['/events/test-org/test-event?x=1#top', '/events/test-org/test-event?x=1&et=token-1#top'],
+		['/events/test-org/test-event#top', '/events/test-org/test-event?et=token-1#top'],
+		['/events/test-org/test-event?et=other', '/events/test-org/test-event?et=other'],
+		['/events/test-org/test-event?a=1&et=', '/events/test-org/test-event?a=1&et=token-1'],
+		['/events/test-org/test-event?et&a=1', '/events/test-org/test-event?a=1&et=token-1'],
+		['/events/test-org/test-event?', '/events/test-org/test-event?et=token-1'],
+		// Another event, a longer path or another org never receive the token.
+		['/events/other-org/party', '/events/other-org/party'],
+		['/events/test-org/other-event?x=1', '/events/test-org/other-event?x=1'],
+		['/events/test-org/test-event/tickets', '/events/test-org/test-event/tickets'],
+		['/events/test-org/test-event-2', '/events/test-org/test-event-2'],
+		['/org/acme', '/org/acme'],
+		['/eventsx/acme', '/eventsx/acme']
+	])('carries the token to the event page: %s -> %s', (back, expected) => {
+		pageState.search = `?returnUrl=${encodeURIComponent(back)}`;
+		renderPage({});
+		expect(screen.getByRole('link', { name: 'Not now' })).toHaveAttribute('href', expected);
+	});
+
+	it('is absent without a returnUrl', () => {
+		renderPage({});
+		expect(screen.queryByRole('link', { name: 'Not now' })).not.toBeInTheDocument();
+	});
+
+	it('does not add the token on the rejection state', () => {
+		pageState.search = `?returnUrl=${encodeURIComponent('/events/test-org/test-event')}`;
+		renderPage({
+			token: null,
+			rejection: {
+				message: 'gone',
+				reason: 'used_up',
+				event_name: 'E',
+				event_slug: 'test-event',
+				organization_slug: 'test-org'
+			}
+		});
+		expect(screen.getByRole('link', { name: 'Not now' })).toHaveAttribute(
+			'href',
+			'/events/test-org/test-event'
+		);
+	});
+});
+
+describe('join event page, "Not now" survives rejection and sign-in', () => {
+	const back = '/org/acme';
+	beforeEach(() => {
+		vi.clearAllMocks();
+		pageState.search = `?returnUrl=${encodeURIComponent(back)}`;
+	});
+
+	it('is offered on the rejection state', () => {
+		authState.isAuthenticated = true;
+		renderPage({
+			token: null,
+			rejection: {
+				message: 'gone',
+				reason: 'used_up',
+				event_name: 'E',
+				event_slug: '',
+				organization_slug: ''
+			}
+		});
+		expect(screen.getByRole('link', { name: 'Not now' })).toHaveAttribute('href', back);
+	});
+
+	it('carries returnUrl through sign-in', async () => {
+		authState.isAuthenticated = false;
+		renderPage({});
+		await userEvent.click(screen.getByRole('button', { name: m['joinEventPage.signInButton']() }));
+		const target = String(gotoMock.mock.calls[0]?.[0]);
+		expect(target).toContain(
+			encodeURIComponent(`/join/event/token-1?returnUrl=${encodeURIComponent(back)}`)
+		);
 	});
 });

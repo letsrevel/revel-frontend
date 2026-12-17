@@ -1,43 +1,69 @@
 import DOMPurify from 'isomorphic-dompurify';
 
+/** Code-highlighting class emitted by marked, e.g. `language-ts`. */
+const LANGUAGE_CLASS = /^language-[\w-]+$/;
+
+/**
+ * Keep `class` only on <code> elements whose whole value is a
+ * `language-*` class. Other class utilities could position content
+ * over the page, so every other class is dropped.
+ */
+function filterClassAttribute(
+	node: Element,
+	data: { attrName: string; attrValue: string; keepAttr: boolean }
+): void {
+	if (data.attrName !== 'class') return;
+	const isCode = node.nodeName === 'CODE';
+	if (!isCode || !LANGUAGE_CLASS.test(data.attrValue)) {
+		data.keepAttr = false;
+	}
+}
+
 /**
  * Sanitize HTML string to prevent XSS attacks.
  * Uses DOMPurify with a restrictive allowlist.
  */
 export function sanitizeHtml(dirty: string): string {
-	return DOMPurify.sanitize(dirty, {
-		ALLOWED_TAGS: [
-			'b',
-			'i',
-			'em',
-			'strong',
-			'a',
-			'p',
-			'br',
-			'ul',
-			'ol',
-			'li',
-			'code',
-			'pre',
-			'blockquote',
-			'h1',
-			'h2',
-			'h3',
-			'h4',
-			'h5',
-			'h6',
-			'hr',
-			'del',
-			'table',
-			'thead',
-			'tbody',
-			'tr',
-			'th',
-			'td'
-		],
-		ALLOWED_ATTR: ['href', 'target', 'rel', 'class'],
-		ALLOW_DATA_ATTR: false
-	});
+	DOMPurify.addHook('uponSanitizeAttribute', filterClassAttribute);
+	try {
+		return DOMPurify.sanitize(dirty, {
+			ALLOWED_TAGS: [
+				'b',
+				'i',
+				'em',
+				'strong',
+				'a',
+				'p',
+				'br',
+				'ul',
+				'ol',
+				'li',
+				'code',
+				'pre',
+				'blockquote',
+				'h1',
+				'h2',
+				'h3',
+				'h4',
+				'h5',
+				'h6',
+				'hr',
+				'del',
+				'table',
+				'thead',
+				'tbody',
+				'tr',
+				'th',
+				'td'
+			],
+			ALLOWED_ATTR: ['href', 'target', 'rel'],
+			// Added so the uponSanitizeAttribute hook sees `class`; the hook decides.
+			ADD_ATTR: ['class'],
+			ALLOW_DATA_ATTR: false
+		});
+	} finally {
+		DOMPurify.removeHook('uponSanitizeAttribute');
+	}
 }
 
 /**

@@ -12926,5 +12926,17 @@
 			"unnamedPerson": "Persona {number}",
 			"nameRequired": "Inserisci un nome. Questo biglietto richiede il nome di ogni persona del gruppo."
 		}
-	}
+	},
+	"authLinks.verifyTitle": "Conferma il tuo indirizzo email",
+	"authLinks.verifyBodyEmail": "Seleziona Continua per confermare {email} e accedere con questo account.",
+	"authLinks.verifyBody": "Seleziona Continua per confermare il tuo indirizzo email e accedere.",
+	"authLinks.continueButton": "Continua",
+	"authLinks.continuing": "Un momento...",
+	"authLinks.oidcTitle": "Completa l'accesso",
+	"authLinks.oidcBody": "Continua solo se hai avviato tu questo accesso, in questo browser. Altrimenti chiudi questa pagina.",
+	"authLinks.oidcButton": "Continua l'accesso",
+	"authLinks.signedInAs": "Hai effettuato l'accesso come {email}. Se continui, esci da questo account.",
+	"authLinks.signedIn": "Hai già effettuato l'accesso. Se continui, esci da questo account.",
+	"authLinks.notNow": "Non ora",
+	"markdown.regionLabel": "Testo formattato"
 }

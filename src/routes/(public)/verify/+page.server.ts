@@ -10,12 +10,7 @@ import {
 } from '$lib/utils/cookies';
 import { extractErrorMessage } from '$lib/utils/errors';
 import { getApiFailure, linkTokenFailureMessage } from '$lib/server/api-result';
-import {
-	claimPendingTokens,
-	dropClaimedEventToken,
-	setClaimFlashCookie,
-	type ClaimResults
-} from '$lib/server/token-claim';
+import { pendingInvitationTarget } from '$lib/server/token-claim';
 import { log } from '$lib/server/logger';
 import { sessionRememberMe } from '$lib/server/session';
 import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
@@ -24,9 +19,10 @@ import { resolveReturnTarget } from '$lib/server/tenant-canonical';
 import { buildSeo } from '$lib/seo';
 import { resolveLang } from '$lib/seo/server';
 import { safeReturnUrl } from '$lib/utils/safe-redirect';
+import { decodeJWT } from '$lib/utils/impersonation';
 
 /**
- * Cookies, invitation-token claim and redirect for a freshly verified session.
+ * Cookies and redirect for a freshly verified session.
  * Returns the custom-domain way back when there is one (#1070), otherwise
  * throws the redirect. `returnHost` / `returnUrl` are untrusted (query string
  * or hidden field) and re-validated here.
@@ -59,14 +55,6 @@ async function finishVerifiedSession(
 		);
 	}
 
-	// Attempt to claim any pending invitation tokens
-	// This is done silently - failures won't interrupt the verification flow
-	let claimResults: ClaimResults = {};
-	if (access) {
-		claimResults = await claimPendingTokens(cookies, access, fetchFn);
-		setClaimFlashCookie(cookies, claimResults);
-	}
-
 	// Registered on a custom domain (#1070): offer the way back with an
 	// explicit button, never an automatic redirect. An org owner can make
 	// Revel send genuine emails to any address with their tenant Origin, so
@@ -79,20 +67,23 @@ async function finishVerifiedSession(
 	// returnUrl (registration with `?returnUrl=`, BE #1023); the profile
 	// page otherwise, so a new user can complete their profile. The link
 	// is attacker-craftable, so the value goes through safeReturnUrl.
+	// A pending invitation is never claimed here; its join page asks first.
 	throw redirect(
 		303,
-		dropClaimedEventToken(safeReturnUrl(returnUrl, '/account/profile'), claimResults)
+		pendingInvitationTarget(cookies, safeReturnUrl(returnUrl, '/account/profile'))
 	);
 }
 
-export const load: PageServerLoad = async ({
-	url,
-	request,
-	fetch,
-	cookies,
-	locals,
-	setHeaders
-}) => {
+/** Address the link verifies, for DISPLAY ONLY. The server re-checks the token. */
+function emailFromToken(token: string): string | null {
+	const email = decodeJWT(token)?.email;
+	return typeof email === 'string' && email ? email : null;
+}
+
+// Opening the link only shows a confirmation. The token is spent by the
+// `verify` action (a POST), so a mail scanner or a stray GET cannot burn it,
+// and a link cannot swap the visitor's session by itself.
+export const load: PageServerLoad = async ({ url, request, locals, setHeaders }) => {
 	const lang = resolveLang(request);
 	const seo = buildSeo({ kind: 'auth', url, lang, page: 'verify', tenant: locals.tenant });
 	const token = url.searchParams.get('token');
@@ -105,107 +96,115 @@ export const load: PageServerLoad = async ({
 		};
 	}
 
-	try {
-		log.debug('verify_started');
-
-		// Verify the email token
-		const response = await accountVerifyEmail({
-			body: { token },
-			fetch
-		});
-
-		log.debug('verify_response_received', { ok: response.response?.ok });
-
-		// Check response status - API client returns { data } on success, { error } on failure
-		if (response.response?.ok && response.data) {
-			const tokens = response.data.token;
-
-			// The account has 2FA: the email is verified, but the session is
-			// withheld until the code is given. No cookies are set here; the temp
-			// token lives only in the rendered form.
-			if (isOtpChallenge(tokens)) {
-				otpPageHeaders(setHeaders);
-				return {
-					seo,
-					success: true,
-					error: null,
-					otp: { tempToken: tokens.token },
-					returnUrl: url.searchParams.get('returnUrl') ?? '',
-					returnHost: url.searchParams.get('return_host') ?? ''
-				};
-			}
-
-			if (!('access' in tokens)) {
-				return {
-					seo,
-					success: false,
-					error: m['serverErrors.public.invalidServerResponse']()
-				};
-			}
-
-			const returnTo = await finishVerifiedSession(
-				cookies,
-				tokens,
-				fetch,
-				locals,
-				url.searchParams.get('return_host'),
-				url.searchParams.get('returnUrl')
-			);
-			return { seo, success: true, error: null, returnTo };
+	otpPageHeaders(setHeaders);
+	return {
+		seo,
+		confirm: {
+			token,
+			returnUrl: url.searchParams.get('returnUrl') ?? '',
+			returnHost: url.searchParams.get('return_host') ?? '',
+			email: emailFromToken(token),
+			currentEmail: locals.user ? (locals.user.email ?? '') : null,
+			// The account the card names; the action checks it again on the click.
+			expectedUser: locals.user?.id ?? ''
 		}
-
-		// If response was not ok, handle the error
-		const failure = getApiFailure(response);
-		if (failure) {
-			// No response at all: never show the transport error text.
-			if (failure.network) {
-				return {
-					seo,
-					success: false,
-					error: m['serverErrors.public.unexpectedErrorVerification']()
-				};
-			}
-			// Only a 400 is a link-token refusal; 429 and 5xx never show raw detail.
-			let error: string = m['serverErrors.public.verificationFailed']();
-			if (failure.status === 400) {
-				error = linkTokenFailureMessage(failure.body, {
-					invalid: m['serverErrors.public.verificationTokenInvalid'](),
-					expired: m['serverErrors.public.verificationTokenExpired'](),
-					fallback: m['serverErrors.public.verificationFailed']()
-				}).message;
-			} else if (failure.status === 429) {
-				error = m['serverErrors.public.tooManyAttempts']();
-			}
-			return { seo, success: false, error };
-		}
-
-		// Neither data nor error (shouldn't happen)
-		return {
-			seo,
-			success: false,
-			error: m['serverErrors.public.invalidServerResponse']()
-		};
-	} catch (error) {
-		// Re-throw redirects immediately
-		if (isRedirect(error)) {
-			throw error;
-		}
-
-		// Log unexpected errors
-		log.error('verify_unexpected_error', { error });
-		const errorMessage = extractErrorMessage(
-			error,
-			m['serverErrors.public.unexpectedErrorVerification']()
-		);
-		return {
-			seo,
-			success: false,
-			error: errorMessage
-		};
-	}
+	};
 };
 
 export const actions = {
+	// Spends the emailed token. Runs on an explicit click, never on the GET.
+	verify: async ({ request, fetch, cookies, locals, setHeaders }) => {
+		const formData = await request.formData();
+		const token = textField(formData, 'token');
+		const returnUrl = textField(formData, 'returnUrl');
+		const returnHost = textField(formData, 'returnHost');
+		const failed = (error: string) => ({ success: false, error, returnUrl, returnHost });
+
+		if (!token) return failed(m['serverErrors.public.verificationTokenMissing']());
+
+		// The session changed since the card was shown (another tab signed in or
+		// out): spend nothing, and show the card again with the account that
+		// Continue would really replace.
+		const current = locals.user?.id ?? '';
+		if (textField(formData, 'expectedUser') !== current) {
+			otpPageHeaders(setHeaders);
+			return {
+				confirm: {
+					token,
+					returnUrl,
+					returnHost,
+					email: emailFromToken(token),
+					currentEmail: locals.user ? (locals.user.email ?? '') : null,
+					expectedUser: current
+				}
+			};
+		}
+
+		try {
+			log.debug('verify_started');
+			const response = await accountVerifyEmail({ body: { token }, fetch });
+			log.debug('verify_response_received', { ok: response.response?.ok });
+
+			if (response.response?.ok && response.data) {
+				const tokens = response.data.token;
+
+				// 2FA account: the email is verified, the session waits for the code.
+				if (isOtpChallenge(tokens)) {
+					otpPageHeaders(setHeaders);
+					return {
+						success: true,
+						error: null,
+						otp: { tempToken: tokens.token },
+						returnUrl,
+						returnHost
+					};
+				}
+
+				if (!('access' in tokens)) {
+					return failed(m['serverErrors.public.invalidServerResponse']());
+				}
+
+				const returnTo = await finishVerifiedSession(
+					cookies,
+					tokens,
+					fetch,
+					locals,
+					returnHost,
+					returnUrl
+				);
+				return { success: true, error: null, returnTo, returnUrl, returnHost };
+			}
+
+			const failure = getApiFailure(response);
+			if (failure) {
+				// No response at all: never show the transport error text.
+				if (failure.network) {
+					return failed(m['serverErrors.public.unexpectedErrorVerification']());
+				}
+				// Only a 400 is a link-token refusal; 429 and 5xx never show raw detail.
+				let error: string = m['serverErrors.public.verificationFailed']();
+				if (failure.status === 400) {
+					error = linkTokenFailureMessage(failure.body, {
+						invalid: m['serverErrors.public.verificationTokenInvalid'](),
+						expired: m['serverErrors.public.verificationTokenExpired'](),
+						fallback: m['serverErrors.public.verificationFailed']()
+					}).message;
+				} else if (failure.status === 429) {
+					error = m['serverErrors.public.tooManyAttempts']();
+				}
+				return failed(error);
+			}
+
+			return failed(m['serverErrors.public.invalidServerResponse']());
+		} catch (error) {
+			if (isRedirect(error)) throw error;
+			log.error('verify_unexpected_error', { error });
+			return failed(
+				extractErrorMessage(error, m['serverErrors.public.unexpectedErrorVerification']())
+			);
+		}
+	},
+
 	// Second step of a verification that was answered with a 2FA challenge.
 	otp: async ({ request, fetch, cookies, locals, setHeaders }) => {
 		const formData = await request.formData();

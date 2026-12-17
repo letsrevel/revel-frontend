@@ -8,6 +8,8 @@
  * "the latest message", which races against parallel workers.
  */
 
+import { expect, type Page } from '@playwright/test';
+
 const MAILPIT_URL = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
 
 export interface MailpitAddress {
@@ -119,4 +121,16 @@ export async function deleteAllMessages(): Promise<void> {
 	if (!response.ok) {
 		throw new Error(`Mailpit delete-all → ${response.status}`);
 	}
+}
+
+/**
+ * Open an emailed verification link in the browser and confirm it. The
+ * /verify page no longer verifies on GET: it shows a card whose "Continue"
+ * button POSTs the `verify` action (verify, sign in, redirect).
+ */
+export async function openVerificationLink(page: Page, link: string): Promise<void> {
+	await page.goto(link);
+	const continueButton = page.getByRole('button', { name: 'Continue', exact: true });
+	await expect(continueButton).toBeVisible();
+	await continueButton.click();
 }

@@ -18,6 +18,7 @@
 </script>
 
 <script lang="ts">
+	import * as m from '$lib/paraglide/messages.js';
 	import { cn } from '$lib/utils/cn';
 	import { sanitizeHtml } from '$lib/utils/sanitize';
 
@@ -35,7 +36,8 @@
 		 */
 		class?: string;
 		/**
-		 * ARIA label for the content region (for screen readers)
+		 * ARIA label for the content region (for screen readers). Not used when
+		 * `inline`: inline text is not a region (it often sits inside a <label>).
 		 */
 		ariaLabel?: string;
 		/**
@@ -67,17 +69,37 @@
 </script>
 
 {#if hasContent}
-	<div
-		class={cn('markdown-content prose prose-sm max-w-none dark:prose-invert', className)}
-		role="region"
-		aria-label={ariaLabel}
-	>
-		<!-- eslint-disable-next-line svelte/no-at-html-tags -- content is sanitized via sanitizeHtml (DOMPurify allowlist) before rendering -->
-		{@html renderedHtml}
-	</div>
+	<!-- A block box is a named, focusable region so a wide table can be scrolled
+	     by keyboard. Inline text (question labels) has nothing to scroll and must
+	     not be a named region: inside a <label> its name would replace the text
+	     in the field's accessible name. -->
+	{#if inline}
+		<div class={cn('markdown-content prose prose-sm max-w-none dark:prose-invert', className)}>
+			<!-- eslint-disable-next-line svelte/no-at-html-tags -- content is sanitized via sanitizeHtml (DOMPurify allowlist) before rendering -->
+			{@html renderedHtml}
+		</div>
+	{:else}
+		<div
+			class={cn('markdown-content prose prose-sm max-w-none dark:prose-invert', className)}
+			role="region"
+			aria-label={ariaLabel ?? m['markdown.regionLabel']()}
+			tabindex="0"
+		>
+			<!-- eslint-disable-next-line svelte/no-at-html-tags -- content is sanitized via sanitizeHtml (DOMPurify allowlist) before rendering -->
+			{@html renderedHtml}
+		</div>
+	{/if}
 {/if}
 
 <style>
+	/* Clips any content that tries to escape the box. Wide content (a table)
+	   scrolls inside the box instead of being cut off; the table keeps its
+	   own display, so screen readers still read it as a table. */
+	.markdown-content {
+		contain: paint;
+		overflow-x: auto;
+	}
+
 	/* Make links clearly visible and distinct from regular text */
 	.markdown-content :global(a) {
 		color: hsl(var(--primary));
