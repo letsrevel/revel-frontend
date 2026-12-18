@@ -108,7 +108,7 @@
 	}
 </script>
 
-<div class={cn('space-y-2', className)}>
+<div class={cn('min-w-0 space-y-2', className)}>
 	{#if label}
 		<label for={inputId} class="block text-sm font-medium text-gray-900 dark:text-gray-100">
 			{label}
@@ -136,7 +136,7 @@
 			.filter(Boolean)
 			.join(' ') || undefined}
 		class={cn(
-			'flex h-10 w-full rounded-md border-2 px-3 py-2 text-sm transition-colors',
+			'flex h-10 w-full min-w-0 max-w-full rounded-md border-2 px-3 py-2 text-sm transition-colors',
 			'bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-100',
 			'placeholder:text-muted-foreground',
 			'focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2',
@@ -148,7 +148,7 @@
 	/>
 
 	{#if readback}
-		<p class="text-xs text-muted-foreground">
+		<p class="break-words text-sm font-medium text-foreground" data-testid="datetime-readback">
 			{m['dateTimePicker.selectedDate']({ value: readback })}
 		</p>
 	{/if}
