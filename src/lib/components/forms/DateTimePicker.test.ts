@@ -159,4 +159,17 @@ describe('DateTimePicker', () => {
 		render(DateTimePicker, { props: { label: 'Start Time' } });
 		expect(screen.queryByText(/Selected:/)).not.toBeInTheDocument();
 	});
+
+	it('updates the parent value when only a change event fires (iOS Safari wheel picker)', async () => {
+		const handleChange = vi.fn();
+		render(DateTimePicker, { props: { label: 'Start Time', onValueChange: handleChange } });
+
+		const input = screen.getByLabelText('Start Time') as HTMLInputElement;
+		input.value = '2030-05-01T10:15';
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+
+		expect(handleChange).toHaveBeenCalledTimes(1);
+		expect(handleChange.mock.calls[0][0]).toMatch(/^2030-05-01T10:15:00[+-]\d{2}:\d{2}$/);
+		expect(input.value).toBe('2030-05-01T10:15');
+	});
 });

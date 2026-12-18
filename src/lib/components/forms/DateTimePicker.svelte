@@ -90,7 +90,10 @@
 		localValue = newValue;
 
 		// Convert to ISO 8601 format with timezone for the parent component
+		// iOS Safari may fire only `change` (not `input`) when the wheel picker closes,
+		// so this handler runs for both events; skip the duplicate notification.
 		const isoValue = toISOString(newValue) || '';
+		if (isoValue === value) return;
 		value = isoValue;
 		onValueChange?.(isoValue);
 	}
@@ -121,6 +124,7 @@
 		name={inputId}
 		bind:value={localValue}
 		oninput={handleInput}
+		onchange={handleInput}
 		onkeydown={handleKeydown}
 		{placeholder}
 		{required}
