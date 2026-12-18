@@ -1,0 +1,390 @@
+import { render } from '@testing-library/svelte';
+import { createRawSnippet, flushSync } from 'svelte';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { QueryClient } from '@tanstack/svelte-query';
+import Layout from './+layout.svelte';
+import type { LayoutData } from './$types';
+import { afterNavigate, beforeNavigate, invalidateAll } from '$app/navigation';
+import * as fingerprints from '$lib/utils/identity-fingerprint';
+const { identityFingerprint } = fingerprints;
+
+const store = vi.hoisted(() => ({
+	accessToken: null as string | null,
+	user: null as { id: string } | null,
+	initialize: vi.fn(async () => undefined),
+	isImpersonated: false,
+	sessionGeneration: 1,
+	sessionRecoveries: 0,
+	identitySwitches: 0,
+	loadSessionToken: vi.fn(async () => undefined),
+	logout: vi.fn(async () => undefined),
+	markBootstrapPending: vi.fn(),
+	refreshAccessToken: vi.fn<() => Promise<void>>(),
+	resetForSwap: vi.fn(),
+	resumeStalledRefresh: vi.fn(),
+	setBootstrapState: vi.fn(),
+	waitForAuthReady: vi.fn(async () => undefined)
+}));
+vi.mock('$lib/stores/auth.svelte', () => ({ authStore: store }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	beforeNavigate: vi.fn(),
+	goto: vi.fn(),
+	invalidateAll: vi.fn(async () => undefined)
+}));
+vi.mock('$app/state', () => ({ page: { data: {} } }));
+vi.mock('mode-watcher', async () => ({
+	ModeWatcher: (await import('$lib/components/common/__mocks__/StubPlatformFooter.svelte')).default
+}));
+for (const path of [
+	'$lib/components/brand/OrgBrandStyle.svelte',
+	'$lib/components/common/DemoBanner.svelte',
+	'$lib/components/common/ImpersonationBanner.svelte',
+	'$lib/components/common/MaintenanceBanner.svelte'
+]) {
+	vi.doMock(path, async () => ({
+		default: (await import('$lib/components/common/__mocks__/StubPlatformFooter.svelte')).default
+	}));
+}
+
+function jwtFor(userId: string): string {
+	return `h.${btoa(JSON.stringify({ user_id: userId, exp: 9_999_999_999 }))}.s`;
+}
+
+interface Auth {
+	hasAccessToken: boolean;
+	hasRefreshToken: boolean;
+	fingerprint: string | null;
+	impersonated: boolean;
+}
+
+const children = createRawSnippet(() => ({ render: () => '<main id="main-content"></main>' }));
+// Partial LayoutData: the auth effects read only `embed` and `auth`.
+const asData = (auth: Auth): LayoutData => ({ embed: false, auth }) as unknown as LayoutData;
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	store.accessToken = null;
+	store.user = null;
+	store.sessionGeneration = 1;
+	store.sessionRecoveries = 0;
+	store.identitySwitches = 0;
+	store.refreshAccessToken.mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
+});
+
+// #1500 case 6: the SSR had no usable access cookie (fingerprint null), the browser
+// recovered the session itself, and a later load sees the access cookie again.
+describe('root layout: server identity appears after a client-side recovery', () => {
+	async function recoverThenLoad(serverUser: string): Promise<void> {
+		store.accessToken = jwtFor('user-a'); // recovered in memory
+		const view = render(Layout, {
+			props: {
+				data: asData({
+					hasAccessToken: false,
+					hasRefreshToken: true,
+					fingerprint: null,
+					impersonated: false
+				}),
+				children
+			}
+		});
+		flushSync();
+		const fingerprint = await identityFingerprint(serverUser, { isImpersonated: false });
+		await view.rerender({
+			data: asData({
+				hasAccessToken: true,
+				hasRefreshToken: true,
+				fingerprint,
+				impersonated: false
+			}),
+			children
+		});
+		flushSync();
+	}
+
+	it('keeps the session and the cache when it is the same identity', async () => {
+		const clear = vi.spyOn(QueryClient.prototype, 'clear');
+		const compare = vi.spyOn(fingerprints, 'tokenFingerprint');
+		await recoverThenLoad('user-a');
+
+		// Wait for the comparison itself, then let the decision after it run.
+		await vi.waitFor(() => expect(compare).toHaveBeenCalledTimes(1));
+		await compare.mock.results[0].value;
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(store.resetForSwap).not.toHaveBeenCalled();
+		expect(clear).not.toHaveBeenCalled();
+	});
+
+	it('compares the current token when a renewal replaced it during the check', async () => {
+		const compare = vi.spyOn(fingerprints, 'tokenFingerprint');
+		let release = (): void => undefined;
+		compare.mockImplementationOnce(async () => {
+			await new Promise<void>((resolve) => (release = resolve));
+			return identityFingerprint('user-a', { isImpersonated: false }); // the old token's identity
+		});
+		await recoverThenLoad('user-a');
+		await vi.waitFor(() => expect(compare).toHaveBeenCalledTimes(1));
+		store.accessToken = jwtFor('user-b'); // the renewal came back for another identity
+		release();
+
+		await vi.waitFor(() => expect(store.resetForSwap).toHaveBeenCalledTimes(1));
+	});
+
+	// CodeRabbit re-review on #1511: another tab signed in as B, and a renewal in this
+	// tab already installed B's token while A's profile is still loaded.
+	it('swaps when the token matches the server but the loaded profile is another user', async () => {
+		const clear = vi.spyOn(QueryClient.prototype, 'clear');
+		store.user = { id: 'user-a' };
+		store.accessToken = jwtFor('user-b');
+		const view = render(Layout, {
+			props: {
+				data: asData({
+					hasAccessToken: false,
+					hasRefreshToken: true,
+					fingerprint: null,
+					impersonated: false
+				}),
+				children
+			}
+		});
+		flushSync();
+		const fingerprint = await identityFingerprint('user-b', { isImpersonated: false });
+		await view.rerender({
+			data: asData({
+				hasAccessToken: true,
+				hasRefreshToken: true,
+				fingerprint,
+				impersonated: false
+			}),
+			children
+		});
+		flushSync();
+
+		await vi.waitFor(() => expect(store.resetForSwap).toHaveBeenCalledTimes(1));
+		expect(clear).toHaveBeenCalled();
+	});
+
+	it('swaps when the fingerprint cannot be computed', async () => {
+		vi.spyOn(fingerprints, 'tokenFingerprint').mockRejectedValueOnce(new Error('no crypto'));
+		await recoverThenLoad('user-a');
+
+		await vi.waitFor(() => expect(store.resetForSwap).toHaveBeenCalledTimes(1));
+	});
+
+	it('still swaps when the server identity is someone else', async () => {
+		await recoverThenLoad('user-b');
+
+		await vi.waitFor(() => expect(store.resetForSwap).toHaveBeenCalledTimes(1));
+	});
+});
+
+// #1500 case 4: queries that failed during a cold load without a token refetch.
+describe('root layout: session restored by a refresh retry', () => {
+	it('invalidates the query cache when the store reports a recovery', async () => {
+		const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+		store.sessionRecoveries = 1;
+		render(Layout, {
+			props: {
+				data: asData({
+					hasAccessToken: false,
+					hasRefreshToken: false,
+					fingerprint: null,
+					impersonated: false
+				}),
+				children
+			}
+		});
+		flushSync();
+
+		expect(invalidate).toHaveBeenCalled();
+		expect(invalidateAll).toHaveBeenCalled();
+	});
+
+	it('does not invalidate without a recovery', () => {
+		const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+		render(Layout, {
+			props: {
+				data: asData({
+					hasAccessToken: false,
+					hasRefreshToken: false,
+					fingerprint: null,
+					impersonated: false
+				}),
+				children
+			}
+		});
+		flushSync();
+
+		expect(invalidate).not.toHaveBeenCalled();
+		expect(invalidateAll).not.toHaveBeenCalled();
+	});
+});
+
+// #1500 case 5: automatic retries stopped after repeated server errors; a navigation renews.
+describe('root layout: navigation', () => {
+	it('asks the store to renew a stalled refresh after each navigation', () => {
+		render(Layout, {
+			props: {
+				data: asData({
+					hasAccessToken: false,
+					hasRefreshToken: false,
+					fingerprint: null,
+					impersonated: false
+				}),
+				children
+			}
+		});
+		const callback = vi.mocked(afterNavigate).mock.calls[0][0];
+		callback({} as Parameters<typeof callback>[0]);
+
+		expect(store.resumeStalledRefresh).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('root layout: a refresh returned another identity', () => {
+	it('clears the caches, then loads the page again with a GET', () => {
+		const clear = vi.spyOn(QueryClient.prototype, 'clear');
+		const reload = vi.fn();
+		const original = window.location;
+		Object.defineProperty(window, 'location', {
+			configurable: true,
+			value: { ...original, href: 'https://app.example/dashboard', replace: reload }
+		});
+		try {
+			store.identitySwitches = 1;
+			render(Layout, {
+				props: {
+					data: asData({
+						hasAccessToken: false,
+						hasRefreshToken: false,
+						fingerprint: null,
+						impersonated: false
+					}),
+					children
+				}
+			});
+			flushSync();
+
+			expect(reload).toHaveBeenCalledWith('https://app.example/dashboard');
+			expect(clear).toHaveBeenCalled();
+			expect(clear.mock.invocationCallOrder[0]).toBeLessThan(reload.mock.invocationCallOrder[0]);
+		} finally {
+			Object.defineProperty(window, 'location', { configurable: true, value: original });
+		}
+	});
+
+	it('drops the fragment, so the replace loads the page instead of scrolling', async () => {
+		const sonner = await import('svelte-sonner');
+		const warning = vi.spyOn(sonner.toast, 'warning');
+		const replace = vi.fn();
+		const original = window.location;
+		Object.defineProperty(window, 'location', {
+			configurable: true,
+			value: { ...original, href: 'https://app.example/dashboard?tab=a#main-content', replace }
+		});
+		try {
+			store.identitySwitches = 1;
+			render(Layout, {
+				props: {
+					data: asData({
+						hasAccessToken: false,
+						hasRefreshToken: false,
+						fingerprint: null,
+						impersonated: false
+					}),
+					children
+				}
+			});
+			flushSync();
+
+			expect(replace).toHaveBeenCalledWith('https://app.example/dashboard?tab=a');
+			// If the user stays (an unsaved-changes prompt), the tab says it is signed out.
+			await vi.waitFor(() => expect(warning).toHaveBeenCalledTimes(1));
+		} finally {
+			Object.defineProperty(window, 'location', { configurable: true, value: original });
+		}
+	});
+
+	it('does not reload without a switch', () => {
+		const reload = vi.fn();
+		const original = window.location;
+		Object.defineProperty(window, 'location', {
+			configurable: true,
+			value: { ...original, href: 'https://app.example/dashboard', replace: reload }
+		});
+		try {
+			render(Layout, {
+				props: {
+					data: asData({
+						hasAccessToken: false,
+						hasRefreshToken: false,
+						fingerprint: null,
+						impersonated: false
+					}),
+					children
+				}
+			});
+			flushSync();
+
+			expect(reload).not.toHaveBeenCalled();
+		} finally {
+			Object.defineProperty(window, 'location', { configurable: true, value: original });
+		}
+	});
+});
+
+describe('root layout: navigation after an identity switch', () => {
+	function navigateTo(href: string): { cancel: ReturnType<typeof vi.fn> } {
+		const callback = vi.mocked(beforeNavigate).mock.calls[0][0];
+		const cancel = vi.fn();
+		callback({ to: { url: new URL(href) }, willUnload: false, cancel } as unknown as Parameters<
+			typeof callback
+		>[0]);
+		return { cancel };
+	}
+
+	function renderLayout(): void {
+		render(Layout, {
+			props: {
+				data: asData({
+					hasAccessToken: false,
+					hasRefreshToken: false,
+					fingerprint: null,
+					impersonated: false
+				}),
+				children
+			}
+		});
+		flushSync();
+	}
+
+	it('turns a client-side navigation into a full load once the document is stale', () => {
+		const assign = vi.fn();
+		const original = window.location;
+		Object.defineProperty(window, 'location', {
+			configurable: true,
+			value: { ...original, href: 'https://app.example/a', replace: vi.fn(), assign }
+		});
+		try {
+			store.identitySwitches = 1;
+			renderLayout();
+			const { cancel } = navigateTo('https://app.example/account/settings');
+
+			expect(cancel).toHaveBeenCalledTimes(1);
+			expect(assign).toHaveBeenCalledWith('https://app.example/account/settings');
+		} finally {
+			Object.defineProperty(window, 'location', { configurable: true, value: original });
+		}
+	});
+
+	it('leaves client-side navigation alone without a switch', () => {
+		renderLayout();
+		const { cancel } = navigateTo('https://app.example/account/settings');
+
+		expect(cancel).not.toHaveBeenCalled();
+	});
+});

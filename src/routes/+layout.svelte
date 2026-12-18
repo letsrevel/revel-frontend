@@ -2,6 +2,7 @@
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
+	import { afterNavigate, beforeNavigate, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ModeWatcher } from 'mode-watcher';
 	import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
@@ -12,6 +13,7 @@
 	import { createMutationOnError } from '$lib/api/mutation-error-handler';
 	import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 	import { isFetchBlocked } from '$lib/stores/auth-refresh-retry';
+	import { tokenFingerprint, tokenUserId } from '$lib/utils/identity-fingerprint';
 	import SkipLink from '$lib/components/common/SkipLink.svelte';
 	import DemoBanner from '$lib/components/common/DemoBanner.svelte';
 	import ImpersonationBanner from '$lib/components/common/ImpersonationBanner.svelte';
@@ -136,6 +138,84 @@
 			});
 	}
 
+	function swapSession(): void {
+		authStore.resetForSwap();
+		queryClient.clear();
+		// Release the latch so the new identity can bootstrap (Case 1). A bootstrap
+		// for the previous identity may still be in flight; its generation guard
+		// makes it bail out when it resolves.
+		bootstrapGeneration++;
+		initializationPromise = null;
+		if (data.auth.hasAccessToken && !authStore.accessToken) bootstrapAuth(data.auth.impersonated);
+	}
+
+	/** #1500: `null` -> fingerprint is a swap only when the in-memory token is someone else's. */
+	async function swapUnlessSameIdentity(serverFingerprint: string, token: string): Promise<void> {
+		const session = authStore.sessionGeneration;
+		// Fail safe: a fingerprint that cannot be computed counts as another identity.
+		const mine = await tokenFingerprint(token).catch(() => null);
+		// A login, sign-out or swap landed meanwhile: the effect has decided again.
+		if (session !== authStore.sessionGeneration || !authStore.accessToken) return;
+		if (data.auth.fingerprint !== serverFingerprint) return;
+		// A renewal replaced the token meanwhile: compare the identity it carries now.
+		if (authStore.accessToken !== token) {
+			return swapUnlessSameIdentity(serverFingerprint, authStore.accessToken);
+		}
+		// A renewal reads the shared refresh cookie, so after a sign-in in another tab
+		// the token can already be the new identity while this tab's loaded profile is
+		// still the old one: that is a swap too.
+		const profile = authStore.user;
+		if (mine !== serverFingerprint || (profile && profile.id !== tokenUserId(token))) {
+			swapSession();
+		}
+	}
+
+	// #1500: queries and server loads that ran while a cold load had no token run
+	// again once a refresh restores the session.
+	$effect(() => {
+		if (authStore.sessionRecoveries === 0) return;
+		void queryClient.invalidateQueries();
+		void invalidateAll(); // server-loaded page data ran without the session too
+	});
+
+	// A refresh returned another identity (a sign-in in another tab). Everything in
+	// memory belongs to the previous one: cached queries, the initial data they were
+	// seeded with, mutations still in flight and their callbacks. Reload the document,
+	// as sign-out does, so the page starts clean as the new identity.
+	// Clear first: a page with unsaved changes may cancel the unload. `replace` is a
+	// GET, so a document that came from a form POST is not submitted again. Without
+	// the fragment: a URL that differs only by its fragment would just scroll.
+	// If the user stays (an unsaved-changes prompt), the tab is signed out: say so.
+	$effect(() => {
+		if (authStore.identitySwitches === 0) return;
+		queryClient.getMutationCache().clear();
+		queryClient.clear();
+		const page = window.location.href.split('#')[0];
+		import('svelte-sonner').then(({ toast }) => {
+			toast.warning(m['memberInvite.sessionExpiredTitle'](), {
+				description: m['eventEditor.staleKeepHint'](),
+				duration: Infinity,
+				action: {
+					label: m['eventEditor.staleReload'](),
+					onClick: () => window.location.replace(page)
+				}
+			});
+		});
+		window.location.replace(page);
+	});
+
+	// After an identity switch this document is stale: a client-side navigation
+	// becomes a full load, so the next page starts clean as the current account.
+	beforeNavigate((navigation) => {
+		if (authStore.identitySwitches === 0 || !navigation.to || navigation.willUnload) return;
+		navigation.cancel();
+		window.location.assign(navigation.to.url.href);
+	});
+
+	// #1500: automatic refresh retries stopped after repeated server errors; a
+	// navigation renews again (the session was kept).
+	afterNavigate(() => authStore.resumeStalledRefresh());
+
 	$effect(() => {
 		// Embed documents render anonymously and (via `csr = false`) ship no
 		// client bundle at all; this is belt-and-braces so the auth machinery
@@ -159,6 +239,7 @@
 			return;
 		}
 
+		const serverHadIdentity = previousFingerprint !== null;
 		previousServerHasToken = hasServerAccessToken;
 		previousFingerprint = fingerprint;
 
@@ -167,13 +248,11 @@
 		// logout guard, which would block the bootstrap below) so the new
 		// identity is loaded fresh.
 		if (hasServerAccessToken && currentAccessToken && identityChanged) {
-			authStore.resetForSwap();
-			queryClient.clear();
-			// Release the latch so the new identity can bootstrap below (Case 1).
-			// A bootstrap for the previous identity may still be in flight; its
-			// generation guard makes it bail out when it resolves.
-			bootstrapGeneration++;
-			initializationPromise = null;
+			// No server identity before (an SSR without a usable access cookie) while
+			// the browser recovered the session itself: the new fingerprint is
+			// usually that same identity, so compare before treating it as a swap.
+			if (serverHadIdentity) swapSession();
+			else if (fingerprint) void swapUnlessSameIdentity(fingerprint, currentAccessToken);
 		}
 
 		// Case 1: Server is authenticated but the in-memory store is empty (cold

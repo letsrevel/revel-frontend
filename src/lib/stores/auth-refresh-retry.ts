@@ -16,6 +16,7 @@ import { decodeToken } from './jwt';
 import { hydrationRetryDelay } from './auth-transient';
 import { getImpersonationInfo } from '$lib/utils/impersonation';
 import { requestTokenRefresh } from './auth-refresh';
+import { tokenUserId } from '$lib/utils/identity-fingerprint';
 
 /** A non-2xx answer from POST /api/auth/refresh. */
 export class RefreshResponseError extends Error {
@@ -55,13 +56,45 @@ export function isTransientRefreshError(error: unknown): boolean {
 }
 
 /**
- * What an API call that got a 401 answers when its token refresh failed. A transient
- * failure keeps the session and retries (#1496), so the caller gets a 503 and treats
- * it as transient (hydration defers instead of logging out). A definitive failure
- * already ended the session: the caller keeps the original 401.
+ * True for a failure the backend or the network will clear on its own: no response,
+ * 429, 502, 503, 504. Retried without a limit. Any other 5xx (a 500 that repeats on
+ * every try) keeps the session too, but is retried only a few times (#1500).
  */
-export function responseAfterFailedRefresh(error: unknown, original: Response): Response {
-	if (!isTransientRefreshError(error)) return original;
+export function isCapacityRefreshError(error: unknown): boolean {
+	if (error instanceof RefreshNetworkError) return true;
+	return error instanceof RefreshResponseError && [429, 502, 503, 504].includes(error.status);
+}
+
+/** The refresh endpoint refused the refresh cookie (its 401, after the #950 heal retry). */
+export function isRefusedRefresh(error: unknown): boolean {
+	return error instanceof RefreshResponseError && error.status === 401;
+}
+
+/** A refresh returned another account (a sign-in in another tab): the session here ended. */
+export class IdentitySwitchedError extends Error {
+	constructor() {
+		super('Token refresh returned another account');
+		this.name = 'IdentitySwitchedError';
+	}
+}
+
+/** No new refresh starts once sign-out has begun (#1500). */
+export class RefreshBlockedError extends Error {
+	constructor() {
+		super('Token refresh blocked: sign-out in progress');
+		this.name = 'RefreshBlockedError';
+	}
+}
+
+/**
+ * What an API call that got a 401 answers when its token refresh failed. While the
+ * session is alive (a token in memory, or a refresh retry ahead), the caller gets a
+ * neutral 503 and treats it as transient (hydration defers instead of logging out).
+ * This covers a transient failure (#1496) and a refused refresh that belonged to an
+ * older session (#1500). Once the session is gone, the caller keeps its 401.
+ */
+export function responseAfterFailedRefresh(sessionAlive: boolean, original: Response): Response {
+	if (!sessionAlive) return original;
 	return new Response(null, { status: 503, statusText: 'Token refresh pending' });
 }
 
@@ -104,18 +137,39 @@ export async function fetchRefreshedAccessToken(): Promise<string> {
  * never replay a call under another identity's token after a session swap.
  */
 export function sameIdentity(a: string, b: string): boolean {
-	const user = (token: string): string | null => {
-		const claims = decodeToken(token) as { user_id?: unknown; sub?: unknown } | null;
-		const id = claims?.user_id ?? claims?.sub;
-		return typeof id === 'string' && id ? id : null;
-	};
-	const ua = user(a);
-	if (!ua || ua !== user(b)) return false;
+	const ua = tokenUserId(a);
+	if (!ua || ua !== tokenUserId(b)) return false;
 	return getImpersonationInfo(a).impersonatedById === getImpersonationInfo(b).impersonatedById;
+}
+
+/**
+ * Whether a refreshed token belongs to another identity than this tab holds: the
+ * token in memory, or the loaded profile (its user id). The refresh cookie is shared
+ * by all tabs, so after a sign-in in another tab a refresh yields the new identity.
+ * The store then starts a new session: drops the old profile, the old session's
+ * in-flight calls, and the layout reloads the document.
+ */
+export function switchesIdentity(
+	currentToken: string | null,
+	profileUserId: string | undefined,
+	refreshed: string
+): boolean {
+	const next = tokenUserId(refreshed);
+	// No readable identity: from a known one that is a switch (fail safe); from none
+	// there is nothing to mix up (and no reload on every refresh).
+	if (!next) return !!currentToken && !!tokenUserId(currentToken);
+	if (currentToken && !sameIdentity(currentToken, refreshed)) return true;
+	return !!profileUserId && profileUserId !== next;
 }
 
 /** Tab wake events run a queued retry at most this often, so tab switching cannot defeat the backoff (back online skips it). */
 export const MIN_WAKE_GAP_MS = 2_000;
+
+/** A non-capacity 5xx is retried automatically until this many failures in a row (#1500). */
+export const MAX_SERVER_ERROR_FAILURES = 3;
+
+/** A stalled refresh resumes (navigation, a 401) at most this often: no storm against a failing server. */
+export const STALLED_RESUME_GAP_MS = 30_000;
 
 /** Refresh on wake when the access token expires within this window (matches the timer's buffer). */
 export const WAKE_REFRESH_WINDOW_MS = 5 * 60 * 1000;
@@ -146,6 +200,8 @@ export class RefreshRetry {
 	private timer: ReturnType<typeof setTimeout> | null = null;
 	private lastRunAt = 0;
 	private attempt = 0;
+	private serverErrors = 0;
+	private stalledFlag = false;
 
 	constructor(private readonly hooks: RefreshRetryHooks) {
 		if (typeof document === 'undefined' || typeof window === 'undefined') return;
@@ -154,6 +210,48 @@ export class RefreshRetry {
 		});
 		// Back online is a real change, not tab switching: it skips the wake gap.
 		window.addEventListener('online', () => this.onWake(true));
+	}
+
+	/**
+	 * Whether automatic retries stopped after repeated non-capacity 5xx (#1500). The
+	 * session is kept: the next wake, navigation (`resume`) or 401 renews again.
+	 */
+	get stalled(): boolean {
+		return this.stalledFlag;
+	}
+
+	/**
+	 * Handle a failed refresh. Returns whether the session is kept: true for any
+	 * transient failure, with a retry scheduled unless a non-capacity 5xx repeated
+	 * too often (then retries stop, `stalled`). False for a definitive failure.
+	 */
+	handleFailure(error: unknown): boolean {
+		if (!isTransientRefreshError(error)) return false;
+		if (this.timer) return true; // another caller's failure: the queued retry stays
+		if (!isCapacityRefreshError(error) && ++this.serverErrors >= MAX_SERVER_ERROR_FAILURES) {
+			this.stalledFlag = true;
+			this.lastRunAt = Date.now(); // the attempt that just failed
+			return true;
+		}
+		this.schedule();
+		return true;
+	}
+
+	/**
+	 * Run a stalled refresh again (navigation, a 401): at once, or when
+	 * `STALLED_RESUME_GAP_MS` has passed since the last attempt. One run at most.
+	 */
+	resume(): void {
+		if (!this.stalledFlag || this.timer) return;
+		const wait = this.lastRunAt + STALLED_RESUME_GAP_MS - Date.now();
+		if (wait <= 0) {
+			this.run();
+			return;
+		}
+		this.timer = setTimeout(() => {
+			this.timer = null;
+			this.run();
+		}, wait);
 	}
 
 	/** Whether a retry is waiting. */
@@ -185,14 +283,16 @@ export class RefreshRetry {
 		this.attempt++;
 	}
 
-	/** Drop any pending retry and reset the ladder. */
+	/** Drop any pending retry and reset the ladder (and the stalled state). */
 	cancel(): void {
 		this.clearTimer();
 		this.attempt = 0;
+		this.serverErrors = 0;
+		this.stalledFlag = false;
 	}
 
 	private onWake(online: boolean): void {
-		if (!this.pending && !this.hooks.shouldRefreshOnWake()) return;
+		if (!this.pending && !this.stalledFlag && !this.hooks.shouldRefreshOnWake()) return;
 		if (!online && Date.now() - this.lastRunAt < MIN_WAKE_GAP_MS) return;
 		this.clearTimer();
 		this.run();
