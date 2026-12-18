@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/svelte';
 import { describe, it, expect, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import DateTimePicker from './DateTimePicker.svelte';
+import { toDateTimeLocal } from '$lib/utils/datetime';
 
 describe('DateTimePicker', () => {
 	it('renders with label', () => {
@@ -158,5 +159,99 @@ describe('DateTimePicker', () => {
 	it('renders no readback when no value is selected (#508)', () => {
 		render(DateTimePicker, { props: { label: 'Start Time' } });
 		expect(screen.queryByText(/Selected:/)).not.toBeInTheDocument();
+	});
+
+	it('updates the parent value when only a change event fires (iOS Safari wheel picker)', async () => {
+		const handleChange = vi.fn();
+		render(DateTimePicker, { props: { label: 'Start Time', onValueChange: handleChange } });
+
+		const input = screen.getByLabelText('Start Time') as HTMLInputElement;
+		input.value = '2030-05-01T10:15';
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+
+		expect(handleChange).toHaveBeenCalledTimes(1);
+		expect(handleChange.mock.calls[0][0]).toMatch(/^2030-05-01T10:15:00[+-]\d{2}:\d{2}$/);
+		expect(input.value).toBe('2030-05-01T10:15');
+	});
+
+	it('notifies the parent once when input and change both fire (desktop)', () => {
+		const handleChange = vi.fn();
+		render(DateTimePicker, { props: { label: 'Start Time', onValueChange: handleChange } });
+
+		const input = screen.getByLabelText('Start Time') as HTMLInputElement;
+		input.value = '2030-05-01T10:15';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+
+		expect(handleChange).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps a value that has seconds and milliseconds (iOS WebKit) and shows the readback (#1517)', async () => {
+		const handleChange = vi.fn();
+		render(DateTimePicker, { props: { label: 'Start Time', onValueChange: handleChange } });
+
+		const input = screen.getByLabelText('Start Time') as HTMLInputElement;
+		input.value = '2030-05-01T10:15:41.512';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+
+		expect(handleChange).toHaveBeenCalledTimes(1);
+		expect(handleChange.mock.calls[0][0]).toMatch(/^2030-05-01T10:15:00[+-]\d{2}:\d{2}$/);
+		expect(await screen.findByTestId('datetime-readback')).toBeInTheDocument();
+		expect(input.value).not.toContain('NaN');
+		expect(input.value).not.toBe('');
+	});
+
+	it('writes an outside change of the value into the input, but never echoes its own (#1517)', async () => {
+		const { rerender } = render(DateTimePicker, {
+			props: { label: 'Start Time', value: '2030-05-01T10:15:00+00:00' }
+		});
+		const input = screen.getByLabelText('Start Time') as HTMLInputElement;
+		let writes = 0;
+		const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+		if (!proto?.set || !proto.get) throw new Error('no value descriptor');
+		const protoGet = proto.get;
+		const protoSet = proto.set;
+		Object.defineProperty(input, 'value', {
+			get: () => protoGet.call(input),
+			set: (v: string) => {
+				writes++;
+				protoSet.call(input, v);
+			},
+			configurable: true
+		});
+
+		// The user picks a time: the component must not write into the input afterwards.
+		protoSet.call(input, '2031-01-02T03:04');
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		await Promise.resolve();
+		expect(writes).toBe(0);
+
+		// The parent changes the value from outside: the input follows.
+		await rerender({ value: '2032-06-07T08:09:00+00:00' });
+		expect(writes).toBe(1);
+		expect(input.value).toBe(toDateTimeLocal('2032-06-07T08:09:00+00:00'));
+	});
+	it('trims seconds from the input on change so minute-step validity holds (#1517)', () => {
+		render(DateTimePicker, { props: { label: 'Start Time' } });
+		const input = screen.getByLabelText('Start Time') as HTMLInputElement;
+		input.value = '2030-05-01T10:15:41.512';
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		expect(input.value).toBe('2030-05-01T10:15');
+	});
+
+	it('emits an empty value when the user makes the entry partial (#1517)', () => {
+		const handleChange = vi.fn();
+		render(DateTimePicker, {
+			props: {
+				label: 'Start Time',
+				value: '2030-05-01T10:15:00+00:00',
+				onValueChange: handleChange
+			}
+		});
+		const input = screen.getByLabelText('Start Time') as HTMLInputElement;
+		input.value = '';
+		Object.defineProperty(input, 'validity', { value: { badInput: true }, configurable: true });
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		expect(handleChange).toHaveBeenCalledWith('');
 	});
 });

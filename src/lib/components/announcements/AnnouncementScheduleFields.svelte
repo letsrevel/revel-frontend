@@ -110,7 +110,7 @@
 	}
 </script>
 
-<div class="space-y-3">
+<div class="min-w-0 space-y-3">
 	<Label>{m['announcements.schedule.legend']()}</Label>
 
 	<!-- Send now / Schedule toggle -->
@@ -144,7 +144,7 @@
 	</div>
 
 	{#if sendMode === 'schedule'}
-		<div class="space-y-3 rounded-lg border p-3">
+		<div class="min-w-0 space-y-3 rounded-lg border p-3">
 			<!-- Absolute / relative kind (relative only when targeting an event) -->
 			{#if isEventTarget}
 				<div

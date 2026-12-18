@@ -450,7 +450,9 @@
 		if (!isOpen) onClose();
 	}}
 >
-	<DialogContent class="max-h-[90vh] max-w-2xl overflow-y-auto">
+	<DialogContent
+		class="max-h-[90dvh] max-w-2xl overflow-y-auto overflow-x-hidden [grid-template-columns:minmax(0,1fr)]"
+	>
 		<DialogHeader>
 			<DialogTitle>
 				{isEditing ? m['announcements.edit']() : m['announcements.new']()}
@@ -462,7 +464,7 @@
 				e.preventDefault();
 				handleSubmit();
 			}}
-			class="space-y-6 py-4"
+			class="min-w-0 space-y-6 py-4"
 		>
 			<!-- Title -->
 			<div class="space-y-2">
@@ -526,7 +528,7 @@
 							>
 								<option.icon class="h-4 w-4" />
 							</div>
-							<div class="flex-1">
+							<div class="min-w-0 flex-1 break-words">
 								<div class="font-medium">{option.label}</div>
 								<div class="text-sm text-muted-foreground">{option.description}</div>
 							</div>
@@ -603,7 +605,7 @@
 
 				<!-- Tier selector -->
 				{#if targetType === 'tiers'}
-					<div class="ml-11 space-y-2">
+					<div class="space-y-2 sm:ml-11">
 						<Label>{m['announcements.form.selectTiers']()}</Label>
 						<div class="space-y-2 rounded-md border p-3">
 							{#each tiers.filter( (t): t is MembershipTierSchema & { id: string } => Boolean(t.id) ) as tier (tier.id)}
@@ -642,7 +644,7 @@
 					disabled={isBusy}
 					class="mt-0.5"
 				/>
-				<div class="flex-1">
+				<div class="min-w-0 flex-1 break-words">
 					<Label for="past-visibility" class="cursor-pointer font-medium">
 						{m['announcements.form.pastVisibility']()}
 					</Label>
@@ -661,7 +663,7 @@
 						disabled={isBusy}
 						class="mt-0.5"
 					/>
-					<div class="flex-1">
+					<div class="min-w-0 flex-1 break-words">
 						<Label for="resend-new-signups" class="cursor-pointer font-medium">
 							{m['announcements.form.resendToNewSignups']()}
 						</Label>
@@ -686,7 +688,7 @@
 			/>
 
 			<!-- Actions -->
-			<div class="flex justify-end gap-2 pt-4">
+			<div class="flex flex-col-reverse gap-2 pt-4 sm:flex-row sm:justify-end">
 				<Button type="button" variant="outline" onclick={onClose} disabled={isBusy}>
 					{m['announcements.cancel']()}
 				</Button>

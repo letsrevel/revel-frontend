@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { cn } from '$lib/utils/cn';
 	import { toDateTimeLocal, toISOString } from '$lib/utils/datetime';
@@ -69,15 +70,20 @@
 	// Note: Using shared utility function toDateTimeLocal from $lib/utils/datetime
 	// No local conversion function needed
 
-	// Local value for the input (datetime-local format)
-	let localValue = $state(toDateTimeLocal(value));
+	// The input is UNCONTROLLED: the browser owns what the user is typing. We write into it only
+	// when the parent changes `value` from outside, never to echo what we emitted ourselves, and
+	// never while the user edits (a partial entry reads as '' and writing it back wipes all
+	// segments in Chrome and Safari). (#1517)
+	let inputEl: HTMLInputElement | undefined = $state();
+	let lastEmitted: string | undefined;
+	const initialLocal = untrack(() => toDateTimeLocal(value));
 
-	// Sync local value with prop value
 	$effect(() => {
-		const formatted = toDateTimeLocal(value);
-		if (formatted !== localValue) {
-			localValue = formatted;
-		}
+		const external = value;
+		if (external === lastEmitted) return;
+		lastEmitted = external;
+		const formatted = toDateTimeLocal(external);
+		if (inputEl && inputEl.value !== formatted) inputEl.value = formatted;
 	});
 
 	// Unambiguous textual confirmation of the picked value (the native control's
@@ -86,11 +92,19 @@
 
 	function handleInput(event: Event): void {
 		const target = event.target as HTMLInputElement;
-		const newValue = target.value;
-		localValue = newValue;
+		// A partly typed value reads as '' and the parent gets '' (no stale value). That is safe: the
+		// effect sees lastEmitted === value and never writes it back into the input.
+		// iOS adds seconds/ms. On `change` (picker closed) trim them in the input so the minute-step
+		// validity check does not block form submit.
+		if (event.type === 'change' && target.value.length > 16) {
+			target.value = target.value.slice(0, 16);
+		}
 
-		// Convert to ISO 8601 format with timezone for the parent component
-		const isoValue = toISOString(newValue) || '';
+		// iOS WebKit may fire only `change` (not `input`) when the wheel picker closes and may add
+		// seconds, so this runs for both events; toISOString trims to the minute. Skip duplicates.
+		const isoValue = toISOString(target.value) || '';
+		if (isoValue === lastEmitted && isoValue === value) return;
+		lastEmitted = isoValue;
 		value = isoValue;
 		onValueChange?.(isoValue);
 	}
@@ -105,7 +119,7 @@
 	}
 </script>
 
-<div class={cn('space-y-2', className)}>
+<div class={cn('min-w-0 space-y-2', className)}>
 	{#if label}
 		<label for={inputId} class="block text-sm font-medium text-gray-900 dark:text-gray-100">
 			{label}
@@ -119,8 +133,10 @@
 		type="datetime-local"
 		id={inputId}
 		name={inputId}
-		bind:value={localValue}
+		value={initialLocal}
 		oninput={handleInput}
+		onchange={handleInput}
+		bind:this={inputEl}
 		onkeydown={handleKeydown}
 		{placeholder}
 		{required}
@@ -132,7 +148,7 @@
 			.filter(Boolean)
 			.join(' ') || undefined}
 		class={cn(
-			'flex h-10 w-full rounded-md border-2 px-3 py-2 text-sm transition-colors',
+			'h-10 w-full min-w-0 max-w-full rounded-md border-2 px-3 py-2 text-sm transition-colors',
 			'bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-100',
 			'placeholder:text-muted-foreground',
 			'focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2',
@@ -144,7 +160,7 @@
 	/>
 
 	{#if readback}
-		<p class="text-xs text-muted-foreground">
+		<p class="break-words text-sm font-medium text-foreground" data-testid="datetime-readback">
 			{m['dateTimePicker.selectedDate']({ value: readback })}
 		</p>
 	{/if}
