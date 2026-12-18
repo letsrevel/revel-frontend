@@ -13,7 +13,7 @@
 	import { createMutationOnError } from '$lib/api/mutation-error-handler';
 	import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 	import { isFetchBlocked } from '$lib/stores/auth-refresh-retry';
-	import { tokenFingerprint } from '$lib/utils/identity-fingerprint';
+	import { tokenFingerprint, tokenUserId } from '$lib/utils/identity-fingerprint';
 	import SkipLink from '$lib/components/common/SkipLink.svelte';
 	import DemoBanner from '$lib/components/common/DemoBanner.svelte';
 	import ImpersonationBanner from '$lib/components/common/ImpersonationBanner.svelte';
@@ -161,7 +161,13 @@
 		if (authStore.accessToken !== token) {
 			return swapUnlessSameIdentity(serverFingerprint, authStore.accessToken);
 		}
-		if (mine !== serverFingerprint) swapSession();
+		// A renewal reads the shared refresh cookie, so after a sign-in in another tab
+		// the token can already be the new identity while this tab's loaded profile is
+		// still the old one: that is a swap too.
+		const profile = authStore.user;
+		if (mine !== serverFingerprint || (profile && profile.id !== tokenUserId(token))) {
+			swapSession();
+		}
 	}
 
 	// #1500: queries and server loads that ran while a cold load had no token run

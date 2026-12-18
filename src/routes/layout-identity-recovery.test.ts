@@ -10,6 +10,7 @@ const { identityFingerprint } = fingerprints;
 
 const store = vi.hoisted(() => ({
 	accessToken: null as string | null,
+	user: null as { id: string } | null,
 	initialize: vi.fn(async () => undefined),
 	isImpersonated: false,
 	sessionGeneration: 1,
@@ -62,6 +63,7 @@ const asData = (auth: Auth): LayoutData => ({ embed: false, auth }) as unknown a
 beforeEach(() => {
 	vi.clearAllMocks();
 	store.accessToken = null;
+	store.user = null;
 	store.sessionGeneration = 1;
 	store.sessionRecoveries = 0;
 	store.refreshAccessToken.mockResolvedValue(undefined);
@@ -127,6 +129,40 @@ describe('root layout: server identity appears after a client-side recovery', ()
 		release();
 
 		await vi.waitFor(() => expect(store.resetForSwap).toHaveBeenCalledTimes(1));
+	});
+
+	// CodeRabbit re-review on #1511: another tab signed in as B, and a renewal in this
+	// tab already installed B's token while A's profile is still loaded.
+	it('swaps when the token matches the server but the loaded profile is another user', async () => {
+		const clear = vi.spyOn(QueryClient.prototype, 'clear');
+		store.user = { id: 'user-a' };
+		store.accessToken = jwtFor('user-b');
+		const view = render(Layout, {
+			props: {
+				data: asData({
+					hasAccessToken: false,
+					hasRefreshToken: true,
+					fingerprint: null,
+					impersonated: false
+				}),
+				children
+			}
+		});
+		flushSync();
+		const fingerprint = await identityFingerprint('user-b', { isImpersonated: false });
+		await view.rerender({
+			data: asData({
+				hasAccessToken: true,
+				hasRefreshToken: true,
+				fingerprint,
+				impersonated: false
+			}),
+			children
+		});
+		flushSync();
+
+		await vi.waitFor(() => expect(store.resetForSwap).toHaveBeenCalledTimes(1));
+		expect(clear).toHaveBeenCalled();
 	});
 
 	it('swaps when the fingerprint cannot be computed', async () => {

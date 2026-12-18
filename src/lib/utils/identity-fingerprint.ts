@@ -19,10 +19,15 @@ export async function identityFingerprint(
 		.slice(0, 16);
 }
 
-/** The fingerprint of the identity in an access token, or null when it has none. */
-export async function tokenFingerprint(token: string): Promise<string | null> {
+/** The user id an access token carries (`user_id`, else `sub`), or null. */
+export function tokenUserId(token: string): string | null {
 	const claims = decodeToken(token) as { user_id?: unknown; sub?: unknown } | null;
 	const id = claims?.user_id || claims?.sub;
-	if (typeof id !== 'string' || !id) return null;
-	return identityFingerprint(id, getImpersonationInfo(token));
+	return typeof id === 'string' && id ? id : null;
+}
+
+/** The fingerprint of the identity in an access token, or null when it has none. */
+export async function tokenFingerprint(token: string): Promise<string | null> {
+	const id = tokenUserId(token);
+	return id ? identityFingerprint(id, getImpersonationInfo(token)) : null;
 }
