@@ -73,7 +73,7 @@ class AuthStore {
 	// the single-flight promise is only shared within one generation.
 	private _sessionGen = 0;
 	private _hydrateGen = -1;
-	// Single-flight token renewal; settles when the token is installed, before hydration (#1501).
+	// Single-flight renewal; settles when the token is installed, before hydration (#1501).
 	private _refreshPromise: Promise<RenewResult> | null = null;
 	// Set when sign-out begins (waitForAuthSettled): no new renewal starts (#1500).
 	private _signingOut = false;
@@ -170,9 +170,6 @@ class AuthStore {
 		return getImpersonationInfo(this._accessToken);
 	}
 
-	/**
-	 * Check if the current session is impersonated
-	 */
 	/** A transiently failed refresh is queued for retry (#1496). */
 	get refreshRetryPending(): boolean {
 		return this._refreshRetry.pending;
@@ -183,6 +180,7 @@ class AuthStore {
 		return this._refreshRetry.stalled;
 	}
 
+	/** Whether the current session is impersonated. */
 	get isImpersonated(): boolean {
 		return this.impersonationInfo.isImpersonated;
 	}
@@ -439,7 +437,7 @@ class AuthStore {
 	}
 
 	private async _performRefresh(): Promise<RenewResult> {
-		let gen = this._sessionGen;
+		const gen = this._sessionGen;
 		try {
 			// POST /api/auth/refresh (the refresh token is an httpOnly cookie):
 			// cross-tab lock, race heal, dead-cookie clear (auth-refresh.ts, #950).
@@ -449,11 +447,13 @@ class AuthStore {
 			// (`!_accessToken` is not the check: a cold bootstrap starts empty.)
 			if (this._isLoggingOut || gen !== this._sessionGen) return NOTHING_TO_HYDRATE;
 
-			// A sign-in in another tab: a new session here too (see switchesIdentity).
+			// A sign-in in another tab (see switchesIdentity): this document never runs as
+			// that identity. End the session here, latch it; the layout reloads.
 			if (switchesIdentity(this._accessToken, this._user?.id, access)) {
-				this.beginSession();
-				gen = this._sessionGen;
+				this.logout();
+				this._signingOut = true; // no renewal until a full load
 				this._identitySwitches++;
+				return NOTHING_TO_HYDRATE;
 			}
 			this._refreshRetry.cancel();
 			if (this._coldRefreshFailed && !this._accessToken) this._sessionRecoveries++;

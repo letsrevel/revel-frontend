@@ -262,7 +262,7 @@ describe('sessionRefused (#1089)', () => {
 // CodeRabbit re-review on #1511: the refresh cookie is shared by all tabs, so after a
 // sign-in in another tab a refresh here returns the other identity.
 describe('a refresh that returns another identity', () => {
-	it('starts a new session: the old profile goes, the new one loads', async () => {
+	it('ends the session here: the old profile goes, the new token is not installed', async () => {
 		const authStore = await loadStore();
 		fetchMock.mockResolvedValueOnce(jsonResponse(200, { access: fakeJwt(3600, 'a', 'u1') }));
 		await authStore.refreshAccessToken();
@@ -273,7 +273,8 @@ describe('a refresh that returns another identity', () => {
 		const generation = authStore.sessionGeneration;
 		await authStore.refreshAccessToken();
 
-		expect(authStore.user).toEqual({ id: 'u2' });
+		expect(authStore.user).toBeNull();
+		expect(authStore.accessToken).toBeNull();
 		expect(authStore.identitySwitches).toBe(1);
 		expect(authStore.sessionGeneration).toBe(generation + 1);
 	});
@@ -299,7 +300,7 @@ describe('a refresh that returns another identity', () => {
 		answerOld();
 		await first;
 
-		expect(authStore.user).toEqual({ id: 'u2' });
+		expect(authStore.user).toBeNull(); // u1's late answer is dropped too
 	});
 
 	it('is not a switch when the same user renews', async () => {

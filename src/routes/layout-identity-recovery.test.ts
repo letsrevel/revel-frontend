@@ -276,6 +276,38 @@ describe('root layout: a refresh returned another identity', () => {
 		}
 	});
 
+	it('drops the fragment, so the replace loads the page instead of scrolling', async () => {
+		const sonner = await import('svelte-sonner');
+		const warning = vi.spyOn(sonner.toast, 'warning');
+		const replace = vi.fn();
+		const original = window.location;
+		Object.defineProperty(window, 'location', {
+			configurable: true,
+			value: { ...original, href: 'https://app.example/dashboard?tab=a#main-content', replace }
+		});
+		try {
+			store.identitySwitches = 1;
+			render(Layout, {
+				props: {
+					data: asData({
+						hasAccessToken: false,
+						hasRefreshToken: false,
+						fingerprint: null,
+						impersonated: false
+					}),
+					children
+				}
+			});
+			flushSync();
+
+			expect(replace).toHaveBeenCalledWith('https://app.example/dashboard?tab=a');
+			// If the user stays (an unsaved-changes prompt), the tab says it is signed out.
+			await vi.waitFor(() => expect(warning).toHaveBeenCalledTimes(1));
+		} finally {
+			Object.defineProperty(window, 'location', { configurable: true, value: original });
+		}
+	});
+
 	it('does not reload without a switch', () => {
 		const reload = vi.fn();
 		const original = window.location;

@@ -183,12 +183,25 @@
 	// seeded with, mutations still in flight and their callbacks. Reload the document,
 	// as sign-out does, so the page starts clean as the new identity.
 	// Clear first: a page with unsaved changes may cancel the unload. `replace` is a
-	// GET, so a document that came from a form POST is not submitted again.
+	// GET, so a document that came from a form POST is not submitted again. Without
+	// the fragment: a URL that differs only by its fragment would just scroll.
+	// If the user stays (an unsaved-changes prompt), the tab is signed out: say so.
 	$effect(() => {
 		if (authStore.identitySwitches === 0) return;
 		queryClient.getMutationCache().clear();
 		queryClient.clear();
-		window.location.replace(window.location.href);
+		const page = window.location.href.split('#')[0];
+		import('svelte-sonner').then(({ toast }) => {
+			toast.warning(m['memberInvite.sessionExpiredTitle'](), {
+				description: m['eventEditor.staleKeepHint'](),
+				duration: Infinity,
+				action: {
+					label: m['eventEditor.staleReload'](),
+					onClick: () => window.location.replace(page)
+				}
+			});
+		});
+		window.location.replace(page);
 	});
 
 	// #1500: automatic refresh retries stopped after repeated server errors; a
