@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { cn } from '$lib/utils/cn';
 	import { toDateTimeLocal, toISOString } from '$lib/utils/datetime';
@@ -70,15 +70,20 @@
 	// Note: Using shared utility function toDateTimeLocal from $lib/utils/datetime
 	// No local conversion function needed
 
-	// Local value for the input (datetime-local format)
-	let localValue = $state(toDateTimeLocal(value));
+	// The input is UNCONTROLLED: the browser owns what the user is typing. We write into it only
+	// when the parent changes `value` from outside, never to echo what we emitted ourselves, and
+	// never while the user edits (a partial entry reads as '' and writing it back wipes all
+	// segments in Chrome and Safari). (#1517)
+	let inputEl: HTMLInputElement | undefined = $state();
+	let lastEmitted: string | undefined;
+	const initialLocal = untrack(() => toDateTimeLocal(value));
 
-	// Sync local value with prop value
 	$effect(() => {
-		const formatted = toDateTimeLocal(value);
-		if (formatted !== localValue) {
-			localValue = formatted;
-		}
+		const external = value;
+		if (external === lastEmitted) return;
+		lastEmitted = external;
+		const formatted = toDateTimeLocal(external);
+		if (inputEl && inputEl.value !== formatted) inputEl.value = formatted;
 	});
 
 	// Unambiguous textual confirmation of the picked value (the native control's
@@ -87,7 +92,6 @@
 
 	// DEBUG-1517 (temporary, remove before review): on-screen event log, shown with ?debug1517
 	let debug1517 = $state(false);
-	let debugEl: HTMLInputElement | undefined = $state();
 	let debugLog = $state<string[]>([]);
 	onMount(() => {
 		debug1517 = new URLSearchParams(window.location.search).has('debug1517');
@@ -96,20 +100,20 @@
 		if (!debug1517) return;
 		const t = event.target as HTMLInputElement;
 		const v = t.validity;
-		const line = `${event.type} iso="${toISOString(t.value)}" state="${value}" local="${localValue}" v="${t.value}" n=${t.valueAsNumber} valid=${v.valid} bad=${v.badInput} under=${v.rangeUnderflow} over=${v.rangeOverflow} step=${v.stepMismatch}`;
+		const line = `${event.type} iso="${toISOString(t.value)}" state="${value}" v="${t.value}" n=${t.valueAsNumber} valid=${v.valid} bad=${v.badInput} under=${v.rangeUnderflow} over=${v.rangeOverflow} step=${v.stepMismatch}`;
 		debugLog = [line, ...debugLog].slice(0, 10);
 	}
 
 	function handleInput(event: Event): void {
 		const target = event.target as HTMLInputElement;
-		const newValue = target.value;
-		localValue = newValue;
+		// A partly typed value reads as '' with badInput set: keep waiting, do not clear the parent.
+		if (target.value === '' && target.validity.badInput) return;
 
-		// Convert to ISO 8601 format with timezone for the parent component
-		// iOS Safari may fire only `change` (not `input`) when the wheel picker closes,
-		// so this handler runs for both events; skip the duplicate notification.
-		const isoValue = toISOString(newValue) || '';
-		if (isoValue === value) return;
+		// iOS WebKit may fire only `change` (not `input`) when the wheel picker closes and may add
+		// seconds, so this runs for both events; toISOString trims to the minute. Skip duplicates.
+		const isoValue = toISOString(target.value) || '';
+		if (isoValue === lastEmitted && isoValue === value) return;
+		lastEmitted = isoValue;
 		value = isoValue;
 		onValueChange?.(isoValue);
 	}
@@ -138,7 +142,7 @@
 		type="datetime-local"
 		id={inputId}
 		name={inputId}
-		bind:value={localValue}
+		value={initialLocal}
 		oninput={(e) => {
 			logDebug1517(e);
 			handleInput(e);
@@ -149,7 +153,7 @@
 		}}
 		onblur={logDebug1517}
 		onfocus={logDebug1517}
-		bind:this={debugEl}
+		bind:this={inputEl}
 		onkeydown={handleKeydown}
 		{placeholder}
 		{required}
@@ -179,7 +183,7 @@
 			data-testid="debug-1517"
 		>
 			<div>
-				state="{value}" local="{localValue}" min="{debugEl?.min}" max="{debugEl?.max}" step="{debugEl?.step}"
+				state="{value}" min="{inputEl?.min}" max="{inputEl?.max}" step="{inputEl?.step}"
 			</div>
 			{#each debugLog as line, i (i)}
 				<div>{line}</div>

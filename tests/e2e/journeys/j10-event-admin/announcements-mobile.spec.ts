@@ -53,4 +53,31 @@ test.describe('J10 announcement modal on a 375px phone @p1', () => {
 		expect(box.x).toBeGreaterThanOrEqual(0);
 		expect(box.x + box.width).toBeLessThanOrEqual(375);
 	});
+
+	test('keeps a date and time typed segment by segment (real keystrokes)', async ({ browser }) => {
+		test.setTimeout(90_000);
+		const org = await createOrganization({});
+		// en-GB fixes the segment order to dd/mm/yyyy, hh:mm.
+		const context = await browser.newContext({ locale: 'en-GB', timezoneId: 'Europe/Rome' });
+		await authenticateContext(context, org.owner);
+		const page = await context.newPage();
+		await gotoHydrated(page, `/org/${org.slug}/admin/announcements`);
+		await waitForClientAuth(page);
+
+		await page.getByRole('button', { name: 'New announcement' }).first().click();
+		const modal = page.getByRole('dialog', { name: /^(New announcement|Edit announcement)$/ });
+		await modal.getByRole('button', { name: 'All Members' }).click();
+		await modal.getByRole('radio', { name: 'Schedule' }).check();
+
+		const sendAt = modal.getByLabel('Send at');
+		await sendAt.click({ position: { x: 12, y: 15 } });
+		// Partial entry must never be wiped by the component.
+		for (const key of ['2', '5', '1', '2']) await page.keyboard.press(key);
+		await expect(modal.getByTestId('datetime-readback')).toHaveCount(0);
+		for (const key of ['2', '0', '3', '0', 'ArrowRight', '1', '8', '3', '0']) {
+			await page.keyboard.press(key);
+		}
+		await expect(sendAt).toHaveValue('2030-12-25T18:30');
+		await expect(modal.getByTestId('datetime-readback')).toContainText('18:30');
+	});
 });

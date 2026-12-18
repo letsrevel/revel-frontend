@@ -199,4 +199,33 @@ describe('DateTimePicker', () => {
 		expect(input.value).not.toContain('NaN');
 		expect(input.value).not.toBe('');
 	});
+
+	it('writes an outside change of the value into the input, but never echoes its own (#1517)', async () => {
+		const { rerender } = render(DateTimePicker, {
+			props: { label: 'Start Time', value: '2030-05-01T10:15:00+00:00' }
+		});
+		const input = screen.getByLabelText('Start Time') as HTMLInputElement;
+		let writes = 0;
+		const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+		if (!proto?.set || !proto.get) throw new Error('no value descriptor');
+		Object.defineProperty(input, 'value', {
+			get: () => proto.get!.call(input),
+			set: (v: string) => {
+				writes++;
+				proto.set!.call(input, v);
+			},
+			configurable: true
+		});
+
+		// The user picks a time: the component must not write into the input afterwards.
+		proto.set.call(input, '2031-01-02T03:04');
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		await Promise.resolve();
+		expect(writes).toBe(0);
+
+		// The parent changes the value from outside: the input follows.
+		await rerender({ value: '2032-06-07T08:09:00+00:00' });
+		expect(writes).toBe(1);
+		expect(input.value).toMatch(/^2032-06-07T\d{2}:09$/);
+	});
 });
