@@ -245,8 +245,8 @@ describe('root layout: navigation', () => {
 });
 
 describe('root layout: a refresh returned another identity', () => {
-	it('clears the query cache of the previous identity', () => {
-		const clear = vi.spyOn(QueryClient.prototype, 'clear');
+	it('resets the queries and reloads the page data of the previous identity', () => {
+		const reset = vi.spyOn(QueryClient.prototype, 'resetQueries');
 		store.identitySwitches = 1;
 		render(Layout, {
 			props: {
@@ -261,6 +261,7 @@ describe('root layout: a refresh returned another identity', () => {
 		});
 		flushSync();
 
-		expect(clear).toHaveBeenCalled();
+		expect(reset).toHaveBeenCalled();
+		expect(invalidateAll).toHaveBeenCalled();
 	});
 });

@@ -151,8 +151,12 @@ export function switchesIdentity(
 	profileUserId: string | undefined,
 	refreshed: string
 ): boolean {
-	if (currentToken && !sameIdentity(currentToken, refreshed)) return true;
-	return !!profileUserId && profileUserId !== tokenUserId(refreshed);
+	const next = tokenUserId(refreshed);
+	if (!next) return false; // no readable identity: cannot tell, not "another user"
+	if (currentToken && tokenUserId(currentToken) && !sameIdentity(currentToken, refreshed)) {
+		return true;
+	}
+	return !!profileUserId && profileUserId !== next;
 }
 
 /** Tab wake events run a queued retry at most this often, so tab switching cannot defeat the backoff (back online skips it). */

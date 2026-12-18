@@ -165,7 +165,8 @@
 		// the token can already be the new identity while this tab's loaded profile is
 		// still the old one: that is a swap too.
 		const profile = authStore.user;
-		if (mine !== serverFingerprint || (profile && profile.id !== tokenUserId(token))) {
+		const tokenUser = tokenUserId(token);
+		if (mine !== serverFingerprint || (profile && tokenUser && profile.id !== tokenUser)) {
 			swapSession();
 		}
 	}
@@ -181,7 +182,10 @@
 	// A refresh returned another identity (a sign-in in another tab): the cached
 	// data belongs to the previous one.
 	$effect(() => {
-		if (authStore.identitySwitches > 0) queryClient.clear();
+		if (authStore.identitySwitches === 0) return;
+		// Reset, not clear: mounted queries refetch under the new identity.
+		void queryClient.resetQueries();
+		void invalidateAll(); // server-loaded page data too
 	});
 
 	// #1500: automatic refresh retries stopped after repeated server errors; a

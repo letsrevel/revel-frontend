@@ -5,6 +5,7 @@ import {
 	RefreshRetry,
 	STALLED_RESUME_GAP_MS,
 	isCapacityRefreshError,
+	switchesIdentity,
 	isFetchBlocked,
 	responseAfterFailedRefresh
 } from './auth-refresh-retry';
@@ -88,5 +89,29 @@ describe('RefreshRetry.resume (#1500)', () => {
 		expect(refresh).toHaveBeenCalledTimes(1);
 		retry.cancel();
 		vi.useRealTimers();
+	});
+});
+
+describe('switchesIdentity', () => {
+	const jwt = (claims: Record<string, unknown>): string =>
+		`h.${btoa(JSON.stringify({ exp: 9_999_999_999, ...claims }))}.s`;
+
+	it('is a switch when the refreshed token is another user', () => {
+		expect(switchesIdentity(jwt({ user_id: 'a' }), 'a', jwt({ user_id: 'b' }))).toBe(true);
+	});
+
+	it('is a switch when only the loaded profile is another user', () => {
+		expect(switchesIdentity(null, 'a', jwt({ user_id: 'b' }))).toBe(true);
+	});
+
+	it('is not a switch for the same user', () => {
+		expect(switchesIdentity(jwt({ user_id: 'a', jti: '1' }), 'a', jwt({ user_id: 'a' }))).toBe(
+			false
+		);
+	});
+
+	it('is not a switch when the refreshed token has no readable user id', () => {
+		expect(switchesIdentity(jwt({ user_id: 'a' }), 'a', jwt({ user_id: 42 }))).toBe(false);
+		expect(switchesIdentity(jwt({ user_id: 'a' }), 'a', 'not-a-jwt')).toBe(false);
 	});
 });
