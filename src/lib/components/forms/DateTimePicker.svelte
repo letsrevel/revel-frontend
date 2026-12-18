@@ -106,8 +106,13 @@
 
 	function handleInput(event: Event): void {
 		const target = event.target as HTMLInputElement;
-		// A partly typed value reads as '' with badInput set: keep waiting, do not clear the parent.
-		if (target.value === '' && target.validity.badInput) return;
+		// A partly typed value reads as '' and the parent gets '' (no stale value). That is safe: the
+		// effect sees lastEmitted === value and never writes it back into the input.
+		// iOS adds seconds/ms. On `change` (picker closed) trim them in the input so the minute-step
+		// validity check does not block form submit.
+		if (event.type === 'change' && target.value.length > 16) {
+			target.value = target.value.slice(0, 16);
+		}
 
 		// iOS WebKit may fire only `change` (not `input`) when the wheel picker closes and may add
 		// seconds, so this runs for both events; toISOString trims to the minute. Skip duplicates.

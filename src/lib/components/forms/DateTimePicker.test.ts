@@ -228,4 +228,27 @@ describe('DateTimePicker', () => {
 		expect(writes).toBe(1);
 		expect(input.value).toMatch(/^2032-06-07T\d{2}:09$/);
 	});
+	it('trims seconds from the input on change so minute-step validity holds (#1517)', () => {
+		render(DateTimePicker, { props: { label: 'Start Time' } });
+		const input = screen.getByLabelText('Start Time') as HTMLInputElement;
+		input.value = '2030-05-01T10:15:41.512';
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		expect(input.value).toBe('2030-05-01T10:15');
+	});
+
+	it('emits an empty value when the user makes the entry partial (#1517)', () => {
+		const handleChange = vi.fn();
+		render(DateTimePicker, {
+			props: {
+				label: 'Start Time',
+				value: '2030-05-01T10:15:00+00:00',
+				onValueChange: handleChange
+			}
+		});
+		const input = screen.getByLabelText('Start Time') as HTMLInputElement;
+		input.value = '';
+		Object.defineProperty(input, 'validity', { value: { badInput: true }, configurable: true });
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		expect(handleChange).toHaveBeenCalledWith('');
+	});
 });
