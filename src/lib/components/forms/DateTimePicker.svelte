@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { cn } from '$lib/utils/cn';
 	import { toDateTimeLocal, toISOString } from '$lib/utils/datetime';
@@ -84,6 +85,21 @@
 	// own display is browser-locale numeric and can't be restyled).
 	const readback = $derived(formatDateTimeReadback(value));
 
+	// DEBUG-1517 (temporary, remove before review): on-screen event log, shown with ?debug1517
+	let debug1517 = $state(false);
+	let debugEl: HTMLInputElement | undefined = $state();
+	let debugLog = $state<string[]>([]);
+	onMount(() => {
+		debug1517 = new URLSearchParams(window.location.search).has('debug1517');
+	});
+	function logDebug1517(event: Event): void {
+		if (!debug1517) return;
+		const t = event.target as HTMLInputElement;
+		const v = t.validity;
+		const line = `${event.type} v="${t.value}" n=${t.valueAsNumber} valid=${v.valid} bad=${v.badInput} under=${v.rangeUnderflow} over=${v.rangeOverflow} step=${v.stepMismatch}`;
+		debugLog = [line, ...debugLog].slice(0, 10);
+	}
+
 	function handleInput(event: Event): void {
 		const target = event.target as HTMLInputElement;
 		const newValue = target.value;
@@ -123,8 +139,17 @@
 		id={inputId}
 		name={inputId}
 		bind:value={localValue}
-		oninput={handleInput}
-		onchange={handleInput}
+		oninput={(e) => {
+			logDebug1517(e);
+			handleInput(e);
+		}}
+		onchange={(e) => {
+			logDebug1517(e);
+			handleInput(e);
+		}}
+		onblur={logDebug1517}
+		onfocus={logDebug1517}
+		bind:this={debugEl}
 		onkeydown={handleKeydown}
 		{placeholder}
 		{required}
@@ -146,6 +171,21 @@
 				: 'border-gray-300 dark:border-gray-600'
 		)}
 	/>
+
+	{#if debug1517}
+		<!-- DEBUG-1517 -->
+		<div
+			class="break-all rounded border border-dashed p-2 font-mono text-xs"
+			data-testid="debug-1517"
+		>
+			<div>
+				state="{value}" local="{localValue}" min="{debugEl?.min}" max="{debugEl?.max}" step="{debugEl?.step}"
+			</div>
+			{#each debugLog as line, i (i)}
+				<div>{line}</div>
+			{/each}
+		</div>
+	{/if}
 
 	{#if readback}
 		<p class="break-words text-sm font-medium text-foreground" data-testid="datetime-readback">
