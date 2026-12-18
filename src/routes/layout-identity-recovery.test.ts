@@ -245,12 +245,13 @@ describe('root layout: navigation', () => {
 });
 
 describe('root layout: a refresh returned another identity', () => {
-	it('reloads the document, so no state of the previous identity survives', () => {
+	it('clears the caches, then loads the page again with a GET', () => {
+		const clear = vi.spyOn(QueryClient.prototype, 'clear');
 		const reload = vi.fn();
 		const original = window.location;
 		Object.defineProperty(window, 'location', {
 			configurable: true,
-			value: { ...original, reload }
+			value: { ...original, href: 'https://app.example/dashboard', replace: reload }
 		});
 		try {
 			store.identitySwitches = 1;
@@ -267,7 +268,9 @@ describe('root layout: a refresh returned another identity', () => {
 			});
 			flushSync();
 
-			expect(reload).toHaveBeenCalledTimes(1);
+			expect(reload).toHaveBeenCalledWith('https://app.example/dashboard');
+			expect(clear).toHaveBeenCalled();
+			expect(clear.mock.invocationCallOrder[0]).toBeLessThan(reload.mock.invocationCallOrder[0]);
 		} finally {
 			Object.defineProperty(window, 'location', { configurable: true, value: original });
 		}
@@ -278,7 +281,7 @@ describe('root layout: a refresh returned another identity', () => {
 		const original = window.location;
 		Object.defineProperty(window, 'location', {
 			configurable: true,
-			value: { ...original, reload }
+			value: { ...original, href: 'https://app.example/dashboard', replace: reload }
 		});
 		try {
 			render(Layout, {

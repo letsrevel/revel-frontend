@@ -110,8 +110,17 @@ describe('switchesIdentity', () => {
 		);
 	});
 
-	it('fails safe: a token without a readable user id counts as another user', () => {
+	it('fails safe: a known identity followed by an unreadable one is a switch', () => {
 		expect(switchesIdentity(jwt({ user_id: 'a' }), 'a', jwt({ user_id: 42 }))).toBe(true);
 		expect(switchesIdentity('not-a-jwt', undefined, jwt({ user_id: 'b' }))).toBe(true);
+	});
+
+	it('is not a switch when neither token has a readable identity (no reload loop)', () => {
+		expect(switchesIdentity(jwt({ user_id: 42 }), 'a', jwt({ user_id: 42, jti: '2' }))).toBe(false);
+	});
+
+	it('reads the user id the same way as the fingerprint (empty user_id falls back to sub)', () => {
+		const prev = jwt({ user_id: '', sub: 'a' });
+		expect(switchesIdentity(prev, 'a', jwt({ user_id: '', sub: 'a', jti: '2' }))).toBe(false);
 	});
 });

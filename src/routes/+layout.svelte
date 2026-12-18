@@ -182,8 +182,13 @@
 	// memory belongs to the previous one: cached queries, the initial data they were
 	// seeded with, mutations still in flight and their callbacks. Reload the document,
 	// as sign-out does, so the page starts clean as the new identity.
+	// Clear first: a page with unsaved changes may cancel the unload. `replace` is a
+	// GET, so a document that came from a form POST is not submitted again.
 	$effect(() => {
-		if (authStore.identitySwitches > 0) window.location.reload();
+		if (authStore.identitySwitches === 0) return;
+		queryClient.getMutationCache().clear();
+		queryClient.clear();
+		window.location.replace(window.location.href);
 	});
 
 	// #1500: automatic refresh retries stopped after repeated server errors; a

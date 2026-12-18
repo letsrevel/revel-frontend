@@ -129,13 +129,8 @@ export async function fetchRefreshedAccessToken(): Promise<string> {
  * never replay a call under another identity's token after a session swap.
  */
 export function sameIdentity(a: string, b: string): boolean {
-	const user = (token: string): string | null => {
-		const claims = decodeToken(token) as { user_id?: unknown; sub?: unknown } | null;
-		const id = claims?.user_id ?? claims?.sub;
-		return typeof id === 'string' && id ? id : null;
-	};
-	const ua = user(a);
-	if (!ua || ua !== user(b)) return false;
+	const ua = tokenUserId(a);
+	if (!ua || ua !== tokenUserId(b)) return false;
 	return getImpersonationInfo(a).impersonatedById === getImpersonationInfo(b).impersonatedById;
 }
 
@@ -151,9 +146,12 @@ export function switchesIdentity(
 	profileUserId: string | undefined,
 	refreshed: string
 ): boolean {
-	// Fail safe: an unreadable identity (either token) counts as another user.
+	const next = tokenUserId(refreshed);
+	// No readable identity: from a known one that is a switch (fail safe); from none
+	// there is nothing to mix up (and no reload on every refresh).
+	if (!next) return !!currentToken && !!tokenUserId(currentToken);
 	if (currentToken && !sameIdentity(currentToken, refreshed)) return true;
-	return !!profileUserId && profileUserId !== tokenUserId(refreshed);
+	return !!profileUserId && profileUserId !== next;
 }
 
 /** Tab wake events run a queued retry at most this often, so tab switching cannot defeat the backoff (back online skips it). */
