@@ -246,6 +246,23 @@
 		appearance: none;
 	}
 
+	/* iOS WebKit sizes native date/time inputs to their content and overflows the card (#1517). */
+	input[type='date'],
+	input[type='time'],
+	input[type='datetime-local'] {
+		-webkit-appearance: none;
+		appearance: none;
+		display: block;
+		min-width: 0;
+		max-width: 100%;
+	}
+	input[type='date']::-webkit-date-and-time-value,
+	input[type='time']::-webkit-date-and-time-value,
+	input[type='datetime-local']::-webkit-date-and-time-value {
+		text-align: left;
+		min-width: 0;
+	}
+
 	/*
 	 * GLOBAL KEYBOARD-FOCUS FLOOR (#780).
 	 *

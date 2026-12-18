@@ -184,4 +184,19 @@ describe('DateTimePicker', () => {
 
 		expect(handleChange).toHaveBeenCalledTimes(1);
 	});
+
+	it('keeps a value that has seconds and milliseconds (iOS WebKit) and shows the readback (#1517)', async () => {
+		const handleChange = vi.fn();
+		render(DateTimePicker, { props: { label: 'Start Time', onValueChange: handleChange } });
+
+		const input = screen.getByLabelText('Start Time') as HTMLInputElement;
+		input.value = '2030-05-01T10:15:41.512';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+
+		expect(handleChange).toHaveBeenCalledTimes(1);
+		expect(handleChange.mock.calls[0][0]).toMatch(/^2030-05-01T10:15:00[+-]\d{2}:\d{2}$/);
+		expect(await screen.findByTestId('datetime-readback')).toBeInTheDocument();
+		expect(input.value).not.toContain('NaN');
+		expect(input.value).not.toBe('');
+	});
 });

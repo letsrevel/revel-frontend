@@ -19,6 +19,8 @@ export function toDateTimeLocal(isoString: string | null | undefined): string {
 
 	// Parse the ISO string to a Date object (handles any timezone format)
 	const date = new Date(isoString);
+	// An unparseable value must never reach a datetime-local input ("NaN-NaN-..." empties it)
+	if (isNaN(date.getTime())) return '';
 
 	// Format as datetime-local (YYYY-MM-DDTHH:mm) in user's local timezone
 	const year = date.getFullYear();
@@ -44,8 +46,14 @@ export function toDateTimeLocal(isoString: string | null | undefined): string {
 export function toISOString(datetimeLocal: string | null | undefined): string | null {
 	if (!datetimeLocal) return null;
 
+	// iOS WebKit may add seconds and milliseconds ("2026-12-18T17:00:41.512"):
+	// keep only YYYY-MM-DDTHH:mm and reject anything else.
+	const base = datetimeLocal.slice(0, 16);
+	if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(base)) return null;
+
 	// Create a date object to get the timezone offset
-	const date = new Date(datetimeLocal);
+	const date = new Date(base);
+	if (isNaN(date.getTime())) return null;
 
 	// Get timezone offset in minutes (e.g., -60 for UTC+1)
 	// Note: getTimezoneOffset returns negative values for positive offsets
@@ -59,5 +67,5 @@ export function toISOString(datetimeLocal: string | null | undefined): string | 
 	const offsetSign = offsetMinutes >= 0 ? '+' : '-';
 
 	// Build ISO string with local timezone offset (e.g., "2025-11-29T17:38:00+01:00")
-	return `${datetimeLocal}:00${offsetSign}${offsetHours}:${offsetMins}`;
+	return `${base}:00${offsetSign}${offsetHours}:${offsetMins}`;
 }

@@ -96,7 +96,7 @@
 		if (!debug1517) return;
 		const t = event.target as HTMLInputElement;
 		const v = t.validity;
-		const line = `${event.type} v="${t.value}" n=${t.valueAsNumber} valid=${v.valid} bad=${v.badInput} under=${v.rangeUnderflow} over=${v.rangeOverflow} step=${v.stepMismatch}`;
+		const line = `${event.type} iso="${toISOString(t.value)}" state="${value}" local="${localValue}" v="${t.value}" n=${t.valueAsNumber} valid=${v.valid} bad=${v.badInput} under=${v.rangeUnderflow} over=${v.rangeOverflow} step=${v.stepMismatch}`;
 		debugLog = [line, ...debugLog].slice(0, 10);
 	}
 
@@ -161,7 +161,7 @@
 			.filter(Boolean)
 			.join(' ') || undefined}
 		class={cn(
-			'flex h-10 w-full min-w-0 max-w-full rounded-md border-2 px-3 py-2 text-sm transition-colors',
+			'h-10 w-full min-w-0 max-w-full rounded-md border-2 px-3 py-2 text-sm transition-colors',
 			'bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-100',
 			'placeholder:text-muted-foreground',
 			'focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2',
