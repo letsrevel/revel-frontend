@@ -208,17 +208,19 @@ describe('DateTimePicker', () => {
 		let writes = 0;
 		const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
 		if (!proto?.set || !proto.get) throw new Error('no value descriptor');
+		const protoGet = proto.get;
+		const protoSet = proto.set;
 		Object.defineProperty(input, 'value', {
-			get: () => proto.get!.call(input),
+			get: () => protoGet.call(input),
 			set: (v: string) => {
 				writes++;
-				proto.set!.call(input, v);
+				protoSet.call(input, v);
 			},
 			configurable: true
 		});
 
 		// The user picks a time: the component must not write into the input afterwards.
-		proto.set.call(input, '2031-01-02T03:04');
+		protoSet.call(input, '2031-01-02T03:04');
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 		await Promise.resolve();
 		expect(writes).toBe(0);
