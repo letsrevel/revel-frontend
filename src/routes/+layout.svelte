@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../app.css';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { browser } from '$app/environment';
 	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -165,8 +165,7 @@
 		// the token can already be the new identity while this tab's loaded profile is
 		// still the old one: that is a swap too.
 		const profile = authStore.user;
-		const tokenUser = tokenUserId(token);
-		if (mine !== serverFingerprint || (profile && tokenUser && profile.id !== tokenUser)) {
+		if (mine !== serverFingerprint || (profile && profile.id !== tokenUserId(token))) {
 			swapSession();
 		}
 	}
@@ -183,9 +182,13 @@
 	// data belongs to the previous one.
 	$effect(() => {
 		if (authStore.identitySwitches === 0) return;
-		// Reset, not clear: mounted queries refetch under the new identity.
-		void queryClient.resetQueries();
-		void invalidateAll(); // server-loaded page data too
+		// Untracked: resetQueries runs query functions now, and their reads must not
+		// become dependencies of this effect (or every token refresh would reset again).
+		untrack(() => {
+			queryClient.getMutationCache().clear(); // the previous user's form data
+			void queryClient.resetQueries(); // mounted queries refetch as the new identity
+			void invalidateAll(); // server-loaded page data too
+		});
 	});
 
 	// #1500: automatic refresh retries stopped after repeated server errors; a

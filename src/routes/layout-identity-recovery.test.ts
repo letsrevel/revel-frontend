@@ -1,7 +1,7 @@
 import { render } from '@testing-library/svelte';
 import { createRawSnippet, flushSync } from 'svelte';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { QueryClient } from '@tanstack/svelte-query';
+import { MutationCache, QueryClient } from '@tanstack/svelte-query';
 import Layout from './+layout.svelte';
 import type { LayoutData } from './$types';
 import { afterNavigate, invalidateAll } from '$app/navigation';
@@ -247,6 +247,7 @@ describe('root layout: navigation', () => {
 describe('root layout: a refresh returned another identity', () => {
 	it('resets the queries and reloads the page data of the previous identity', () => {
 		const reset = vi.spyOn(QueryClient.prototype, 'resetQueries');
+		const mutations = vi.spyOn(MutationCache.prototype, 'clear');
 		store.identitySwitches = 1;
 		render(Layout, {
 			props: {
@@ -263,5 +264,6 @@ describe('root layout: a refresh returned another identity', () => {
 
 		expect(reset).toHaveBeenCalled();
 		expect(invalidateAll).toHaveBeenCalled();
+		expect(mutations).toHaveBeenCalled();
 	});
 });

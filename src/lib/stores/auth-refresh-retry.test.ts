@@ -110,8 +110,8 @@ describe('switchesIdentity', () => {
 		);
 	});
 
-	it('is not a switch when the refreshed token has no readable user id', () => {
-		expect(switchesIdentity(jwt({ user_id: 'a' }), 'a', jwt({ user_id: 42 }))).toBe(false);
-		expect(switchesIdentity(jwt({ user_id: 'a' }), 'a', 'not-a-jwt')).toBe(false);
+	it('fails safe: a token without a readable user id counts as another user', () => {
+		expect(switchesIdentity(jwt({ user_id: 'a' }), 'a', jwt({ user_id: 42 }))).toBe(true);
+		expect(switchesIdentity('not-a-jwt', undefined, jwt({ user_id: 'b' }))).toBe(true);
 	});
 });
