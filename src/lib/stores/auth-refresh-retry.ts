@@ -16,6 +16,7 @@ import { decodeToken } from './jwt';
 import { hydrationRetryDelay } from './auth-transient';
 import { getImpersonationInfo } from '$lib/utils/impersonation';
 import { requestTokenRefresh } from './auth-refresh';
+import { tokenUserId } from '$lib/utils/identity-fingerprint';
 
 /** A non-2xx answer from POST /api/auth/refresh. */
 export class RefreshResponseError extends Error {
@@ -136,6 +137,22 @@ export function sameIdentity(a: string, b: string): boolean {
 	const ua = user(a);
 	if (!ua || ua !== user(b)) return false;
 	return getImpersonationInfo(a).impersonatedById === getImpersonationInfo(b).impersonatedById;
+}
+
+/**
+ * Whether a refreshed token belongs to another identity than this tab holds: the
+ * token in memory, or the loaded profile (its user id). The refresh cookie is shared
+ * by all tabs, so after a sign-in in another tab a refresh yields the new identity.
+ * The store then starts a new session: drops the old profile, the old session's
+ * in-flight calls and (via the layout) its cached data.
+ */
+export function switchesIdentity(
+	currentToken: string | null,
+	profileUserId: string | undefined,
+	refreshed: string
+): boolean {
+	if (currentToken && !sameIdentity(currentToken, refreshed)) return true;
+	return !!profileUserId && profileUserId !== tokenUserId(refreshed);
 }
 
 /** Tab wake events run a queued retry at most this often, so tab switching cannot defeat the backoff (back online skips it). */

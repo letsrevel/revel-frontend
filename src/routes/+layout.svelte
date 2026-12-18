@@ -178,6 +178,12 @@
 		void invalidateAll(); // server-loaded page data ran without the session too
 	});
 
+	// A refresh returned another identity (a sign-in in another tab): the cached
+	// data belongs to the previous one.
+	$effect(() => {
+		if (authStore.identitySwitches > 0) queryClient.clear();
+	});
+
 	// #1500: automatic refresh retries stopped after repeated server errors; a
 	// navigation renews again (the session was kept).
 	afterNavigate(() => authStore.resumeStalledRefresh());

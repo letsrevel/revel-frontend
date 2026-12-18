@@ -15,6 +15,7 @@ const store = vi.hoisted(() => ({
 	isImpersonated: false,
 	sessionGeneration: 1,
 	sessionRecoveries: 0,
+	identitySwitches: 0,
 	loadSessionToken: vi.fn(async () => undefined),
 	logout: vi.fn(async () => undefined),
 	markBootstrapPending: vi.fn(),
@@ -66,6 +67,7 @@ beforeEach(() => {
 	store.user = null;
 	store.sessionGeneration = 1;
 	store.sessionRecoveries = 0;
+	store.identitySwitches = 0;
 	store.refreshAccessToken.mockResolvedValue(undefined);
 });
 
@@ -239,5 +241,26 @@ describe('root layout: navigation', () => {
 		callback({} as Parameters<typeof callback>[0]);
 
 		expect(store.resumeStalledRefresh).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('root layout: a refresh returned another identity', () => {
+	it('clears the query cache of the previous identity', () => {
+		const clear = vi.spyOn(QueryClient.prototype, 'clear');
+		store.identitySwitches = 1;
+		render(Layout, {
+			props: {
+				data: asData({
+					hasAccessToken: false,
+					hasRefreshToken: false,
+					fingerprint: null,
+					impersonated: false
+				}),
+				children
+			}
+		});
+		flushSync();
+
+		expect(clear).toHaveBeenCalled();
 	});
 });

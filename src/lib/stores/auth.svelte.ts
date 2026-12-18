@@ -17,6 +17,7 @@ import {
 	RefreshRetry,
 	fetchRefreshedAccessToken,
 	isRefusedRefresh,
+	switchesIdentity,
 	tokenNeedsRefresh
 } from './auth-refresh-retry';
 import { BootstrapGate } from './auth-bootstrap-gate';
@@ -82,6 +83,7 @@ class AuthStore {
 	// refresh (#1500): requests went out without a token meanwhile.
 	private _sessionRecoveries = $state(0);
 	private _coldRefreshFailed = false;
+	private _identitySwitches = $state(0); // a refresh returned another identity
 	// True only while `logout()` is running. Used by `_performRefresh` to
 	// discard an in-flight refresh result if the user explicitly logged out
 	// mid-refresh. Previously we used `!_accessToken` for this check, but that
@@ -134,6 +136,11 @@ class AuthStore {
 	/** Count of sessions restored, by any refresh, after a refresh without a token had failed (#1500). */
 	get sessionRecoveries(): number {
 		return this._sessionRecoveries;
+	}
+
+	/** Refreshes that returned another identity (a sign-in in another tab). */
+	get identitySwitches(): number {
+		return this._identitySwitches;
 	}
 
 	/** Renew now if automatic retries stopped after repeated server errors (#1500). */
@@ -432,7 +439,7 @@ class AuthStore {
 	}
 
 	private async _performRefresh(): Promise<RenewResult> {
-		const gen = this._sessionGen;
+		let gen = this._sessionGen;
 		try {
 			// POST /api/auth/refresh (the refresh token is an httpOnly cookie):
 			// cross-tab lock, race heal, dead-cookie clear (auth-refresh.ts, #950).
@@ -442,6 +449,12 @@ class AuthStore {
 			// (`!_accessToken` is not the check: a cold bootstrap starts empty.)
 			if (this._isLoggingOut || gen !== this._sessionGen) return NOTHING_TO_HYDRATE;
 
+			// A sign-in in another tab: a new session here too (see switchesIdentity).
+			if (switchesIdentity(this._accessToken, this._user?.id, access)) {
+				this.beginSession();
+				gen = this._sessionGen;
+				this._identitySwitches++;
+			}
 			this._refreshRetry.cancel();
 			if (this._coldRefreshFailed && !this._accessToken) this._sessionRecoveries++;
 			this._coldRefreshFailed = false;

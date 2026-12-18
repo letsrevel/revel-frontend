@@ -14,9 +14,9 @@ vi.mock('$lib/utils/seat-holds', () => ({
 
 import { accountMe, permissionMyPermissions } from '$lib/api/client';
 
-function fakeJwt(ttlSeconds = 3600, jti = 'a'): string {
+function fakeJwt(ttlSeconds = 3600, jti = 'a', userId = 'u1'): string {
 	const payload = btoa(
-		JSON.stringify({ user_id: 'u1', jti, exp: Math.floor(Date.now() / 1000) + ttlSeconds })
+		JSON.stringify({ user_id: userId, jti, exp: Math.floor(Date.now() / 1000) + ttlSeconds })
 	);
 	return `header.${payload}.sig`;
 }
@@ -49,6 +49,7 @@ beforeEach(() => {
 	vi.resetModules();
 	fetchMock.mockReset();
 	vi.stubGlobal('fetch', fetchMock);
+	vi.mocked(accountMe).mockReset();
 	vi.mocked(accountMe).mockResolvedValue({ data: { id: 'u1' } } as never);
 	vi.mocked(permissionMyPermissions).mockResolvedValue({ data: {} } as never);
 });
@@ -255,5 +256,62 @@ describe('sessionRefused (#1089)', () => {
 		await expect(refresh).rejects.toThrow();
 
 		expect(authStore.sessionRefused).toBe(false);
+	});
+});
+
+// CodeRabbit re-review on #1511: the refresh cookie is shared by all tabs, so after a
+// sign-in in another tab a refresh here returns the other identity.
+describe('a refresh that returns another identity', () => {
+	it('starts a new session: the old profile goes, the new one loads', async () => {
+		const authStore = await loadStore();
+		fetchMock.mockResolvedValueOnce(jsonResponse(200, { access: fakeJwt(3600, 'a', 'u1') }));
+		await authStore.refreshAccessToken();
+		expect(authStore.user).toEqual({ id: 'u1' });
+
+		vi.mocked(accountMe).mockResolvedValue({ data: { id: 'u2' } } as never);
+		fetchMock.mockResolvedValueOnce(jsonResponse(200, { access: fakeJwt(3600, 'b', 'u2') }));
+		const generation = authStore.sessionGeneration;
+		await authStore.refreshAccessToken();
+
+		expect(authStore.user).toEqual({ id: 'u2' });
+		expect(authStore.identitySwitches).toBe(1);
+		expect(authStore.sessionGeneration).toBe(generation + 1);
+	});
+
+	it("drops the old identity's profile when it arrives after the switch", async () => {
+		const authStore = await loadStore();
+		let answerOld = (): void => undefined;
+		vi.mocked(accountMe)
+			.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						answerOld = () => resolve({ data: { id: 'u1' } } as never);
+					}) as never
+			)
+			.mockResolvedValueOnce({ data: { id: 'u2' } } as never);
+		fetchMock
+			.mockResolvedValueOnce(jsonResponse(200, { access: fakeJwt(3600, 'a', 'u1') }))
+			.mockResolvedValueOnce(jsonResponse(200, { access: fakeJwt(3600, 'b', 'u2') }));
+
+		const first = authStore.refreshAccessToken(); // u1's profile request stays open
+		await vi.waitFor(() => expect(accountMe).toHaveBeenCalledTimes(1));
+		await authStore.refreshAccessToken(); // the shared cookie now yields u2
+		answerOld();
+		await first;
+
+		expect(authStore.user).toEqual({ id: 'u2' });
+	});
+
+	it('is not a switch when the same user renews', async () => {
+		const authStore = await loadStore();
+		fetchMock
+			.mockResolvedValueOnce(jsonResponse(200, { access: fakeJwt(3600, 'a', 'u1') }))
+			.mockResolvedValueOnce(jsonResponse(200, { access: fakeJwt(3600, 'b', 'u1') }));
+		await authStore.refreshAccessToken();
+		const generation = authStore.sessionGeneration;
+		await authStore.refreshAccessToken();
+
+		expect(authStore.identitySwitches).toBe(0);
+		expect(authStore.sessionGeneration).toBe(generation);
 	});
 });
