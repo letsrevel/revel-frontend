@@ -171,6 +171,11 @@ class AuthStore {
 		return this._refreshRetry.pending;
 	}
 
+	/** Automatic retries stopped after repeated server errors; the session is kept (#1500). */
+	get refreshStalled(): boolean {
+		return this._refreshRetry.stalled;
+	}
+
 	get isImpersonated(): boolean {
 		return this.impersonationInfo.isImpersonated;
 	}

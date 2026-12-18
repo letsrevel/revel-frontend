@@ -203,9 +203,11 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 		});
 	}
 
-	// A refresh already failed transiently and its retry is queued (#1496): don't
-	// start another one per failing call; answer "unavailable" until it lands.
-	if (authStore.refreshRetryPending) {
+	// A refresh already failed transiently and its retry is queued (#1496), or the
+	// retries stalled after server errors (#1500): don't start a refresh per failing
+	// call (a stalled one resumes, throttled); answer "unavailable" until it lands.
+	if (authStore.refreshRetryPending || authStore.refreshStalled) {
+		authStore.resumeStalledRefresh();
 		return responseAfterFailedRefresh(true, response);
 	}
 

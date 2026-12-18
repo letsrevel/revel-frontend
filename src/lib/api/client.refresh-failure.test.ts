@@ -7,6 +7,7 @@ const store = vi.hoisted(() => ({
 	accessToken: 'expired-token' as string | null,
 	isAuthenticated: true,
 	refreshRetryPending: false,
+	refreshStalled: false,
 	isImpersonated: false,
 	sessionGeneration: 1,
 	sessionAlive: true,
@@ -33,6 +34,7 @@ beforeEach(() => {
 	fetchMock.mockImplementation(async () => new Response(null, { status: 401 }));
 	store.accessToken = 'expired-token';
 	store.refreshRetryPending = false;
+	store.refreshStalled = false;
 	store.sessionGeneration = 1;
 	store.sessionAlive = true;
 	store.renewAccessToken.mockReset();
@@ -307,5 +309,17 @@ describe('API client 401 interceptor after a failed refresh', () => {
 		expect(store.resumeStalledRefresh).toHaveBeenCalledTimes(1);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		store.isAuthenticated = true;
+	});
+
+	it('does not start a refresh per 401 while the retries are stalled', async () => {
+		store.accessToken = jwtFor('user-a'); // expired in memory
+		store.refreshStalled = true;
+		store.resumeStalledRefresh.mockClear();
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(503);
+		expect(store.renewAccessToken).not.toHaveBeenCalled();
+		expect(store.resumeStalledRefresh).toHaveBeenCalledTimes(1);
 	});
 });

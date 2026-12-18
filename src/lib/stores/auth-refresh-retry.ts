@@ -213,11 +213,21 @@ export class RefreshRetry {
 		return true;
 	}
 
-	/** Run a stalled refresh again now (navigation, a 401), at most once per `STALLED_RESUME_GAP_MS`. */
+	/**
+	 * Run a stalled refresh again (navigation, a 401): at once, or when
+	 * `STALLED_RESUME_GAP_MS` has passed since the last attempt. One run at most.
+	 */
 	resume(): void {
 		if (!this.stalledFlag || this.timer) return;
-		if (Date.now() - this.lastRunAt < STALLED_RESUME_GAP_MS) return;
-		this.run();
+		const wait = this.lastRunAt + STALLED_RESUME_GAP_MS - Date.now();
+		if (wait <= 0) {
+			this.run();
+			return;
+		}
+		this.timer = setTimeout(() => {
+			this.timer = null;
+			this.run();
+		}, wait);
 	}
 
 	/** Whether a retry is waiting. */

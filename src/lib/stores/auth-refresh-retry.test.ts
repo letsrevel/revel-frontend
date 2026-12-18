@@ -83,8 +83,8 @@ describe('RefreshRetry.resume (#1500)', () => {
 		for (let i = 0; i < 20; i++) retry.resume(); // a burst of 401s right after the stall
 		expect(refresh).not.toHaveBeenCalled();
 
+		// The request is kept: one run when the gap ends, not one per caller.
 		await vi.advanceTimersByTimeAsync(STALLED_RESUME_GAP_MS);
-		for (let i = 0; i < 20; i++) retry.resume();
 		expect(refresh).toHaveBeenCalledTimes(1);
 		retry.cancel();
 		vi.useRealTimers();
