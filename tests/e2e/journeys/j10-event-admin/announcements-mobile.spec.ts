@@ -32,7 +32,7 @@ test.describe('J10 announcement modal on a 375px phone @p1', () => {
 		await sendAt.dispatchEvent('change');
 
 		// The picked value reaches the bound state: the readback shows it.
-		await expect(modal.getByTestId('datetime-readback')).toContainText('17:00');
+		await expect(modal.getByTestId('datetime-readback')).toContainText(/5:00\s?PM|17:00/);
 		await expect(sendAt).toHaveValue(sendAtValue);
 
 		// No horizontal overflow inside the dialog, and the dialog fits the viewport.
@@ -78,6 +78,6 @@ test.describe('J10 announcement modal on a 375px phone @p1', () => {
 			await page.keyboard.press(key);
 		}
 		await expect(sendAt).toHaveValue('2030-12-25T18:30');
-		await expect(modal.getByTestId('datetime-readback')).toContainText('18:30');
+		await expect(modal.getByTestId('datetime-readback')).toContainText(/6:30\s?PM|18:30/);
 	});
 });
