@@ -17,6 +17,17 @@ describe('toISOString', () => {
 		expect(toISOString('2026-13-45T99:99')).toBeNull();
 	});
 
+	it('keeps a local time inside a spring-forward DST gap', () => {
+		const previousTz = process.env.TZ;
+		process.env.TZ = 'Europe/Vienna';
+		try {
+			expect(toISOString('2027-03-28T02:30')).toMatch(/^2027-03-28T02:30:00[+-]\d{2}:\d{2}$/);
+		} finally {
+			if (previousTz === undefined) delete process.env.TZ;
+			else process.env.TZ = previousTz;
+		}
+	});
+
 	it('rejects trailing garbage and impossible calendar dates', () => {
 		expect(toISOString('2026-12-18T17:00garbage')).toBeNull();
 		expect(toISOString('2026-02-30T17:00')).toBeNull();

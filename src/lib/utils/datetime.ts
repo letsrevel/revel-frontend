@@ -55,14 +55,9 @@ export function toISOString(datetimeLocal: string | null | undefined): string | 
 	const date = new Date(base);
 	if (isNaN(date.getTime())) return null;
 	// Date normalizes impossible days ("02-30" becomes March 2): the parts must round-trip.
-	const [y, mo, d, h, mi] = base.split(/[-T:]/).map(Number);
-	if (
-		date.getFullYear() !== y ||
-		date.getMonth() + 1 !== mo ||
-		date.getDate() !== d ||
-		date.getHours() !== h ||
-		date.getMinutes() !== mi
-	) {
+	const [y, mo, d] = base.split(/[-T:]/).map(Number);
+	// Only the date is compared: a local time in a DST gap legitimately shifts the hour.
+	if (date.getFullYear() !== y || date.getMonth() + 1 !== mo || date.getDate() !== d) {
 		return null;
 	}
 
