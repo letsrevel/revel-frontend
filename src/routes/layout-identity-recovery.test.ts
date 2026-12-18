@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import Layout from './+layout.svelte';
 import type { LayoutData } from './$types';
-import { afterNavigate, invalidateAll } from '$app/navigation';
+import { afterNavigate, beforeNavigate, invalidateAll } from '$app/navigation';
 import * as fingerprints from '$lib/utils/identity-fingerprint';
 const { identityFingerprint } = fingerprints;
 
@@ -28,6 +28,7 @@ const store = vi.hoisted(() => ({
 vi.mock('$lib/stores/auth.svelte', () => ({ authStore: store }));
 vi.mock('$app/navigation', () => ({
 	afterNavigate: vi.fn(),
+	beforeNavigate: vi.fn(),
 	goto: vi.fn(),
 	invalidateAll: vi.fn(async () => undefined)
 }));
@@ -333,5 +334,57 @@ describe('root layout: a refresh returned another identity', () => {
 		} finally {
 			Object.defineProperty(window, 'location', { configurable: true, value: original });
 		}
+	});
+});
+
+describe('root layout: navigation after an identity switch', () => {
+	function navigateTo(href: string): { cancel: ReturnType<typeof vi.fn> } {
+		const callback = vi.mocked(beforeNavigate).mock.calls[0][0];
+		const cancel = vi.fn();
+		callback({ to: { url: new URL(href) }, willUnload: false, cancel } as unknown as Parameters<
+			typeof callback
+		>[0]);
+		return { cancel };
+	}
+
+	function renderLayout(): void {
+		render(Layout, {
+			props: {
+				data: asData({
+					hasAccessToken: false,
+					hasRefreshToken: false,
+					fingerprint: null,
+					impersonated: false
+				}),
+				children
+			}
+		});
+		flushSync();
+	}
+
+	it('turns a client-side navigation into a full load once the document is stale', () => {
+		const assign = vi.fn();
+		const original = window.location;
+		Object.defineProperty(window, 'location', {
+			configurable: true,
+			value: { ...original, href: 'https://app.example/a', replace: vi.fn(), assign }
+		});
+		try {
+			store.identitySwitches = 1;
+			renderLayout();
+			const { cancel } = navigateTo('https://app.example/account/settings');
+
+			expect(cancel).toHaveBeenCalledTimes(1);
+			expect(assign).toHaveBeenCalledWith('https://app.example/account/settings');
+		} finally {
+			Object.defineProperty(window, 'location', { configurable: true, value: original });
+		}
+	});
+
+	it('leaves client-side navigation alone without a switch', () => {
+		renderLayout();
+		const { cancel } = navigateTo('https://app.example/account/settings');
+
+		expect(cancel).not.toHaveBeenCalled();
 	});
 });

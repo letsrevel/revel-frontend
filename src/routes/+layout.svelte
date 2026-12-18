@@ -2,7 +2,7 @@
 	import '../app.css';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
-	import { afterNavigate, invalidateAll } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ModeWatcher } from 'mode-watcher';
 	import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
@@ -202,6 +202,14 @@
 			});
 		});
 		window.location.replace(page);
+	});
+
+	// After an identity switch this document is stale: a client-side navigation
+	// becomes a full load, so the next page starts clean as the current account.
+	beforeNavigate((navigation) => {
+		if (authStore.identitySwitches === 0 || !navigation.to || navigation.willUnload) return;
+		navigation.cancel();
+		window.location.assign(navigation.to.url.href);
 	});
 
 	// #1500: automatic refresh retries stopped after repeated server errors; a

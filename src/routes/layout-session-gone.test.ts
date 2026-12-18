@@ -19,6 +19,7 @@ const store = vi.hoisted(() => ({
 vi.mock('$lib/stores/auth.svelte', () => ({ authStore: store }));
 vi.mock('$app/navigation', () => ({
 	afterNavigate: vi.fn(),
+	beforeNavigate: vi.fn(),
 	goto: vi.fn(),
 	invalidateAll: vi.fn(async () => undefined)
 }));

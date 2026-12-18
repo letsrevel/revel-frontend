@@ -70,6 +70,14 @@ export function isRefusedRefresh(error: unknown): boolean {
 	return error instanceof RefreshResponseError && error.status === 401;
 }
 
+/** A refresh returned another account (a sign-in in another tab): the session here ended. */
+export class IdentitySwitchedError extends Error {
+	constructor() {
+		super('Token refresh returned another account');
+		this.name = 'IdentitySwitchedError';
+	}
+}
+
 /** No new refresh starts once sign-out has begun (#1500). */
 export class RefreshBlockedError extends Error {
 	constructor() {

@@ -271,7 +271,7 @@ describe('a refresh that returns another identity', () => {
 		vi.mocked(accountMe).mockResolvedValue({ data: { id: 'u2' } } as never);
 		fetchMock.mockResolvedValueOnce(jsonResponse(200, { access: fakeJwt(3600, 'b', 'u2') }));
 		const generation = authStore.sessionGeneration;
-		await authStore.refreshAccessToken();
+		await expect(authStore.refreshAccessToken()).rejects.toThrow('another account');
 
 		expect(authStore.user).toBeNull();
 		expect(authStore.accessToken).toBeNull();
@@ -296,7 +296,7 @@ describe('a refresh that returns another identity', () => {
 
 		const first = authStore.refreshAccessToken(); // u1's profile request stays open
 		await vi.waitFor(() => expect(accountMe).toHaveBeenCalledTimes(1));
-		await authStore.refreshAccessToken(); // the shared cookie now yields u2
+		await authStore.refreshAccessToken().catch(() => undefined); // the cookie now yields u2
 		answerOld();
 		await first;
 

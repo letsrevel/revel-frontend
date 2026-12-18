@@ -13,6 +13,7 @@ import { clearGuestHoldToken } from '$lib/utils/guest-hold';
 import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 import { AuthFetchError, hydrationRetryDelay, isTransientAuthError } from './auth-transient';
 import {
+	IdentitySwitchedError,
 	RefreshBlockedError,
 	RefreshRetry,
 	fetchRefreshedAccessToken,
@@ -180,7 +181,6 @@ class AuthStore {
 		return this._refreshRetry.stalled;
 	}
 
-	/** Whether the current session is impersonated. */
 	get isImpersonated(): boolean {
 		return this.impersonationInfo.isImpersonated;
 	}
@@ -453,7 +453,7 @@ class AuthStore {
 				this.logout();
 				this._signingOut = true; // no renewal until a full load
 				this._identitySwitches++;
-				return NOTHING_TO_HYDRATE;
+				throw new IdentitySwitchedError(); // the generation moved: the catch rethrows
 			}
 			this._refreshRetry.cancel();
 			if (this._coldRefreshFailed && !this._accessToken) this._sessionRecoveries++;

@@ -4,7 +4,11 @@ import { describe, it, expect, vi } from 'vitest';
 import Layout from './+layout.svelte';
 import type { LayoutData } from './$types';
 
-vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn() }));
+vi.mock('$app/navigation', () => ({
+	afterNavigate: vi.fn(),
+	beforeNavigate: vi.fn(),
+	invalidateAll: vi.fn(async () => undefined)
+}));
 vi.mock('$app/state', () => ({ page: { data: {} } }));
 vi.mock('mode-watcher', async () => ({
 	ModeWatcher: (await import('$lib/components/common/__mocks__/StubPlatformFooter.svelte')).default
