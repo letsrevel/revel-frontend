@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/svelte';
 import { describe, it, expect, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import DateTimePicker from './DateTimePicker.svelte';
+import { toDateTimeLocal } from '$lib/utils/datetime';
 
 describe('DateTimePicker', () => {
 	it('renders with label', () => {
@@ -228,7 +229,7 @@ describe('DateTimePicker', () => {
 		// The parent changes the value from outside: the input follows.
 		await rerender({ value: '2032-06-07T08:09:00+00:00' });
 		expect(writes).toBe(1);
-		expect(input.value).toMatch(/^2032-06-07T\d{2}:09$/);
+		expect(input.value).toBe(toDateTimeLocal('2032-06-07T08:09:00+00:00'));
 	});
 	it('trims seconds from the input on change so minute-step validity holds (#1517)', () => {
 		render(DateTimePicker, { props: { label: 'Start Time' } });

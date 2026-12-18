@@ -16,6 +16,12 @@ describe('toISOString', () => {
 		expect(toISOString('not a date')).toBeNull();
 		expect(toISOString('2026-13-45T99:99')).toBeNull();
 	});
+
+	it('rejects trailing garbage and impossible calendar dates', () => {
+		expect(toISOString('2026-12-18T17:00garbage')).toBeNull();
+		expect(toISOString('2026-02-30T17:00')).toBeNull();
+		expect(toISOString('2026-02-28T17:00')).not.toBeNull();
+	});
 });
 
 describe('toDateTimeLocal', () => {

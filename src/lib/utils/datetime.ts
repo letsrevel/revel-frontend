@@ -46,14 +46,25 @@ export function toDateTimeLocal(isoString: string | null | undefined): string {
 export function toISOString(datetimeLocal: string | null | undefined): string | null {
 	if (!datetimeLocal) return null;
 
-	// iOS WebKit may add seconds and milliseconds ("2026-12-18T17:00:41.512"):
-	// keep only YYYY-MM-DDTHH:mm and reject anything else.
+	// iOS WebKit may add seconds and milliseconds ("2026-12-18T17:00:41.512"): accept them, validate
+	// the whole string, then keep only YYYY-MM-DDTHH:mm.
+	if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/.test(datetimeLocal)) return null;
 	const base = datetimeLocal.slice(0, 16);
-	if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(base)) return null;
 
 	// Create a date object to get the timezone offset
 	const date = new Date(base);
 	if (isNaN(date.getTime())) return null;
+	// Date normalizes impossible days ("02-30" becomes March 2): the parts must round-trip.
+	const [y, mo, d, h, mi] = base.split(/[-T:]/).map(Number);
+	if (
+		date.getFullYear() !== y ||
+		date.getMonth() + 1 !== mo ||
+		date.getDate() !== d ||
+		date.getHours() !== h ||
+		date.getMinutes() !== mi
+	) {
+		return null;
+	}
 
 	// Get timezone offset in minutes (e.g., -60 for UTC+1)
 	// Note: getTimezoneOffset returns negative values for positive offsets
