@@ -125,10 +125,16 @@
 	</div>
 
 	<!-- Actions -->
-	<div class="flex shrink-0 items-center gap-2">
+	<div class="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
 		{#if isDraft}
 			<!-- Quick actions for drafts -->
-			<Button variant="outline" size="sm" onclick={onEdit} disabled={isLoadingEdit}>
+			<Button
+				variant="outline"
+				size="sm"
+				class="min-h-11 sm:min-h-9"
+				onclick={onEdit}
+				disabled={isLoadingEdit}
+			>
 				{#if isLoadingEdit}
 					<Loader2 class="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />
 				{:else}
@@ -136,13 +142,19 @@
 				{/if}
 				{m['announcements.edit']()}
 			</Button>
-			<Button variant="default" size="sm" onclick={onSend}>
+			<Button variant="default" size="sm" class="min-h-11 sm:min-h-9" onclick={onSend}>
 				<Send class="mr-1.5 h-4 w-4" aria-hidden="true" />
 				{m['announcements.send']()}
 			</Button>
 		{:else if isScheduled}
 			<!-- Quick actions for scheduled announcements -->
-			<Button variant="outline" size="sm" onclick={onEdit} disabled={isLoadingEdit}>
+			<Button
+				variant="outline"
+				size="sm"
+				class="min-h-11 sm:min-h-9"
+				onclick={onEdit}
+				disabled={isLoadingEdit}
+			>
 				{#if isLoadingEdit}
 					<Loader2 class="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />
 				{:else}
@@ -150,13 +162,13 @@
 				{/if}
 				{m['announcements.edit']()}
 			</Button>
-			<Button variant="outline" size="sm" onclick={onUnschedule}>
+			<Button variant="outline" size="sm" class="min-h-11 sm:min-h-9" onclick={onUnschedule}>
 				<CalendarOff class="mr-1.5 h-4 w-4" aria-hidden="true" />
 				{m['announcements.unschedule']()}
 			</Button>
 		{:else}
 			<!-- Quick action for sent announcements -->
-			<Button variant="outline" size="sm" onclick={onView}>
+			<Button variant="outline" size="sm" class="min-h-11 sm:min-h-9" onclick={onView}>
 				<Eye class="mr-1.5 h-4 w-4" aria-hidden="true" />
 				{m['announcements.view']()}
 			</Button>
@@ -166,7 +178,7 @@
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}
-					<Button variant="ghost" size="icon" {...props}>
+					<Button variant="ghost" size="icon" class="h-11 w-11 sm:h-10 sm:w-10" {...props}>
 						<MoreHorizontal class="h-4 w-4" />
 						<span class="sr-only">{m['announcementCard.moreActions']()}</span>
 					</Button>

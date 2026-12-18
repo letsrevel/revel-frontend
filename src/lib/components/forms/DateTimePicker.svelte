@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { cn } from '$lib/utils/cn';
 	import { toDateTimeLocal, toISOString } from '$lib/utils/datetime';
@@ -90,20 +90,6 @@
 	// own display is browser-locale numeric and can't be restyled).
 	const readback = $derived(formatDateTimeReadback(value));
 
-	// DEBUG-1517 (temporary, remove before review): on-screen event log, shown with ?debug1517
-	let debug1517 = $state(false);
-	let debugLog = $state<string[]>([]);
-	onMount(() => {
-		debug1517 = new URLSearchParams(window.location.search).has('debug1517');
-	});
-	function logDebug1517(event: Event): void {
-		if (!debug1517) return;
-		const t = event.target as HTMLInputElement;
-		const v = t.validity;
-		const line = `${event.type} iso="${toISOString(t.value)}" state="${value}" v="${t.value}" n=${t.valueAsNumber} valid=${v.valid} bad=${v.badInput} under=${v.rangeUnderflow} over=${v.rangeOverflow} step=${v.stepMismatch}`;
-		debugLog = [line, ...debugLog].slice(0, 10);
-	}
-
 	function handleInput(event: Event): void {
 		const target = event.target as HTMLInputElement;
 		// A partly typed value reads as '' and the parent gets '' (no stale value). That is safe: the
@@ -148,16 +134,8 @@
 		id={inputId}
 		name={inputId}
 		value={initialLocal}
-		oninput={(e) => {
-			logDebug1517(e);
-			handleInput(e);
-		}}
-		onchange={(e) => {
-			logDebug1517(e);
-			handleInput(e);
-		}}
-		onblur={logDebug1517}
-		onfocus={logDebug1517}
+		oninput={handleInput}
+		onchange={handleInput}
 		bind:this={inputEl}
 		onkeydown={handleKeydown}
 		{placeholder}
@@ -180,21 +158,6 @@
 				: 'border-gray-300 dark:border-gray-600'
 		)}
 	/>
-
-	{#if debug1517}
-		<!-- DEBUG-1517 -->
-		<div
-			class="break-all rounded border border-dashed p-2 font-mono text-xs"
-			data-testid="debug-1517"
-		>
-			<div>
-				state="{value}" min="{inputEl?.min}" max="{inputEl?.max}" step="{inputEl?.step}"
-			</div>
-			{#each debugLog as line, i (i)}
-				<div>{line}</div>
-			{/each}
-		</div>
-	{/if}
 
 	{#if readback}
 		<p class="break-words text-sm font-medium text-foreground" data-testid="datetime-readback">
