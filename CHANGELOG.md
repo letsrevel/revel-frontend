@@ -7,11 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.57.1] - 2026-12-18
+
 ### Fixed
 - A signed-in session no longer gets stuck during a rare sequence of token renewals: a renewal that loads your profile right after it always completes, and a page that loaded while the server was unreachable shows your data once the session comes back. (#1500, #1501)
 - A server error during a session renewal no longer makes the browser retry it every minute without end. The session stays, and renews again when you return to the tab, come back online or open another page. (#1500)
 - When the server ends your session while you are on a signed-in page, you now go to the sign-in page, and return to the same page after you sign in. Before, the page stayed open with empty sections. (#1089)
+- When another account signs in in a different tab and your session renews as that account, the old page no longer carries on as the new account. The page reloads, and a tab that stays open shows a notice with a Reload action. (#1500)
 - The shared date and time picker (announcement schedule, poll closing time and other forms) no longer wipes the field while you type or pick a time, and keeps the value on iPhone and iPad. Date fields now fit on phones, and the announcement form and announcement cards fit on a phone screen. (#1517)
+
+_Deployment: no backend change in this release. It works with backend 3.20.0 or later (production runs 3.22.0)._
 
 ## [2.57.0] - 2026-12-17
 
