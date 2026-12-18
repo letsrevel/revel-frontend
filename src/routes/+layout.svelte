@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '../app.css';
-	import { onMount, untrack } from 'svelte';
+	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
 	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -178,17 +178,12 @@
 		void invalidateAll(); // server-loaded page data ran without the session too
 	});
 
-	// A refresh returned another identity (a sign-in in another tab): the cached
-	// data belongs to the previous one.
+	// A refresh returned another identity (a sign-in in another tab). Everything in
+	// memory belongs to the previous one: cached queries, the initial data they were
+	// seeded with, mutations still in flight and their callbacks. Reload the document,
+	// as sign-out does, so the page starts clean as the new identity.
 	$effect(() => {
-		if (authStore.identitySwitches === 0) return;
-		// Untracked: resetQueries runs query functions now, and their reads must not
-		// become dependencies of this effect (or every token refresh would reset again).
-		untrack(() => {
-			queryClient.getMutationCache().clear(); // the previous user's form data
-			void queryClient.resetQueries(); // mounted queries refetch as the new identity
-			void invalidateAll(); // server-loaded page data too
-		});
+		if (authStore.identitySwitches > 0) window.location.reload();
 	});
 
 	// #1500: automatic refresh retries stopped after repeated server errors; a

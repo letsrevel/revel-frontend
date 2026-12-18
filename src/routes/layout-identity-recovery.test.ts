@@ -1,7 +1,7 @@
 import { render } from '@testing-library/svelte';
 import { createRawSnippet, flushSync } from 'svelte';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { MutationCache, QueryClient } from '@tanstack/svelte-query';
+import { QueryClient } from '@tanstack/svelte-query';
 import Layout from './+layout.svelte';
 import type { LayoutData } from './$types';
 import { afterNavigate, invalidateAll } from '$app/navigation';
@@ -245,25 +245,58 @@ describe('root layout: navigation', () => {
 });
 
 describe('root layout: a refresh returned another identity', () => {
-	it('resets the queries and reloads the page data of the previous identity', () => {
-		const reset = vi.spyOn(QueryClient.prototype, 'resetQueries');
-		const mutations = vi.spyOn(MutationCache.prototype, 'clear');
-		store.identitySwitches = 1;
-		render(Layout, {
-			props: {
-				data: asData({
-					hasAccessToken: false,
-					hasRefreshToken: false,
-					fingerprint: null,
-					impersonated: false
-				}),
-				children
-			}
+	it('reloads the document, so no state of the previous identity survives', () => {
+		const reload = vi.fn();
+		const original = window.location;
+		Object.defineProperty(window, 'location', {
+			configurable: true,
+			value: { ...original, reload }
 		});
-		flushSync();
+		try {
+			store.identitySwitches = 1;
+			render(Layout, {
+				props: {
+					data: asData({
+						hasAccessToken: false,
+						hasRefreshToken: false,
+						fingerprint: null,
+						impersonated: false
+					}),
+					children
+				}
+			});
+			flushSync();
 
-		expect(reset).toHaveBeenCalled();
-		expect(invalidateAll).toHaveBeenCalled();
-		expect(mutations).toHaveBeenCalled();
+			expect(reload).toHaveBeenCalledTimes(1);
+		} finally {
+			Object.defineProperty(window, 'location', { configurable: true, value: original });
+		}
+	});
+
+	it('does not reload without a switch', () => {
+		const reload = vi.fn();
+		const original = window.location;
+		Object.defineProperty(window, 'location', {
+			configurable: true,
+			value: { ...original, reload }
+		});
+		try {
+			render(Layout, {
+				props: {
+					data: asData({
+						hasAccessToken: false,
+						hasRefreshToken: false,
+						fingerprint: null,
+						impersonated: false
+					}),
+					children
+				}
+			});
+			flushSync();
+
+			expect(reload).not.toHaveBeenCalled();
+		} finally {
+			Object.defineProperty(window, 'location', { configurable: true, value: original });
+		}
 	});
 });

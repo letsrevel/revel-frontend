@@ -144,7 +144,7 @@ export function sameIdentity(a: string, b: string): boolean {
  * token in memory, or the loaded profile (its user id). The refresh cookie is shared
  * by all tabs, so after a sign-in in another tab a refresh yields the new identity.
  * The store then starts a new session: drops the old profile, the old session's
- * in-flight calls and (via the layout) its cached data.
+ * in-flight calls, and the layout reloads the document.
  */
 export function switchesIdentity(
 	currentToken: string | null,
