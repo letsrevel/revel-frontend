@@ -3290,9 +3290,9 @@
 		"nonRefundableTitle": "Ce billet n'est pas remboursable",
 		"nonRefundableHelp": "Une fois acheté, ce billet ne peut être ni annulé ni remboursé.",
 		"fullRefundUntilStart": "Remboursement intégral en cas d'annulation avant le début de l'événement.",
-		"fullRefundUntilDeadline": "Remboursement intégral en cas d'annulation au moins {hours} h avant l'événement.",
-		"bracketRow": "Annulation ≥ {hours} h avant → {pct} % de remboursement",
-		"deadlineNote": "Les annulations ferment {hours} h avant le début de l'événement.",
+		"fullRefundUntilDeadline": "Remboursement intégral en cas d'annulation au moins {duration} avant l'événement.",
+		"bracketRow": "Annulation ≥ {duration} avant → {pct} % de remboursement",
+		"deadlineNote": "Les annulations ferment {duration} avant le début de l'événement.",
 		"flatFeeNote": "Des frais de traitement de {fee} sont déduits de chaque remboursement."
 	},
 	"refundPolicy": {
@@ -3312,16 +3312,18 @@
 		"bracketHoursLabel": "Délai avant l'événement",
 		"bracketPercentageLabel": "% de remboursement",
 		"addBracket": "Ajouter une autre tranche",
-		"addBracketDisabledHint": "La dernière tranche couvre déjà jusqu'à 0 heure avant l'événement — supprime-la ou modifie-la d'abord.",
+		"addBracketDisabledHint": "La dernière tranche est déjà dans la dernière heure avant l'événement. Supprime-la ou modifie-la d'abord.",
 		"fullRefundPreset": "100 % jusqu'au début de l'événement",
 		"removeBracket": "Supprimer la tranche",
-		"bracketSummary": "≥ {hours} h avant → {pct} % de remboursement",
+		"bracketSummary": "≥ {duration} avant → {pct} % de remboursement",
 		"defaultPolicyHint": "Si aucune politique n'est configurée, les annulations remboursent 100 % du prix du billet.",
 		"validation": {
-			"hoursMustDecrease": "Les tranches doivent être triées avec le plus grand « délai avant l'événement » en premier.",
+			"hoursMustDecrease": "Les tranches doivent être triées avec le plus long « délai avant l'événement » en premier.",
 			"percentageMustNotIncrease": "Une tranche ultérieure ne peut pas rembourser plus qu'une tranche antérieure.",
 			"percentageRange": "Le pourcentage de remboursement doit être compris entre 0 et 100.",
-			"hoursMin": "Les heures doivent être de 0 ou plus."
+			"hoursMin": "Le délai avant l'événement doit être de 0 ou plus.",
+			"sameHour": "Deux tranches ne peuvent pas encore tomber dans la même heure avant l'événement. Place-les dans des heures différentes, par exemple 2 h et 1 h 59 min.",
+			"deadlineMax": "Le délai peut être au maximum de 10 ans avant l'événement."
 		}
 	},
 	"adminTicketTable": {

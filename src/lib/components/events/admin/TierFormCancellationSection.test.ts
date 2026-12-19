@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/svelte';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import * as m from '$lib/paraglide/messages.js';
+import { MAX_CANCELLATION_DEADLINE_MINUTES } from '$lib/utils/refund-minutes';
 import TierFormCancellationSection from './TierFormCancellationSection.svelte';
 
 function renderSection(props: Record<string, unknown>) {
@@ -7,7 +9,7 @@ function renderSection(props: Record<string, unknown>) {
 		props: {
 			paymentMethod: 'free',
 			allowUserCancellation: true,
-			cancellationDeadlineHours: null,
+			cancellationDeadlineMinutes: null,
 			refundPolicy: null,
 
 			currencySymbol: '€',
@@ -44,5 +46,25 @@ describe('TierFormCancellationSection', () => {
 		renderSection({ paymentMethod: 'online' });
 		expect(screen.getByText('Cancellation & refunds')).toBeInTheDocument();
 		expect(screen.getByText(/Add another bracket/)).toBeInTheDocument();
+	});
+
+	it('flags a deadline over the backend maximum and reports it invalid', () => {
+		const onDeadlineValidityChange = vi.fn();
+		renderSection({
+			cancellationDeadlineMinutes: MAX_CANCELLATION_DEADLINE_MINUTES + 1,
+			onDeadlineValidityChange
+		});
+		expect(screen.getByText(m['refundPolicy.validation.deadlineMax']())).toBeInTheDocument();
+		expect(onDeadlineValidityChange).toHaveBeenLastCalledWith(false);
+	});
+
+	it('reports a deadline at the maximum as valid', () => {
+		const onDeadlineValidityChange = vi.fn();
+		renderSection({
+			cancellationDeadlineMinutes: MAX_CANCELLATION_DEADLINE_MINUTES,
+			onDeadlineValidityChange
+		});
+		expect(screen.queryByText(m['refundPolicy.validation.deadlineMax']())).not.toBeInTheDocument();
+		expect(onDeadlineValidityChange).toHaveBeenLastCalledWith(true);
 	});
 });

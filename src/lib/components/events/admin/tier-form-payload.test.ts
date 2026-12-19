@@ -42,7 +42,7 @@ function input(overrides: Partial<TierPayloadInput> = {}): TierPayloadInput {
 		venueId: null,
 		sectorId: null,
 		allowUserCancellation: false,
-		cancellationDeadlineHours: null,
+		cancellationDeadlineMinutes: null,
 		refundPolicy: null,
 		categoryPricesPayload: undefined,
 		peoplePerTicket: 1,
@@ -65,7 +65,7 @@ describe('buildTierPayload', () => {
 			restrict_visibility_to_linked_invitations: false,
 			restrict_purchase_to_linked_invitations: false,
 			allow_user_cancellation: false,
-			cancellation_deadline_hours: null,
+			cancellation_deadline_minutes: null,
 			refund_policy: null
 		});
 		expect(p).not.toHaveProperty('category_prices');
@@ -92,17 +92,41 @@ describe('buildTierPayload', () => {
 	});
 
 	it('keeps refund policy only for paid tiers with cancellation on', () => {
-		const refundPolicy = { tiers: [{ hours_before_event: 24, refund_percentage: 50 }] };
+		const refundPolicy = { tiers: [{ minutes_before_event: 90, refund_percentage: '50' }] };
 		const p = buildTierPayload(
 			input({
 				paymentMethod: 'online',
 				allowUserCancellation: true,
-				cancellationDeadlineHours: 12,
-				refundPolicy: refundPolicy as never
+				cancellationDeadlineMinutes: 90,
+				refundPolicy
 			})
 		);
-		expect(p.cancellation_deadline_hours).toBe(12);
+		expect(p.cancellation_deadline_minutes).toBe(90);
+		expect(p).not.toHaveProperty('cancellation_deadline_hours');
 		expect(p.refund_policy).toEqual(refundPolicy);
+	});
+
+	it('sends an unedited server policy with minutes only, keeping the flat fee', () => {
+		const p = buildTierPayload(
+			input({
+				paymentMethod: 'online',
+				allowUserCancellation: true,
+				refundPolicy: {
+					tiers: [
+						{ minutes_before_event: 90, hours_before_event: 1, refund_percentage: '100' },
+						{ hours_before_event: 0, refund_percentage: '50' }
+					],
+					flat_fee: '2.00'
+				}
+			})
+		);
+		expect(p.refund_policy).toEqual({
+			tiers: [
+				{ minutes_before_event: 90, refund_percentage: '100' },
+				{ minutes_before_event: 0, refund_percentage: '50' }
+			],
+			flat_fee: '2.00'
+		});
 	});
 
 	it('sends the group fields on create', () => {
