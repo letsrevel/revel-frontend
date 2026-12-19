@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.58.0] - 2026-12-19
+
 ### Added
 - Ticket tiers: organizers can set refund brackets and the self-cancellation deadline to the minute. Editing a refund policy that was set to the minute no longer rounds it to whole hours. The cancellation summary at checkout shows the same precision ("1 hr 30 min", "2 days"). Two brackets can't fall in the same hour before the event yet; the form says so. Needs backend 3.23.0 or later. (#1521)
 
