@@ -3,6 +3,7 @@
 	import type { RefundPolicy } from '$lib/api/generated/types.gen';
 	import { DurationInput } from '$lib/components/forms';
 	import RefundPolicyEditor from './RefundPolicyEditor.svelte';
+	import { MAX_CANCELLATION_DEADLINE_MINUTES } from '$lib/utils/refund-minutes';
 	import { Undo2 } from '@lucide/svelte';
 
 	type PaymentMethod = 'free' | 'offline' | 'at_the_door' | 'online';
@@ -10,7 +11,7 @@
 	interface Props {
 		paymentMethod: PaymentMethod;
 		allowUserCancellation: boolean;
-		cancellationDeadlineHours: number | null;
+		cancellationDeadlineMinutes: number | null;
 		refundPolicy: RefundPolicy | null;
 		currencySymbol: string;
 		isPending: boolean;
@@ -18,20 +19,33 @@
 		onToggle?: () => void;
 		/** Validity of the refund policy editor (only reported for paid tiers). */
 		onValidityChange?: (valid: boolean) => void;
+		/** Validity of the cancellation deadline (within the backend maximum). */
+		onDeadlineValidityChange?: (valid: boolean) => void;
 	}
 
 	let {
 		paymentMethod,
 		allowUserCancellation = $bindable(),
-		cancellationDeadlineHours = $bindable(),
+		cancellationDeadlineMinutes = $bindable(),
 		refundPolicy = $bindable(),
 		currencySymbol,
 		isPending,
 		onToggle,
-		onValidityChange
+		onValidityChange,
+		onDeadlineValidityChange
 	}: Props = $props();
 
 	const isFree = $derived(paymentMethod === 'free');
+
+	const deadlineTooLong = $derived(
+		allowUserCancellation &&
+			cancellationDeadlineMinutes !== null &&
+			cancellationDeadlineMinutes > MAX_CANCELLATION_DEADLINE_MINUTES
+	);
+
+	$effect(() => {
+		onDeadlineValidityChange?.(!deadlineTooLong);
+	});
 </script>
 
 <div class="space-y-4 rounded-lg border border-border bg-muted/30 p-4">
@@ -62,15 +76,16 @@
 
 	{#if allowUserCancellation}
 		<DurationInput
-			id="cancellation-deadline-hours"
+			id="cancellation-deadline"
 			label={m['refundPolicy.deadlineLabel']()}
 			helpText={m['refundPolicy.deadlineHelp']()}
-			bind:value={cancellationDeadlineHours}
-			storageUnit="hours"
+			bind:value={cancellationDeadlineMinutes}
+			storageUnit="minutes"
 			defaultUnit="days"
 			emptyValue={null}
 			emptyLabel={m['refundPolicy.deadlineNoLimit']()}
 			disabled={isPending}
+			error={deadlineTooLong ? m['refundPolicy.validation.deadlineMax']() : undefined}
 		/>
 
 		{#if !isFree}

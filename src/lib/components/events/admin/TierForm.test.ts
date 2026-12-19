@@ -320,7 +320,7 @@ describe('TierForm cancellation defaults', () => {
 			...pausedOnlineTier,
 			payment_method: 'free',
 			allow_user_cancellation: true,
-			cancellation_deadline_hours: 24,
+			cancellation_deadline_minutes: 90,
 			refund_policy: null
 		} as TicketTierDetailSchema);
 		await user.click(screen.getByRole('button', { name: 'Save Changes' }));
@@ -328,9 +328,44 @@ describe('TierForm cancellation defaults', () => {
 		const body = vi.mocked(eventadminticketsUpdateTicketTier).mock.calls[0][0].body;
 		expect(body).toMatchObject({
 			allow_user_cancellation: true,
-			cancellation_deadline_hours: 24,
+			cancellation_deadline_minutes: 90,
 			refund_policy: null
 		});
+		expect(body).not.toHaveProperty('cancellation_deadline_hours');
+	});
+
+	it('falls back to hours * 60 when the tier has no deadline in minutes', async () => {
+		const user = userEvent.setup();
+		vi.mocked(eventadminticketsUpdateTicketTier).mockClear();
+		renderForm({
+			...pausedOnlineTier,
+			payment_method: 'free',
+			allow_user_cancellation: true,
+			cancellation_deadline_hours: 24,
+			refund_policy: null
+		} as TicketTierDetailSchema);
+		await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+		await waitFor(() => expect(eventadminticketsUpdateTicketTier).toHaveBeenCalled());
+		const body = vi.mocked(eventadminticketsUpdateTicketTier).mock.calls[0][0].body;
+		expect(body).toMatchObject({ cancellation_deadline_minutes: 1440 });
+		expect(body).not.toHaveProperty('cancellation_deadline_hours');
+	});
+
+	it('disables Save when the deadline is over the 10 year maximum', async () => {
+		const user = userEvent.setup();
+		vi.mocked(eventadminticketsUpdateTicketTier).mockClear();
+		renderForm({
+			...pausedOnlineTier,
+			payment_method: 'free',
+			allow_user_cancellation: true,
+			cancellation_deadline_minutes: 5_270_401,
+			refund_policy: null
+		} as TicketTierDetailSchema);
+		expect(screen.getByText(/at most 10 years/)).toBeInTheDocument();
+		const save = screen.getByRole('button', { name: 'Save Changes' });
+		expect(save).toBeDisabled();
+		await user.click(save);
+		expect(eventadminticketsUpdateTicketTier).not.toHaveBeenCalled();
 	});
 });
 

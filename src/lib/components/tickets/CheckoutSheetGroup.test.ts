@@ -30,12 +30,12 @@ const paidTier: TierSchemaWithId = {
 const refundableTier: TierSchemaWithId = {
 	...paidTier,
 	allow_user_cancellation: true,
-	cancellation_deadline_hours: 24,
+	cancellation_deadline_minutes: 1440,
 	refund_policy: {
 		// Deliberately out of order: the summary sorts descending itself.
 		tiers: [
-			{ hours_before_event: 48, refund_percentage: '50' },
-			{ hours_before_event: 168, refund_percentage: '100' }
+			{ minutes_before_event: 2880, refund_percentage: '50' },
+			{ minutes_before_event: 10080, refund_percentage: '100' }
 		],
 		flat_fee: '2.00'
 	}
@@ -93,12 +93,12 @@ describe('CheckoutSheetGroup — cancellation policy (#931)', () => {
 
 		const brackets = screen.getAllByRole('listitem').map((item) => item.textContent?.trim());
 		expect(brackets).toEqual([
-			m['cancellationPolicy.bracketRow']({ hours: '168', pct: '100' }),
-			m['cancellationPolicy.bracketRow']({ hours: '48', pct: '50' })
+			m['cancellationPolicy.bracketRow']({ duration: '7 days', pct: '100' }),
+			m['cancellationPolicy.bracketRow']({ duration: '2 days', pct: '50' })
 		]);
 
 		expect(
-			screen.getByText(m['cancellationPolicy.deadlineNote']({ hours: '24' }))
+			screen.getByText(m['cancellationPolicy.deadlineNote']({ duration: '1 day' }))
 		).toBeInTheDocument();
 		// The fee renders money-formatted (`formatPrice`), not as the raw decimal.
 		expect(

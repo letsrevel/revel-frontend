@@ -107,8 +107,8 @@ test.describe('J10 numeric field editing @p2', () => {
 		await tierForm.getByRole('button', { name: 'Add another bracket' }).click();
 		const bracketAmount = tierForm.getByLabel('Time before event', { exact: true });
 		const bracketUnit = tierForm.getByRole('combobox', { name: 'Time before event unit' });
-		const summary = tierForm.getByRole('listitem').filter({ hasText: /^≥ \d+h before/ });
-		// A fresh bracket is 72h, rendered as 3 Days.
+		const summary = tierForm.getByRole('listitem').filter({ hasText: /^≥ .+ before →/ });
+		// A fresh bracket is 3 days (4320 min), rendered as 3 Days.
 		await expect(bracketAmount).toHaveValue('3');
 		await expect(bracketUnit).toHaveText('Days');
 
@@ -121,17 +121,17 @@ test.describe('J10 numeric field editing @p2', () => {
 		await bracketAmount.pressSequentially('7');
 		await expect(bracketAmount).toHaveValue('7');
 		await expect(bracketUnit).toHaveText('Days');
-		await expect(summary).toHaveText('≥ 168h before → 100% refund');
+		await expect(summary).toHaveText('≥ 7 days before → 100% refund');
 
 		// Emptied and abandoned: blur restores the committed bracket instead of
-		// silently saving a 0-hour one.
+		// silently saving a 0-minute one.
 		await bracketAmount.press(SELECT_ALL);
 		await page.keyboard.press('Backspace');
 		await expect(bracketAmount).toHaveValue('');
 		await bracketAmount.blur();
 		await expect(bracketAmount).toHaveValue('7');
 		await expect(bracketUnit).toHaveText('Days');
-		await expect(summary).toHaveText('≥ 168h before → 100% refund');
+		await expect(summary).toHaveText('≥ 7 days before → 100% refund');
 
 		// --- Cancellation deadline (emptyValue={null}, "No deadline" chip).
 		const deadline = tierForm.getByLabel('Cancellation deadline before event', { exact: true });
@@ -159,11 +159,11 @@ test.describe('J10 numeric field editing @p2', () => {
 		await expect(tierForm).not.toBeVisible({ timeout: 15_000 });
 
 		// Persisted in the unit that was on screen: reopen after a fresh load.
-		// (Load-time smart units render 168h as 1 week and the deadline likewise.)
+		// (Load-time smart units render 7 days as 1 week and the deadline likewise.)
 		await openTicketingTab(page, event.orgSlug, event.id);
 		await page.getByRole('button', { name: `Edit ${tier.name}` }).click();
 		await expect(tierForm).toBeVisible();
-		await expect(summary).toHaveText(/^≥ 168h before → 100(\.0+)?% refund$/);
+		await expect(summary).toHaveText(/^≥ 7 days before → 100(\.0+)?% refund$/);
 		await expect(bracketAmount).toHaveValue('1');
 		await expect(bracketUnit).toHaveText('Weeks');
 		await expect(deadline).toHaveValue('1');
