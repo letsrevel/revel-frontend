@@ -14,7 +14,7 @@ import { throwIfTransientUpstream, throwIfUnexpectedClientError } from '$lib/ser
 import { canonicalTenantRedirect, serverLinkContext } from '$lib/server/tenant-canonical';
 import type {
 	OrganizationPermissionsSchema,
-	OrganizationTokenSchema,
+	OrganizationTokenPreviewSchema,
 	MembershipTierSchema,
 	MembershipStatus,
 	PublicPlanSchema
@@ -149,7 +149,7 @@ export async function loadOrgPage(
 		}
 
 		// Fetch organization token details if token parameter is present
-		let organizationTokenDetails: OrganizationTokenSchema | null = null;
+		let organizationTokenDetails: OrganizationTokenPreviewSchema | null = null;
 		if (orgToken) {
 			try {
 				const tokenResponse = await organizationGetOrganizationTokenDetails({

@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { OrganizationTokenSchema } from '$lib/api/generated/types.gen';
+import type { OrganizationTokenPreviewSchema } from '$lib/api/generated/types.gen';
 
 const claim = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
@@ -16,7 +16,7 @@ import ClaimMembershipButton from './ClaimMembershipButton.svelte';
 const details = {
 	organization_name: 'Verein X',
 	grants_membership: true
-} as OrganizationTokenSchema;
+} as OrganizationTokenPreviewSchema;
 
 describe('ClaimMembershipButton, complete-profile refusal (#1455)', () => {
 	beforeEach(() => {

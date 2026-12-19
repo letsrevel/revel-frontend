@@ -24,7 +24,7 @@
 	import type {
 		EventDetailSchema,
 		EventRsvpSchema,
-		EventTokenSchema
+		EventTokenPreviewSchema
 	} from '$lib/api/generated/types.gen';
 
 	interface Props {
@@ -39,7 +39,7 @@
 		 */
 		requiresTicket: boolean | null;
 		event?: EventDetailSchema;
-		eventTokenDetails?: EventTokenSchema | null;
+		eventTokenDetails?: EventTokenPreviewSchema | null;
 		onGuestRsvpClick?: () => void;
 		/** Refresh eligibility after an invitation request succeeds (the gate
 		 * renders from parent-owned userStatus, which nothing else updates). */

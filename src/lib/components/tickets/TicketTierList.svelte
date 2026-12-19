@@ -6,7 +6,7 @@
 	import type { UserEventStatus } from '$lib/utils/eligibility';
 	import type {
 		EventComplianceSchema,
-		EventTokenSchema,
+		EventTokenPreviewSchema,
 		MembershipTierSchema,
 		TierRemainingTicketsSchema
 	} from '$lib/api/generated/types.gen';
@@ -33,7 +33,7 @@
 		eventSlug?: string;
 		organizationSlug?: string;
 		eventName?: string;
-		eventTokenDetails?: EventTokenSchema | null;
+		eventTokenDetails?: EventTokenPreviewSchema | null;
 		canAttendWithoutLogin?: boolean;
 		/** Per-tier remaining tickets info (from my-status endpoint) */
 		tierRemainingTickets?: TierRemainingTicketsSchema[];

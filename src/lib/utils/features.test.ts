@@ -63,7 +63,8 @@ describe('resolveFeatures', () => {
 			oauth_provider: true,
 			org_webhooks: true,
 			ownership_transfer: true,
-			mcp: true
+			mcp: true,
+			accountless_subscriptions: true
 		};
 		expect(resolveFeatures(raw)).toEqual(raw);
 	});

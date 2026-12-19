@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import type { EventUserEligibility, EventTokenSchema } from '$lib/api/generated/types.gen';
+	import type { EventUserEligibility, EventTokenPreviewSchema } from '$lib/api/generated/types.gen';
 	import {
 		getEligibilityExplanation,
 		formatRetryDate,
@@ -34,7 +34,7 @@
 		organizationSlug?: string;
 		organizationName?: string;
 		eventName?: string;
-		eventTokenDetails?: EventTokenSchema | null;
+		eventTokenDetails?: EventTokenPreviewSchema | null;
 		applyBefore?: string | null;
 		/** The event's IANA timezone, so the absolute deadline date renders event-local (#474). */
 		timezone?: string | null;

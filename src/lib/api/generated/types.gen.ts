@@ -70,6 +70,10 @@ export type FeaturesSchema = {
      */
     ownership_transfer: boolean;
     /**
+     * Accountless Subscriptions
+     */
+    accountless_subscriptions: boolean;
+    /**
      * Mcp
      */
     mcp: boolean;
@@ -439,6 +443,12 @@ export type OidcExchangeRequestSchema = {
      * One-time login token from the OIDC callback redirect.
      */
     token: string;
+    /**
+     * Binding
+     *
+     * The per-sign-in secret the frontend keeps in its own cookie; its SHA-256 was sent as `binding_hash` to `/auth/oidc/{provider}/start`.
+     */
+    binding?: string | null;
 };
 
 /**
@@ -1100,13 +1110,13 @@ export type DietaryRestrictionUpdateSchema = {
      *
      * Optional additional context
      */
-    notes?: string | null;
+    notes?: string;
     /**
      * Is Public
      *
      * Visible to all event attendees if True
      */
-    is_public?: boolean | null;
+    is_public?: boolean;
 };
 
 /**
@@ -1189,13 +1199,13 @@ export type UserDietaryPreferenceUpdateSchema = {
      *
      * Optional context about this preference
      */
-    comment?: string | null;
+    comment?: string;
     /**
      * Is Public
      *
      * Visible to all event attendees if True
      */
-    is_public?: boolean | null;
+    is_public?: boolean;
 };
 
 /**
@@ -2676,7 +2686,7 @@ export type PaginatedResponseSchemaMyEventInvitationSchema = {
  *
  * A tier's cancellation refund policy.
  *
- * ``tiers`` must be ordered by strictly-descending ``hours_before_event`` and
+ * ``tiers`` must be ordered by strictly-descending ``minutes_before_event`` and
  * monotonically non-increasing ``refund_percentage`` (a tier offering a higher
  * refund percentage later in time than an earlier bracket is rejected).
  */
@@ -2694,13 +2704,24 @@ export type RefundPolicy = {
 /**
  * RefundPolicyTier
  *
- * One bracket of the refund policy: refund X% if cancelling at least N hours before event.
+ * One bracket of the refund policy: refund X% if cancelling at least N minutes before event.
+ *
+ * Input accepts ``minutes_before_event``, the legacy ``hours_before_event``, or both (minutes win).
+ * Output and storage always carry both keys, so the previous release can still read new data.
  */
 export type RefundPolicyTier = {
     /**
-     * Hours Before Event
+     * Minutes Before Event
+     *
+     * Minutes before the event start; 1440 = 1 day. Takes precedence over hours_before_event.
      */
-    hours_before_event: number;
+    minutes_before_event?: number;
+    /**
+     * Hours Before Event
+     *
+     * Deprecated: use minutes_before_event. Whole hours, rounded down.
+     */
+    hours_before_event?: number;
     /**
      * Refund Percentage
      */
@@ -2773,6 +2794,16 @@ export type TicketTierSchema = {
      * Effective Check In Closes At
      */
     effective_check_in_closes_at?: string | null;
+    /**
+     * Cancellation Deadline Minutes
+     */
+    cancellation_deadline_minutes?: number | null;
+    /**
+     * Cancellation Deadline Hours
+     *
+     * Deprecated: use cancellation_deadline_minutes. Whole hours, rounded down.
+     */
+    cancellation_deadline_hours?: number | null;
     /**
      * Name
      */
@@ -2863,12 +2894,6 @@ export type TicketTierSchema = {
      * When True, ticket holders can cancel their own tickets under this tier's refund policy.
      */
     allow_user_cancellation?: boolean;
-    /**
-     * Cancellation Deadline Hours
-     *
-     * Users can self-cancel up to this many hours before event start. Null = until event start.
-     */
-    cancellation_deadline_hours?: number | null;
 };
 
 /**
@@ -4618,9 +4643,11 @@ export type OrganizationContactMessageCreateSchema = {
 };
 
 /**
- * OrganizationTokenSchema
+ * OrganizationTokenPreviewSchema
+ *
+ * Token preview for the unauthenticated pre-claim page: the token details without the issuer.
  */
-export type OrganizationTokenSchema = {
+export type OrganizationTokenPreviewSchema = {
     /**
      * Organization Name
      */
@@ -4645,10 +4672,6 @@ export type OrganizationTokenSchema = {
      * Name
      */
     name?: string | null;
-    /**
-     * Issuer
-     */
-    issuer: string;
     /**
      * Organization
      */
@@ -5965,6 +5988,78 @@ export type OrganizationTokenFilterSchema = {
 };
 
 /**
+ * OrganizationTokenSchema
+ *
+ * Token details for admin routes: the preview fields plus the issuer.
+ */
+export type OrganizationTokenSchema = {
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Organization Logo Url
+     */
+    organization_logo_url?: string | null;
+    /**
+     * Membership Tier Name
+     */
+    membership_tier_name?: string | null;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Organization
+     */
+    organization: string;
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+    /**
+     * Uses
+     */
+    uses?: number;
+    /**
+     * Max Uses
+     *
+     * The maximum number of invites allowed for this token. 0 Means unlimited.
+     */
+    max_uses?: number;
+    /**
+     * Grants Membership
+     */
+    grants_membership?: boolean;
+    /**
+     * Grants Staff Status
+     */
+    grants_staff_status?: boolean;
+    /**
+     * Membership Tier
+     *
+     * Membership tier to assign when claiming this token
+     */
+    membership_tier?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Issuer
+     */
+    issuer: string;
+};
+
+/**
  * PaginatedResponseSchema[OrganizationTokenSchema]
  */
 export type PaginatedResponseSchemaOrganizationTokenSchema = {
@@ -6523,15 +6618,19 @@ export type SubscriptionSchema = {
     /**
      * User Id
      */
-    user_id: string;
+    user_id?: string | null;
+    /**
+     * Record Id
+     */
+    record_id?: string | null;
     /**
      * User Display Name
      */
-    user_display_name: string;
+    user_display_name: string | null;
     /**
      * User Email
      */
-    user_email: string;
+    user_email: string | null;
     plan: PlanSchema;
     member_status?: MembershipStatus | null;
     /**
@@ -10221,10 +10320,6 @@ export type SubscriptionCreateSchema = {
      */
     plan_id: string;
     /**
-     * User Id
-     */
-    user_id: string;
-    /**
      * Initial Payment Amount
      */
     initial_payment_amount?: number | string | null;
@@ -10242,6 +10337,10 @@ export type SubscriptionCreateSchema = {
      * Backdate the initial payment (e.g. a member who paid in person last month). Anchors the first billing period; may predate the subscription but not the future. Requires initial_payment_amount.
      */
     initial_payment_occurred_at?: string | null;
+    /**
+     * User Id
+     */
+    user_id: string;
 };
 
 /**
@@ -10665,15 +10764,19 @@ export type OrganizationMembershipPaymentSchema = {
     /**
      * User Id
      */
-    user_id: string;
+    user_id?: string | null;
+    /**
+     * Record Id
+     */
+    record_id?: string | null;
     /**
      * User Email
      */
-    user_email: string;
+    user_email: string | null;
     /**
      * User Display Name
      */
-    user_display_name: string;
+    user_display_name: string | null;
     /**
      * Plan Id
      */
@@ -11753,6 +11856,36 @@ export type MembershipRecordEndSchema = {
 };
 
 /**
+ * RecordSubscriptionCreateSchema
+ *
+ * Staff create payload for an OFFLINE subscription on a register entry without an account (#1874).
+ */
+export type RecordSubscriptionCreateSchema = {
+    /**
+     * Plan Id
+     */
+    plan_id: string;
+    /**
+     * Initial Payment Amount
+     */
+    initial_payment_amount?: number | string | null;
+    /**
+     * Initial Payment Currency
+     */
+    initial_payment_currency?: 'EUR' | 'USD' | 'GBP' | 'JPY' | 'AUD' | 'CAD' | 'CHF' | 'CNY' | 'HKD' | 'NZD' | 'SEK' | 'KRW' | 'SGD' | 'NOK' | 'MXN' | 'INR' | 'ZAR' | 'TRY' | 'BRL' | 'DKK' | 'PLN' | 'THB' | 'IDR' | 'HUF' | 'CZK' | 'ILS' | 'MYR' | 'PHP' | 'RON' | 'ISK' | null;
+    /**
+     * Initial Payment Notes
+     */
+    initial_payment_notes?: string;
+    /**
+     * Initial Payment Occurred At
+     *
+     * Backdate the initial payment (e.g. a member who paid in person last month). Anchors the first billing period; may predate the subscription but not the future. Requires initial_payment_amount.
+     */
+    initial_payment_occurred_at?: string | null;
+};
+
+/**
  * AttendeeNamesTermsSchema
  *
  * The terms version an organization must echo to turn attendee names on.
@@ -12547,9 +12680,11 @@ export type EventFilterSchema = {
 };
 
 /**
- * EventTokenSchema
+ * EventTokenPreviewSchema
+ *
+ * Token preview for the unauthenticated pre-claim page: the token details without the issuer.
  */
-export type EventTokenSchema = {
+export type EventTokenPreviewSchema = {
     /**
      * Ticket Tiers
      */
@@ -12582,10 +12717,6 @@ export type EventTokenSchema = {
      * Name
      */
     name?: string | null;
-    /**
-     * Issuer
-     */
-    issuer: string;
     /**
      * Event
      */
@@ -14401,6 +14532,84 @@ export type GuestMultiTierCheckoutPayload = {
 };
 
 /**
+ * EventTokenSchema
+ *
+ * Token details for admin routes: the preview fields plus the issuer.
+ */
+export type EventTokenSchema = {
+    /**
+     * Ticket Tiers
+     */
+    ticket_tiers?: Array<TicketTierSchema>;
+    /**
+     * Event Name
+     */
+    event_name: string;
+    /**
+     * Event Slug
+     */
+    event_slug: string;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Event Start
+     */
+    event_start: string;
+    /**
+     * Event Cover Url
+     */
+    event_cover_url?: string | null;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Event
+     */
+    event: string;
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+    /**
+     * Uses
+     */
+    uses?: number;
+    /**
+     * Max Uses
+     *
+     * The maximum number of invites allowed for this token. 0 Means unlimited.
+     */
+    max_uses?: number;
+    /**
+     * Grants Invitation
+     */
+    grants_invitation?: boolean;
+    /**
+     * Invitation Payload
+     *
+     * If provided, the token will we viable to claim invitations.
+     */
+    invitation_payload?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Issuer
+     */
+    issuer: string;
+};
+
+/**
  * EventTokenUpdateSchema
  */
 export type EventTokenUpdateSchema = {
@@ -14903,6 +15112,16 @@ export type TicketTierDetailSchema = {
      */
     event_id: string;
     /**
+     * Cancellation Deadline Minutes
+     */
+    cancellation_deadline_minutes?: number | null;
+    /**
+     * Cancellation Deadline Hours
+     *
+     * Deprecated: use cancellation_deadline_minutes. Whole hours, rounded down.
+     */
+    cancellation_deadline_hours?: number | null;
+    /**
      * Total Available
      */
     total_available?: number | null;
@@ -15100,12 +15319,6 @@ export type TicketTierDetailSchema = {
      * When True, ticket holders can cancel their own tickets under this tier's refund policy.
      */
     allow_user_cancellation?: boolean;
-    /**
-     * Cancellation Deadline Hours
-     *
-     * Users can self-cancel up to this many hours before event start. Null = until event start.
-     */
-    cancellation_deadline_hours?: number | null;
 };
 
 /**
@@ -15117,6 +15330,22 @@ export type PriceType = 'fixed' | 'pwyc';
  * PurchasableBy
  */
 export type PurchasableBy = 'public' | 'members' | 'invited' | 'invited_and_members' | 'non_members';
+
+/**
+ * RefundPolicyInput
+ *
+ * A refund policy on write. Two brackets cannot fall in the same hour yet.
+ */
+export type RefundPolicyInput = {
+    /**
+     * Tiers
+     */
+    tiers: Array<RefundPolicyTier>;
+    /**
+     * Flat Fee
+     */
+    flat_fee?: number | string;
+};
 
 /**
  * TicketTierCreateSchema
@@ -15250,12 +15479,18 @@ export type TicketTierCreateSchema = {
      */
     allow_user_cancellation?: boolean;
     /**
+     * Cancellation Deadline Minutes
+     *
+     * Minutes before the event start when attendees can no longer cancel (1440 = 1 day). Null means attendees can cancel until the event starts.
+     */
+    cancellation_deadline_minutes?: number | null;
+    /**
      * Cancellation Deadline Hours
      *
-     * Hours before the event start when attendees can no longer cancel (48 = 2 days). Null means attendees can cancel until the event starts.
+     * Deprecated: use cancellation_deadline_minutes, which wins if both are sent. Hours before the event start when attendees can no longer cancel (48 = 2 days).
      */
     cancellation_deadline_hours?: number | null;
-    refund_policy?: RefundPolicy | null;
+    refund_policy?: RefundPolicyInput | null;
 };
 
 /**
@@ -15390,12 +15625,18 @@ export type TicketTierUpdateSchema = {
      */
     allow_user_cancellation?: boolean | null;
     /**
+     * Cancellation Deadline Minutes
+     *
+     * Minutes before the event start when attendees can no longer cancel (1440 = 1 day). Null means attendees can cancel until the event starts.
+     */
+    cancellation_deadline_minutes?: number | null;
+    /**
      * Cancellation Deadline Hours
      *
-     * Hours before the event start when attendees can no longer cancel (48 = 2 days). Null means attendees can cancel until the event starts.
+     * Deprecated: use cancellation_deadline_minutes, which wins if both are sent. Hours before the event start when attendees can no longer cancel (48 = 2 days).
      */
     cancellation_deadline_hours?: number | null;
-    refund_policy?: RefundPolicy | null;
+    refund_policy?: RefundPolicyInput | null;
 };
 
 /**
@@ -20154,29 +20395,29 @@ export type UpdateNotificationPreferenceSchema = {
     /**
      * Silence All Notifications
      */
-    silence_all_notifications?: boolean | null;
+    silence_all_notifications?: boolean;
     /**
      * Enabled Channels
      */
-    enabled_channels?: Array<'in_app' | 'email' | 'telegram'> | null;
+    enabled_channels?: Array<'in_app' | 'email' | 'telegram'>;
     /**
      * Digest Frequency
      */
-    digest_frequency?: string | null;
+    digest_frequency?: string;
     /**
      * Digest Send Time
      */
-    digest_send_time?: string | null;
+    digest_send_time?: string;
     /**
      * Event Reminders Enabled
      */
-    event_reminders_enabled?: boolean | null;
+    event_reminders_enabled?: boolean;
     /**
      * Notification Type Settings
      */
     notification_type_settings?: {
         [key: string]: NotificationTypeSettings;
-    } | null;
+    };
 };
 
 /**
@@ -24767,7 +25008,7 @@ export type OrganizationGetOrganizationTokenDetailsResponses = {
     /**
      * OK
      */
-    200: OrganizationTokenSchema;
+    200: OrganizationTokenPreviewSchema;
 };
 
 export type OrganizationGetOrganizationTokenDetailsResponse = OrganizationGetOrganizationTokenDetailsResponses[keyof OrganizationGetOrganizationTokenDetailsResponses];
@@ -33016,6 +33257,58 @@ export type OrganizationadminmemberregisterEndMemberRegisterRecordResponses = {
 
 export type OrganizationadminmemberregisterEndMemberRegisterRecordResponse = OrganizationadminmemberregisterEndMemberRegisterRecordResponses[keyof OrganizationadminmemberregisterEndMemberRegisterRecordResponses];
 
+export type OrganizationadminmemberregisterCreateRecordSubscriptionData = {
+    body: RecordSubscriptionCreateSchema;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+        /**
+         * Record Id
+         */
+        record_id: string;
+    };
+    query?: never;
+    url: '/api/organization-admin/{slug}/member-register/{record_id}/subscriptions';
+};
+
+export type OrganizationadminmemberregisterCreateRecordSubscriptionErrors = {
+    /**
+     * Response
+     *
+     * Bad Request
+     */
+    400: ValidationErrorResponse | ErrorDetail;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Not Found
+     */
+    404: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type OrganizationadminmemberregisterCreateRecordSubscriptionError = OrganizationadminmemberregisterCreateRecordSubscriptionErrors[keyof OrganizationadminmemberregisterCreateRecordSubscriptionErrors];
+
+export type OrganizationadminmemberregisterCreateRecordSubscriptionResponses = {
+    /**
+     * Created
+     */
+    201: SubscriptionSchema;
+};
+
+export type OrganizationadminmemberregisterCreateRecordSubscriptionResponse = OrganizationadminmemberregisterCreateRecordSubscriptionResponses[keyof OrganizationadminmemberregisterCreateRecordSubscriptionResponses];
+
 export type OrganizationadminwebhooksListEventTypesData = {
     body?: never;
     path: {
@@ -33941,7 +34234,7 @@ export type EventpublicdiscoveryGetEventTokenDetailsResponses = {
     /**
      * OK
      */
-    200: EventTokenSchema;
+    200: EventTokenPreviewSchema;
 };
 
 export type EventpublicdiscoveryGetEventTokenDetailsResponse = EventpublicdiscoveryGetEventTokenDetailsResponses[keyof EventpublicdiscoveryGetEventTokenDetailsResponses];

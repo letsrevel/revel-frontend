@@ -13,7 +13,7 @@ import IneligibilityActionButton from './IneligibilityActionButton.svelte';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import * as m from '$lib/paraglide/messages.js';
 import { getActionButtonText } from '$lib/utils/eligibility';
-import type { EventTokenSchema, NextStep } from '$lib/api/generated/types.gen';
+import type { EventTokenPreviewSchema, NextStep } from '$lib/api/generated/types.gen';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
 vi.mock('svelte-sonner', () => ({
@@ -23,19 +23,21 @@ vi.mock('svelte-sonner', () => ({
 const authState = vi.hoisted(() => ({ accessToken: 'tok' as string | null }));
 vi.mock('$lib/stores/auth.svelte', () => ({ authStore: authState }));
 
-const token: EventTokenSchema = {
+const token: EventTokenPreviewSchema = {
 	id: 'et-1',
 	event_name: 'Gala',
 	event_slug: 'gala',
 	organization_slug: 'acme',
 	event_start: '2030-01-01T20:00:00Z',
-	issuer: 'issuer-1',
 	event: 'event-1',
 	grants_invitation: true,
 	created_at: '2029-01-01T00:00:00Z'
 };
 
-function setup(nextStep: NextStep | null | undefined, eventTokenDetails: EventTokenSchema | null) {
+function setup(
+	nextStep: NextStep | null | undefined,
+	eventTokenDetails: EventTokenPreviewSchema | null
+) {
 	return render(QueryClientTestWrapper, {
 		props: {
 			client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),

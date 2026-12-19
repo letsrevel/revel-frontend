@@ -138,7 +138,7 @@
 					target="_blank"
 					rel="noopener noreferrer"
 					aria-label={m['orgAdmin.members.payments.viewOnStripeFor']({
-						name: payment.user_display_name
+						name: payment.user_display_name ?? ''
 					})}
 					class="inline-flex items-center gap-1 rounded-md text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
 				>
@@ -154,7 +154,7 @@
 					size="sm"
 					variant="ghost"
 					aria-label={m['orgAdmin.members.payments.refundFor']({
-						name: payment.user_display_name
+						name: payment.user_display_name ?? ''
 					})}
 					onclick={() => onRefund(payment)}
 				>
