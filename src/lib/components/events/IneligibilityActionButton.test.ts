@@ -29,7 +29,6 @@ const token: EventTokenPreviewSchema = {
 	event_slug: 'gala',
 	organization_slug: 'acme',
 	event_start: '2030-01-01T20:00:00Z',
-	issuer: 'issuer-1',
 	event: 'event-1',
 	grants_invitation: true,
 	created_at: '2029-01-01T00:00:00Z'
