@@ -3497,9 +3497,9 @@
 		"nonRefundableTitle": "This ticket is non-refundable",
 		"nonRefundableHelp": "Once purchased, this ticket can't be cancelled or refunded.",
 		"fullRefundUntilStart": "Full refund if cancelled before the event starts.",
-		"fullRefundUntilDeadline": "Full refund if cancelled at least {hours}h before the event.",
-		"bracketRow": "Cancel ≥ {hours}h before → {pct}% refund",
-		"deadlineNote": "Cancellations close {hours}h before the event starts.",
+		"fullRefundUntilDeadline": "Full refund if cancelled at least {duration} before the event.",
+		"bracketRow": "Cancel ≥ {duration} before → {pct}% refund",
+		"deadlineNote": "Cancellations close {duration} before the event starts.",
 		"flatFeeNote": "A {fee} processing fee is deducted from every refund."
 	},
 	"refundPolicy": {
@@ -3522,13 +3522,15 @@
 		"addBracketDisabledHint": "Last bracket already covers up to 0 hours before the event — remove or edit it first.",
 		"fullRefundPreset": "100% until event start",
 		"removeBracket": "Remove bracket",
-		"bracketSummary": "≥ {hours}h before → {pct}% refund",
+		"bracketSummary": "≥ {duration} before → {pct}% refund",
 		"defaultPolicyHint": "If no policy is configured, cancellations refund 100% of the ticket price.",
 		"validation": {
-			"hoursMustDecrease": "Brackets must be sorted with the largest \"hours before event\" first.",
+			"hoursMustDecrease": "Brackets must be sorted with the longest \"time before event\" first.",
 			"percentageMustNotIncrease": "A later bracket can't refund more than an earlier one.",
 			"percentageRange": "Refund percentage must be between 0 and 100.",
-			"hoursMin": "Hours must be 0 or more."
+			"hoursMin": "Time before event must be 0 or more.",
+			"sameHour": "Two brackets can't fall in the same hour before the event yet. Leave at least a whole hour between them.",
+			"deadlineMax": "The deadline can be at most 10 years before the event."
 		}
 	},
 	"adminTicketTable": {

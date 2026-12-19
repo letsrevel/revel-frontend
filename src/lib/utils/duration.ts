@@ -9,6 +9,7 @@
  * see the spec at docs/superpowers/specs/2026-05-15-duration-input-design.md.
  */
 
+import { getDateLocale } from './date';
 export const UNITS = ['minutes', 'hours', 'days', 'weeks', 'months', 'years'] as const;
 export type Unit = (typeof UNITS)[number];
 
@@ -85,4 +86,25 @@ export function toDisplay(value: number, storageUnit: StorageUnit, unit: Unit): 
 	const minutes = value * STORAGE_FACTOR_MINUTES[storageUnit];
 	const f = FACTOR_MINUTES[unit];
 	return minutes % f === 0 ? minutes / f : null;
+}
+
+/**
+ * Human-readable duration for `minutes`, in the active UI language
+ * ("1 day 2 hr 30 min", "7 days", "1 hr 30 min", "0 min"). Splits into whole
+ * days, hours and minutes and drops the zero parts; uses Intl unit formatting
+ * so the unit words follow the locale.
+ */
+export function formatDurationMinutes(minutes: number): string {
+	const total = Math.max(0, Math.floor(minutes));
+	const locale = getDateLocale();
+	const fmt = (n: number, unit: 'day' | 'hour' | 'minute'): string =>
+		new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short' }).format(n);
+	const days = Math.floor(total / 1_440);
+	const hours = Math.floor((total % 1_440) / 60);
+	const mins = total % 60;
+	const parts: string[] = [];
+	if (days) parts.push(fmt(days, 'day'));
+	if (hours) parts.push(fmt(hours, 'hour'));
+	if (mins || parts.length === 0) parts.push(fmt(mins, 'minute'));
+	return parts.join(' ');
 }

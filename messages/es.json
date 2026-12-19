@@ -3497,9 +3497,9 @@
 		"nonRefundableTitle": "Esta entrada no es reembolsable",
 		"nonRefundableHelp": "Una vez comprada, esta entrada no se puede cancelar ni reembolsar.",
 		"fullRefundUntilStart": "Reembolso completo si se cancela antes de que empiece el evento.",
-		"fullRefundUntilDeadline": "Reembolso completo si se cancela con al menos {hours} h de antelación.",
-		"bracketRow": "Cancela ≥ {hours} h antes → {pct}% de reembolso",
-		"deadlineNote": "Las cancelaciones se cierran {hours} h antes de que empiece el evento.",
+		"fullRefundUntilDeadline": "Reembolso completo si se cancela con al menos {duration} de antelación.",
+		"bracketRow": "Cancela ≥ {duration} antes → {pct}% de reembolso",
+		"deadlineNote": "Las cancelaciones se cierran {duration} antes de que empiece el evento.",
 		"flatFeeNote": "Se descuenta una comisión de gestión de {fee} de cada reembolso."
 	},
 	"refundPolicy": {
@@ -3522,13 +3522,15 @@
 		"addBracketDisabledHint": "El último tramo ya cubre hasta 0 horas antes del evento — elimínalo o edítalo primero.",
 		"fullRefundPreset": "100% hasta el inicio del evento",
 		"removeBracket": "Eliminar tramo",
-		"bracketSummary": "≥ {hours} h antes → {pct}% de reembolso",
+		"bracketSummary": "≥ {duration} antes → {pct}% de reembolso",
 		"defaultPolicyHint": "Si no se configura ninguna política, las cancelaciones reembolsan el 100% del precio de la entrada.",
 		"validation": {
-			"hoursMustDecrease": "Los tramos deben ordenarse con el valor más alto de «horas antes del evento» primero.",
+			"hoursMustDecrease": "Los tramos deben ordenarse con el «tiempo antes del evento» más largo primero.",
 			"percentageMustNotIncrease": "Un tramo posterior no puede reembolsar más que uno anterior.",
 			"percentageRange": "El porcentaje de reembolso debe estar entre 0 y 100.",
-			"hoursMin": "Las horas deben ser 0 o más."
+			"hoursMin": "El tiempo antes del evento debe ser 0 o más.",
+			"sameHour": "Dos tramos todavía no pueden caer en la misma hora antes del evento. Deja al menos una hora completa entre ellos.",
+			"deadlineMax": "El plazo puede ser como máximo 10 años antes del evento."
 		}
 	},
 	"adminTicketTable": {

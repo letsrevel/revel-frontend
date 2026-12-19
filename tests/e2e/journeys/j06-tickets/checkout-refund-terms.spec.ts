@@ -40,11 +40,11 @@ test.describe('J6 refund terms before purchase @p1', () => {
 			price_type: 'fixed',
 			total_quantity: 50,
 			allow_user_cancellation: true,
-			cancellation_deadline_hours: 24,
+			cancellation_deadline_minutes: 1440,
 			refund_policy: {
 				tiers: [
-					{ hours_before_event: 168, refund_percentage: '100' },
-					{ hours_before_event: 48, refund_percentage: '50' }
+					{ minutes_before_event: 10080, refund_percentage: '100' },
+					{ minutes_before_event: 2880, refund_percentage: '50' }
 				],
 				flat_fee: '2.00'
 			}
@@ -56,7 +56,19 @@ test.describe('J6 refund terms before purchase @p1', () => {
 			price_type: 'fixed',
 			total_quantity: 50,
 			allow_user_cancellation: true,
-			cancellation_deadline_hours: 48
+			cancellation_deadline_minutes: 2880
+		});
+		const minuteBracket = await createTicketTier(event.id, {
+			name: 'Late Entry',
+			payment_method: 'offline',
+			price: '12.00',
+			price_type: 'fixed',
+			total_quantity: 50,
+			allow_user_cancellation: true,
+			refund_policy: {
+				tiers: [{ minutes_before_event: 90, refund_percentage: '100' }],
+				flat_fee: '0'
+			}
 		});
 		const final = await createTicketTier(event.id, {
 			name: 'Final Sale Entry',
@@ -74,7 +86,7 @@ test.describe('J6 refund terms before purchase @p1', () => {
 		await gotoHydrated(page, event.path);
 		await waitForClientAuth(page);
 
-		for (const tier of [bracketed, flat, final]) {
+		for (const tier of [bracketed, flat, minuteBracket, final]) {
 			const stepper = page.getByRole('group', { name: `Quantity for ${tier.name}` });
 			await stepper.getByRole('button', { name: `Add one ${tier.name}` }).click();
 			await expect(stepper.locator('span[aria-live="polite"]')).toHaveText('1');
@@ -91,7 +103,7 @@ test.describe('J6 refund terms before purchase @p1', () => {
 		// terms note, but no other tier's name (every ancestor holds them all).
 		const others = (name: string): RegExp =>
 			new RegExp(
-				[bracketed, flat, final]
+				[bracketed, flat, minuteBracket, final]
 					.map((t) => t.name)
 					.filter((n) => n !== name)
 					.join('|')
@@ -106,10 +118,10 @@ test.describe('J6 refund terms before purchase @p1', () => {
 		const bracketedNote = card(bracketed.name).getByRole('note');
 		await expect(bracketedNote).toContainText('Cancellation policy');
 		await expect(bracketedNote.getByRole('listitem')).toHaveText([
-			/^Cancel ≥ 168h before → 100(\.0+)?% refund$/,
-			/^Cancel ≥ 48h before → 50(\.0+)?% refund$/
+			/^Cancel ≥ 7 days before → 100(\.0+)?% refund$/,
+			/^Cancel ≥ 2 days before → 50(\.0+)?% refund$/
 		]);
-		await expect(bracketedNote).toContainText('Cancellations close 24h before the event starts.');
+		await expect(bracketedNote).toContainText('Cancellations close 1 day before the event starts.');
 		await expect(bracketedNote).toContainText(
 			/A €\s?2\.00 processing fee is deducted from every refund\./
 		);
@@ -118,8 +130,16 @@ test.describe('J6 refund terms before purchase @p1', () => {
 		// No brackets: a single full-refund line up to the deadline.
 		const flatNote = card(flat.name).getByRole('note');
 		await expect(flatNote).toContainText('Cancellation policy');
-		await expect(flatNote).toContainText('Full refund if cancelled at least 48h before the event.');
+		await expect(flatNote).toContainText(
+			'Full refund if cancelled at least 2 days before the event.'
+		);
 		await expect(flatNote.getByRole('listitem')).toHaveCount(0);
+
+		// A bracket set to the minute renders with its hours and minutes.
+		const minuteNote = card(minuteBracket.name).getByRole('note');
+		await expect(minuteNote.getByRole('listitem')).toHaveText([
+			/^Cancel ≥ 1 hr 30 min before → 100(\.0+)?% refund$/
+		]);
 
 		// Non-refundable is spelled out, not merely left blank.
 		const finalNote = card(final.name).getByRole('note');

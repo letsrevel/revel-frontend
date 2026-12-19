@@ -3497,9 +3497,9 @@
 		"nonRefundableTitle": "Dieses Ticket ist nicht erstattbar",
 		"nonRefundableHelp": "Nach dem Kauf kann dieses Ticket nicht storniert oder erstattet werden.",
 		"fullRefundUntilStart": "Volle Rückerstattung bei Stornierung vor Veranstaltungsbeginn.",
-		"fullRefundUntilDeadline": "Volle Rückerstattung bei Stornierung mindestens {hours}h vor der Veranstaltung.",
-		"bracketRow": "Stornierung ≥ {hours}h vorher → {pct}% Rückerstattung",
-		"deadlineNote": "Stornierungen enden {hours}h vor Veranstaltungsbeginn.",
+		"fullRefundUntilDeadline": "Volle Rückerstattung bei Stornierung mindestens {duration} vor der Veranstaltung.",
+		"bracketRow": "Stornierung ≥ {duration} vorher → {pct}% Rückerstattung",
+		"deadlineNote": "Stornierungen enden {duration} vor Veranstaltungsbeginn.",
 		"flatFeeNote": "Eine Bearbeitungsgebühr von {fee} wird von jeder Rückerstattung abgezogen."
 	},
 	"refundPolicy": {
@@ -3522,13 +3522,15 @@
 		"addBracketDisabledHint": "Die letzte Stufe deckt bereits bis 0 Stunden vor der Veranstaltung ab — entferne oder bearbeite sie zuerst.",
 		"fullRefundPreset": "100% bis Veranstaltungsbeginn",
 		"removeBracket": "Stufe entfernen",
-		"bracketSummary": "≥ {hours}h vorher → {pct}% Rückerstattung",
+		"bracketSummary": "≥ {duration} vorher → {pct}% Rückerstattung",
 		"defaultPolicyHint": "Ohne Policy werden 100% des Ticketpreises erstattet.",
 		"validation": {
-			"hoursMustDecrease": "Stufen müssen mit den größten \"Stunden vor Veranstaltung\" beginnen.",
+			"hoursMustDecrease": "Stufen müssen mit der längsten \"Zeit vor Veranstaltung\" beginnen.",
 			"percentageMustNotIncrease": "Eine spätere Stufe darf nicht mehr erstatten als eine frühere.",
 			"percentageRange": "Die Rückerstattungsquote muss zwischen 0 und 100 liegen.",
-			"hoursMin": "Stunden müssen 0 oder mehr sein."
+			"hoursMin": "Die Zeit vor der Veranstaltung muss 0 oder mehr sein.",
+			"sameHour": "Zwei Stufen dürfen noch nicht in dieselbe Stunde vor der Veranstaltung fallen. Lass mindestens eine volle Stunde dazwischen.",
+			"deadlineMax": "Die Frist darf höchstens 10 Jahre vor der Veranstaltung liegen."
 		}
 	},
 	"adminTicketTable": {

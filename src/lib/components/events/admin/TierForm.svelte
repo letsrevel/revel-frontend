@@ -29,6 +29,7 @@
 	import TierFormSeatingSection from './TierFormSeatingSection.svelte';
 	import TierFormCheckInSection from './TierFormCheckInSection.svelte';
 	import TierFormCancellationSection from './TierFormCancellationSection.svelte';
+	import { deadlineMinutes } from '$lib/utils/refund-minutes';
 	import TierFormPaymentMethodSection from './TierFormPaymentMethodSection.svelte';
 	import TierFormPaymentInstructions from './TierFormPaymentInstructions.svelte';
 	import TierFormErrorPanel from './TierFormErrorPanel.svelte';
@@ -151,11 +152,8 @@
 
 	// Cancellation & refund policy state
 	let allowUserCancellation = $state(tier?.allow_user_cancellation ?? false);
-	let cancellationDeadlineHours = $state<number | null>(
-		tier?.cancellation_deadline_hours !== null && tier?.cancellation_deadline_hours !== undefined
-			? tier.cancellation_deadline_hours
-			: null
-	);
+	let cancellationDeadlineMinutes = $state<number | null>(tier ? deadlineMinutes(tier) : null);
+	let deadlineValid = $state(true);
 	let refundPolicy = $state<RefundPolicy | null>(tier?.refund_policy ?? null);
 	let refundPolicyValid = $state(true);
 
@@ -488,7 +486,7 @@
 			venueId,
 			sectorId,
 			allowUserCancellation,
-			cancellationDeadlineHours,
+			cancellationDeadlineMinutes,
 			refundPolicy,
 			categoryPricesPayload,
 			peoplePerTicket,
@@ -603,12 +601,13 @@
 			<TierFormCancellationSection
 				{paymentMethod}
 				bind:allowUserCancellation
-				bind:cancellationDeadlineHours
+				bind:cancellationDeadlineMinutes
 				bind:refundPolicy
 				{currencySymbol}
 				{isPending}
 				onToggle={() => (cancellationTouched = true)}
 				onValidityChange={(valid) => (refundPolicyValid = valid)}
+				onDeadlineValidityChange={(valid) => (deadlineValid = valid)}
 			/>
 
 			<TierFormAvailabilitySection
@@ -694,6 +693,7 @@
 					!name.trim() ||
 					!sectorValid ||
 					!checkInPicksValid(eventContext.start, checkInPicks) ||
+					!deadlineValid ||
 					(paymentMethod !== 'free' && allowUserCancellation && !refundPolicyValid)}
 				describedBy={heldBy || undefined}
 				grantInputs={{ grantId: grantsMembershipTierId, purchasableBy, maxTicketsPerUser }}

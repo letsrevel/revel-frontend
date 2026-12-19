@@ -158,7 +158,7 @@ export function extractFieldErrors(error: unknown): { field: string; messages: s
 		for (const raw of detail) {
 			const d = raw as { msg?: unknown; loc?: unknown };
 			if (!d || typeof d !== 'object' || typeof d.msg !== 'string') continue;
-			// loc is e.g. ["body", "refund_policy", "tiers", 0, "hours_before_event"]
+			// loc is e.g. ["body", "refund_policy", "tiers", 0, "minutes_before_event"]
 			// Drop the "body" prefix that Pydantic adds, keep the rest as a dotted path.
 			const loc = Array.isArray(d.loc)
 				? d.loc.filter((p: unknown) => p !== 'body').map((p: unknown) => String(p))

@@ -42,7 +42,7 @@ function input(overrides: Partial<TierPayloadInput> = {}): TierPayloadInput {
 		venueId: null,
 		sectorId: null,
 		allowUserCancellation: false,
-		cancellationDeadlineHours: null,
+		cancellationDeadlineMinutes: null,
 		refundPolicy: null,
 		categoryPricesPayload: undefined,
 		peoplePerTicket: 1,
@@ -65,7 +65,7 @@ describe('buildTierPayload', () => {
 			restrict_visibility_to_linked_invitations: false,
 			restrict_purchase_to_linked_invitations: false,
 			allow_user_cancellation: false,
-			cancellation_deadline_hours: null,
+			cancellation_deadline_minutes: null,
 			refund_policy: null
 		});
 		expect(p).not.toHaveProperty('category_prices');
@@ -97,11 +97,12 @@ describe('buildTierPayload', () => {
 			input({
 				paymentMethod: 'online',
 				allowUserCancellation: true,
-				cancellationDeadlineHours: 12,
+				cancellationDeadlineMinutes: 90,
 				refundPolicy: refundPolicy as never
 			})
 		);
-		expect(p.cancellation_deadline_hours).toBe(12);
+		expect(p.cancellation_deadline_minutes).toBe(90);
+		expect(p).not.toHaveProperty('cancellation_deadline_hours');
 		expect(p.refund_policy).toEqual(refundPolicy);
 	});
 
