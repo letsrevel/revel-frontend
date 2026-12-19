@@ -1,4 +1,4 @@
-import type { RefundPolicyTier } from '$lib/api/generated/types.gen';
+import type { RefundPolicy, RefundPolicyTier } from '$lib/api/generated/types.gen';
 
 /**
  * Longest self-cancellation deadline the backend accepts: 10 years of 366 days
@@ -24,4 +24,19 @@ export function deadlineMinutes(tier: {
 	if (tier.cancellation_deadline_minutes != null) return tier.cancellation_deadline_minutes;
 	if (tier.cancellation_deadline_hours != null) return tier.cancellation_deadline_hours * 60;
 	return null;
+}
+
+/**
+ * The policy in the write shape: minutes only per bracket, never the deprecated
+ * `hours_before_event`. The server returns both keys, so a policy the organizer
+ * did not edit would otherwise go back with hours.
+ */
+export function toMinutesPolicy(policy: RefundPolicy): RefundPolicy {
+	return {
+		...policy,
+		tiers: policy.tiers.map((t) => ({
+			minutes_before_event: bracketMinutes(t),
+			refund_percentage: t.refund_percentage
+		}))
+	};
 }

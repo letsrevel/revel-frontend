@@ -232,6 +232,14 @@ describe('RefundPolicyEditor', () => {
 			expect(lastRow()).toBe('45 Minutes');
 		});
 
+		it('halves 3 hours to 1 hour (whole hours, not days)', async () => {
+			const user = userEvent.setup();
+			seed(180);
+			await user.click(addButton());
+			// Fails if the >= 120 min branch is replaced by a plain minute halving (90 Minutes).
+			expect(lastRow()).toBe('1 Hours');
+		});
+
 		it('disables the add button once 45 minutes is the last bracket', () => {
 			seed(45);
 			// Fails if the < 60 min branch returns a default instead of null.

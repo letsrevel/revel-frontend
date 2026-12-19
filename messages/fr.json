@@ -3312,7 +3312,7 @@
 		"bracketHoursLabel": "Délai avant l'événement",
 		"bracketPercentageLabel": "% de remboursement",
 		"addBracket": "Ajouter une autre tranche",
-		"addBracketDisabledHint": "La dernière tranche couvre déjà jusqu'à 0 heure avant l'événement — supprime-la ou modifie-la d'abord.",
+		"addBracketDisabledHint": "La dernière tranche est déjà dans la dernière heure avant l'événement. Supprime-la ou modifie-la d'abord.",
 		"fullRefundPreset": "100 % jusqu'au début de l'événement",
 		"removeBracket": "Supprimer la tranche",
 		"bracketSummary": "≥ {duration} avant → {pct} % de remboursement",
@@ -3322,7 +3322,7 @@
 			"percentageMustNotIncrease": "Une tranche ultérieure ne peut pas rembourser plus qu'une tranche antérieure.",
 			"percentageRange": "Le pourcentage de remboursement doit être compris entre 0 et 100.",
 			"hoursMin": "Le délai avant l'événement doit être de 0 ou plus.",
-			"sameHour": "Deux tranches ne peuvent pas encore tomber dans la même heure avant l'événement. Laisse au moins une heure entière entre elles.",
+			"sameHour": "Deux tranches ne peuvent pas encore tomber dans la même heure avant l'événement. Place-les dans des heures différentes, par exemple 2 h et 1 h 59 min.",
 			"deadlineMax": "Le délai peut être au maximum de 10 ans avant l'événement."
 		}
 	},
