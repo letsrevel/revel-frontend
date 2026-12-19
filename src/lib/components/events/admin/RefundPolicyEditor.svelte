@@ -2,6 +2,8 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import type { RefundPolicy, RefundPolicyTier } from '$lib/api/generated/types.gen';
 	import { DurationInput } from '$lib/components/forms';
+	import { formatDurationMinutes } from '$lib/utils/duration';
+	import { bracketMinutes } from '$lib/utils/refund-minutes';
 	import { Label } from '$lib/components/ui/label';
 	import { Input } from '$lib/components/ui/input';
 	import { Button } from '$lib/components/ui/button';
@@ -35,7 +37,7 @@
 		 *  — a held unit, a half-typed amount — so keying by index would hand one
 		 *  bracket's in-progress edit to whichever bracket shifted into its slot. */
 		id: string;
-		hoursBeforeEvent: string;
+		minutesBeforeEvent: string;
 		refundPercentage: string;
 	};
 
@@ -46,7 +48,7 @@
 		if (!p?.tiers || p.tiers.length === 0) return [];
 		return p.tiers.map((t) => ({
 			id: bracketId(),
-			hoursBeforeEvent: String(t.hours_before_event ?? 0),
+			minutesBeforeEvent: String(bracketMinutes(t)),
 			refundPercentage: String(t.refund_percentage ?? 0)
 		}));
 	}
@@ -66,40 +68,43 @@
 	}
 
 	/**
-	 * Pick a strictly-smaller default for the new bracket's hours_before_event.
-	 * Backend rule: tiers must be sorted by strictly-descending hours, so the new
-	 * bracket needs hours < last.hours. We can't add anything below 0.
+	 * Pick a strictly-smaller default for the new bracket's minutes_before_event.
+	 * Backend rule: brackets must be sorted by strictly-descending minutes, so the
+	 * new bracket needs minutes < last.minutes. We can't add anything below 0.
 	 *
-	 * Halving prefers whole days while there are >=2 days of headroom so the
-	 * DurationInput picker renders in days. Falls back to halving hours once
-	 * the remainder is sub-2-day.
+	 * Halving prefers whole days while there are >=2 days of headroom, then whole
+	 * hours down to 2 hours, so the DurationInput picker keeps a clean unit. Below
+	 * that it halves in minutes (landing in hour 0). The next default must also
+	 * land in a smaller hour than the last one (see the same-hour rule below).
 	 */
 	function nextBracketDefaults(last: BracketDraft | undefined): BracketDraft | null {
 		if (!last) {
 			// Starting fresh: 3-day refund window with full refund. Multi-day so the
 			// picker renders as days and the next halving stays in days for one more step.
-			return { id: bracketId(), hoursBeforeEvent: '72', refundPercentage: '100' };
+			return { id: bracketId(), minutesBeforeEvent: '4320', refundPercentage: '100' };
 		}
-		const lastHours = Number(last.hoursBeforeEvent);
-		if (!Number.isFinite(lastHours) || lastHours <= 0) {
+		const lastMinutes = Number(last.minutesBeforeEvent);
+		if (!Number.isFinite(lastMinutes) || lastMinutes <= 0) {
 			// No room below — caller should disable the button before reaching here.
 			return null;
 		}
-		const lastDays = lastHours / 24;
-		let nextHours: number;
-		if (lastDays >= 2) {
-			const halfDays = Math.floor(lastDays / 2);
-			nextHours = halfDays * 24;
+		let nextMinutes: number;
+		if (lastMinutes >= 2880) {
+			nextMinutes = Math.floor(lastMinutes / 1440 / 2) * 1440;
+		} else if (lastMinutes >= 120) {
+			nextMinutes = Math.floor(lastMinutes / 60 / 2) * 60;
+		} else if (lastMinutes >= 60) {
+			nextMinutes = Math.floor(lastMinutes / 2);
 		} else {
-			const halfHours = Math.floor(lastHours / 2);
-			nextHours = halfHours < lastHours ? halfHours : lastHours - 1;
+			// Transitional: the backend rejects two brackets in the same hour, so no
+			// free hour is left below the last hour. revel-backend#1948 lifts the rule.
+			return null;
 		}
-		nextHours = Math.max(0, nextHours);
 		const lastPct = Number(last.refundPercentage);
 		const nextPct = Math.max(0, Math.floor((Number.isFinite(lastPct) ? lastPct : 0) / 2));
 		return {
 			id: bracketId(),
-			hoursBeforeEvent: String(nextHours),
+			minutesBeforeEvent: String(nextMinutes),
 			refundPercentage: String(nextPct)
 		};
 	}
@@ -125,7 +130,7 @@
 
 	function applyDefaultPolicy(): void {
 		if (disabled) return;
-		brackets = [{ id: bracketId(), hoursBeforeEvent: '0', refundPercentage: '100' }];
+		brackets = [{ id: bracketId(), minutesBeforeEvent: '0', refundPercentage: '100' }];
 		flatFee = '';
 		emit();
 	}
@@ -136,7 +141,7 @@
 			return;
 		}
 		const tiers: RefundPolicyTier[] = brackets.map((b) => ({
-			hours_before_event: parseInt(b.hoursBeforeEvent || '0', 10) || 0,
+			minutes_before_event: parseInt(b.minutesBeforeEvent || '0', 10) || 0,
 			// Backend now expects refund_percentage as a string (Decimal-coerced).
 			refund_percentage: b.refundPercentage === '' ? '0' : b.refundPercentage
 		}));
@@ -156,35 +161,44 @@
 	}
 
 	// ---- Validation -----------------------------------------------------------
-	const validationErrors = $derived.by((): string[] => {
-		const errors: string[] = [];
-		if (brackets.length === 0) return errors;
-		let prevHours = Infinity;
+	type BracketError = { index: number; field: 'time' | 'pct'; message: string };
+
+	// Only the first failing row is reported, as before.
+	const validationErrors = $derived.by((): BracketError[] => {
+		let prevMinutes = Infinity;
 		let prevPct = Infinity;
-		for (const b of brackets) {
-			const hours = Number(b.hoursBeforeEvent);
+		for (const [index, b] of brackets.entries()) {
+			const minutes = Number(b.minutesBeforeEvent);
 			const pct = Number(b.refundPercentage);
-			if (!Number.isFinite(hours) || hours < 0) {
-				errors.push(m['refundPolicy.validation.hoursMin']());
-				break;
+			if (!Number.isFinite(minutes) || minutes < 0) {
+				return [{ index, field: 'time', message: m['refundPolicy.validation.hoursMin']() }];
 			}
 			if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
-				errors.push(m['refundPolicy.validation.percentageRange']());
-				break;
+				return [{ index, field: 'pct', message: m['refundPolicy.validation.percentageRange']() }];
 			}
-			if (hours >= prevHours) {
-				errors.push(m['refundPolicy.validation.hoursMustDecrease']());
-				break;
+			if (minutes >= prevMinutes) {
+				return [
+					{ index, field: 'time', message: m['refundPolicy.validation.hoursMustDecrease']() }
+				];
+			}
+			// Transitional backend write rule: one bracket per whole hour.
+			// revel-backend#1948 lifts it.
+			if (Math.floor(minutes / 60) >= Math.floor(prevMinutes / 60)) {
+				return [{ index, field: 'time', message: m['refundPolicy.validation.sameHour']() }];
 			}
 			if (pct > prevPct) {
-				errors.push(m['refundPolicy.validation.percentageMustNotIncrease']());
-				break;
+				return [
+					{ index, field: 'pct', message: m['refundPolicy.validation.percentageMustNotIncrease']() }
+				];
 			}
-			prevHours = hours;
+			prevMinutes = minutes;
 			prevPct = pct;
 		}
-		return errors;
+		return [];
 	});
+
+	const errorFor = (index: number, field: 'time' | 'pct'): string | undefined =>
+		validationErrors.find((e) => e.index === index && e.field === field)?.message;
 
 	// Mirror validity to the parent so it can disable Save while the policy is
 	// invalid — submitting an invalid policy yields a 400 with no clear UI.
@@ -227,17 +241,18 @@
 				>
 					<div>
 						<DurationInput
-							id={`refund-hours-${i}`}
+							id={`refund-time-${i}`}
 							label={m['refundPolicy.bracketHoursLabel']()}
-							storageUnit="hours"
+							storageUnit="minutes"
 							defaultUnit="days"
 							bind:value={
 								() => {
-									const n = Number(bracket.hoursBeforeEvent);
-									return Number.isFinite(n) && bracket.hoursBeforeEvent !== '' ? n : 0;
+									const n = Number(bracket.minutesBeforeEvent);
+									return Number.isFinite(n) && bracket.minutesBeforeEvent !== '' ? n : 0;
 								},
-								(v) => updateBracket(i, 'hoursBeforeEvent', String(v ?? 0))
+								(v) => updateBracket(i, 'minutesBeforeEvent', String(v ?? 0))
 							}
+							error={errorFor(i, 'time')}
 							{disabled}
 						/>
 					</div>
@@ -259,6 +274,8 @@
 									)}
 								{disabled}
 								class="pr-8"
+								aria-invalid={errorFor(i, 'pct') ? true : undefined}
+								aria-describedby={errorFor(i, 'pct') ? `refund-pct-${i}-error` : undefined}
 							/>
 							<span
 								class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground"
@@ -266,6 +283,9 @@
 								%
 							</span>
 						</div>
+						{#if errorFor(i, 'pct')}
+							<p id="refund-pct-{i}-error" class="text-xs text-destructive">{errorFor(i, 'pct')}</p>
+						{/if}
 					</div>
 					<Button
 						type="button"
@@ -328,22 +348,11 @@
 			{#each brackets as b (b.id)}
 				<li class="tabular-nums">
 					{m['refundPolicy.bracketSummary']({
-						hours: b.hoursBeforeEvent || '0',
+						duration: formatDurationMinutes(Number(b.minutesBeforeEvent) || 0),
 						pct: b.refundPercentage || '0'
 					})}
 				</li>
 			{/each}
 		</ul>
-
-		<!-- Validation errors -->
-		{#if validationErrors.length > 0}
-			<ul
-				class="space-y-1 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive"
-			>
-				{#each validationErrors as err, i (i)}
-					<li>{err}</li>
-				{/each}
-			</ul>
-		{/if}
 	{/if}
 </div>

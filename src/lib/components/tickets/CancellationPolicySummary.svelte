@@ -2,6 +2,8 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import type { RefundPolicyTier, TicketTierSchema } from '$lib/api/generated/types.gen';
 	import { formatPrice } from '$lib/utils/format';
+	import { formatDurationMinutes } from '$lib/utils/duration';
+	import { bracketMinutes, deadlineMinutes } from '$lib/utils/refund-minutes';
 	import { ShieldCheck, ShieldOff, Receipt } from '@lucide/svelte';
 
 	interface Props {
@@ -20,12 +22,14 @@
 		return tier.allow_user_cancellation ? 'refundable' : 'non-refundable';
 	});
 
-	// Sort by hours descending, just in case (backend already enforces this).
+	// Sort by minutes descending, just in case (backend already enforces this).
 	const sortedBrackets = $derived.by((): RefundPolicyTier[] => {
 		const tiers = tier.refund_policy?.tiers;
 		if (!tiers || tiers.length === 0) return [];
-		return [...tiers].sort((a, b) => Number(b.hours_before_event) - Number(a.hours_before_event));
+		return [...tiers].sort((a, b) => bracketMinutes(b) - bracketMinutes(a));
 	});
+
+	const deadline = $derived(deadlineMinutes(tier));
 
 	const flatFeeAmount = $derived.by(() => {
 		const fee = tier.refund_policy?.flat_fee;
@@ -56,9 +60,9 @@
 				<p class="font-medium">{m['cancellationPolicy.title']()}</p>
 				{#if sortedBrackets.length === 0}
 					<p class="text-xs text-muted-foreground">
-						{#if tier.cancellation_deadline_hours != null}
+						{#if deadline !== null}
 							{m['cancellationPolicy.fullRefundUntilDeadline']({
-								hours: String(tier.cancellation_deadline_hours)
+								duration: formatDurationMinutes(deadline)
 							})}
 						{:else}
 							{m['cancellationPolicy.fullRefundUntilStart']()}
@@ -66,10 +70,10 @@
 					</p>
 				{:else}
 					<ul class="mt-1 space-y-0.5 text-xs text-muted-foreground">
-						{#each sortedBrackets as bracket (bracket.hours_before_event)}
+						{#each sortedBrackets as bracket (bracketMinutes(bracket))}
 							<li class="tabular-nums">
 								{m['cancellationPolicy.bracketRow']({
-									hours: String(bracket.hours_before_event),
+									duration: formatDurationMinutes(bracketMinutes(bracket)),
 									pct: String(bracket.refund_percentage)
 								})}
 							</li>
@@ -77,10 +81,10 @@
 					</ul>
 				{/if}
 
-				{#if tier.cancellation_deadline_hours != null && sortedBrackets.length > 0}
+				{#if deadline !== null && sortedBrackets.length > 0}
 					<p class="mt-2 text-xs text-muted-foreground">
 						{m['cancellationPolicy.deadlineNote']({
-							hours: String(tier.cancellation_deadline_hours)
+							duration: formatDurationMinutes(deadline)
 						})}
 					</p>
 				{/if}

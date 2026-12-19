@@ -33,6 +33,8 @@
 		required?: boolean;
 		disabled?: boolean;
 		min?: number;
+		/** Error text shown under the field; marks the amount input invalid and links it. */
+		error?: string;
 		class?: string;
 	}
 
@@ -48,6 +50,7 @@
 		required = false,
 		disabled = false,
 		min = 0,
+		error,
 		class: className
 	}: Props = $props();
 
@@ -70,6 +73,8 @@
 
 	const inputId = $derived(id || `duration-${Math.random().toString(36).slice(2, 9)}`);
 	const helpId = $derived(helpText ? `${inputId}-help` : undefined);
+	const errorId = $derived(error ? `${inputId}-error` : undefined);
+	const describedBy = $derived([helpId, errorId].filter(Boolean).join(' ') || undefined);
 	const allowedUnits = $derived(ALLOWED_UNITS[storageUnit]);
 	const hasChip = $derived(emptyLabel !== undefined && emptyValue !== undefined);
 	const isEmpty = $derived(value === (emptyValue ?? null));
@@ -212,7 +217,8 @@
 			{disabled}
 			{required}
 			inputmode="numeric"
-			aria-describedby={helpId}
+			aria-describedby={describedBy}
+			aria-invalid={error ? true : undefined}
 		/>
 		<Select
 			type="single"
@@ -233,5 +239,8 @@
 
 	{#if helpText}
 		<p id={helpId} class="text-xs text-muted-foreground">{helpText}</p>
+	{/if}
+	{#if error}
+		<p id={errorId} class="text-xs text-destructive">{error}</p>
 	{/if}
 </div>

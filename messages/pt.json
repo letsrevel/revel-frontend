@@ -3497,9 +3497,9 @@
 		"nonRefundableTitle": "Este bilhete não é reembolsável",
 		"nonRefundableHelp": "Depois de comprado, este bilhete não pode ser cancelado nem reembolsado.",
 		"fullRefundUntilStart": "Reembolso total se cancelado antes do início do evento.",
-		"fullRefundUntilDeadline": "Reembolso total se cancelado pelo menos {hours}h antes do evento.",
-		"bracketRow": "Cancelar ≥ {hours}h antes → {pct}% de reembolso",
-		"deadlineNote": "Os cancelamentos encerram {hours}h antes do início do evento.",
+		"fullRefundUntilDeadline": "Reembolso total se cancelado pelo menos {duration} antes do evento.",
+		"bracketRow": "Cancelar ≥ {duration} antes → {pct}% de reembolso",
+		"deadlineNote": "Os cancelamentos encerram {duration} antes do início do evento.",
 		"flatFeeNote": "É deduzida uma taxa de processamento de {fee} de cada reembolso."
 	},
 	"refundPolicy": {
@@ -3522,13 +3522,15 @@
 		"addBracketDisabledHint": "O último escalão já cobre até 0 horas antes do evento — remove-o ou edita-o primeiro.",
 		"fullRefundPreset": "100% até ao início do evento",
 		"removeBracket": "Remover escalão",
-		"bracketSummary": "≥ {hours}h antes → {pct}% de reembolso",
+		"bracketSummary": "≥ {duration} antes → {pct}% de reembolso",
 		"defaultPolicyHint": "Se não houver nenhuma política configurada, os cancelamentos reembolsam 100% do preço do bilhete.",
 		"validation": {
-			"hoursMustDecrease": "Os escalões devem estar ordenados com o maior valor de \"horas antes do evento\" primeiro.",
+			"hoursMustDecrease": "Os escalões devem estar ordenados com o maior \"tempo antes do evento\" primeiro.",
 			"percentageMustNotIncrease": "Um escalão posterior não pode reembolsar mais do que um anterior.",
 			"percentageRange": "A percentagem de reembolso deve estar entre 0 e 100.",
-			"hoursMin": "As horas devem ser 0 ou mais."
+			"hoursMin": "O tempo antes do evento deve ser 0 ou mais.",
+			"sameHour": "Dois escalões ainda não podem ficar na mesma hora antes do evento. Deixe pelo menos uma hora inteira entre eles.",
+			"deadlineMax": "O prazo pode ser no máximo 10 anos antes do evento."
 		}
 	},
 	"adminTicketTable": {

@@ -3497,9 +3497,9 @@
 		"nonRefundableTitle": "Questo biglietto non è rimborsabile",
 		"nonRefundableHelp": "Una volta acquistato, non potrà essere annullato né rimborsato.",
 		"fullRefundUntilStart": "Rimborso completo se annullato prima dell'inizio dell'evento.",
-		"fullRefundUntilDeadline": "Rimborso completo se annullato almeno {hours}h prima dell'evento.",
-		"bracketRow": "Annulla ≥ {hours}h prima → {pct}% di rimborso",
-		"deadlineNote": "Gli annullamenti chiudono {hours}h prima dell'inizio dell'evento.",
+		"fullRefundUntilDeadline": "Rimborso completo se annullato almeno {duration} prima dell'evento.",
+		"bracketRow": "Annulla ≥ {duration} prima → {pct}% di rimborso",
+		"deadlineNote": "Gli annullamenti chiudono {duration} prima dell'inizio dell'evento.",
 		"flatFeeNote": "Una commissione di {fee} viene trattenuta da ogni rimborso."
 	},
 	"refundPolicy": {
@@ -3522,13 +3522,15 @@
 		"addBracketDisabledHint": "L'ultima fascia copre già fino a 0 ore prima dell'evento — rimuovila o modificala prima.",
 		"fullRefundPreset": "100% fino all'inizio dell'evento",
 		"removeBracket": "Rimuovi fascia",
-		"bracketSummary": "≥ {hours}h prima → {pct}% di rimborso",
+		"bracketSummary": "≥ {duration} prima → {pct}% di rimborso",
 		"defaultPolicyHint": "Senza una policy configurata, gli annullamenti rimborsano il 100% del prezzo del biglietto.",
 		"validation": {
-			"hoursMustDecrease": "Le fasce devono essere ordinate con le \"ore prima dell'evento\" più grandi per prime.",
+			"hoursMustDecrease": "Le fasce devono essere ordinate con il \"tempo prima dell'evento\" più lungo per primo.",
 			"percentageMustNotIncrease": "Una fascia successiva non può rimborsare più di una precedente.",
 			"percentageRange": "La percentuale di rimborso deve essere tra 0 e 100.",
-			"hoursMin": "Le ore devono essere 0 o più."
+			"hoursMin": "Il tempo prima dell'evento deve essere 0 o più.",
+			"sameHour": "Due fasce non possono ancora cadere nella stessa ora prima dell'evento. Lascia almeno un'ora intera tra di loro.",
+			"deadlineMax": "La scadenza può essere al massimo 10 anni prima dell'evento."
 		}
 	},
 	"adminTicketTable": {

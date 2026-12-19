@@ -34,6 +34,7 @@ const LABELS: Record<string, () => string> = {
 	sector_id: () => m['tierForm.field.sector_id'](),
 	category_prices: () => m['tierForm.field.category_prices'](),
 	allow_user_cancellation: () => m['tierForm.field.allow_user_cancellation'](),
+	cancellation_deadline_minutes: () => m['tierForm.field.cancellation_deadline_hours'](),
 	cancellation_deadline_hours: () => m['tierForm.field.cancellation_deadline_hours'](),
 	refund_policy: () => m['tierForm.field.refund_policy'](),
 	pwyc_min: () => m['tierForm.field.pwyc_min'](),

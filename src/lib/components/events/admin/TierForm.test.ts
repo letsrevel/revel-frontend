@@ -320,7 +320,7 @@ describe('TierForm cancellation defaults', () => {
 			...pausedOnlineTier,
 			payment_method: 'free',
 			allow_user_cancellation: true,
-			cancellation_deadline_hours: 24,
+			cancellation_deadline_minutes: 90,
 			refund_policy: null
 		} as TicketTierDetailSchema);
 		await user.click(screen.getByRole('button', { name: 'Save Changes' }));
@@ -328,9 +328,10 @@ describe('TierForm cancellation defaults', () => {
 		const body = vi.mocked(eventadminticketsUpdateTicketTier).mock.calls[0][0].body;
 		expect(body).toMatchObject({
 			allow_user_cancellation: true,
-			cancellation_deadline_hours: 24,
+			cancellation_deadline_minutes: 90,
 			refund_policy: null
 		});
+		expect(body).not.toHaveProperty('cancellation_deadline_hours');
 	});
 });
 

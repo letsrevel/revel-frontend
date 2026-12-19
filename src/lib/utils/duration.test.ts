@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { toStorage, fromStorage, toDisplay, ALLOWED_UNITS } from './duration';
+import {
+	toStorage,
+	fromStorage,
+	toDisplay,
+	ALLOWED_UNITS,
+	formatDurationMinutes
+} from './duration';
 
 describe('toStorage', () => {
 	it('converts days to days as-is', () => {
@@ -102,5 +108,23 @@ describe('ALLOWED_UNITS', () => {
 
 	it('allows all units when storage is minutes', () => {
 		expect(ALLOWED_UNITS.minutes).toEqual(['minutes', 'hours', 'days', 'weeks', 'months', 'years']);
+	});
+});
+
+describe('formatDurationMinutes', () => {
+	it('drops zero parts and keeps the minutes', () => {
+		expect(formatDurationMinutes(90)).toBe('1 hr 30 min');
+	});
+
+	it('shows whole days without hours or minutes', () => {
+		expect(formatDurationMinutes(2_880)).toBe('2 days');
+	});
+
+	it('combines days, hours and minutes', () => {
+		expect(formatDurationMinutes(1_440 + 120 + 5)).toBe('1 day 2 hr 5 min');
+	});
+
+	it('shows zero as minutes', () => {
+		expect(formatDurationMinutes(0)).toBe('0 min');
 	});
 });

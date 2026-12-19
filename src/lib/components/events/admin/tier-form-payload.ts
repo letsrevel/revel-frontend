@@ -50,7 +50,7 @@ export interface TierPayloadInput {
 	venueId: string | null;
 	sectorId: string | null;
 	allowUserCancellation: boolean;
-	cancellationDeadlineHours: number | null;
+	cancellationDeadlineMinutes: number | null;
 	refundPolicy: RefundPolicy | null;
 	/** Category prices payload; undefined = not dirty, omit the key. */
 	categoryPricesPayload: Record<string, string> | undefined;
@@ -107,9 +107,9 @@ export function buildTierPayload(i: TierPayloadInput): TicketTierCreateSchema {
 		// Cancellation applies to every payment method; the refund policy is
 		// meaningless for free tiers, so it is only sent for paid ones.
 		allow_user_cancellation: i.allowUserCancellation,
-		cancellation_deadline_hours:
-			i.allowUserCancellation && i.cancellationDeadlineHours !== null
-				? i.cancellationDeadlineHours
+		cancellation_deadline_minutes:
+			i.allowUserCancellation && i.cancellationDeadlineMinutes !== null
+				? i.cancellationDeadlineMinutes
 				: null,
 		refund_policy: i.paymentMethod !== 'free' && i.allowUserCancellation ? i.refundPolicy : null,
 		// Group tickets: names are only ever asked for groups of 2 or more.

@@ -40,7 +40,7 @@ test.describe('J6 self-cancel @p2', () => {
 			price: '10.00',
 			allow_user_cancellation: true,
 			refund_policy: {
-				tiers: [{ hours_before_event: 0, refund_percentage: '100' }],
+				tiers: [{ minutes_before_event: 0, refund_percentage: '100' }],
 				flat_fee: '0'
 			}
 		});
