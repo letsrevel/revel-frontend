@@ -92,18 +92,41 @@ describe('buildTierPayload', () => {
 	});
 
 	it('keeps refund policy only for paid tiers with cancellation on', () => {
-		const refundPolicy = { tiers: [{ hours_before_event: 24, refund_percentage: 50 }] };
+		const refundPolicy = { tiers: [{ minutes_before_event: 90, refund_percentage: '50' }] };
 		const p = buildTierPayload(
 			input({
 				paymentMethod: 'online',
 				allowUserCancellation: true,
 				cancellationDeadlineMinutes: 90,
-				refundPolicy: refundPolicy as never
+				refundPolicy
 			})
 		);
 		expect(p.cancellation_deadline_minutes).toBe(90);
 		expect(p).not.toHaveProperty('cancellation_deadline_hours');
 		expect(p.refund_policy).toEqual(refundPolicy);
+	});
+
+	it('sends an unedited server policy with minutes only, keeping the flat fee', () => {
+		const p = buildTierPayload(
+			input({
+				paymentMethod: 'online',
+				allowUserCancellation: true,
+				refundPolicy: {
+					tiers: [
+						{ minutes_before_event: 90, hours_before_event: 1, refund_percentage: '100' },
+						{ hours_before_event: 0, refund_percentage: '50' }
+					],
+					flat_fee: '2.00'
+				}
+			})
+		);
+		expect(p.refund_policy).toEqual({
+			tiers: [
+				{ minutes_before_event: 90, refund_percentage: '100' },
+				{ minutes_before_event: 0, refund_percentage: '50' }
+			],
+			flat_fee: '2.00'
+		});
 	});
 
 	it('sends the group fields on create', () => {

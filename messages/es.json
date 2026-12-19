@@ -3519,7 +3519,7 @@
 		"bracketHoursLabel": "Tiempo antes del evento",
 		"bracketPercentageLabel": "% de reembolso",
 		"addBracket": "Añadir otro tramo",
-		"addBracketDisabledHint": "El último tramo ya cubre hasta 0 horas antes del evento — elimínalo o edítalo primero.",
+		"addBracketDisabledHint": "El último tramo ya está en la última hora antes del evento. Elimínalo o edítalo primero.",
 		"fullRefundPreset": "100% hasta el inicio del evento",
 		"removeBracket": "Eliminar tramo",
 		"bracketSummary": "≥ {duration} antes → {pct}% de reembolso",
@@ -3529,7 +3529,7 @@
 			"percentageMustNotIncrease": "Un tramo posterior no puede reembolsar más que uno anterior.",
 			"percentageRange": "El porcentaje de reembolso debe estar entre 0 y 100.",
 			"hoursMin": "El tiempo antes del evento debe ser 0 o más.",
-			"sameHour": "Dos tramos todavía no pueden caer en la misma hora antes del evento. Deja al menos una hora completa entre ellos.",
+			"sameHour": "Dos tramos todavía no pueden caer en la misma hora antes del evento. Ponlos en horas distintas, por ejemplo 2 h y 1 h 59 min.",
 			"deadlineMax": "El plazo puede ser como máximo 10 años antes del evento."
 		}
 	},

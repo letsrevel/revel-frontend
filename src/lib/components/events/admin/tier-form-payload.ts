@@ -5,6 +5,7 @@ import type {
 	TicketTierCreateSchema,
 	TicketTierDetailSchema
 } from '$lib/api/generated/types.gen';
+import { toMinutesPolicy } from '$lib/utils/refund-minutes';
 import { checkInOffsetsPayload } from './check-in-offset';
 import { grantsPayload } from './tier-grants';
 import { membershipLinksPayload } from './tier-membership-links';
@@ -111,7 +112,10 @@ export function buildTierPayload(i: TierPayloadInput): TicketTierCreateSchema {
 			i.allowUserCancellation && i.cancellationDeadlineMinutes !== null
 				? i.cancellationDeadlineMinutes
 				: null,
-		refund_policy: i.paymentMethod !== 'free' && i.allowUserCancellation ? i.refundPolicy : null,
+		refund_policy:
+			i.paymentMethod !== 'free' && i.allowUserCancellation && i.refundPolicy
+				? toMinutesPolicy(i.refundPolicy)
+				: null,
 		// Group tickets: names are only ever asked for groups of 2 or more.
 		people_per_ticket: i.peoplePerTicket,
 		require_guest_names: i.peoplePerTicket > 1 ? i.requireGuestNames : false

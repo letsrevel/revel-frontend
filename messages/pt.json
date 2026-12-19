@@ -3519,7 +3519,7 @@
 		"bracketHoursLabel": "Tempo antes do evento",
 		"bracketPercentageLabel": "% de reembolso",
 		"addBracket": "Adicionar outro escalão",
-		"addBracketDisabledHint": "O último escalão já cobre até 0 horas antes do evento — remove-o ou edita-o primeiro.",
+		"addBracketDisabledHint": "O último escalão já está na última hora antes do evento. Remove-o ou edita-o primeiro.",
 		"fullRefundPreset": "100% até ao início do evento",
 		"removeBracket": "Remover escalão",
 		"bracketSummary": "≥ {duration} antes → {pct}% de reembolso",
@@ -3529,7 +3529,7 @@
 			"percentageMustNotIncrease": "Um escalão posterior não pode reembolsar mais do que um anterior.",
 			"percentageRange": "A percentagem de reembolso deve estar entre 0 e 100.",
 			"hoursMin": "O tempo antes do evento deve ser 0 ou mais.",
-			"sameHour": "Dois escalões ainda não podem ficar na mesma hora antes do evento. Deixe pelo menos uma hora inteira entre eles.",
+			"sameHour": "Dois escalões ainda não podem ficar na mesma hora antes do evento. Coloca-os em horas diferentes, por exemplo 2 h e 1 h 59 min.",
 			"deadlineMax": "O prazo pode ser no máximo 10 anos antes do evento."
 		}
 	},

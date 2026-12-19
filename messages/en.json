@@ -3519,7 +3519,7 @@
 		"bracketHoursLabel": "Time before event",
 		"bracketPercentageLabel": "Refund %",
 		"addBracket": "Add another bracket",
-		"addBracketDisabledHint": "Last bracket already covers up to 0 hours before the event — remove or edit it first.",
+		"addBracketDisabledHint": "The last bracket is already in the last hour before the event. Remove or edit it first.",
 		"fullRefundPreset": "100% until event start",
 		"removeBracket": "Remove bracket",
 		"bracketSummary": "≥ {duration} before → {pct}% refund",
@@ -3529,7 +3529,7 @@
 			"percentageMustNotIncrease": "A later bracket can't refund more than an earlier one.",
 			"percentageRange": "Refund percentage must be between 0 and 100.",
 			"hoursMin": "Time before event must be 0 or more.",
-			"sameHour": "Two brackets can't fall in the same hour before the event yet. Leave at least a whole hour between them.",
+			"sameHour": "Two brackets can't fall in the same hour before the event yet. Put them in different hours, for example 2 hr and 1 hr 59 min.",
 			"deadlineMax": "The deadline can be at most 10 years before the event."
 		}
 	},
