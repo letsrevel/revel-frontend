@@ -83,7 +83,9 @@ async function redeem({ token, cookies, fetch, locals, setHeaders }: ExchangeArg
  * token is redeemed here only when the browser holds the `oidc_flow` cookie,
  * which `/auth/oidc/start/[provider]` sets for a same-origin start (a sign-in
  * started from this site, recently), and nobody is signed in yet. Otherwise
- * the page asks the user to confirm in a POST.
+ * the page asks the user to confirm in a POST. The confirm card redeems only
+ * on that POST, so an unconfirmed token is not consumed until it expires (about
+ * 60 s); it stays useless without the browser-binding cookie that matches it.
  */
 export const load: PageServerLoad = async ({
 	url,
