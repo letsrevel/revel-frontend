@@ -41,7 +41,8 @@ export const DEFAULT_FEATURES: Features = {
 	oauth_provider: false,
 	org_webhooks: false,
 	ownership_transfer: false,
-	mcp: false
+	mcp: false,
+	accountless_subscriptions: false
 };
 
 export function resolveFeatures(raw?: Partial<Features> | null): Features {

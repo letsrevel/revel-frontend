@@ -24,7 +24,7 @@ import type {
 	OrganizationPermissionsSchema,
 	AdditionalResourceSchema,
 	TicketTierSchema,
-	EventTokenSchema,
+	EventTokenPreviewSchema,
 	MembershipTierSchema,
 	MembershipStatus,
 	VisibilityPreference
@@ -234,7 +234,7 @@ export const load: PageServerLoad = async ({
 		}
 
 		// Fetch event token details if token parameter is present
-		let eventTokenDetails: EventTokenSchema | null = null;
+		let eventTokenDetails: EventTokenPreviewSchema | null = null;
 		if (eventToken) {
 			try {
 				const tokenResponse = await eventpublicdiscoveryGetEventTokenDetails({

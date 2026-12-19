@@ -2,7 +2,7 @@
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 	import { createConfirm } from '$lib/components/common/confirm.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import type { NextStep, EventTokenSchema } from '$lib/api/generated/types.gen';
+	import type { NextStep, EventTokenPreviewSchema } from '$lib/api/generated/types.gen';
 	import {
 		getActionButtonText,
 		isActionDisabled,
@@ -46,7 +46,7 @@
 		questionnaireIds?: string[] | null;
 		disabled?: boolean;
 		eventName?: string;
-		eventTokenDetails?: EventTokenSchema | null;
+		eventTokenDetails?: EventTokenPreviewSchema | null;
 		onInvitationRequestSuccess?: () => void;
 		onWhitelistRequestSuccess?: () => void;
 		/** Opens the ticket-tier purchase modal (for the `purchase_ticket` step). */

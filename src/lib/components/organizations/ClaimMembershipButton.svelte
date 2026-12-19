@@ -7,7 +7,7 @@
 	import { Loader2, Check, LogIn } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
-	import type { OrganizationTokenSchema } from '$lib/api/generated/types.gen';
+	import type { OrganizationTokenPreviewSchema } from '$lib/api/generated/types.gen';
 	import { backendMessage } from '$lib/utils/api-error-detail';
 	import MembershipProfileStep from '$lib/components/organization/membership/MembershipProfileStep.svelte';
 	import {
@@ -17,7 +17,7 @@
 
 	interface Props {
 		tokenId: string;
-		tokenDetails?: OrganizationTokenSchema | null;
+		tokenDetails?: OrganizationTokenPreviewSchema | null;
 		class?: string;
 		onSuccess?: () => void;
 	}

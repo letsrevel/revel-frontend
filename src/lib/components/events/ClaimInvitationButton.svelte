@@ -7,13 +7,13 @@
 	import { Loader2, Check, LogIn } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
-	import type { EventTokenSchema } from '$lib/api/generated/types.gen';
+	import type { EventTokenPreviewSchema } from '$lib/api/generated/types.gen';
 	import { backendMessage } from '$lib/utils/api-error-detail';
 	import { forgetPendingEventToken } from '$lib/utils/pending-event-token';
 
 	interface Props {
 		tokenId: string;
-		tokenDetails?: EventTokenSchema | null;
+		tokenDetails?: EventTokenPreviewSchema | null;
 		class?: string;
 		onSuccess?: () => void;
 	}

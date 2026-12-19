@@ -4,7 +4,7 @@
 	import type {
 		EventDetailSchema,
 		OrganizationPermissionsSchema,
-		EventTokenSchema
+		EventTokenPreviewSchema
 	} from '$lib/api/generated/types.gen';
 	import type { UserEventStatus, EventTicketSchemaActual } from '$lib/utils/eligibility';
 	import {
@@ -37,7 +37,7 @@
 		userStatus: UserEventStatus | null;
 		isAuthenticated: boolean;
 		userPermissions?: OrganizationPermissionsSchema | null;
-		eventTokenDetails?: EventTokenSchema | null;
+		eventTokenDetails?: EventTokenPreviewSchema | null;
 		variant?: 'sidebar' | 'card';
 		canAttendWithoutLogin?: boolean;
 		onGetTicketsClick?: () => void;

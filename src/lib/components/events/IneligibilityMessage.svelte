@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { EventUserEligibility, EventTokenSchema } from '$lib/api/generated/types.gen';
+	import type { EventUserEligibility, EventTokenPreviewSchema } from '$lib/api/generated/types.gen';
 	import { cn } from '$lib/utils/cn';
 	import {
 		AlertCircle,
@@ -26,7 +26,7 @@
 		eventSlug: string;
 		organizationSlug: string;
 		organizationName: string;
-		eventTokenDetails?: EventTokenSchema | null;
+		eventTokenDetails?: EventTokenPreviewSchema | null;
 		applyBefore?: string | null;
 		/** Refresh eligibility after a successful invitation/whitelist request. */
 		onInvitationRequestSuccess?: () => void;

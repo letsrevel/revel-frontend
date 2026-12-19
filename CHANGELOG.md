@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- API client regenerated for backend 3.24.0. (#1524)
+
 ## [2.57.1] - 2026-12-18
 
 ### Fixed

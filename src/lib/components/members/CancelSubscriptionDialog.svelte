@@ -72,7 +72,7 @@
 			{#if isAwaitingPayment}
 				<p class="text-sm text-muted-foreground">
 					{m['orgAdmin.members.subscriptions.cancel.requestDesc']({
-						name: subscription.user_display_name
+						name: subscription.user_display_name ?? ''
 					})}
 				</p>
 			{:else}
