@@ -4,6 +4,7 @@ import { authOidcExchange } from '$lib/api/client';
 import { establishSession, sessionRememberMe } from '$lib/server/session';
 import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
 import { textField } from '$lib/server/form';
+import { readOidcBinding } from '$lib/server/oidc-binding';
 import { clearOidcFlow, OIDC_FLOW_COOKIE } from '$lib/server/oidc-flow';
 import { pendingInvitationTarget } from '$lib/server/token-claim';
 import { safeReturnUrl } from '$lib/utils/safe-redirect';
@@ -26,12 +27,18 @@ type ExchangeArgs = {
  * redirects, except one: when the account has 2FA the exchange answers with a
  * temporary token, and the page renders the code step (the temp token lives
  * only in that form, never in a cookie or URL). IdP logins default to
- * persistent (remember-me). Pending invitations are not claimed here: the
- * redirect goes to the invitation's page, where the user confirms.
+ * persistent (remember-me). The exchange always gets the browser-binding
+ * secret from its cookie (or `null`, so a refused token is still consumed);
+ * the secret is never logged and the cookie is not deleted. Pending
+ * invitations are not claimed here: the redirect goes to the invitation's
+ * page, where the user confirms.
  */
 async function redeem({ token, cookies, fetch, locals, setHeaders }: ExchangeArgs) {
 	try {
-		const { data, response } = await authOidcExchange({ body: { token }, fetch });
+		const { data, response } = await authOidcExchange({
+			body: { token, binding: readOidcBinding(cookies) },
+			fetch
+		});
 
 		if (!response?.ok || !data) {
 			log.warning('oidc_exchange_rejected', { status: response?.status });

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Single sign-on: a sign-in is now tied to the browser that started it, on the main site and on custom domains. (#1522)
+
 ### Changed
 - API client regenerated for backend 3.24.0. (#1524)
 

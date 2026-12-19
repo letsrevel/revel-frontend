@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+vi.mock('$app/environment', () => ({ dev: false }));
 vi.mock('$lib/api/client', () => ({
 	authOidcExchange: vi.fn(),
 	authObtainTokenWithOtp: vi.fn()
@@ -93,7 +94,7 @@ describe('/auth/callback load', () => {
 		const redirect = await loadRedirect('?token=good');
 
 		expect(mockedExchange).toHaveBeenCalledWith(
-			expect.objectContaining({ body: { token: 'good' } })
+			expect.objectContaining({ body: { token: 'good', binding: null } })
 		);
 		expect(establishSession).toHaveBeenCalledWith(
 			expect.anything(),
@@ -420,7 +421,7 @@ describe('/auth/callback browser binding', () => {
 			} as unknown as Parameters<typeof actions.exchange>[0])
 		).rejects.toMatchObject({ status: 303, location: '/events' });
 		expect(mockedExchange).toHaveBeenCalledWith(
-			expect.objectContaining({ body: { token: 'tok' } })
+			expect.objectContaining({ body: { token: 'tok', binding: null } })
 		);
 		expect(cookies.delete).toHaveBeenCalledWith(
 			'oidc_flow',
@@ -492,5 +493,108 @@ describe('/auth/callback browser binding', () => {
 		await expect(load(loadArgs(''))).rejects.toMatchObject({
 			location: '/login?error=oidc_state'
 		});
+	});
+});
+
+describe('/auth/callback browser binding cookie', () => {
+	const SECRET = 'S3cretBindingValue_abcdefghijklmnopqrstuvwxyz0';
+	const goodReply = {
+		data: { username: 'u', access: 'acc', refresh: 'ref', return_url: '/events' },
+		error: undefined,
+		response: { ok: true, status: 200 }
+	};
+
+	beforeEach(() => {
+		vi.mocked(log.warning).mockClear();
+		vi.mocked(log.error).mockClear();
+		vi.mocked(log.debug).mockClear();
+	});
+
+	function exchangeEvent(jar: Record<string, string>) {
+		const body = new FormData();
+		body.set('token', 'tok');
+		return {
+			request: { formData: async () => body },
+			locals: {},
+			cookies: makeCookies(jar),
+			fetch: vi.fn(),
+			setHeaders: vi.fn()
+		} as unknown as Parameters<typeof actions.exchange>[0];
+	}
+
+	it('load sends the binding cookie value with the token', async () => {
+		mockedExchange.mockResolvedValue(goodReply as never);
+		const args = loadArgs('?token=good', undefined, {
+			oidc_flow: 'n',
+			'__Host-oidc_binding': SECRET
+		});
+		await expect(load(args)).rejects.toMatchObject({ location: '/events' });
+		expect(mockedExchange).toHaveBeenCalledWith(
+			expect.objectContaining({ body: { token: 'good', binding: SECRET } })
+		);
+	});
+
+	it('the exchange action sends the binding cookie value too', async () => {
+		mockedExchange.mockResolvedValue(goodReply as never);
+		await expect(
+			actions.exchange(exchangeEvent({ oidc_flow: 'n', '__Host-oidc_binding': SECRET }))
+		).rejects.toMatchObject({ location: '/events' });
+		expect(mockedExchange).toHaveBeenCalledWith(
+			expect.objectContaining({ body: { token: 'tok', binding: SECRET } })
+		);
+	});
+
+	it('sends binding: null when the cookie is missing, and still calls the exchange', async () => {
+		mockedExchange.mockResolvedValue(goodReply as never);
+		await expect(load(loadArgs('?token=good'))).rejects.toMatchObject({ location: '/events' });
+		expect(mockedExchange).toHaveBeenCalledTimes(1);
+		expect(mockedExchange).toHaveBeenCalledWith(
+			expect.objectContaining({ body: { token: 'good', binding: null } })
+		);
+	});
+
+	it('sends binding: null for an empty cookie value', async () => {
+		mockedExchange.mockResolvedValue(goodReply as never);
+		const args = loadArgs('?token=good', undefined, { oidc_flow: 'n', '__Host-oidc_binding': '' });
+		await expect(load(args)).rejects.toMatchObject({ location: '/events' });
+		expect(mockedExchange).toHaveBeenCalledWith(
+			expect.objectContaining({ body: { token: 'good', binding: null } })
+		);
+	});
+
+	it('never deletes or rewrites the binding cookie', async () => {
+		mockedExchange.mockResolvedValue(goodReply as never);
+		const args = loadArgs('?token=good', undefined, {
+			oidc_flow: 'n',
+			'__Host-oidc_binding': SECRET
+		});
+		await expect(load(args)).rejects.toMatchObject({ location: '/events' });
+		const touched = [
+			...vi.mocked(args.cookies.delete).mock.calls,
+			...vi.mocked(args.cookies.set).mock.calls
+		].map((c) => c[0]);
+		expect(touched).not.toContain('__Host-oidc_binding');
+		expect(touched).not.toContain('oidc_binding');
+	});
+
+	it('never passes the secret to the logger, also when the exchange fails', async () => {
+		mockedExchange.mockResolvedValue({
+			data: undefined,
+			error: { detail: 'invalid' },
+			response: { ok: false, status: 401 }
+		} as never);
+		await expect(
+			load(loadArgs('?token=t', undefined, { oidc_flow: 'n', '__Host-oidc_binding': SECRET }))
+		).rejects.toMatchObject({ location: '/login?error=oidc_state' });
+		mockedExchange.mockRejectedValue(new Error('network'));
+		await expect(
+			load(loadArgs('?token=t', undefined, { oidc_flow: 'n', '__Host-oidc_binding': SECRET }))
+		).rejects.toMatchObject({ location: '/login?error=oidc_state' });
+		const logged = JSON.stringify([
+			...vi.mocked(log.error).mock.calls,
+			...vi.mocked(log.warning).mock.calls,
+			...vi.mocked(log.debug).mock.calls
+		]);
+		expect(logged).not.toContain(SECRET);
 	});
 });
