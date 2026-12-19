@@ -513,7 +513,11 @@ domains"). The frontend parts:
 - **Start.** `SsoProviderButtons.svelte` links to the app's own `/auth/oidc/start/{provider}`
   (allowed on a tenant host). For a same-origin request (`Sec-Fetch-Site: same-origin`, so our own
   button) it sets a short-lived httpOnly `oidc_flow` cookie (path `/auth`), then it redirects to the
-  backend start URL. On a tenant host the link adds `return_host=<page.url.hostname>`.
+  backend start URL. On a tenant host the link adds `return_host=<page.url.hostname>`. Every valid
+  start (also one that is not same-origin) also sets the httpOnly browser-binding cookie
+  `__Host-oidc_binding` (`oidc_binding` in dev; 32 random bytes as base64url, about 20 minutes,
+  `src/lib/server/oidc-binding.ts`) and adds its SHA-256 hex as `binding_hash` to the backend start
+  URL. The secret never goes in a URL. A new start replaces the secret of an older one.
 - **Confirm (platform only).** `src/routes/auth/oidc/confirm/` has `ssr = false`, because
   `POST /api/auth/oidc/confirm/describe` and `POST /api/auth/oidc/confirm` need the browser's
   credentialed fetch: an HttpOnly cookie on the API host and the platform `Origin`. The page reads the
@@ -527,7 +531,11 @@ domains"). The frontend parts:
 - **Callback.** `/auth/callback` on the custom domain exchanges the token. It does so at once only
   when the `oidc_flow` cookie is present and nobody is signed in on that host; it clears the cookie
   (single use). Otherwise it shows a "Continue signing in" button that posts the token. The cookie
-  means "a sign-in was started from this site, recently"; it is not tied to one token. The platform
+  means "a sign-in was started from this site, recently"; it is not tied to one token. Every redeem
+  (at once or after the button) sends the binding cookie's value as `binding`, or `null` when it is
+  missing, so the backend refuses (and consumes) a token that another browser started. The binding
+  cookie is never deleted. So the start and the callback must run on the same host, which they do:
+  the custom domain starts and redeems, and the platform confirm step never calls the exchange. The platform
   login page clears the platform cookie after `?error=oidc_*`; a failed sign-in started on a custom
   domain also lands on the platform login page, so that host's cookie simply expires (10 minutes).
   The backend binds the session to the token's host. The session is
