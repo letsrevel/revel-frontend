@@ -1,5 +1,6 @@
 import * as m from '$lib/paraglide/messages.js';
 import { formatMoney } from './format';
+import { isAccountlessSubscription } from './subscriber-display';
 import { samePeriodGrid, type PlanAlignmentFields } from './plan-calendar';
 import type {
 	MembershipStatus,
@@ -156,28 +157,26 @@ export function canUncancel(
 /**
  * Staff action matrix for one subscription row.
  *
- * `memberStatus` is the *member row's* status — the admin drawer passes the
- * annotated `SubscriptionSchema.member_status`. Like `getMemberActions`, it only
- * feeds guard 4 of `canUncancel`, so it stays optional and an omitted one
- * changes nothing.
+ * `memberStatus` (the drawer passes `SubscriptionSchema.member_status`) only
+ * feeds guard 4 of `canUncancel`; an omitted one changes nothing.
  */
 export function getAvailableActions(
 	sub: MySubscriptionSchema | SubscriptionSchema,
 	memberStatus?: MembershipStatus | null
 ): ActionSet {
-	// A status the client doesn't know yet (backend enum grew) offers nothing
-	// rather than crashing on a spread of `undefined`.
+	// An unknown status (backend enum grew) offers nothing.
 	const base = ACTION_MATRIX[sub.status] ?? NO_ACTIONS;
+	const noAccount = isAccountlessSubscription(sub); // backend: 400 for pause/resume/revive
 	return {
 		...base,
-		// ONLINE payments arrive via Stripe webhooks — hand-recording would duplicate.
+		resume: base.resume && !noAccount,
+		revive: base.revive && !noAccount,
+		// ONLINE payments come from Stripe webhooks; hand-recording would duplicate.
 		recordPayment: base.recordPayment && sub.plan.payment_method !== 'online',
-		// Pausing a row that is already scheduled to cancel would strand it
-		// PAUSED+cancel_at_period_end, where the grace-expiry sweep — which only walks
-		// ACTIVE/PAST_DUE — can never retire it, so `pause_subscription` refuses it
-		// outright. Renewal has to be switched back on first — which is exactly what
-		// `uncancel` now offers, so the two are never both available.
-		pause: base.pause && !sub.cancel_at_period_end,
+		// Pausing a row scheduled to cancel would strand it PAUSED+cancel_at_period_end
+		// (the grace-expiry sweep never retires it), so the backend refuses. `uncancel`
+		// switches renewal back on first; the two are never both available.
+		pause: base.pause && !sub.cancel_at_period_end && !noAccount,
 		uncancel: base.uncancel && canUncancel(sub, memberStatus)
 	};
 }

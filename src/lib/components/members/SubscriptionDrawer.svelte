@@ -23,7 +23,7 @@
 	import { Dialog, DialogContent, DialogHeader, DialogTitle } from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { AlertTriangle, ExternalLink, Loader2 } from '@lucide/svelte';
-	import SubscriptionStatusBadge from './SubscriptionStatusBadge.svelte';
+	import SubscriptionDrawerHeader from './SubscriptionDrawerHeader.svelte';
 	import PaymentsTable from './PaymentsTable.svelte';
 	import RecordPaymentModal from './RecordPaymentModal.svelte';
 	import CancelSubscriptionDialog from './CancelSubscriptionDialog.svelte';
@@ -39,18 +39,12 @@
 		toPaymentError,
 		type EditablePayment
 	} from './paymentEdit';
-	import {
-		getAvailableActions,
-		formatPlanPrice,
-		getDateLine,
-		isSubscriptionActivationPending
-	} from '$lib/utils/subscriptions';
+	import { getAvailableActions, isSubscriptionActivationPending } from '$lib/utils/subscriptions';
 	import { backendMessage } from '$lib/utils/api-error-detail';
 	import { changePlanState } from '$lib/utils/plan-change';
+	import { isAccountless } from '$lib/utils/subscriber-display';
 	import { invalidateRegister } from '$lib/member-register/api';
 	import { memberAccessPrefix } from '$lib/member-register/member-access';
-	import { formatDate } from '$lib/utils/date';
-	import { formatDateLineDate } from '$lib/utils/plan-calendar';
 
 	interface Props {
 		organization: OrganizationAdminDetailSchema;
@@ -138,8 +132,9 @@
 	// rendered in the action row above) instead of leaving a silent gap.
 	// Kept on the raw flag rather than on `actions.uncancel`: when the plan has been
 	// archived since, the undo button is gone but the block still needs explaining.
+	// An account-less row is never pausable, so the note would explain nothing.
 	const showPauseBlockedNote = $derived(
-		!!sub && sub.status === 'active' && !!sub.cancel_at_period_end
+		!!sub && sub.status === 'active' && !!sub.cancel_at_period_end && !isAccountless(sub)
 	);
 
 	const isLoading = $derived.by(() => {
@@ -370,10 +365,6 @@
 			}
 		}
 	}));
-
-	function fmtDate(d: string | null | undefined): string {
-		return d ? formatDate(d) : '—';
-	}
 </script>
 
 <Dialog {open} onOpenChange={(v: boolean) => (!v ? onClose() : null)}>
@@ -381,48 +372,7 @@
 		{#if isLoading}
 			<Loader2 class="h-5 w-5 animate-spin" />
 		{:else}
-			<DialogHeader>
-				<DialogTitle>
-					<!-- `min-w-0` + `break-all` on the identity column: a flex item's
-					     automatic minimum size is its CONTENT size, so without them a long
-					     unbroken email (no spaces to wrap at) refuses to shrink, pushes the
-					     status badge out of the dialog and makes the whole drawer scroll
-					     sideways on a phone. `shrink-0` keeps the badge legible instead of
-					     being squeezed to a sliver once the email does yield. -->
-					<!-- `pr-8` keeps the badge clear of the dialog's absolutely positioned close X. -->
-					<div class="flex items-start justify-between gap-4 pr-8">
-						<div class="min-w-0">
-							<div class="break-words text-base font-bold">{sub.user_display_name}</div>
-							<div class="break-all text-xs text-muted-foreground">{sub.user_email}</div>
-						</div>
-						<SubscriptionStatusBadge status={sub.status} class="shrink-0" />
-					</div>
-				</DialogTitle>
-			</DialogHeader>
-
-			<div class="space-y-1 text-sm">
-				<div>
-					<span class="font-medium">{sub.plan.name}</span>
-					<span class="text-muted-foreground"> · {formatPlanPrice(sub.plan)}</span>
-				</div>
-				{#each [getDateLine(sub)] as line (line.kind)}
-					<div class="text-xs text-muted-foreground">
-						{#if line.kind === 'renewal'}
-							{m['subscriptions.dateLine.renewal']({ date: formatDateLineDate(line, sub.plan) })}
-						{:else if line.kind === 'cancels'}
-							{m['subscriptions.dateLine.cancels']({ date: formatDateLineDate(line, sub.plan) })}
-						{:else if line.kind === 'period_ends'}
-							{m['subscriptions.dateLine.periodEnds']({ date: formatDateLineDate(line, sub.plan) })}
-						{:else if line.kind === 'paused_since'}
-							{m['subscriptions.dateLine.pausedSince']({ date: fmtDate(line.date) })}
-						{:else if line.kind === 'ended'}
-							{m['subscriptions.dateLine.ended']({ date: fmtDate(line.date) })}
-						{:else if line.kind === 'pending'}
-							{m['subscriptions.dateLine.pending']()}
-						{/if}
-					</div>
-				{/each}
-			</div>
+			<SubscriptionDrawerHeader {sub} />
 
 			<div class="flex flex-wrap gap-2">
 				{#if actions?.recordPayment}

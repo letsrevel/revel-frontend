@@ -1,4 +1,6 @@
 <script lang="ts">
+	import SubscriberIdentity from './SubscriberIdentity.svelte';
+	import { subscriberLabel } from '$lib/utils/subscriber-display';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { OrganizationMembershipPaymentSchema } from '$lib/api/generated/types.gen';
 	import { formatMoney } from '$lib/utils/format';
@@ -39,8 +41,11 @@
 <li class="rounded-lg border p-3">
 	<div class="flex items-start justify-between gap-2">
 		<div class="min-w-0">
-			<div class="truncate font-medium">{payment.user_display_name}</div>
-			<div class="truncate text-xs text-muted-foreground">{payment.user_email}</div>
+			<SubscriberIdentity
+				row={payment}
+				nameClass="font-medium [overflow-wrap:anywhere]"
+				emailClass="truncate text-xs text-muted-foreground"
+			/>
 		</div>
 		<SubscriptionPaymentsStatusBadge status={payment.status} />
 	</div>
@@ -142,7 +147,7 @@
 					target="_blank"
 					rel="noopener noreferrer"
 					aria-label={m['orgAdmin.members.payments.viewOnStripeFor']({
-						name: payment.user_display_name ?? ''
+						name: subscriberLabel(payment)
 					})}
 					class="inline-flex items-center gap-1 rounded-md text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
 				>
@@ -156,7 +161,7 @@
 					size="sm"
 					variant="outline"
 					aria-label={m['orgAdmin.members.payments.refundFor']({
-						name: payment.user_display_name ?? ''
+						name: subscriberLabel(payment)
 					})}
 					onclick={() => onRefund(payment)}
 				>
