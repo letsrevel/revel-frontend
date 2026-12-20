@@ -15,7 +15,8 @@ import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 //   1. the organizer sets/clears a tier's window in the tier form, and the
 //      public event page shows the tier's own "Entry: …" window;
 //   2. the scanner refuses a ticket whose TIER window hasn't opened, even
-//      though the event's window is open, with the tier-specific message;
+//      though the event's window is open: the dialog warns with the window
+//      times and staff can "Check in anyway" (#1526);
 //   3. the scanner admits a ticket whose tier opens EARLY, even though the
 //      event's window is still closed (VIP early entry).
 //
@@ -152,10 +153,12 @@ test.describe('J6 per-tier check-in window @p1', () => {
 		await expect(page.getByText(/Entry: /)).toHaveCount(0);
 	});
 
-	test('scanner refuses a ticket whose tier window has not opened yet', async ({ asOwner }) => {
+	test('scanner warns on a tier window that has not opened yet, and staff can check in anyway', async ({
+		asOwner
+	}) => {
 		// The EVENT's check-in window is open (started an hour ago), but this
 		// tier only opens one hour before the event start, a week out.
-		const { event, tierName, attendee, ticketId } = await arrangeTicketOnTier('TierNotOpen', {
+		const { event, attendee, ticketId } = await arrangeTicketOnTier('TierNotOpen', {
 			event: { check_in_starts_at: new Date(Date.now() - HOUR_MS).toISOString() },
 			tier: { check_in_opens_offset: '-PT1H' }
 		});
@@ -165,12 +168,23 @@ test.describe('J6 per-tier check-in window @p1', () => {
 		await waitForClientAuth(page);
 
 		const confirm = await scanAndConfirm(page, ticketId, attendee.email);
-		// The backend's tier-specific 400 is shown verbatim, inline in the dialog.
-		await expect(confirm.getByRole('alert')).toContainText(
-			`Check-in for ${tierName} is not open yet`,
-			{ timeout: 15_000 }
-		);
-		await expect(confirm).toBeVisible();
+		// The coded 400 (#1526) becomes a warning with the window times, and the
+		// primary action turns into "Check in anyway" (the backend's translated
+		// detail is never shown or matched).
+		const warning = confirm.getByRole('alert');
+		await expect(warning).toContainText('Check-in is not open yet', { timeout: 15_000 });
+		await expect(warning).toContainText('Check-in opens');
+		await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
+
+		// Staff override: the retry sends force and the ticket is checked in.
+		await confirm.getByRole('button', { name: 'Check in anyway' }).click();
+		await expect(confirm).not.toBeVisible({ timeout: 15_000 });
+		const checkedInRow = page
+			.locator('tr, article, li, div')
+			.filter({ hasText: `${attendee.firstName} ${attendee.lastName}` })
+			.filter({ hasText: /Checked In/i })
+			.first();
+		await expect(checkedInRow).toBeVisible({ timeout: 15_000 });
 	});
 
 	test('scanner admits early entry on a tier that opens before the event window', async ({
