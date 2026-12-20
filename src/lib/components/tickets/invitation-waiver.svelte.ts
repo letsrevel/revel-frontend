@@ -13,11 +13,11 @@ import { dashboardDashboardInvitations } from '$lib/api/generated/sdk.gen';
 
 /**
  * Query key of the waiver query, nested under `['event-status', eventId]` on
- * purpose: the waiver is one-shot and every path that changes the viewer's
- * tickets for this event (inline checkout, reservation, failed Stripe session,
- * ticket or reservation cancel) already invalidates that prefix, so the waiver
- * refetches with it and a cached "Complimentary" never outlives (or misses) a
- * change. Do not move it out from under the prefix.
+ * purpose: the waiver is one-shot, and the event page's ticket-changing paths
+ * (inline checkout, reservation, failed Stripe session or resume, ticket or
+ * reservation cancel) invalidate that prefix, so the waiver refetches with them.
+ * Changes made on other pages are caught by the refetch on mount (staleTime 0).
+ * Do not move it out from under the prefix.
  */
 export function invitationWaiverKey(eventId: string): readonly unknown[] {
 	return ['event-status', eventId, 'invitation-waiver'];
@@ -66,8 +66,13 @@ export function createInvitationWaiver(options: Options): { readonly waivesPurch
 
 	return {
 		get waivesPurchase(): boolean {
-			// Loading or failed: false, so the normal price shows.
-			return query.isSuccess && (query.data?.results ?? []).some((i) => i.waives_purchase);
+			// Loading, refetching or failed: false, so the normal price shows. A cached
+			// "waived" is never trusted while a refetch may be about to retract it.
+			return (
+				query.isSuccess &&
+				!query.isFetching &&
+				(query.data?.results ?? []).some((i) => i.waives_purchase)
+			);
 		}
 	};
 }

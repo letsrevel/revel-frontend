@@ -8,10 +8,13 @@ import { shouldProbeWaiver } from './invitation-waiver.svelte';
 const sdk = vi.hoisted(() => ({ dashboardDashboardInvitations: vi.fn() }));
 vi.mock('$lib/api/generated/sdk.gen', () => sdk);
 
-function setup(props: { token: string | null; enabled: boolean }) {
+function setup(
+	props: { token: string | null; enabled: boolean },
+	client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+) {
 	return render(QueryClientTestWrapper, {
 		props: {
-			client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+			client,
 			component: WaiverProbe,
 			componentProps: props
 		}
@@ -61,6 +64,20 @@ describe('createInvitationWaiver (#1530)', () => {
 		await waitFor(() => expect(sdk.dashboardDashboardInvitations).toHaveBeenCalled());
 		await new Promise((r) => setTimeout(r, 20));
 		expect(getByTestId('waiver')).toHaveTextContent('no');
+	});
+});
+
+describe('createInvitationWaiver refetch (#1530)', () => {
+	it('drops a cached "waived" while a refetch after a ticket change is in flight', async () => {
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		sdk.dashboardDashboardInvitations.mockResolvedValueOnce(result([true]));
+		const { getByTestId } = setup({ token: 'tok', enabled: true }, client);
+		await waitFor(() => expect(getByTestId('waiver')).toHaveTextContent('yes'));
+
+		// The next answer never arrives: the cached true must not show meanwhile.
+		sdk.dashboardDashboardInvitations.mockReturnValueOnce(new Promise(() => undefined));
+		void client.invalidateQueries({ queryKey: ['event-status', 'evt-1'] });
+		await waitFor(() => expect(getByTestId('waiver')).toHaveTextContent('no'));
 	});
 });
 

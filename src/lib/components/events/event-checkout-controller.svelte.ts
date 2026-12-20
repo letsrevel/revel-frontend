@@ -71,6 +71,7 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 		onError: async (error) => {
 			// If session expired (404), refresh user status - tickets may have been cleaned up
 			await refreshUserStatus();
+			queryClient.invalidateQueries({ queryKey: ['event-status', eventId] });
 			toast.error(m['eventPage.resumePaymentFailed'](), {
 				description: error.message || m['eventPage.resumePaymentFailedDesc'](),
 				duration: 5000
