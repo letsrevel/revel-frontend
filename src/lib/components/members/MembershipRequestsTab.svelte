@@ -81,6 +81,7 @@
 	import { backendMessage } from '$lib/utils/api-error-detail';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
 	import { invalidateDuplicates } from '$lib/member-register/api';
+	import { invalidateSubscriptionViews } from '$lib/member-register/member-access';
 	import { standardTiers } from '$lib/utils/membership-tier-kind';
 
 	interface Props {
@@ -243,6 +244,8 @@
 			queryClient.invalidateQueries({
 				queryKey: ['organization', organization.slug, 'subscriptions']
 			});
+			// A link approve moves an account-less entry's subscription to the account.
+			if (variables.linkRecordId) void invalidateSubscriptionViews(queryClient, organization.slug);
 		},
 		onError: (error: Error, variables: ApproveVariables) => {
 			// Offer the override only when the backend says it can bypass the refusal

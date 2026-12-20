@@ -13001,5 +13001,6 @@
 	"accountlessSubs.createNote": "Esta entrada não tem conta. A pessoa não obtém acesso nem recebe avisos desta subscrição.",
 	"accountlessSubs.noPlans": "O nível desta entrada não tem nenhum plano offline ativo. Adiciona primeiro um nas definições do nível.",
 	"memberRegister.errorNeedsSubscriptionsPermission": "Para isto também precisas da permissão «Gerir subscrições», porque cancela ou move uma subscrição ativa.",
-	"a11y.removeNamed": "Remover {name}"
+	"a11y.removeNamed": "Remover {name}",
+	"accountlessSubs.goneError": "Esta entrada ou este plano já não existe. Fecha esta janela e verifica o registo."
 }

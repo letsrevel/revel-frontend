@@ -19,6 +19,7 @@
 	import { Label } from '$lib/components/ui/label';
 	import { formatDateTimeReadback } from '$lib/utils/date';
 	import { endRecord, invalidateRegister, memberRegisterKeys } from '$lib/member-register/api';
+	import { invalidateSubscriptionViews } from '$lib/member-register/member-access';
 	import { getEditability } from '$lib/member-register/editability';
 	import { describeRegisterError, type DescribedError } from '$lib/member-register/errors';
 	import {
@@ -65,7 +66,11 @@
 		},
 		onSuccess: async () => {
 			// Ending a linked open entry removes it from the pairing side of the scan.
-			await invalidateRegister(queryClient, slug, true);
+			// Ending an account-less entry cancels its live subscription.
+			await Promise.all([
+				invalidateRegister(queryClient, slug, true),
+				invalidateSubscriptionViews(queryClient, slug)
+			]);
 			toast.success(m['memberRegister.endedToast']());
 			onClose();
 		},

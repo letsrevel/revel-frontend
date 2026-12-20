@@ -21,12 +21,21 @@ describe('describeRegisterError 404', () => {
 
 describe('describeRegisterError 403', () => {
 	const permissionCopy = () => m['memberRegister.errorNeedsSubscriptionsPermission']();
-	for (const action of ['end', 'unlink', 'merge', 'save'] as const) {
+	for (const action of ['end', 'unlink', 'merge', 'update'] as const) {
 		it(`maps a 403 on ${action} to the manage-subscriptions copy`, () => {
 			const d = describeRegisterError(new RegisterApiError(403, { detail: 'Forbidden.' }), action);
 			expect(d.message).toBe(permissionCopy());
 			expect(d.detail).toBeNull();
 			expect(d.stale).toBe(false);
+		});
+	}
+	// A create, a list read, an invite, an export or an owner-only delete cannot
+	// hit the subscription guard: their 403 is a lost permission, not this one.
+	for (const action of ['save', 'delete', 'export', 'invite', 'invite-all', 'lookup'] as const) {
+		it(`keeps the generic copy for a 403 on ${action}`, () => {
+			const d = describeRegisterError(new RegisterApiError(403, { detail: 'Forbidden.' }), action);
+			expect(d.message).not.toBe(permissionCopy());
+			expect(d.message).toBe(m['memberRegister.errorGeneric']());
 		});
 	}
 });

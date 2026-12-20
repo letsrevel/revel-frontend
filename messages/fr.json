@@ -12953,5 +12953,6 @@
 	"accountlessSubs.createNote": "Cette entrée n'a pas de compte. La personne n'obtient aucun accès et ne reçoit aucune notification par cet abonnement.",
 	"accountlessSubs.noPlans": "Le niveau de cette entrée n'a aucun forfait hors ligne actif. Ajoutes-en un d'abord dans les réglages du niveau.",
 	"memberRegister.errorNeedsSubscriptionsPermission": "Il te faut aussi la permission « Gérer les abonnements », car cette action annule ou déplace un abonnement en cours.",
-	"a11y.removeNamed": "Supprimer {name}"
+	"a11y.removeNamed": "Supprimer {name}",
+	"accountlessSubs.goneError": "Cette entrée ou ce forfait n'existe plus. Ferme cette fenêtre et vérifie le registre."
 }

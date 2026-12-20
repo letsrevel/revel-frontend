@@ -26,6 +26,7 @@
 		memberRegisterKeys,
 		updateRecord
 	} from '$lib/member-register/api';
+	import { invalidateSubscriptionViews } from '$lib/member-register/member-access';
 	import { getEditability } from '$lib/member-register/editability';
 	import { describeRegisterError, type DescribedError } from '$lib/member-register/errors';
 	import {
@@ -125,7 +126,11 @@
 		onSuccess: async () => {
 			// A new or edited account-less entry (name, email) can add or drop a
 			// possible-duplicate pair, so the scan is refreshed too.
-			await invalidateRegister(queryClient, slug, true);
+			// An edit with an end date cancels an account-less entry's subscription.
+			await Promise.all([
+				invalidateRegister(queryClient, slug, true),
+				invalidateSubscriptionViews(queryClient, slug)
+			]);
 			toast.success(
 				mode === 'edit' ? m['memberRegister.savedEdit']() : m['memberRegister.savedCreate']()
 			);
@@ -140,7 +145,7 @@
 			onClose();
 		},
 		onError: async (error: unknown) => {
-			submitError = describeRegisterError(error, 'save');
+			submitError = describeRegisterError(error, mode === 'edit' ? 'update' : 'save');
 			if (submitError.stale) await resyncAfterStale();
 		}
 	}));

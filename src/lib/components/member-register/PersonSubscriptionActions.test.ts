@@ -29,7 +29,8 @@ const sdk = vi.hoisted(() => ({
 	listPayments: vi.fn(),
 	listPlans: vi.fn(),
 	listMembers: vi.fn(),
-	createRecordSub: vi.fn()
+	createRecordSub: vi.fn(),
+	version: vi.fn()
 }));
 vi.mock('$lib/api/generated/sdk.gen', () => ({
 	organizationadminmembersGetMember: sdk.getMember,
@@ -38,7 +39,8 @@ vi.mock('$lib/api/generated/sdk.gen', () => ({
 	organizationadminsubscriptionsGetSubscription: sdk.getSub,
 	organizationadminsubscriptionsListSubscriptionPayments: sdk.listPayments,
 	organizationadminsubscriptionsListOrganizationPlans: sdk.listPlans,
-	organizationadminmemberregisterCreateRecordSubscription: sdk.createRecordSub
+	organizationadminmemberregisterCreateRecordSubscription: sdk.createRecordSub,
+	apiApiVersion: sdk.version
 }));
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
@@ -328,8 +330,9 @@ describe('account-less entry subscription button', () => {
 		);
 	});
 
-	it('hides the button silently on a 404', async () => {
+	it('hides the button silently on a 404 when the flag is now off', async () => {
 		sdk.createRecordSub.mockResolvedValue({ error: { detail: 'nf' }, response: { status: 404 } });
+		sdk.version.mockResolvedValue({ data: { features: { accountless_subscriptions: false } } });
 		const dlg = await openCreate();
 		await waitFor(() => expect(within(dlg).getAllByRole('option').length).toBe(2));
 		await userEvent.selectOptions(within(dlg).getByLabelText('Plan'), 'p1');
@@ -338,6 +341,19 @@ describe('account-less entry subscription button', () => {
 			expect(screen.queryByTestId('person-manage-subscription')).not.toBeInTheDocument()
 		);
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('says the entry or plan is gone on a 404 while the flag is still on', async () => {
+		sdk.createRecordSub.mockResolvedValue({ error: { detail: 'nf' }, response: { status: 404 } });
+		sdk.version.mockResolvedValue({ data: { features: { accountless_subscriptions: true } } });
+		const dlg = await openCreate();
+		await waitFor(() => expect(within(dlg).getAllByRole('option').length).toBe(2));
+		await userEvent.selectOptions(within(dlg).getByLabelText('Plan'), 'p1');
+		await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));
+		expect(await within(dlg).findByRole('alert')).toHaveTextContent(
+			'This entry or this plan no longer exists.'
+		);
+		expect(screen.getByTestId('person-manage-subscription')).toBeInTheDocument();
 	});
 
 	it('shows the backend message on a 400', async () => {

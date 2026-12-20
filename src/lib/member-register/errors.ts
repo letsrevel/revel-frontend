@@ -4,7 +4,28 @@ import { backendMessage } from '$lib/utils/api-error-detail';
 import { RegisterApiError } from './api';
 
 export type RegisterAction =
-	'save' | 'end' | 'delete' | 'export' | 'invite' | 'invite-all' | 'merge' | 'unlink' | 'lookup';
+	| 'save'
+	| 'update'
+	| 'end'
+	| 'delete'
+	| 'export'
+	| 'invite'
+	| 'invite-all'
+	| 'merge'
+	| 'unlink'
+	| 'lookup';
+
+/**
+ * The register writes that can cancel or move an entry's live subscription.
+ * Only these can answer the backend's "needs manage_subscriptions" 403; every
+ * other 403 (a lost permission, an owner-only route) keeps the generic copy.
+ */
+const SUBSCRIPTION_GUARDED: ReadonlySet<RegisterAction> = new Set([
+	'update',
+	'end',
+	'merge',
+	'unlink'
+]);
 
 export interface DescribedError {
 	/** 409: the entry changed since the page loaded; callers refetch. */
@@ -47,8 +68,9 @@ function throttledMessage(action: RegisterAction, retryAfter: number | null): st
 /**
  * Turn a failed register call into UI copy. Status drives the lead sentence.
  *
- * - 403: the action would cancel or move a live register subscription and the
- *   user lacks `manage_subscriptions`. The body is generic, so no detail.
+ * - 403 on an update, end, merge or unlink: the write would cancel or move a
+ *   live register subscription and the user lacks `manage_subscriptions`. The
+ *   body is generic, so no detail. A 403 on any other action keeps the generic copy.
  * - 409: the backend sentence (`server`) is specific (changed under us, two live
  *   subscriptions, live subscription, recorded payments) and becomes the message.
  *   Without one, the stale copy applies, or the delete-linked copy for `delete`.
@@ -69,7 +91,7 @@ export function describeRegisterError(error: unknown, action: RegisterAction): D
 			detail: null
 		};
 	}
-	if (status === 403) {
+	if (status === 403 && SUBSCRIPTION_GUARDED.has(action)) {
 		return {
 			stale: false,
 			message: m['memberRegister.errorNeedsSubscriptionsPermission'](),

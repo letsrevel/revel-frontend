@@ -5,7 +5,8 @@
 	import { CreditCard, Plus } from '@lucide/svelte';
 	import {
 		organizationadminmemberregisterCreateRecordSubscription,
-		organizationadminsubscriptionsCreateSubscription
+		organizationadminsubscriptionsCreateSubscription,
+		apiApiVersion
 	} from '$lib/api/generated/sdk.gen';
 	import type {
 		MembershipRecordSchema,
@@ -93,6 +94,16 @@
 		trigger?.focus();
 	}
 
+	/** Fresh `/version` read; an unreadable answer counts as off (fail closed). */
+	async function accountlessFlagOn(): Promise<boolean> {
+		try {
+			const { data } = await apiApiVersion();
+			return data?.features?.accountless_subscriptions === true;
+		} catch {
+			return false;
+		}
+	}
+
 	function afterCreate(sub: SubscriptionSchema): void {
 		void invalidateAfterMemberWrite(queryClient, organization.slug);
 		createOpen = false;
@@ -112,8 +123,12 @@
 				body,
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
-			// The route answers 404 while the backend flag is off: not an error to show.
-			if (res.response?.status === 404) return null;
+			// The route also answers 404 for a missing entry or plan: only a fresh read
+			// of the flag tells "switched off" (hide quietly) from "gone" (say so).
+			if (res.response?.status === 404) {
+				if (!(await accountlessFlagOn())) return null;
+				throw new Error(m['accountlessSubs.goneError']());
+			}
 			if (res.error) {
 				throw new Error(backendMessage(res.error) ?? 'Failed to create subscription');
 			}

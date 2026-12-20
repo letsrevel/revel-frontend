@@ -132,7 +132,13 @@ describe('SubscriptionListItem with no account', () => {
 
 	it('shows "No account" as the label when name and email are null', () => {
 		renderRow(makeSub({ user_display_name: null, user_email: null }));
-		expect(screen.getAllByText('No account').length).toBeGreaterThanOrEqual(2);
+		// Each of the two renders (desktop row + mobile card) carries a badge too:
+		// count only the label matches, or the badges alone would satisfy this.
+		const labels = screen
+			.getAllByText('No account')
+			.filter((el) => !el.closest('[data-testid="status-badge"]'));
+		expect(labels).toHaveLength(2);
+		expect(badges()).toHaveLength(2);
 	});
 
 	it('shows the email once, as the label, when only the email exists', () => {
@@ -212,10 +218,21 @@ describe('SubscriptionDrawer with no account', () => {
 		expect(screen.getByText('Grace Hopper')).toBeInTheDocument();
 	});
 
-	it('hides resume and revive on a paused and an expired row', async () => {
+	it('hides resume on a paused row', async () => {
 		arrange(makeSub({ status: 'paused' }));
 		await screen.findByRole('button', { name: 'Cancel' });
 		expect(screen.queryByRole('button', { name: 'Resume' })).toBeNull();
+	});
+
+	it('hides revive on an expired row', async () => {
+		arrange(makeSub({ status: 'expired', revival_deadline: '2099-01-01T00:00:00Z' }));
+		await screen.findByText('Grace Hopper');
+		expect(screen.queryByRole('button', { name: 'Revive' })).toBeNull();
+	});
+
+	it('still offers undo cancellation on a row set to end with the period', async () => {
+		arrange(makeSub({ cancel_at_period_end: true }));
+		expect(await screen.findByRole('button', { name: 'Undo cancellation' })).toBeInTheDocument();
 	});
 
 	it('still offers pause and change plan for the same row with an account', async () => {

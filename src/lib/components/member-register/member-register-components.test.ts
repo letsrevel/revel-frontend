@@ -212,6 +212,21 @@ describe('edit form', () => {
 		expect(alert).not.toHaveTextContent(/linked or changed since you loaded the page/i);
 	});
 
+	it('explains a 403 on an edit as the missing Manage subscriptions permission', async () => {
+		sdk.organizationadminmemberregisterUpdateMemberRegisterRecord.mockResolvedValue({
+			error: { detail: 'You do not have permission to perform this action.' },
+			response: { status: 403 }
+		});
+		renderIn(RecordFormDialog, props(record()));
+		const name = screen.getByLabelText(/full name/i);
+		await userEvent.clear(name);
+		await userEvent.type(name, 'Ada King');
+		await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+		const alert = await screen.findByTestId('register-error');
+		expect(alert).toHaveTextContent(/manage subscriptions permission/i);
+	});
+
 	it('creates an entry with a trimmed name and no null fields', async () => {
 		sdk.organizationadminmemberregisterCreateMemberRegisterRecord.mockResolvedValue({
 			data: record()

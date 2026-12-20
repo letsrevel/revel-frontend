@@ -149,21 +149,25 @@
 				<PersonStatusCell {record} />
 			</SheetHeader>
 
-			<PersonMembershipSection
-				{record}
-				{slug}
-				{accessToken}
-				{tiers}
-				{isOwner}
-				{organization}
-				{canManageSubscriptions}
-				{accountlessSubscriptions}
-				isStaff={!!record.user_id && staffUserIds.has(record.user_id)}
-				{onEdit}
-				{onEnd}
-				{onDelete}
-				{onInvite}
-			/>
+			<!-- Keyed per entry: its hidden-after-404 state never carries over to the
+			     next entry the sheet shows. -->
+			{#key record.id}
+				<PersonMembershipSection
+					{record}
+					{slug}
+					{accessToken}
+					{tiers}
+					{isOwner}
+					{organization}
+					{canManageSubscriptions}
+					{accountlessSubscriptions}
+					isStaff={!!record.user_id && staffUserIds.has(record.user_id)}
+					{onEdit}
+					{onEnd}
+					{onDelete}
+					{onInvite}
+				/>
+			{/key}
 
 			<PersonPeriods {record} {slug} {accessToken} {onOpenRecord} />
 

@@ -15,6 +15,7 @@
 	} from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { invalidateRegister, RegisterApiError } from '$lib/member-register/api';
+	import { invalidateSubscriptionViews } from '$lib/member-register/member-access';
 	import {
 		describeRegisterError,
 		type DescribedError,
@@ -86,7 +87,11 @@
 			return run(record.id);
 		},
 		onSuccess: async (result: T) => {
-			await invalidateRegister(queryClient, slug, changesPairs);
+			// A merge or unlink can move an account-less entry's subscription.
+			await Promise.all([
+				invalidateRegister(queryClient, slug, changesPairs),
+				invalidateSubscriptionViews(queryClient, slug)
+			]);
 			toast.success(successMessage(result));
 			onClose();
 		},
