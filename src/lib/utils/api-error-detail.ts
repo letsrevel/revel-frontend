@@ -1,5 +1,7 @@
 import type {
 	EmailChangeErrorCode,
+	CheckInWindowCode,
+	CheckInWindowErrorSchema,
 	ErrorDetail,
 	GuestActionErrorCode,
 	GuestActionErrorSchema,
@@ -100,6 +102,28 @@ export function isGuestActionError(value: unknown): value is GuestActionErrorSch
 		// Widen the known-codes list to compare against an unknown value — the
 		// value itself is never asserted (this module's no-casts rule).
 		(GUEST_ACTION_ERROR_CODES as readonly unknown[]).includes(body.code)
+	);
+}
+
+const CHECK_IN_WINDOW_CODES: readonly CheckInWindowCode[] = [
+	'check_in_not_open',
+	'check_in_closed'
+];
+
+/**
+ * Is this the check-in 400 for a scan outside the tier's check-in window
+ * (`check_in_not_open` / `check_in_closed`)? It carries the window bounds so the
+ * UI can offer "check in anyway". Keyed strictly on `code`: the sibling `detail`
+ * is translated and must never be matched on. An unknown code returns `false`.
+ */
+export function isCheckInWindowError(value: unknown): value is CheckInWindowErrorSchema {
+	const body = asRecord(value);
+	return (
+		body !== null &&
+		nonEmptyString(body.detail) &&
+		nonEmptyString(body.opens_at) &&
+		nonEmptyString(body.closes_at) &&
+		(CHECK_IN_WINDOW_CODES as readonly unknown[]).includes(body.code)
 	);
 }
 

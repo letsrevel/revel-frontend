@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import ConfirmPaymentDialog from './ConfirmPaymentDialog.svelte';
 import type { AdminTicketSchema } from '$lib/api/generated/types.gen';
@@ -47,5 +48,45 @@ describe('ConfirmPaymentDialog group ticket', () => {
 		renderDialog({ id: 'S', group_size: null, status: 'pending', tier: pwycTier });
 		expect(screen.queryByTestId('group-confirm-notice')).not.toBeInTheDocument();
 		expect(screen.getByLabelText(/amount paid/i)).toBeInTheDocument();
+	});
+});
+
+describe('ConfirmPaymentDialog complimentary ticket (#1530)', () => {
+	it('shows Complimentary and no price input, and confirms without a price', async () => {
+		const onConfirm = vi.fn();
+		render(ConfirmPaymentDialog, {
+			props: {
+				isOpen: true,
+				ticket: {
+					id: 'C',
+					status: 'pending',
+					sale_source: 'invitation_comp',
+					tier: pwycTier
+				} as unknown as AdminTicketSchema,
+				pwycPricePaid: '',
+				isPending: false,
+				onConfirm,
+				onClose: vi.fn()
+			}
+		});
+		expect(screen.queryByLabelText(/amount paid/i)).not.toBeInTheDocument();
+		expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+		expect(screen.getByText('Complimentary')).toBeInTheDocument();
+		const button = screen.getByRole('button', { name: /confirm payment/i });
+		expect(button).toBeEnabled();
+		await userEvent.click(button);
+		expect(onConfirm).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('ConfirmPaymentDialog complimentary fixed-price ticket (#1530)', () => {
+	it('shows Complimentary whatever the tier price type is', () => {
+		renderDialog({
+			id: 'F',
+			status: 'pending',
+			sale_source: 'box_office_comp',
+			tier: { name: 'GA', payment_method: 'offline', price_type: 'fixed', currency: 'EUR' }
+		});
+		expect(screen.getByText('Complimentary')).toBeInTheDocument();
 	});
 });

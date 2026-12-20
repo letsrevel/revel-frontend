@@ -57,6 +57,8 @@
 		requireTicketNames: boolean;
 		isAuthenticated: boolean;
 		authToken: string | null;
+		/** The viewer holds an invitation that waives the purchase (display only). */
+		waivesPurchase?: boolean;
 		organizationSlug: string;
 		initialDiscountCode?: string;
 		isProcessing: boolean;
@@ -102,6 +104,7 @@
 		requireTicketNames,
 		isAuthenticated,
 		authToken,
+		waivesPurchase = false,
 		organizationSlug,
 		initialDiscountCode = '',
 		isProcessing,
@@ -115,6 +118,10 @@
 		turnstileSiteKey = null,
 		wouldResume
 	}: Props = $props();
+
+	// Display only: a waived single place reads "Complimentary" instead of the
+	// price. The cart, the totals and the purchase request are untouched.
+	const complimentary = $derived(waivesPurchase && isAuthenticated && cart.totalPlaces === 1);
 
 	// `members_excluded` refusal: the 400 carries no tier id, so every `non_members`
 	// line is dropped (retrying with them would just fail again) and the buyer is told.
@@ -341,6 +348,8 @@
 				{cartCountLabel(cart)}
 				{#if isFree}
 					· {m['cart.free']()}
+				{:else if complimentary}
+					· {m['ticketPrice.complimentary']()}
 				{:else if total !== null}
 					· {formatMoney(total, currency)}
 				{/if}
@@ -536,7 +545,9 @@
 			<p class="flex w-full items-center justify-between border-t border-border pt-2 text-sm">
 				<span class="text-muted-foreground">{m['checkoutFooter.total']()}</span>
 				<span class="text-base font-bold">
-					{#if isFree}{m['cart.free']()}{:else if total === null}<span aria-hidden="true">
+					{#if isFree}{m['cart.free']()}{:else if complimentary}{m[
+							'ticketPrice.complimentary'
+						]()}{:else if total === null}<span aria-hidden="true">
 							{totalLabel(null, currency)}
 						</span><span class="sr-only">
 							{m['cartSheet.totalNotYetKnown']()}

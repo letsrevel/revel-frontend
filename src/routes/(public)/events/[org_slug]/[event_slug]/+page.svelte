@@ -52,6 +52,10 @@
 	import CartSeatHolds from '$lib/components/tickets/CartSeatHolds.svelte';
 	import { CartSeatHoldRegistry } from '$lib/components/tickets/cart-seat-registry.svelte';
 	import SeatPickerDialog from '$lib/components/tickets/SeatPickerDialog.svelte';
+	import {
+		createInvitationWaiver,
+		shouldProbeWaiver
+	} from '$lib/components/tickets/invitation-waiver.svelte';
 	import CheckoutSheet from '$lib/components/tickets/CheckoutSheet.svelte';
 	import CartEmailConfirmation from '$lib/components/tickets/CartEmailConfirmation.svelte';
 	import { createCartPurchaseFlow } from '$lib/components/events/cart-purchase-flow.svelte';
@@ -323,6 +327,17 @@
 		setShowMyTicketModal: (open) => {
 			showMyTicketModal = open;
 		}
+	});
+	// After purchaseFlow: the gate reads the same live auth value as the checkout sheet.
+	const waiver = createInvitationWaiver({
+		getEventId: () => event.id,
+		getAccessToken: () => authStore.accessToken,
+		getEnabled: () =>
+			shouldProbeWaiver({
+				isAuthenticated: purchaseFlow.isAuthenticated,
+				requiresTicket: event.requires_ticket,
+				tierCount: ticketTiers.length
+			})
 	});
 
 	// Chart threaded from the registry (shared across every registered
@@ -632,6 +647,7 @@
 		requireTicketNames={event.require_ticket_names}
 		isAuthenticated={purchaseFlow.isAuthenticated}
 		authToken={authStore.accessToken}
+		waivesPurchase={waiver.waivesPurchase}
 		organizationSlug={event.organization.slug}
 		{initialDiscountCode}
 		isProcessing={purchaseFlow.isProcessing}

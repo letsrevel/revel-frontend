@@ -1016,6 +1016,17 @@
 		"resendSuccess": "¡Correo de verificación enviado! Revisa tu bandeja de entrada.",
 		"backToLogin": "Volver al inicio de sesión"
 	},
+	"checkInWindow": {
+		"titleNotOpen": "El registro de entrada aún no está abierto",
+		"titleClosed": "El registro de entrada ha cerrado",
+		"description": "Todavía no se ha registrado a nadie. Puedes registrar a esta persona de todos modos.",
+		"cancel": "Cancelar",
+		"checkInAnyway": "Registrar de todos modos",
+		"checkingInAnyway": "Registrando entrada…"
+	},
+	"ticketPrice": {
+		"complimentary": "Cortesía"
+	},
 	"checkInDialog": {
 		"alreadyCheckedIn": "Esta persona ya ha hecho el check-in.",
 		"ticketCancelled": "Esta entrada ha sido cancelada.",
@@ -1026,7 +1037,12 @@
 		"price": "Precio",
 		"paymentMethod": "Método de pago",
 		"paymentRequired": "Pago requerido:",
-		"cancel": "Cancelar"
+		"cancel": "Cancelar",
+		"notOpenTitle": "El registro de entrada aún no está abierto",
+		"closedTitle": "El registro de entrada ha cerrado",
+		"windowText": "El registro de entrada abre {opens} y cierra {closes}",
+		"checkInAnyway": "Registrar de todos modos",
+		"checkingInAnyway": "Registrando entrada…"
 	},
 	"cityAutocomplete": {
 		"preferredCity": "Ciudad preferida",

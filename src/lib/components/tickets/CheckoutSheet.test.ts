@@ -57,6 +57,8 @@ interface Opts {
 	turnstileSiteKey?: string | null;
 	onConfirm?: (opts: Record<string, unknown>) => Promise<void>;
 	wouldResume?: () => boolean;
+	waivesPurchase?: boolean;
+	tierPrice?: string;
 }
 
 function renderSheet(opts: Opts = {}) {
@@ -78,7 +80,8 @@ function renderSheet(opts: Opts = {}) {
 			identity: opts.identity,
 			buyerName: opts.buyerName,
 			turnstileSiteKey: opts.turnstileSiteKey,
-			wouldResume: opts.wouldResume
+			wouldResume: opts.wouldResume,
+			waivesPurchase: opts.waivesPurchase
 		}
 	});
 	return { cart, ...utils };
@@ -352,5 +355,44 @@ describe('CheckoutSheet Turnstile (guests)', () => {
 			process.removeAllListeners('unhandledRejection');
 			saved.forEach((l) => process.on('unhandledRejection', l));
 		}
+	});
+});
+
+describe('CheckoutSheet complimentary display (#1530)', () => {
+	const paidTier: TierSchemaWithId = {
+		...freeTier,
+		id: 'tier-paid',
+		name: 'Paid',
+		price: '20.00',
+		payment_method: 'offline'
+	};
+	const comp = () => m['ticketPrice.complimentary']();
+
+	it('shows Complimentary for one place when an invitation waives the purchase', () => {
+		renderSheet({ tier: paidTier, quantity: 1, waivesPurchase: true });
+		expect(screen.getAllByText(new RegExp(comp())).length).toBeGreaterThanOrEqual(2);
+	});
+
+	it('shows the normal total for two places', () => {
+		renderSheet({ tier: paidTier, quantity: 2, waivesPurchase: true });
+		expect(screen.queryByText(new RegExp(comp()))).not.toBeInTheDocument();
+		expect(screen.getAllByText(/40[.,]00/).length).toBeGreaterThan(0);
+	});
+
+	it('shows the normal total without a waiver', () => {
+		renderSheet({ tier: paidTier, quantity: 1, waivesPurchase: false });
+		expect(screen.queryByText(new RegExp(comp()))).not.toBeInTheDocument();
+		expect(screen.getAllByText(/20[.,]00/).length).toBeGreaterThan(0);
+	});
+
+	it('shows the normal total for a guest even with a waiver', () => {
+		renderSheet({
+			tier: paidTier,
+			quantity: 1,
+			waivesPurchase: true,
+			isAuthenticated: false,
+			identity: new GuestIdentity()
+		});
+		expect(screen.queryByText(new RegExp(comp()))).not.toBeInTheDocument();
 	});
 });

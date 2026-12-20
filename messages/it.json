@@ -1016,6 +1016,17 @@
 		"resendSuccess": "Email di verifica inviata! Controlla la tua casella di posta.",
 		"backToLogin": "Torna al login"
 	},
+	"checkInWindow": {
+		"titleNotOpen": "Il check-in non è ancora aperto",
+		"titleClosed": "Il check-in è chiuso",
+		"description": "Non è stato registrato ancora nessun ingresso. Puoi comunque registrare questa persona.",
+		"cancel": "Annulla",
+		"checkInAnyway": "Registra comunque",
+		"checkingInAnyway": "Registrazione in corso…"
+	},
+	"ticketPrice": {
+		"complimentary": "Omaggio"
+	},
 	"checkInDialog": {
 		"alreadyCheckedIn": "Questo partecipante ha già effettuato il check-in.",
 		"ticketCancelled": "Questo biglietto è stato annullato.",
@@ -1026,7 +1037,12 @@
 		"price": "Prezzo",
 		"paymentMethod": "Metodo di Pagamento",
 		"paymentRequired": "Pagamento Richiesto:",
-		"cancel": "Annulla"
+		"cancel": "Annulla",
+		"notOpenTitle": "Il check-in non è ancora aperto",
+		"closedTitle": "Il check-in è chiuso",
+		"windowText": "Il check-in apre {opens} e chiude {closes}",
+		"checkInAnyway": "Registra comunque",
+		"checkingInAnyway": "Registrazione in corso…"
 	},
 	"cityAutocomplete": {
 		"preferredCity": "Città preferita",

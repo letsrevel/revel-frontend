@@ -5,6 +5,7 @@ import {
 	extractValidationErrors,
 	isErrorDetail,
 	isGuestActionError,
+	isCheckInWindowError,
 	emailChangeErrorCode,
 	linkTokenErrorCode,
 	linkTokenRejection,
@@ -273,5 +274,38 @@ describe('linkTokenRejectionFor', () => {
 		for (const status of [401, 404, 500, undefined]) {
 			expect(linkTokenRejectionFor(status, body)).toEqual({ code: undefined, detail: null });
 		}
+	});
+});
+
+describe('isCheckInWindowError', () => {
+	const window = {
+		opens_at: '2026-12-20T18:00:00Z',
+		closes_at: '2026-12-21T02:00:00Z'
+	};
+
+	it.each(['check_in_not_open', 'check_in_closed'])('accepts %s', (code) => {
+		expect(isCheckInWindowError({ detail: 'x', code, ...window, tier_name: 'GA' })).toBe(true);
+	});
+
+	it('rejects an unknown code', () => {
+		expect(isCheckInWindowError({ detail: 'x', code: 'check_in_new', ...window })).toBe(false);
+	});
+
+	it('rejects a body without the window bounds', () => {
+		expect(
+			isCheckInWindowError({ detail: 'x', code: 'check_in_closed', closes_at: window.closes_at })
+		).toBe(false);
+		expect(
+			isCheckInWindowError({ detail: 'x', code: 'check_in_closed', opens_at: window.opens_at })
+		).toBe(false);
+	});
+
+	it('rejects a plain ErrorDetail, the 422 list shape and non-objects', () => {
+		expect(isCheckInWindowError({ detail: 'Nope' })).toBe(false);
+		expect(isCheckInWindowError({ detail: [{ msg: 'bad', loc: ['body'], type: 'x' }] })).toBe(
+			false
+		);
+		expect(isCheckInWindowError(null)).toBe(false);
+		expect(isCheckInWindowError('check_in_closed')).toBe(false);
 	});
 });

@@ -1,3 +1,4 @@
+import { isComplimentary } from '$lib/utils/complimentary';
 /**
  * Group-ticket helpers shared by ticket lists and dialogs (#1770).
  *
@@ -28,10 +29,15 @@ export function groupMemberNames(ticket: MemberAware | null | undefined): string
 /** Whether check-in asks staff for a PWYC price (PWYC tier paid offline or at the door). */
 export function needsPwycPrice(
 	ticket:
-		| { tier?: { price_type?: string | null; payment_method?: string | null } | null }
+		| {
+				tier?: { price_type?: string | null; payment_method?: string | null } | null;
+				sale_source?: string | null;
+		  }
 		| null
 		| undefined
 ): boolean {
+	// A comp stays at 0.00: the backend ignores any price_paid.
+	if (isComplimentary(ticket?.sale_source)) return false;
 	return (
 		ticket?.tier?.price_type === 'pwyc' &&
 		(ticket.tier.payment_method === 'offline' || ticket.tier.payment_method === 'at_the_door')

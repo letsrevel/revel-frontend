@@ -7790,6 +7790,9 @@ export const eventadminticketsTicketRefundContext = <ThrowOnError extends boolea
  *
  * Membership cards are report-only unless the member holds exactly one
  * non-cancelled ticket for this event, in which case it is checked in.
+ *
+ * Outside the check-in window the answer is a 400 with a ``code`` and the window times.
+ * Send ``force=true`` to check in anyway; it covers the window only.
  */
 export const eventadminticketsCheckInTicket = <ThrowOnError extends boolean = false>(options: Options<EventadminticketsCheckInTicketData, ThrowOnError>): RequestResult<EventadminticketsCheckInTicketResponses, EventadminticketsCheckInTicketErrors, ThrowOnError> => (options.client ?? client).post<EventadminticketsCheckInTicketResponses, EventadminticketsCheckInTicketErrors, ThrowOnError>({
     security: [{

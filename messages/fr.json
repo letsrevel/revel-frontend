@@ -809,6 +809,17 @@
 		"resendSuccess": "E-mail de vérification envoyé ! Consulte ta boîte de réception.",
 		"backToLogin": "Retour à la connexion"
 	},
+	"checkInWindow": {
+		"titleNotOpen": "L'enregistrement n'est pas encore ouvert",
+		"titleClosed": "L'enregistrement est clos",
+		"description": "Personne n'a encore été enregistré. Tu peux quand même enregistrer cette personne.",
+		"cancel": "Annuler",
+		"checkInAnyway": "Enregistrer quand même",
+		"checkingInAnyway": "Enregistrement…"
+	},
+	"ticketPrice": {
+		"complimentary": "Offert"
+	},
 	"checkInDialog": {
 		"alreadyCheckedIn": "Cette personne a déjà été enregistrée.",
 		"ticketCancelled": "Ce billet a été annulé.",
@@ -819,7 +830,12 @@
 		"price": "Prix",
 		"paymentMethod": "Méthode de paiement",
 		"paymentRequired": "Paiement requis :",
-		"cancel": "Annuler"
+		"cancel": "Annuler",
+		"notOpenTitle": "L'enregistrement n'est pas encore ouvert",
+		"closedTitle": "L'enregistrement est clos",
+		"windowText": "L'enregistrement ouvre {opens} et ferme {closes}",
+		"checkInAnyway": "Enregistrer quand même",
+		"checkingInAnyway": "Enregistrement…"
 	},
 	"cityAutocomplete": {
 		"preferredCity": "Ville préférée",

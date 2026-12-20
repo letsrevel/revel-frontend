@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import CheckInDialog from './CheckInDialog.svelte';
 import { toCheckInTicket } from './checkin-adapter';
+import { CheckInWindowError } from './check-in-window';
 import type { AdminTicketDetailSchema, AdminTicketSchema } from '$lib/api/generated/types.gen';
 
 const base = {
@@ -217,5 +218,118 @@ describe('CheckInDialog focus management', () => {
 	it('focuses the dialog container when there is no price input', async () => {
 		renderDialog(toCheckInTicket(base as unknown as AdminTicketSchema));
 		await vi.waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus());
+	});
+});
+
+describe('CheckInDialog check-in window warning (#1526)', () => {
+	const warn = (code: 'check_in_not_open' | 'check_in_closed') =>
+		new CheckInWindowError({
+			detail: 'x',
+			code,
+			opens_at: '2026-12-20T18:00:00Z',
+			closes_at: '2026-12-21T02:00:00Z'
+		});
+
+	function renderWarned(code: 'check_in_not_open' | 'check_in_closed') {
+		const onForce = vi.fn();
+		const onConfirm = vi.fn();
+		render(CheckInDialog, {
+			props: {
+				isOpen: true,
+				ticket: toCheckInTicket(base as unknown as AdminTicketSchema),
+				needsPaymentConfirmation: false,
+				onConfirm,
+				onCancel: vi.fn(),
+				windowWarning: warn(code),
+				onForce
+			}
+		});
+		return { onForce, onConfirm };
+	}
+
+	it('shows an alert whose title follows the code', () => {
+		renderWarned('check_in_not_open');
+		const alert = screen.getByTestId('checkin-window-warning');
+		expect(alert).toHaveAttribute('role', 'alert');
+		expect(alert).toHaveTextContent('Check-in is not open yet');
+		expect(alert).toHaveTextContent(/Check-in opens .* and closes /);
+	});
+
+	it('says closed for check_in_closed', () => {
+		renderWarned('check_in_closed');
+		expect(screen.getByTestId('checkin-window-warning')).toHaveTextContent('Check-in has closed');
+	});
+
+	it('replaces the primary button with "Check in anyway", which forces', async () => {
+		const { onForce, onConfirm } = renderWarned('check_in_closed');
+		expect(screen.queryByRole('button', { name: /^check in$/i })).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole('button', { name: 'Check in anyway' }));
+		expect(onForce).toHaveBeenCalledWith(undefined);
+		expect(onConfirm).not.toHaveBeenCalled();
+	});
+
+	it('moves focus to Cancel', async () => {
+		renderWarned('check_in_closed');
+		await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
+	});
+
+	it('waits for Cancel to be enabled before focusing it', async () => {
+		const props = {
+			isOpen: true,
+			ticket: toCheckInTicket(base as unknown as AdminTicketSchema),
+			needsPaymentConfirmation: false,
+			onConfirm: vi.fn(),
+			onCancel: vi.fn(),
+			windowWarning: warn('check_in_closed'),
+			onForce: vi.fn()
+		};
+		const focused: HTMLElement[] = [];
+		const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+			this: HTMLElement
+		) {
+			focused.push(this);
+		});
+		const { rerender } = render(CheckInDialog, { props: { ...props, isLoading: true } });
+		const cancel = screen.getByRole('button', { name: 'Cancel' });
+		expect(cancel).toBeDisabled();
+		// A focus() on a disabled button is a silent no-op, so it must not be tried yet.
+		await new Promise((r) => setTimeout(r, 20));
+		expect(focused).not.toContain(cancel);
+		await rerender({ ...props, isLoading: false });
+		await vi.waitFor(() => expect(focused).toContain(cancel));
+		focusSpy.mockRestore();
+	});
+
+	it('shows no warning and the normal button without a window refusal', () => {
+		renderDialog(toCheckInTicket(base as unknown as AdminTicketSchema));
+		expect(screen.queryByTestId('checkin-window-warning')).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /^check in$/i })).toBeInTheDocument();
+	});
+});
+
+describe('CheckInDialog complimentary ticket (#1530)', () => {
+	it('shows Complimentary, no price input, and checks in without a price', async () => {
+		const onConfirm = vi.fn();
+		const comp = {
+			...base,
+			status: 'pending',
+			sale_source: 'invitation_comp',
+			tier: { name: 'Door', payment_method: 'at_the_door', price_type: 'pwyc', pwyc_min: '5.00' }
+		};
+		render(CheckInDialog, {
+			props: {
+				isOpen: true,
+				ticket: toCheckInTicket(comp as unknown as AdminTicketSchema),
+				needsPaymentConfirmation: true,
+				onConfirm,
+				onCancel: vi.fn()
+			}
+		});
+		expect(document.getElementById('checkin-pwyc-price-input')).toBeNull();
+		expect(screen.getAllByText('Complimentary').length).toBeGreaterThan(0);
+		const button = screen.getByRole('button', { name: /confirm payment/i });
+		expect(button).toBeEnabled();
+		await userEvent.click(button);
+		expect(onConfirm).toHaveBeenCalledWith(undefined);
 	});
 });

@@ -43,6 +43,7 @@
 	import MakeMemberModal from '$lib/components/members/MakeMemberModal.svelte';
 	import MemberScanResultDialog from '$lib/components/members/MemberScanResultDialog.svelte';
 	import UserNoteDialog from '$lib/components/members/UserNoteDialog.svelte';
+	import CheckInWindowDialog from '$lib/components/checkin/CheckInWindowDialog.svelte';
 	import CheckedInNoteDialog from '$lib/components/checkin/CheckedInNoteDialog.svelte';
 	import { canPerformAction } from '$lib/utils/permissions';
 	import ExportButton from '$lib/components/common/ExportButton.svelte';
@@ -89,7 +90,8 @@
 	// because the route is a dozen lines under the 750-line cap.
 	const scanCheckIn = createTicketScanCheckIn({
 		getEventId: () => data.event.id,
-		getAccessToken: () => authStore.accessToken
+		getAccessToken: () => authStore.accessToken,
+		getTimeZone: () => data.event.timezone
 	});
 
 	// Cancel + refund admin actions (organizer refunds, FE #831): routes
@@ -585,6 +587,17 @@
 	onCancel={scanCheckIn.closeCheckIn}
 	isLoading={scanCheckIn.checkInPending}
 	errorMessage={scanCheckIn.checkInDialogError}
+	windowWarning={scanCheckIn.checkInWindowWarning}
+	onForce={(pricePaid) => scanCheckIn.submitCheckIn(pricePaid, { force: true })}
+/>
+
+<!-- Pass or member scan refused by the check-in window: confirm to override -->
+<CheckInWindowDialog
+	open={!!scanCheckIn.windowOverride}
+	error={scanCheckIn.windowOverride?.error ?? null}
+	pending={scanCheckIn.windowOverridePending}
+	onConfirm={scanCheckIn.confirmWindowOverride}
+	onCancel={scanCheckIn.cancelWindowOverride}
 />
 
 <!-- Membership card scanned: a REPORT, not a check-in. Opens only when the
