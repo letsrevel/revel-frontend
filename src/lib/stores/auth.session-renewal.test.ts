@@ -207,6 +207,22 @@ describe('session recovery signal (#1500)', () => {
 		expect(authStore.sessionRecoveries).toBe(1);
 	});
 
+	it('ends the retry ladder when an adopt restores the session', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		fetchMock
+			.mockResolvedValueOnce(jsonResponse(502, { message: 'x' }))
+			.mockResolvedValueOnce(jsonResponse(200, { access: fakeJwt() }));
+
+		await expect(authStore.refreshAccessToken()).rejects.toThrow('502');
+		expect(authStore.refreshRetryPending).toBe(true);
+		await authStore.loadSessionToken();
+		expect(authStore.refreshRetryPending).toBe(false);
+
+		await vi.advanceTimersByTimeAsync(10_000);
+		expect(fetchMock).toHaveBeenCalledTimes(2); // no retry POST after the adopt
+	});
+
 	it('does not count an ordinary renewal of a live session', async () => {
 		const authStore = await loadStore();
 		authStore.setAccessToken(fakeJwt());

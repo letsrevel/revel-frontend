@@ -143,6 +143,19 @@ describe('lost-refresh marker', () => {
 		expect(refreshMayHaveBeenLost()).toBe(false);
 	});
 
+	it("leaves another tab's newer marker alone", async () => {
+		let respond: (r: Response) => void = () => undefined;
+		fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (respond = resolve)));
+
+		const pending = requestTokenRefresh(0);
+		await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+		localStorage.setItem('revel-refresh-pending', String(Date.now() + 1)); // another tab
+		respond(jsonResponse(200, { access: 'a' }));
+		await pending;
+
+		expect(refreshMayHaveBeenLost()).toBe(true);
+	});
+
 	it('stays set when the refresh POST never gets a response', async () => {
 		fetchMock.mockRejectedValueOnce(new TypeError('Load failed'));
 

@@ -53,18 +53,25 @@ function setPendingMarker(value: string | null): void {
  * token is presented inside the grace window and the session recovers.
  */
 export function refreshMayHaveBeenLost(now = Date.now()): boolean {
+	const started = Number(readPendingMarker());
+	return started > 0 && now - started < REFRESH_GRACE_MS;
+}
+
+function readPendingMarker(): string | null {
 	try {
-		const started = Number(localStorage.getItem(PENDING_REFRESH_KEY));
-		return started > 0 && now - started < REFRESH_GRACE_MS;
+		return localStorage.getItem(PENDING_REFRESH_KEY);
 	} catch {
-		return false;
+		return null;
 	}
 }
 
 async function postRefresh(): Promise<Response> {
-	setPendingMarker(String(Date.now()));
+	const marker = String(Date.now());
+	setPendingMarker(marker);
 	const response = await fetch(REFRESH_ENDPOINT, { method: 'POST', credentials: 'include' });
-	setPendingMarker(null); // any response: the browser has the outcome
+	// Any response: the browser has the outcome. Leave another tab's newer
+	// marker alone (refreshes overlap where Web Locks are missing).
+	if (readPendingMarker() === marker) setPendingMarker(null);
 	return response;
 }
 

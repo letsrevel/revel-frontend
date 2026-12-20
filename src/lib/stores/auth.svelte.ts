@@ -455,7 +455,6 @@ class AuthStore {
 				this._identitySwitches++;
 				throw new IdentitySwitchedError(); // the generation moved: the catch rethrows
 			}
-			this._refreshRetry.cancel();
 			this.setAccessToken(access); // also schedules the next refresh
 		} catch (error) {
 			if (gen !== this._sessionGen) throw error; // stale: the new session decides
@@ -637,7 +636,9 @@ class AuthStore {
 	 * Update access token (used by interceptor after refresh)
 	 */
 	setAccessToken(token: string): void {
-		// Any token after a failed cold refresh (refresh or adopt) is a recovery.
+		// Any token (refresh or adopt) ends the retry ladder; after a failed cold
+		// refresh it is also a recovery.
+		this._refreshRetry.cancel();
 		if (this._coldRefreshFailed && !this._accessToken) this._sessionRecoveries++;
 		this._coldRefreshFailed = false;
 		this._accessToken = token;
