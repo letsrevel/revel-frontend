@@ -12948,5 +12948,10 @@
 	"authLinks.signedInAs": "Ta session est ouverte avec le compte {email}. Si tu continues, tu quittes ce compte.",
 	"authLinks.signedIn": "Tu as déjà une session ouverte. Si tu continues, tu quittes ce compte.",
 	"authLinks.notNow": "Pas maintenant",
-	"markdown.regionLabel": "Texte mis en forme"
+	"markdown.regionLabel": "Texte mis en forme",
+	"accountlessSubs.entryLabel": "Entrée du registre",
+	"accountlessSubs.createNote": "Cette entrée n'a pas de compte. La personne n'obtient aucun accès et ne reçoit aucune notification par cet abonnement.",
+	"accountlessSubs.noPlans": "Le niveau de cette entrée n'a aucun forfait hors ligne actif. Ajoutes-en un d'abord dans les réglages du niveau.",
+	"memberRegister.errorNeedsSubscriptionsPermission": "Il te faut aussi la permission « Gérer les abonnements », car cette action annule ou déplace un abonnement en cours.",
+	"a11y.removeNamed": "Supprimer {name}"
 }

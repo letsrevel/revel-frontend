@@ -12956,5 +12956,10 @@
 	"authLinks.signedInAs": "Hai effettuato l'accesso come {email}. Se continui, esci da questo account.",
 	"authLinks.signedIn": "Hai già effettuato l'accesso. Se continui, esci da questo account.",
 	"authLinks.notNow": "Non ora",
-	"markdown.regionLabel": "Testo formattato"
+	"markdown.regionLabel": "Testo formattato",
+	"accountlessSubs.entryLabel": "Voce del registro",
+	"accountlessSubs.createNote": "Questa voce non ha un account. La persona non ottiene accesso né riceve notifiche da questo abbonamento.",
+	"accountlessSubs.noPlans": "Il livello di questa voce non ha piani offline attivi. Aggiungine prima uno nelle impostazioni del livello.",
+	"memberRegister.errorNeedsSubscriptionsPermission": "Per questa azione ti serve anche il permesso «Gestione abbonamenti», perché annulla o sposta un abbonamento attivo.",
+	"a11y.removeNamed": "Rimuovi {name}"
 }
