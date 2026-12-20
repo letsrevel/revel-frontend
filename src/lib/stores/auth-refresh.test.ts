@@ -164,11 +164,73 @@ describe('lost-refresh marker', () => {
 		expect(refreshMayHaveBeenLost()).toBe(true);
 	});
 
-	it('expires with the backend grace window', async () => {
+	it('outlasts the backend grace window by a slack for request latency (#1533)', async () => {
 		fetchMock.mockRejectedValueOnce(new TypeError('Load failed'));
 		await expect(requestTokenRefresh(0)).rejects.toThrow();
 
-		expect(refreshMayHaveBeenLost(Date.now() + REFRESH_GRACE_MS - 1000)).toBe(true);
-		expect(refreshMayHaveBeenLost(Date.now() + REFRESH_GRACE_MS + 1000)).toBe(false);
+		// The backend window starts when it handles the request, a little after the
+		// marker was written: the marker still holds a few seconds past 30 s.
+		expect(refreshMayHaveBeenLost(Date.now() + REFRESH_GRACE_MS + 5_000)).toBe(true);
+		expect(refreshMayHaveBeenLost(Date.now() + REFRESH_GRACE_MS + 11_000)).toBe(false);
+	});
+});
+
+// #1515: a refresh that never answers must settle, or every later 401 queues behind it.
+describe('refresh timeouts', () => {
+	/** A fetch that never answers, but rejects with the signal's reason when aborted. */
+	function hangingFetch(_input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+		return new Promise<Response>((_resolve, reject) => {
+			init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+		});
+	}
+
+	afterEach(() => vi.useRealTimers());
+
+	it('aborts a refresh POST that never answers, and keeps the lost-refresh marker', async () => {
+		vi.useFakeTimers();
+		fetchMock.mockImplementationOnce(hangingFetch);
+
+		const pending = requestTokenRefresh(0);
+		const outcome = expect(pending).rejects.toBeDefined();
+		await vi.advanceTimersByTimeAsync(16_000);
+		await outcome;
+
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(refreshMayHaveBeenLost()).toBe(true);
+	});
+
+	it('does not abort a refresh POST that answers in time', async () => {
+		vi.useFakeTimers();
+		fetchMock.mockImplementationOnce(
+			(input, init) =>
+				new Promise<Response>((resolve, reject) => {
+					init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+					setTimeout(() => resolve(jsonResponse(200, { access: 'a' })), 10_000);
+				})
+		);
+
+		const pending = requestTokenRefresh(0);
+		await vi.advanceTimersByTimeAsync(10_000);
+
+		expect((await pending).status).toBe(200);
+	});
+
+	it('gives up waiting for the cross-tab lock when it is never granted', async () => {
+		vi.useFakeTimers();
+		const request = vi.fn(
+			(_name: string, options: { signal?: AbortSignal } | (() => Promise<unknown>)) =>
+				new Promise<unknown>((_resolve, reject) => {
+					const signal = typeof options === 'function' ? undefined : options.signal;
+					signal?.addEventListener('abort', () => reject(signal.reason));
+				})
+		);
+		vi.stubGlobal('navigator', { locks: { request } });
+
+		const pending = requestTokenRefresh(0);
+		const outcome = expect(pending).rejects.toBeDefined();
+		await vi.advanceTimersByTimeAsync(60_000);
+		await outcome;
+
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 });

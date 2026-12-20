@@ -182,6 +182,68 @@ describe('root layout: server identity appears after a client-side recovery', ()
 	});
 });
 
+// #1519: the server page data identified A, a retry in this tab installed B's token
+// (another tab signed in as B), and the reloaded page data now reports B. The token
+// in memory already is B's: keep it instead of resetting and bootstrapping again.
+describe('root layout: server identity changes to the token already in memory', () => {
+	const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
+	const serverData = (fingerprint: string): LayoutData =>
+		asData({ hasAccessToken: true, hasRefreshToken: true, fingerprint, impersonated: false });
+
+	/** Server says `from`; then the token in memory becomes `token`; then the server says `to`. */
+	async function changeServerIdentity(from: string, token: string, to: string): Promise<void> {
+		const fpFrom = await identityFingerprint(from, { isImpersonated: false });
+		const fpTo = await identityFingerprint(to, { isImpersonated: false });
+		const view = render(Layout, { props: { data: serverData(fpFrom), children } });
+		flushSync();
+		store.accessToken = jwtFor(token); // installed by a retry, nothing to compare with
+		await view.rerender({ data: serverData(fpFrom), children }); // the token change re-runs the effect
+		flushSync();
+		await settle(); // the token's fingerprint (an async digest) is ready
+		await view.rerender({ data: serverData(fpTo), children });
+		flushSync();
+	}
+
+	it('keeps the session when the token already is the new identity', async () => {
+		const clear = vi.spyOn(QueryClient.prototype, 'clear');
+		await changeServerIdentity('user-a', 'user-b', 'user-b');
+
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(store.resetForSwap).not.toHaveBeenCalled();
+		expect(clear).not.toHaveBeenCalled();
+	});
+
+	it('swaps at once when the token is the previous identity', async () => {
+		await changeServerIdentity('user-a', 'user-a', 'user-b');
+
+		expect(store.resetForSwap).toHaveBeenCalledTimes(1); // synchronously, as before
+	});
+
+	it('swaps when the token matches but another profile is loaded', async () => {
+		store.user = { id: 'user-a' };
+		await changeServerIdentity('user-a', 'user-b', 'user-b');
+
+		expect(store.resetForSwap).toHaveBeenCalledTimes(1);
+	});
+
+	it('swaps when the token changed again before the server identity did', async () => {
+		const fpA = await identityFingerprint('user-a', { isImpersonated: false });
+		const fpB = await identityFingerprint('user-b', { isImpersonated: false });
+		const view = render(Layout, { props: { data: serverData(fpA), children } });
+		flushSync();
+		store.accessToken = jwtFor('user-b');
+		await view.rerender({ data: serverData(fpA), children });
+		flushSync();
+		await settle(); // the token's fingerprint (an async digest) is ready
+		// Not yet compared: the checked fingerprint belongs to the previous token.
+		store.accessToken = `${jwtFor('user-b')}x`;
+		await view.rerender({ data: serverData(fpB), children });
+		flushSync();
+
+		expect(store.resetForSwap).toHaveBeenCalledTimes(1);
+	});
+});
+
 // #1500 case 4: queries that failed during a cold load without a token refetch.
 describe('root layout: session restored by a refresh retry', () => {
 	it('invalidates the query cache when the store reports a recovery', async () => {

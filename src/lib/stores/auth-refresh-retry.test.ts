@@ -5,6 +5,9 @@ import {
 	RefreshRetry,
 	STALLED_RESUME_GAP_MS,
 	isCapacityRefreshError,
+	isTransientRefreshError,
+	isRefusedRefresh,
+	fetchRefreshedAccessToken,
 	switchesIdentity,
 	isFetchBlocked,
 	responseAfterFailedRefresh
@@ -89,6 +92,77 @@ describe('RefreshRetry.resume (#1500)', () => {
 		expect(refresh).toHaveBeenCalledTimes(1);
 		retry.cancel();
 		vi.useRealTimers();
+	});
+});
+
+describe('RefreshRetry.resume result (#1514)', () => {
+	async function stalledRetry(refresh: () => Promise<void>): Promise<RefreshRetry> {
+		const retry = new RefreshRetry({ refresh, shouldRefreshOnWake: () => false });
+		const serverError = new RefreshResponseError(500);
+		for (let i = 0; i < 3; i++) {
+			if (i > 0) await vi.advanceTimersByTimeAsync(60_000);
+			retry.handleFailure(serverError);
+		}
+		return retry;
+	}
+
+	it('reports a run started at once, and a throttled resume as deferred', async () => {
+		vi.useFakeTimers();
+		const refresh = vi.fn(async () => undefined);
+		const retry = await stalledRetry(refresh);
+		refresh.mockClear();
+
+		expect(retry.resume()).toBe(false); // inside the gap: deferred
+		retry.cancel();
+		const again = await stalledRetry(refresh);
+		await vi.advanceTimersByTimeAsync(STALLED_RESUME_GAP_MS);
+		refresh.mockClear();
+		expect(again.resume()).toBe(true); // gap over: runs now
+		expect(refresh).toHaveBeenCalledTimes(1);
+		again.cancel();
+		vi.useRealTimers();
+	});
+
+	it('reports false when nothing is stalled', () => {
+		const retry = new RefreshRetry({
+			refresh: async () => undefined,
+			shouldRefreshOnWake: () => false
+		});
+		expect(retry.resume()).toBe(false);
+	});
+});
+
+// #1515: only a confirmed 401 ends a session; any other failed answer is transient.
+describe('refresh failure classification (#1515)', () => {
+	function stubFetch(response: Response): void {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => response)
+		);
+	}
+
+	it.each([
+		['a tokenless 200', () => new Response('{}', { status: 200 })],
+		['a non-JSON 200', () => new Response('<html>', { status: 200 })],
+		['a 403', () => new Response('no', { status: 403 })],
+		['a 404', () => new Response('no', { status: 404 })]
+	])('treats %s as transient, not as a refused session', async (_label, make) => {
+		stubFetch(make());
+		const error = await fetchRefreshedAccessToken().catch((e: unknown) => e);
+		vi.unstubAllGlobals();
+
+		expect(isTransientRefreshError(error)).toBe(true);
+		expect(isRefusedRefresh(error)).toBe(false);
+		expect(isCapacityRefreshError(error)).toBe(false); // stalls after a few, no storm
+	});
+
+	it('keeps a 401 definitive', () => {
+		expect(isTransientRefreshError(new RefreshResponseError(401))).toBe(false);
+		expect(isRefusedRefresh(new RefreshResponseError(401))).toBe(true);
+	});
+
+	it('keeps an unknown error (a bug) definitive', () => {
+		expect(isTransientRefreshError(new Error('boom'))).toBe(false);
 	});
 });
 

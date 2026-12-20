@@ -108,17 +108,18 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		expect(authStore.isAuthenticated).toBe(false);
 	});
 
-	it('ends the session, without retrying, when a 200 carries no access token', async () => {
-		vi.useFakeTimers();
+	// #1515: only a confirmed 401 from the refresh endpoint ends a session. A 2xx
+	// without a usable token or another 4xx (a proxy, a captive portal) is transient.
+	it('keeps the session when a 200 carries no access token', async () => {
 		const authStore = await loadStore();
-		authStore.setAccessToken(fakeJwt());
+		const token = fakeJwt();
+		authStore.setAccessToken(token);
 		fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
 
-		await expect(authStore.refreshAccessToken()).rejects.toThrow('No access token');
-		expect(authStore.isAuthenticated).toBe(false);
-		fetchMock.mockClear();
-		await vi.advanceTimersByTimeAsync(120_000);
-		expect(fetchMock).not.toHaveBeenCalled();
+		await expect(authStore.refreshAccessToken()).rejects.toThrow();
+
+		expect(authStore.isAuthenticated).toBe(true);
+		expect(authStore.accessToken).toBe(token);
 	});
 
 	it('keeps the session when the connection drops while the 200 body streams', async () => {
@@ -134,14 +135,72 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		expect(authStore.accessToken).toBe(token);
 	});
 
-	it('still ends the session on a 200 whose body is not JSON (a server bug)', async () => {
+	it('keeps the session on a 200 whose body is not JSON (a captive portal page)', async () => {
 		const authStore = await loadStore();
-		authStore.setAccessToken(fakeJwt());
+		const token = fakeJwt();
+		authStore.setAccessToken(token);
 		fetchMock.mockResolvedValueOnce(new Response('<html>', { status: 200 }));
 
-		await expect(authStore.refreshAccessToken()).rejects.toThrow('No access token');
+		await expect(authStore.refreshAccessToken()).rejects.toThrow();
 
-		expect(authStore.isAuthenticated).toBe(false);
+		expect(authStore.isAuthenticated).toBe(true);
+		expect(authStore.accessToken).toBe(token);
+	});
+
+	it.each([400, 403, 404, 407])(
+		'keeps the session on a %i from the refresh endpoint',
+		async (status) => {
+			const authStore = await loadStore();
+			const token = fakeJwt();
+			authStore.setAccessToken(token);
+			fetchMock.mockResolvedValueOnce(new Response('blocked', { status }));
+
+			await expect(authStore.refreshAccessToken()).rejects.toThrow();
+
+			expect(authStore.isAuthenticated).toBe(true);
+			expect(authStore.accessToken).toBe(token);
+		}
+	);
+
+	it('stops retrying after repeated tokenless 200s, and keeps the session', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		const token = fakeJwt();
+		authStore.setAccessToken(token);
+		fetchMock.mockImplementation(async () => jsonResponse(200, {}));
+
+		await expect(authStore.refreshAccessToken()).rejects.toThrow();
+		await vi.advanceTimersByTimeAsync(600_000);
+
+		expect(authStore.refreshStalled).toBe(true);
+		expect(authStore.accessToken).toBe(token);
+		fetchMock.mockClear();
+		await vi.advanceTimersByTimeAsync(600_000);
+		expect(fetchMock).not.toHaveBeenCalled(); // stalled: no storm
+	});
+
+	// #1515: a refresh that never answers must settle (as a network failure), not
+	// hold every later 401 behind it.
+	it('keeps the session when the refresh request never answers', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		const token = fakeJwt();
+		authStore.setAccessToken(token);
+		fetchMock.mockImplementationOnce(
+			(_input, init) =>
+				new Promise<Response>((_resolve, reject) => {
+					init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+				})
+		);
+
+		const refresh = authStore.refreshAccessToken();
+		const outcome = expect(refresh).rejects.toThrow('no response');
+		await vi.advanceTimersByTimeAsync(20_000);
+		await outcome;
+
+		expect(authStore.isAuthenticated).toBe(true);
+		expect(authStore.accessToken).toBe(token);
+		expect(authStore.refreshRetryPending).toBe(true);
 	});
 
 	it('retries a transient failure on its own and picks up the new token', async () => {
