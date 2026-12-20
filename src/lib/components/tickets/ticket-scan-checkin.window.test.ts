@@ -39,7 +39,7 @@ vi.mock('@tanstack/svelte-query', () => ({
 	}
 }));
 
-import { eventadminticketsCheckInTicket } from '$lib/api';
+import { eventadminticketsCheckInTicket, eventadminticketsGetTicket } from '$lib/api';
 import { createTicketScanCheckIn } from './ticket-scan-checkin.svelte';
 import { CheckInWindowError, checkInWindowText } from './check-in-window';
 
@@ -281,6 +281,51 @@ describe('check-in window refusal (#1526)', () => {
 			expect(flow.windowOverride?.code).toBe(SERIES_SCAN);
 			expect(flow.showQRScanner).toBe(false);
 			expect(toastError).not.toHaveBeenCalled();
+		});
+
+		it('a late pass refusal does not open an override over a newer ticket dialog', async () => {
+			let resolveA: (v: unknown) => void = () => undefined;
+			vi.mocked(eventadminticketsCheckInTicket).mockImplementationOnce(
+				() => new Promise((r) => (resolveA = r)) as never
+			);
+			const flow = make();
+			flow.showQRScanner = true;
+			const scanA = flow.handleQRScan(SERIES_SCAN);
+			const settledA = scanA.catch((e: unknown) => e);
+			flow.showQRScanner = false;
+			// Staff moved on: ticket B's confirm dialog is open.
+			flow.openCheckIn(TICKET as never);
+
+			resolveA(windowFailure);
+			await settledA;
+			expect(flow.windowOverride).toBeNull();
+			expect(flow.ticketToCheckIn?.id).toBe(TICKET.id);
+			expect(flow.checkInWindowWarning).toBeNull();
+			expect(toastError).toHaveBeenCalledTimes(1);
+		});
+
+		it('a second member-report refusal does not replace an open override', async () => {
+			const memberTicket = (id: string) => ({
+				data: { ...TICKET, id, tier: { ...TICKET.tier, payment_method: 'free' } },
+				error: undefined,
+				response: { status: 200 }
+			});
+			vi.mocked(eventadminticketsGetTicket)
+				.mockResolvedValueOnce(memberTicket('tkt-a') as never)
+				.mockResolvedValueOnce(memberTicket('tkt-b') as never);
+			vi.mocked(eventadminticketsCheckInTicket)
+				.mockResolvedValueOnce(windowFailure as never)
+				.mockResolvedValueOnce(windowFailure as never);
+			const flow = make();
+
+			await flow.checkInMemberTicket('tkt-a');
+			await flush();
+			expect(flow.windowOverride?.code).toBe('tkt-a');
+
+			await flow.checkInMemberTicket('tkt-b');
+			await flush();
+			expect(flow.windowOverride?.code).toBe('tkt-a');
+			expect(toastError).toHaveBeenCalledTimes(1);
 		});
 
 		it('toasts the reason when the forced retry fails', async () => {

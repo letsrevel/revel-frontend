@@ -88,6 +88,15 @@ export function createTicketScanCheckIn(opts: Options) {
 	let windowOverride = $state<WindowOverride | null>(null);
 	let windowOverridePending = $state(false);
 
+	/**
+	 * Another prompt already owns the screen (an override, its forced retry, or a
+	 * ticket dialog): a late window refusal must not replace it, or staff could
+	 * force a different code than the one they are looking at. It only toasts.
+	 */
+	function overrideSlotTaken(): boolean {
+		return !!windowOverride || windowOverridePending || !!ticketToCheckIn;
+	}
+
 	/** The membership-card report: no ticket was burned, this is information. */
 	let memberReport = $state<MemberScanResponseSchema | null>(null);
 	/** Set while a specific ticket row inside the member report is being resolved. */
@@ -181,6 +190,8 @@ export function createTicketScanCheckIn(opts: Options) {
 					// The refusal belongs to another ticket than the open dialog: a warning
 					// there would let staff force the wrong ticket. Toast it instead.
 					toast.error(checkInWindowTitle(err));
+				} else if (overrideSlotTaken()) {
+					toast.error(checkInWindowTitle(err));
 				} else {
 					memberReport = null;
 					windowOverride = {
@@ -249,7 +260,7 @@ export function createTicketScanCheckIn(opts: Options) {
 		} catch (err) {
 			if (err instanceof CheckInWindowError) {
 				const stale = token !== lookupToken;
-				if (stale && (showQRScanner || windowOverride)) {
+				if (stale && (showQRScanner || overrideSlotTaken())) {
 					// A newer scan session (scanner reopened) or another override owns the
 					// screen: do not replace it with this late refusal. Toast it instead.
 					toast.error(checkInWindowTitle(err));
@@ -356,7 +367,8 @@ export function createTicketScanCheckIn(opts: Options) {
 		} catch (err) {
 			toast.error(checkInScanFailureMessage(err));
 		} finally {
-			windowOverride = null;
+			// Clear only the prompt this retry consumed.
+			if (windowOverride === pending) windowOverride = null;
 			windowOverridePending = false;
 		}
 	}

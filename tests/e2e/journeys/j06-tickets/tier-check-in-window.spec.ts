@@ -22,6 +22,8 @@ import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 //
 // Isolation: every test arranges its own event/tier/attendee via the API.
 
+/** A ticket's table row (desktop) or card (mobile) on the admin tickets page. */
+const TICKET_ROW = 'tr, div.rounded-lg.border.bg-card';
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -179,12 +181,14 @@ test.describe('J6 per-tier check-in window @p1', () => {
 		// Staff override: the retry sends force and the ticket is checked in.
 		await confirm.getByRole('button', { name: 'Check in anyway' }).click();
 		await expect(confirm).not.toBeVisible({ timeout: 15_000 });
-		const checkedInRow = page
-			.locator('tr, article, li, div')
+		// Scope to the attendee's own row/card: the stats block above the list
+		// always shows a "Checked In" label, so a page-level match proves nothing.
+		const attendeeRow = page
+			.locator(TICKET_ROW)
 			.filter({ hasText: `${attendee.firstName} ${attendee.lastName}` })
-			.filter({ hasText: /Checked In/i })
+			.filter({ visible: true })
 			.first();
-		await expect(checkedInRow).toBeVisible({ timeout: 15_000 });
+		await expect(attendeeRow).toContainText(/Checked In/i, { timeout: 15_000 });
 	});
 
 	test('scanner admits early entry on a tier that opens before the event window', async ({
@@ -203,11 +207,13 @@ test.describe('J6 per-tier check-in window @p1', () => {
 		const confirm = await scanAndConfirm(page, ticketId, attendee.email);
 		await expect(confirm).not.toBeVisible({ timeout: 15_000 });
 
-		const checkedInRow = page
-			.locator('tr, article, li, div')
+		// Scope to the attendee's own row/card: the stats block above the list
+		// always shows a "Checked In" label, so a page-level match proves nothing.
+		const attendeeRow = page
+			.locator(TICKET_ROW)
 			.filter({ hasText: `${attendee.firstName} ${attendee.lastName}` })
-			.filter({ hasText: /Checked In/i })
+			.filter({ visible: true })
 			.first();
-		await expect(checkedInRow).toBeVisible({ timeout: 15_000 });
+		await expect(attendeeRow).toContainText(/Checked In/i, { timeout: 15_000 });
 	});
 });
