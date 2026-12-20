@@ -817,6 +817,9 @@
 		"checkInAnyway": "Enregistrer quand même",
 		"checkingInAnyway": "Enregistrement…"
 	},
+	"ticketPrice": {
+		"complimentary": "Offert"
+	},
 	"checkInDialog": {
 		"alreadyCheckedIn": "Cette personne a déjà été enregistrée.",
 		"ticketCancelled": "Ce billet a été annulé.",

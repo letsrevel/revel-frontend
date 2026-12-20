@@ -1024,6 +1024,9 @@
 		"checkInAnyway": "Check in anyway",
 		"checkingInAnyway": "Checking in…"
 	},
+	"ticketPrice": {
+		"complimentary": "Complimentary"
+	},
 	"checkInDialog": {
 		"alreadyCheckedIn": "This attendee has already been checked in.",
 		"ticketCancelled": "This ticket has been cancelled.",

@@ -1024,6 +1024,9 @@
 		"checkInAnyway": "Registra comunque",
 		"checkingInAnyway": "Registrazione in corso…"
 	},
+	"ticketPrice": {
+		"complimentary": "Omaggio"
+	},
 	"checkInDialog": {
 		"alreadyCheckedIn": "Questo partecipante ha già effettuato il check-in.",
 		"ticketCancelled": "Questo biglietto è stato annullato.",

@@ -1,0 +1,64 @@
+import { render, waitFor } from '@testing-library/svelte';
+import { QueryClient } from '@tanstack/svelte-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
+import WaiverProbe from './InvitationWaiverProbe.svelte';
+
+const sdk = vi.hoisted(() => ({ dashboardDashboardInvitations: vi.fn() }));
+vi.mock('$lib/api/generated/sdk.gen', () => sdk);
+
+function setup(props: { token: string | null; enabled: boolean }) {
+	return render(QueryClientTestWrapper, {
+		props: {
+			client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+			component: WaiverProbe,
+			componentProps: props
+		}
+	});
+}
+
+const result = (waives: boolean[]) => ({
+	data: { results: waives.map((w) => ({ waives_purchase: w })) }
+});
+
+describe('createInvitationWaiver (#1530)', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	it('does not query when disabled (anonymous, guest or no purchasable tiers)', async () => {
+		const { getByTestId } = setup({ token: 'tok', enabled: false });
+		await new Promise((r) => setTimeout(r, 20));
+		expect(sdk.dashboardDashboardInvitations).not.toHaveBeenCalled();
+		expect(getByTestId('waiver')).toHaveTextContent('no');
+	});
+
+	it('does not query without an access token', async () => {
+		setup({ token: null, enabled: true });
+		await new Promise((r) => setTimeout(r, 20));
+		expect(sdk.dashboardDashboardInvitations).not.toHaveBeenCalled();
+	});
+
+	it('is true when an invitation waives the purchase, keeping the endpoint defaults', async () => {
+		sdk.dashboardDashboardInvitations.mockResolvedValue(result([false, true]));
+		const { getByTestId } = setup({ token: 'tok', enabled: true });
+		await waitFor(() => expect(getByTestId('waiver')).toHaveTextContent('yes'));
+		const arg = sdk.dashboardDashboardInvitations.mock.calls[0][0];
+		expect(arg.query).toEqual({ event_id: 'evt-1' });
+	});
+
+	it('is false when no invitation waives the purchase', async () => {
+		sdk.dashboardDashboardInvitations.mockResolvedValue(result([false]));
+		const { getByTestId } = setup({ token: 'tok', enabled: true });
+		await waitFor(() => expect(sdk.dashboardDashboardInvitations).toHaveBeenCalled());
+		await new Promise((r) => setTimeout(r, 20));
+		expect(getByTestId('waiver')).toHaveTextContent('no');
+	});
+
+	it('is false while loading and when the request fails', async () => {
+		sdk.dashboardDashboardInvitations.mockResolvedValue({ error: { detail: 'boom' } });
+		const { getByTestId } = setup({ token: 'tok', enabled: true });
+		expect(getByTestId('waiver')).toHaveTextContent('no');
+		await waitFor(() => expect(sdk.dashboardDashboardInvitations).toHaveBeenCalled());
+		await new Promise((r) => setTimeout(r, 20));
+		expect(getByTestId('waiver')).toHaveTextContent('no');
+	});
+});

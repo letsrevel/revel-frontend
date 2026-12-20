@@ -1,5 +1,6 @@
 import * as m from '$lib/paraglide/messages.js';
 import { formatMoney } from '$lib/utils/format';
+import { isComplimentary } from '$lib/utils/complimentary';
 import { staffViewDisplayName } from '$lib/utils/user-display';
 import type { AdminTicketSchema } from '$lib/api/generated/types.gen';
 
@@ -114,13 +115,20 @@ export function canRefundTicketPayment(ticket: AdminTicketSchema): boolean {
  */
 export function canUnconfirmPayment(ticket: any): boolean {
 	const method = ticket.tier?.payment_method;
-	return ticket.status === 'active' && (method === 'offline' || method === 'at_the_door');
+	return (
+		ticket.status === 'active' &&
+		(method === 'offline' || method === 'at_the_door') &&
+		// A comp has no payment to unconfirm: the backend answers 409.
+		!isComplimentary(ticket.sale_source)
+	);
 }
 
 /**
  * Check if a ticket's tier is PWYC with offline/at_the_door payment
  */
 export function isPwycTicket(ticket: any): boolean {
+	// A comp stays at 0.00: the backend ignores any price_paid, so never ask for one.
+	if (isComplimentary(ticket.sale_source)) return false;
 	return (
 		ticket.tier?.price_type === 'pwyc' &&
 		(ticket.tier?.payment_method === 'offline' || ticket.tier?.payment_method === 'at_the_door')
@@ -177,6 +185,7 @@ export function getPaymentMethodLabel(method: string): string {
 export function saleSourceLabel(saleSource: string | null | undefined): string | null {
 	switch (saleSource) {
 		case 'box_office_comp':
+		case 'invitation_comp':
 			return m['eventTicketsAdmin.saleSourceComp']();
 		case 'box_office_sale':
 			return m['eventTicketsAdmin.saleSourceDoorSale']();

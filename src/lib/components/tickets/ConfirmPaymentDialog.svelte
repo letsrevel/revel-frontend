@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import { isPwycTicket, getPwycWarning } from '$lib/utils/ticket-helpers';
+	import { isComplimentary } from '$lib/utils/complimentary';
 	import { Input } from '$lib/components/ui/input';
 	import { Button } from '$lib/components/ui/button';
 	import ToneTile from '$lib/components/common/ToneTile.svelte';
@@ -65,6 +66,12 @@
 					data-testid="group-confirm-notice"
 				>
 					{m['groupTickets.confirmPayment.notice']({ count: groupSize })}
+				</p>
+			{/if}
+
+			{#if isComplimentary(ticket.sale_source) && ticket.tier?.price_type === 'pwyc'}
+				<p class="text-sm font-medium text-foreground" data-testid="complimentary-price">
+					{m['ticketPrice.complimentary']()}
 				</p>
 			{/if}
 

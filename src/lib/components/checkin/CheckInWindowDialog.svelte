@@ -61,7 +61,13 @@
 				<p>{checkInWindowText(shown)}</p>
 			</ComplianceCallout>
 			<DialogFooter>
-				<Button variant="outline" class="min-h-11" bind:ref={cancelEl} onclick={onCancel} disabled={pending}>
+				<Button
+					variant="outline"
+					class="min-h-11"
+					bind:ref={cancelEl}
+					onclick={onCancel}
+					disabled={pending}
+				>
 					{m['checkInWindow.cancel']()}
 				</Button>
 				<Button variant="outline" class="min-h-11" onclick={onConfirm} disabled={pending}>

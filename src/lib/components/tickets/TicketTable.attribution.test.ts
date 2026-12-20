@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
+import * as m from '$lib/paraglide/messages.js';
+import userEvent from '@testing-library/user-event';
 import TicketTable from './TicketTable.svelte';
 import type { AdminTicketSchema } from '$lib/api/generated/types.gen';
 
@@ -10,7 +12,14 @@ import type { AdminTicketSchema } from '$lib/api/generated/types.gen';
  */
 function ticket(overrides: Partial<AdminTicketSchema> = {}): AdminTicketSchema {
 	return {
-		user: { id: 'u1', email: 'alice@example.com', first_name: 'Alice', last_name: 'Anderson' },
+		id: 't1',
+		user: {
+			id: 'u1',
+			known: true,
+			email: 'alice@example.com',
+			first_name: 'Alice',
+			last_name: 'Anderson'
+		},
 		tier: { name: 'General', payment_method: 'free', currency: 'EUR' },
 		guest_name: '',
 		created_at: '2026-01-01T00:00:00Z',
@@ -36,7 +45,8 @@ function renderTable(tickets: AdminTicketSchema[]) {
 			onMakeMember: noop,
 			onCancelTicket: noop,
 			onBlacklist: noop,
-			onUnconfirmPayment: noop
+			onUnconfirmPayment: noop,
+			onEditNote: noop
 		}
 	});
 }
@@ -90,5 +100,27 @@ describe('TicketTable group ticket', () => {
 	it('shows no group badge for a single ticket', () => {
 		renderTable([ticket({ id: 'aaaaaaaa-1', group_size: null })]);
 		expect(screen.queryByTestId('group-ticket-badge')).toBeNull();
+	});
+});
+
+describe('TicketTable unconfirm action on comps (#1530)', () => {
+	const offlineTier = { name: 'Door', payment_method: 'offline', currency: 'EUR' };
+
+	async function openMenu() {
+		await userEvent.click(screen.getByRole('button', { name: /more actions/i }));
+		// The note action is always in the menu: wait for it so absence checks are meaningful.
+		await screen.findByText(m['userNote.editAction']());
+	}
+
+	it('offers no "Revert to Pending" for a comp', async () => {
+		renderTable([ticket({ tier: offlineTier, sale_source: 'invitation_comp' } as never)]);
+		await openMenu();
+		expect(screen.queryByText(/revert to pending/i)).not.toBeInTheDocument();
+	});
+
+	it('still offers it for an active offline ticket that is not a comp', async () => {
+		renderTable([ticket({ tier: offlineTier, sale_source: 'checkout' } as never)]);
+		await openMenu();
+		expect(await screen.findByText(/revert to pending/i)).toBeInTheDocument();
 	});
 });

@@ -1024,6 +1024,9 @@
 		"checkInAnyway": "Registrar de todos modos",
 		"checkingInAnyway": "Registrando entrada…"
 	},
+	"ticketPrice": {
+		"complimentary": "Cortesía"
+	},
 	"checkInDialog": {
 		"alreadyCheckedIn": "Esta persona ya ha hecho el check-in.",
 		"ticketCancelled": "Esta entrada ha sido cancelada.",

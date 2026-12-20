@@ -16,6 +16,7 @@
 		checkInWindowTitle,
 		type CheckInWindowError
 	} from './check-in-window';
+	import { isComplimentary } from '$lib/utils/complimentary';
 	import { groupSizeOf, needsPwycPrice, pwycPrefill } from './ticket-group';
 	import {
 		getGuestNameIfDifferent,
@@ -216,6 +217,7 @@
 	 * template whitespace collapsing.
 	 */
 	const priceDisplay = $derived.by(() => {
+		if (isComplimentary(ticket?.sale_source)) return m['ticketPrice.complimentary']();
 		const recorded = ticket?.payment?.amount ?? ticket?.price_paid;
 		if (recorded !== undefined && recorded !== null) {
 			return formatPrice(recorded, ticket?.payment?.currency || ticket?.tier?.currency);

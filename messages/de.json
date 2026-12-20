@@ -1024,6 +1024,9 @@
 		"checkInAnyway": "Trotzdem einchecken",
 		"checkingInAnyway": "Wird eingecheckt…"
 	},
+	"ticketPrice": {
+		"complimentary": "Freikarte"
+	},
 	"checkInDialog": {
 		"alreadyCheckedIn": "Diese*r Teilnehmer*in hat bereits eingecheckt.",
 		"ticketCancelled": "Dieses Ticket wurde storniert.",

@@ -52,6 +52,7 @@
 	import CartSeatHolds from '$lib/components/tickets/CartSeatHolds.svelte';
 	import { CartSeatHoldRegistry } from '$lib/components/tickets/cart-seat-registry.svelte';
 	import SeatPickerDialog from '$lib/components/tickets/SeatPickerDialog.svelte';
+	import { createInvitationWaiver } from '$lib/components/tickets/invitation-waiver.svelte';
 	import CheckoutSheet from '$lib/components/tickets/CheckoutSheet.svelte';
 	import CartEmailConfirmation from '$lib/components/tickets/CartEmailConfirmation.svelte';
 	import { createCartPurchaseFlow } from '$lib/components/events/cart-purchase-flow.svelte';
@@ -303,6 +304,12 @@
 	const canUseCart = $derived(
 		data.isAuthenticated || (event.can_attend_without_login && event.requires_ticket)
 	);
+
+	const waiver = createInvitationWaiver({
+		getEventId: () => event.id,
+		getAccessToken: () => authStore.accessToken,
+		getEnabled: () => data.isAuthenticated && event.requires_ticket && ticketTiers.length > 0
+	});
 
 	// Cart purchase orchestration (#853 Task 5): authed + guest checkout
 	// controllers, the guest identity, the checkout sheet's open/error state,
@@ -632,6 +639,7 @@
 		requireTicketNames={event.require_ticket_names}
 		isAuthenticated={purchaseFlow.isAuthenticated}
 		authToken={authStore.accessToken}
+		waivesPurchase={waiver.waivesPurchase}
 		organizationSlug={event.organization.slug}
 		{initialDiscountCode}
 		isProcessing={purchaseFlow.isProcessing}

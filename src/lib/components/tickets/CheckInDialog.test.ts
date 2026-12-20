@@ -279,3 +279,30 @@ describe('CheckInDialog check-in window warning (#1526)', () => {
 		expect(screen.getByRole('button', { name: /^check in$/i })).toBeInTheDocument();
 	});
 });
+
+describe('CheckInDialog complimentary ticket (#1530)', () => {
+	it('shows Complimentary, no price input, and checks in without a price', async () => {
+		const onConfirm = vi.fn();
+		const comp = {
+			...base,
+			status: 'pending',
+			sale_source: 'invitation_comp',
+			tier: { name: 'Door', payment_method: 'at_the_door', price_type: 'pwyc', pwyc_min: '5.00' }
+		};
+		render(CheckInDialog, {
+			props: {
+				isOpen: true,
+				ticket: toCheckInTicket(comp as unknown as AdminTicketSchema),
+				needsPaymentConfirmation: true,
+				onConfirm,
+				onCancel: vi.fn()
+			}
+		});
+		expect(document.getElementById('checkin-pwyc-price-input')).toBeNull();
+		expect(screen.getAllByText('Complimentary').length).toBeGreaterThan(0);
+		const button = screen.getByRole('button', { name: /confirm payment/i });
+		expect(button).toBeEnabled();
+		await userEvent.click(button);
+		expect(onConfirm).toHaveBeenCalledWith(undefined);
+	});
+});

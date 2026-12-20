@@ -1024,6 +1024,9 @@
 		"checkInAnyway": "Fazer check-in mesmo assim",
 		"checkingInAnyway": "A fazer check-in…"
 	},
+	"ticketPrice": {
+		"complimentary": "Cortesia"
+	},
 	"checkInDialog": {
 		"alreadyCheckedIn": "Este participante já fez check-in.",
 		"ticketCancelled": "Este bilhete foi cancelado.",

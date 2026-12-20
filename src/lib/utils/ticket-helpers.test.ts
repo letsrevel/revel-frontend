@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { getGuestNameIfDifferent, getTicketPaymentLabel } from './ticket-helpers';
+import {
+	canUnconfirmPayment,
+	getGuestNameIfDifferent,
+	getTicketPaymentLabel,
+	isPwycTicket,
+	saleSourceLabel
+} from './ticket-helpers';
 
 interface TicketFixture {
 	guest_name: unknown;
@@ -68,5 +74,29 @@ describe('getTicketPaymentLabel (#959)', () => {
 			'At the Door'
 		);
 		expect(getTicketPaymentLabel({ sale_source: null, tier: doorTier })).toBe('At the Door');
+	});
+});
+
+describe('invitation comps (#1530)', () => {
+	it('labels an invitation comp like a box-office comp', () => {
+		expect(saleSourceLabel('invitation_comp')).toBe('Comp');
+		expect(saleSourceLabel('invitation_comp')).toBe(saleSourceLabel('box_office_comp'));
+	});
+
+	const offline = { status: 'active', tier: { payment_method: 'offline' } };
+
+	it('can unconfirm an active offline ticket that is not a comp', () => {
+		expect(canUnconfirmPayment({ ...offline, sale_source: 'checkout' })).toBe(true);
+		expect(canUnconfirmPayment({ ...offline, sale_source: null })).toBe(true);
+	});
+
+	it.each(['invitation_comp', 'box_office_comp'])('cannot unconfirm a %s', (source) => {
+		expect(canUnconfirmPayment({ ...offline, sale_source: source })).toBe(false);
+	});
+
+	it('never treats a comp as a pay-what-you-can ticket needing a price', () => {
+		const pwyc = { tier: { payment_method: 'offline', price_type: 'pwyc' } };
+		expect(isPwycTicket({ ...pwyc, sale_source: 'checkout' })).toBe(true);
+		expect(isPwycTicket({ ...pwyc, sale_source: 'invitation_comp' })).toBe(false);
 	});
 });
