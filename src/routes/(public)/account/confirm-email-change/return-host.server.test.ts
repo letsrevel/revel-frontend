@@ -29,6 +29,7 @@ function run(extra: Record<string, string> = {}) {
 			body
 		}),
 		cookies: { get: vi.fn(), set: vi.fn() },
+		locals: {},
 		fetch: fetchFn
 	} as unknown as Parameters<typeof actions.confirmEmailChange>[0]);
 }

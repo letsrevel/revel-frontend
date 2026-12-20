@@ -1,7 +1,7 @@
 import { fail, redirect, isRedirect, type Cookies } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { authOidcExchange } from '$lib/api/client';
-import { establishSession, sessionRememberMe } from '$lib/server/session';
+import { establishSession, sessionPersistence } from '$lib/server/session';
 import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
 import { textField } from '$lib/server/form';
 import { readOidcBinding } from '$lib/server/oidc-binding';
@@ -63,7 +63,7 @@ async function redeem({ token, cookies, fetch, locals, setHeaders }: ExchangeArg
 		establishSession(
 			cookies,
 			{ access: data.access, refresh: data.refresh },
-			sessionRememberMe(true, locals)
+			sessionPersistence(true, locals)
 		);
 
 		throw redirect(303, pendingInvitationTarget(cookies, safeReturnUrl(data.return_url)));
@@ -158,7 +158,7 @@ export const actions = {
 			establishSession(
 				cookies,
 				{ access: result.access, refresh: result.refresh },
-				sessionRememberMe(true, locals)
+				sessionPersistence(true, locals)
 			);
 			throw redirect(303, pendingInvitationTarget(cookies, returnUrl));
 		}

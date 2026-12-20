@@ -6,6 +6,10 @@ import { fetchWithRetry, getBackendUrl } from '../../support/api';
 
 // #1191 / #1199 — refresh-token rotation vs. reload, and server-side logout.
 //
+// A cold load with a valid access cookie no longer rotates (it adopts the
+// cookie via /api/auth/session-token), so the lost rotation is triggered with an
+// explicit refresh from the page, as the renewal timer would.
+//
 // The backend rotates the refresh token on every refresh (R1 -> R2). Before
 // revel-backend#1357 a reload landing mid-rotation presented the already
 // blacklisted R1 and ended on /login. The backend now accepts the PREVIOUS
@@ -39,22 +43,18 @@ async function confirmLogout(page: Page): Promise<void> {
 }
 
 test.describe('J3 session: refresh grace & server-side logout (#1191, #1199) @p0', () => {
-	test('a reload while the refresh response is lost keeps the user signed in', async ({
-		page,
-		context
-	}) => {
+	test('a lost refresh response does not sign the user out', async ({ page, context }) => {
 		await uiLogin(page, 'member');
 		await gotoHydrated(page, '/dashboard');
 		await waitForClientAuth(page);
 
 		// Settled session: remember exactly what the browser holds.
 		const r1 = await cookieValue(context, 'refresh_token');
-		const access = await cookieValue(context, 'access_token');
 
-		// Simulate "the reload lands mid-rotation": let the refresh reach the
-		// backend (R1 is rotated to R2 and R1 is spent), then DROP the response so
-		// the browser never receives the Set-Cookie. This is exactly what a
-		// navigation cancelling an in-flight fetch does.
+		// Simulate "the rotation is cut off": let the refresh reach the backend
+		// (R1 is rotated to R2 and R1 is spent), then DROP the response so the
+		// browser never receives the Set-Cookie. This is what a navigation
+		// cancelling an in-flight fetch, or iOS suspending Safari, does.
 		let r2: string | null = null;
 		await page.route('**/api/auth/refresh', async (route) => {
 			if (route.request().method() !== 'POST') return route.continue();
@@ -67,7 +67,11 @@ test.describe('J3 session: refresh grace & server-side logout (#1191, #1199) @p0
 			await route.abort('failed');
 		});
 
-		await page.reload();
+		await page.evaluate(() => {
+			void fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' }).catch(
+				() => undefined
+			);
+		});
 		await expect.poll(() => r2, { timeout: 15_000 }).not.toBeNull();
 		// Park the page: left on the app, it keeps issuing refreshes that would
 		// reach the backend unintercepted (spending R2) once the route is gone.
@@ -76,15 +80,13 @@ test.describe('J3 session: refresh grace & server-side logout (#1191, #1199) @p0
 
 		// route.fetch shares the context's cookie jar, which would hand the browser
 		// the rotated cookie after all. Put back what a lost response leaves: the
-		// OLD tokens.
+		// OLD refresh token. Drop the access cookie, so the next load must present
+		// R1 (as when the user returns after the access window).
 		await context.clearCookies({ name: 'refresh_token' });
 		await context.clearCookies({ name: 'access_token' });
-		await context.addCookies([
-			authCookie('refresh_token', r1, APP_HOST),
-			authCookie('access_token', access, APP_HOST)
-		]);
+		await context.addCookies([authCookie('refresh_token', r1, APP_HOST)]);
 
-		// The reload that follows presents the spent R1: the grace window turns it
+		// The load that follows presents the spent R1: the grace window turns it
 		// into one fresh pair instead of a sign-out.
 		await page.goto('/dashboard');
 		await page.locator('body[data-hydrated="true"]').waitFor({ state: 'attached' });

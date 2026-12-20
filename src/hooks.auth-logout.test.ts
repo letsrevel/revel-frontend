@@ -7,12 +7,23 @@ vi.mock('$lib/server/metrics', () => ({ startMetricsServer: vi.fn() }));
 const tokenRefreshMock = vi.hoisted(() => vi.fn());
 vi.mock('$lib/api/generated', () => ({ tokenRefresh: tokenRefreshMock }));
 
+vi.mock('$lib/server/logger', () => ({
+	log: { warning: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }
+}));
+
+import { log } from '$lib/server/logger';
 import { handleAuth } from './hooks.server';
 
-function run(method: string, pathname: string) {
+function run(method: string, pathname: string, rememberMe?: string) {
 	const cookies = {
 		get: vi.fn((name: string) =>
-			name === 'refresh_token' ? 'RT-original' : name === 'access_token' ? 'not-a-jwt' : undefined
+			name === 'refresh_token'
+				? 'RT-original'
+				: name === 'access_token'
+					? 'not-a-jwt'
+					: name === 'remember_me'
+						? rememberMe
+						: undefined
 		),
 		set: vi.fn(),
 		delete: vi.fn()
@@ -52,5 +63,28 @@ describe('handleAuth: POST /logout', () => {
 		await run('GET', '/logout').promise;
 		await run('POST', '/login').promise;
 		expect(tokenRefreshMock).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe('handleAuth: failed refresh logging', () => {
+	beforeEach(() => {
+		tokenRefreshMock.mockReset();
+		tokenRefreshMock.mockResolvedValue({ data: undefined, error: { detail: 'x' } });
+		vi.mocked(log.warning).mockClear();
+	});
+
+	it('logs token_refresh_failed with the raw remember_me flag', async () => {
+		await run('GET', '/', 'true').promise;
+		expect(log.warning).toHaveBeenCalledWith(
+			'token_refresh_failed',
+			expect.objectContaining({ remember_me: true })
+		);
+
+		vi.mocked(log.warning).mockClear();
+		await run('GET', '/', 'false').promise;
+		expect(log.warning).toHaveBeenCalledWith(
+			'token_refresh_failed',
+			expect.objectContaining({ remember_me: false })
+		);
 	});
 });

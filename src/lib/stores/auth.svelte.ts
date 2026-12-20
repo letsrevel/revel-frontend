@@ -652,10 +652,10 @@ class AuthStore {
 	 * Bootstrap the in-memory access token from the httpOnly `access_token`
 	 * cookie via `/api/auth/session-token`.
 	 *
-	 * This is the bootstrap path for IMPERSONATION sessions: they carry an
-	 * access cookie but NO refresh cookie, so `refreshAccessToken()` 401s for
-	 * them. Unlike refresh, this adopts the existing token without minting a
-	 * new one. `setAccessToken` handles impersonation-aware scheduling (it
+	 * The root layout uses it whenever the access cookie is valid: unlike
+	 * refresh, it adopts the existing token without minting a new one, so a
+	 * cold load does not rotate the refresh token. It is the only path for
+	 * IMPERSONATION sessions (access cookie, NO refresh cookie). `setAccessToken` handles impersonation-aware scheduling (it
 	 * schedules a logout at expiry rather than a refresh).
 	 */
 	async loadSessionToken(): Promise<void> {

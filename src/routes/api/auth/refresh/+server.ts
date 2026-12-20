@@ -8,7 +8,7 @@ import {
 	getRememberMeCookieOptions
 } from '$lib/utils/cookies';
 import { log } from '$lib/server/logger';
-import { sessionRememberMe } from '$lib/server/session';
+import { sessionPersistence } from '$lib/server/session';
 
 /**
  * Server-side API endpoint to refresh JWT access token
@@ -44,10 +44,15 @@ import { sessionRememberMe } from '$lib/server/session';
 export const POST: RequestHandler = async ({ cookies, fetch, locals }) => {
 	const refreshToken = cookies.get('refresh_token');
 	// Read the "remember me" preference to preserve cookie behavior
-	const rememberMe = sessionRememberMe(cookies.get('remember_me') === 'true', locals);
+	const rememberedFlag = cookies.get('remember_me') === 'true';
+	const persistence = sessionPersistence(rememberedFlag, locals);
 
 	// No refresh token available
 	if (!refreshToken) {
+		log.warning('auth_refresh_no_cookie', {
+			has_access_token: !!cookies.get('access_token'),
+			remember_me: rememberedFlag
+		});
 		// Clear any stale access token
 		cookies.delete('access_token', { path: '/', httpOnly: true, sameSite: 'lax' });
 		throw error(401, 'No refresh token available');
@@ -69,7 +74,8 @@ export const POST: RequestHandler = async ({ cookies, fetch, locals }) => {
 		if (refreshError || !data || !data.access) {
 			log.warning('auth_refresh_failed', {
 				upstream_status: response?.status,
-				upstream_error: refreshError
+				upstream_error: refreshError,
+				remember_me: rememberedFlag
 			});
 			// Leave the cookies alone either way: see the note above POST.
 			if (response?.status === 401) {
@@ -91,7 +97,7 @@ export const POST: RequestHandler = async ({ cookies, fetch, locals }) => {
 		// The old refresh token is now blacklisted - we MUST save the new one
 
 		// Set the new access token cookie (1 hour lifetime)
-		cookies.set('access_token', data.access, getAccessTokenCookieOptions(rememberMe));
+		cookies.set('access_token', data.access, getAccessTokenCookieOptions());
 
 		// CRITICAL: Always update refresh token - backend rotates it on every refresh
 		if (!data.refresh) {
@@ -100,13 +106,13 @@ export const POST: RequestHandler = async ({ cookies, fetch, locals }) => {
 		}
 
 		// Preserve the "remember me" behavior: persistent or session cookie
-		cookies.set('refresh_token', data.refresh, getRefreshTokenCookieOptions(rememberMe));
+		cookies.set('refresh_token', data.refresh, getRefreshTokenCookieOptions(persistence));
 
 		// Also refresh the remember_me cookie to maintain consistency
 		cookies.set(
 			'remember_me',
-			rememberMe ? 'true' : 'false',
-			getRememberMeCookieOptions(rememberMe)
+			persistence === 'persistent' ? 'true' : 'false',
+			getRememberMeCookieOptions(persistence)
 		);
 
 		// Return ONLY the access token to the client. The refresh token stays in

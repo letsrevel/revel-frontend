@@ -8,7 +8,7 @@ import {
 	backendMessage
 } from '$lib/utils/api-error-detail';
 import { log } from '$lib/server/logger';
-import { sessionRememberMe } from '$lib/server/session';
+import { sessionPersistence } from '$lib/server/session';
 import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
 import { textField } from '$lib/server/form';
 import * as m from '$lib/paraglide/messages.js';
@@ -24,12 +24,12 @@ function setSessionCookies(
 	tokens: { access?: string; refresh?: string },
 	locals: { tenant?: unknown }
 ): void {
-	const rememberMe = sessionRememberMe(cookies.get('remember_me') === 'true', locals);
+	const persistence = sessionPersistence(cookies.get('remember_me') === 'true', locals);
 	if (tokens.access) {
-		cookies.set('access_token', tokens.access, getAccessTokenCookieOptions(rememberMe));
+		cookies.set('access_token', tokens.access, getAccessTokenCookieOptions());
 	}
 	if (tokens.refresh) {
-		cookies.set('refresh_token', tokens.refresh, getRefreshTokenCookieOptions(rememberMe));
+		cookies.set('refresh_token', tokens.refresh, getRefreshTokenCookieOptions(persistence));
 	}
 }
 

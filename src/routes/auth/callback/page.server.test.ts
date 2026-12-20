@@ -99,7 +99,7 @@ describe('/auth/callback load', () => {
 		expect(establishSession).toHaveBeenCalledWith(
 			expect.anything(),
 			{ access: 'acc', refresh: 'ref' },
-			true
+			'persistent'
 		);
 		expect(redirect).toEqual({ status: 303, location: '/events' });
 	});
@@ -116,7 +116,7 @@ describe('/auth/callback load', () => {
 		expect(establishSession).toHaveBeenCalledWith(
 			expect.anything(),
 			{ access: 'acc', refresh: 'ref' },
-			false
+			'session'
 		);
 	});
 
@@ -232,7 +232,7 @@ describe('/auth/callback 2FA challenge', () => {
 		expect(establishSession).toHaveBeenCalledWith(
 			expect.anything(),
 			{ access: 'a2', refresh: 'r2' },
-			true
+			'persistent'
 		);
 	});
 
@@ -347,7 +347,7 @@ describe('/auth/callback on a custom domain (tenant)', () => {
 		expect(establishSession).toHaveBeenCalledWith(
 			expect.anything(),
 			{ access: 'a2', refresh: 'r2' },
-			false
+			'session'
 		);
 	});
 });
@@ -430,7 +430,7 @@ describe('/auth/callback browser binding', () => {
 		expect(establishSession).toHaveBeenCalledWith(
 			expect.anything(),
 			{ access: 'acc', refresh: 'ref' },
-			true
+			'persistent'
 		);
 	});
 

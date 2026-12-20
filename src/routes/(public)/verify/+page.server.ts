@@ -12,7 +12,7 @@ import { extractErrorMessage } from '$lib/utils/errors';
 import { getApiFailure, linkTokenFailureMessage } from '$lib/server/api-result';
 import { pendingInvitationTarget } from '$lib/server/token-claim';
 import { log } from '$lib/server/logger';
-import { sessionRememberMe } from '$lib/server/session';
+import { sessionPersistence } from '$lib/server/session';
 import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
 import { textField } from '$lib/server/form';
 import { resolveReturnTarget } from '$lib/server/tenant-canonical';
@@ -45,13 +45,13 @@ async function finishVerifiedSession(
 	}
 
 	if (refresh) {
-		const rememberMe = sessionRememberMe(true, locals);
-		cookies.set('refresh_token', refresh, getRefreshTokenCookieOptions(rememberMe));
+		const persistence = sessionPersistence(true, locals);
+		cookies.set('refresh_token', refresh, getRefreshTokenCookieOptions(persistence));
 		// Every rotation reads this to keep the refresh cookie's lifetime (#1496).
 		cookies.set(
 			'remember_me',
-			rememberMe ? 'true' : 'false',
-			getRememberMeCookieOptions(rememberMe)
+			persistence === 'persistent' ? 'true' : 'false',
+			getRememberMeCookieOptions(persistence)
 		);
 	}
 
