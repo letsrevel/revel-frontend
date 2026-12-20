@@ -70,6 +70,7 @@ async function settle(): Promise<void> {
 }
 
 beforeEach(() => {
+	localStorage.clear();
 	vi.clearAllMocks();
 	store.accessToken = null;
 	store.user = null;
@@ -108,7 +109,7 @@ describe('root layout: cold bootstrap', () => {
 
 		expect(store.loadSessionToken).toHaveBeenCalledTimes(1);
 		// Requests stay held through the fallback instead of going out anonymously.
-		expect(store.loadSessionToken).toHaveBeenCalledWith({ releaseGateOnFailure: false });
+		expect(store.loadSessionToken).toHaveBeenCalledWith({ renewable: true });
 		expect(store.refreshAccessToken).toHaveBeenCalledTimes(1);
 		expect(store.initialize).toHaveBeenCalledTimes(1);
 	});
@@ -123,9 +124,53 @@ describe('root layout: cold bootstrap', () => {
 		});
 		await settle();
 
-		expect(store.loadSessionToken).toHaveBeenCalledWith({ releaseGateOnFailure: true });
+		expect(store.loadSessionToken).toHaveBeenCalledWith({ renewable: false });
 		expect(store.refreshAccessToken).not.toHaveBeenCalled();
 		expect(store.initialize).not.toHaveBeenCalled();
+	});
+
+	// Two tabs: another tab's rotation got no response, so the cookie may hold a
+	// token the backend already spent. Present it inside the grace window.
+	it('refreshes instead of adopting right after a refresh lost its response', async () => {
+		localStorage.setItem('revel-refresh-pending', String(Date.now()));
+		renderCold({
+			hasAccessToken: true,
+			hasRefreshToken: true,
+			fingerprint: 'fp',
+			impersonated: false
+		});
+		await settle();
+
+		expect(store.refreshAccessToken).toHaveBeenCalledTimes(1);
+		expect(store.loadSessionToken).not.toHaveBeenCalled();
+	});
+
+	it('adopts again once the grace window is over', async () => {
+		localStorage.setItem('revel-refresh-pending', String(Date.now() - 60_000));
+		renderCold({
+			hasAccessToken: true,
+			hasRefreshToken: true,
+			fingerprint: 'fp',
+			impersonated: false
+		});
+		await settle();
+
+		expect(store.loadSessionToken).toHaveBeenCalledTimes(1);
+		expect(store.refreshAccessToken).not.toHaveBeenCalled();
+	});
+
+	it('still adopts an impersonation session after a lost refresh (it cannot refresh)', async () => {
+		localStorage.setItem('revel-refresh-pending', String(Date.now()));
+		renderCold({
+			hasAccessToken: true,
+			hasRefreshToken: false,
+			fingerprint: 'fp',
+			impersonated: true
+		});
+		await settle();
+
+		expect(store.loadSessionToken).toHaveBeenCalledTimes(1);
+		expect(store.refreshAccessToken).not.toHaveBeenCalled();
 	});
 
 	it('still refreshes when only the refresh cookie is left', async () => {

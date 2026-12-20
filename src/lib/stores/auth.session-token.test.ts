@@ -49,6 +49,16 @@ describe('authStore.loadSessionToken', () => {
 		authStore.logout();
 	});
 
+	it('asks the server to require the refresh cookie for a renewable session', async () => {
+		const { authStore } = await import('./auth.svelte');
+		fetchMock.mockResolvedValue(jsonResponse({ access: fakeJwt('u1') }));
+
+		await authStore.loadSessionToken({ renewable: true });
+
+		expect(String(fetchMock.mock.calls[0][0])).toBe('/api/auth/session-token?renewable=1');
+		authStore.logout();
+	});
+
 	it('drops a stale token when a session swap landed during the fetch', async () => {
 		const { authStore } = await import('./auth.svelte');
 		let respond: (r: Response) => void = () => undefined;
@@ -80,7 +90,7 @@ describe('authStore.loadSessionToken gate on failure', () => {
 		authStore.markBootstrapPending();
 		fetchMock.mockResolvedValue(new Response('{}', { status: 401 }));
 
-		await expect(authStore.loadSessionToken({ releaseGateOnFailure: false })).rejects.toThrow();
+		await expect(authStore.loadSessionToken({ renewable: true })).rejects.toThrow();
 
 		expect(await isReady(authStore)).toBe(false);
 		authStore.logout();

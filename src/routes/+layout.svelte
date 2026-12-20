@@ -13,6 +13,7 @@
 	import { createMutationOnError } from '$lib/api/mutation-error-handler';
 	import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 	import { isFetchBlocked } from '$lib/stores/auth-refresh-retry';
+	import { refreshMayHaveBeenLost } from '$lib/stores/auth-refresh';
 	import { tokenFingerprint, tokenUserId } from '$lib/utils/identity-fingerprint';
 	import SkipLink from '$lib/components/common/SkipLink.svelte';
 	import DemoBanner from '$lib/components/common/DemoBanner.svelte';
@@ -105,18 +106,19 @@
 	 */
 	function bootstrapAuth(mode: 'adopt' | 'refresh', impersonated = false): void {
 		if (initializationPromise) return;
+		// A refresh whose response was lost moments ago: present the old token
+		// inside the backend's grace window instead of adopting the access cookie.
+		if (mode === 'adopt' && !impersonated && refreshMayHaveBeenLost()) mode = 'refresh';
 		const generation = ++bootstrapGeneration;
 		authStore.setBootstrapState('pending');
 		const acquire =
 			mode === 'refresh'
 				? authStore.refreshAccessToken()
-				: authStore
-						.loadSessionToken({ releaseGateOnFailure: impersonated })
-						.catch((err: unknown) => {
-							// A swap or sign-out superseded this bootstrap: it decides now.
-							if (impersonated || generation !== bootstrapGeneration) throw err;
-							return authStore.refreshAccessToken();
-						});
+				: authStore.loadSessionToken({ renewable: !impersonated }).catch((err: unknown) => {
+						// A swap or sign-out superseded this bootstrap: it decides now.
+						if (impersonated || generation !== bootstrapGeneration) throw err;
+						return authStore.refreshAccessToken();
+					});
 		initializationPromise = acquire
 			.then(async () => {
 				// A session swap may have superseded this bootstrap while the token

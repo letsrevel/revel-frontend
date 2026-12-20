@@ -8,8 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- Sign-in no longer drops on iOS Safari after the app was in the background. Opening or reloading a page now reuses the current session instead of renewing it every time.
-- Without "Remember me", you now stay signed in for 24 hours after your last visit, also when you close the browser. Before, closing the browser signed you out, and some mobile browsers did that on their own. With "Remember me" you stay signed in for 30 days, as before. Custom domains are unchanged: closing the browser still signs you out there.
+- Sign-in no longer drops on iOS Safari after the app was in the background.
+  - Opening or reloading a page now reuses the current session instead of renewing it every time.
+- Without "Remember me", you now stay signed in for 24 hours after the session was last renewed, also when you close the browser.
+  - The session renews about once an hour while you use the app.
+  - Before, closing the browser signed you out, and some mobile browsers did that on their own.
+  - With "Remember me" you stay signed in for 30 days, as before.
+  - Custom domains are unchanged: closing the browser still signs you out there.
 
 ## [2.58.0] - 2026-12-19
 

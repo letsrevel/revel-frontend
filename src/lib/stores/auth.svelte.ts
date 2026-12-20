@@ -456,8 +456,6 @@ class AuthStore {
 				throw new IdentitySwitchedError(); // the generation moved: the catch rethrows
 			}
 			this._refreshRetry.cancel();
-			if (this._coldRefreshFailed && !this._accessToken) this._sessionRecoveries++;
-			this._coldRefreshFailed = false;
 			this.setAccessToken(access); // also schedules the next refresh
 		} catch (error) {
 			if (gen !== this._sessionGen) throw error; // stale: the new session decides
@@ -639,6 +637,9 @@ class AuthStore {
 	 * Update access token (used by interceptor after refresh)
 	 */
 	setAccessToken(token: string): void {
+		// Any token after a failed cold refresh (refresh or adopt) is a recovery.
+		if (this._coldRefreshFailed && !this._accessToken) this._sessionRecoveries++;
+		this._coldRefreshFailed = false;
 		this._accessToken = token;
 		this._sessionRefused = false;
 		if (this._bootstrapState === 'pending') this._bootstrapState = 'settled';
@@ -654,21 +655,20 @@ class AuthStore {
 	 *
 	 * The root layout uses it whenever the access cookie is valid: unlike
 	 * refresh, it adopts the existing token without minting a new one, so a
-	 * cold load does not rotate the refresh token. It is the only path for
-	 * IMPERSONATION sessions (access cookie, NO refresh cookie). `setAccessToken` handles impersonation-aware scheduling (it
-	 * schedules a logout at expiry rather than a refresh).
+	 * cold load does not rotate the refresh token. A `renewable` (regular)
+	 * session also needs the refresh cookie, else this fails and the caller
+	 * falls back to a refresh (gated requests stay held for it). Impersonation
+	 * (access cookie, NO refresh cookie) is not renewable: it ends at expiry.
 	 */
-	async loadSessionToken({ releaseGateOnFailure = true } = {}): Promise<void> {
+	async loadSessionToken({ renewable = false } = {}): Promise<void> {
 		const gen = this._sessionGen;
 		try {
-			const response = await fetch('/api/auth/session-token', {
+			const response = await fetch(`/api/auth/session-token${renewable ? '?renewable=1' : ''}`, {
 				method: 'GET',
 				credentials: 'include'
 			});
 
-			if (!response.ok) {
-				throw new Error(`Session token bootstrap failed: ${response.status}`);
-			}
+			if (!response.ok) throw new Error(`Session token bootstrap failed: ${response.status}`);
 
 			const data = await response.json();
 			if (!data?.access) {
@@ -680,9 +680,9 @@ class AuthStore {
 
 			this.setAccessToken(data.access);
 		} catch (error) {
-			// No token from here: release gated requests (no forced logout). A caller
-			// that falls back to a refresh keeps them held (the refresh settles it).
-			if (releaseGateOnFailure) this.settleBootstrapGate();
+			// No token from here (no forced logout): release gated requests, unless
+			// the caller falls back to a refresh (renewable), which settles the gate.
+			if (!renewable) this.settleBootstrapGate();
 			throw error;
 		}
 	}

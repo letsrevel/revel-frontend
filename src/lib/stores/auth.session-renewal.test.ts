@@ -195,6 +195,18 @@ describe('session recovery signal (#1500)', () => {
 		expect(authStore.sessionRecoveries).toBe(1);
 	});
 
+	it('counts it too when the layout adopts an access cookie restored by the server', async () => {
+		const authStore = await loadStore();
+		fetchMock
+			.mockResolvedValueOnce(jsonResponse(502, { message: 'x' }))
+			.mockResolvedValueOnce(jsonResponse(200, { access: fakeJwt() }));
+
+		await expect(authStore.refreshAccessToken()).rejects.toThrow('502');
+		await authStore.loadSessionToken(); // a later SSR restored the access cookie: adopt it
+
+		expect(authStore.sessionRecoveries).toBe(1);
+	});
+
 	it('does not count an ordinary renewal of a live session', async () => {
 		const authStore = await loadStore();
 		authStore.setAccessToken(fakeJwt());

@@ -27,11 +27,20 @@ import type { RequestHandler } from './$types';
  * backend validates the token on use, so a stale/expired cookie just leads to
  * the normal 401 → refresh/logout path.
  */
-export const GET: RequestHandler = async ({ cookies }) => {
+export const GET: RequestHandler = async ({ cookies, url }) => {
 	const accessToken = cookies.get('access_token');
 
 	if (!accessToken) {
 		throw error(401, 'No access token cookie');
+	}
+
+	// A regular (renewable) session adopts its access cookie only while the
+	// refresh cookie is still there. Without it, the client falls back to a
+	// refresh, which fails and signs the tab out as before: a custom-domain
+	// session whose session-only refresh cookie went with the browser close, or
+	// a regular tab whose cookies another tab replaced with an impersonation.
+	if (url.searchParams.get('renewable') === '1' && !cookies.get('refresh_token')) {
+		throw error(401, 'No refresh token cookie');
 	}
 
 	// Never let an intermediary (proxy/CDN) cache a bearer-token response and
