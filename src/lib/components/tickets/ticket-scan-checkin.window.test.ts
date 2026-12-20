@@ -266,6 +266,23 @@ describe('check-in window refusal (#1526)', () => {
 			});
 		});
 
+		it('still offers the override when staff closed the scanner mid-request', async () => {
+			let resolveA: (v: unknown) => void = () => undefined;
+			vi.mocked(eventadminticketsCheckInTicket).mockImplementationOnce(
+				() => new Promise((r) => (resolveA = r)) as never
+			);
+			const flow = make();
+			flow.showQRScanner = true;
+			const scanA = flow.handleQRScan(SERIES_SCAN);
+			flow.showQRScanner = false;
+
+			resolveA(windowFailure);
+			await scanA;
+			expect(flow.windowOverride?.code).toBe(SERIES_SCAN);
+			expect(flow.showQRScanner).toBe(false);
+			expect(toastError).not.toHaveBeenCalled();
+		});
+
 		it('toasts the reason when the forced retry fails', async () => {
 			vi.mocked(eventadminticketsCheckInTicket)
 				.mockResolvedValueOnce(windowFailure as never)

@@ -248,14 +248,16 @@ export function createTicketScanCheckIn(opts: Options) {
 			data = await checkInTicketMutation.mutateAsync({ code, fromScan: true });
 		} catch (err) {
 			if (err instanceof CheckInWindowError) {
-				if (token !== lookupToken) {
-					// The scanner was closed or reopened meanwhile: a newer session owns the
-					// override, so do not replace it. The toast is the only feedback.
+				const stale = token !== lookupToken;
+				if (stale && (showQRScanner || windowOverride)) {
+					// A newer scan session (scanner reopened) or another override owns the
+					// screen: do not replace it with this late refusal. Toast it instead.
 					toast.error(checkInWindowTitle(err));
 					throw new ScanError(checkInWindowTitle(err), { cause: err });
 				}
-				// Not a scan failure: ask staff. Close the scanner like a success would.
-				closeScanner();
+				// Not a scan failure: ask staff. Close the scanner like a success would
+				// (when staff closed it meanwhile, nothing newer exists: still ask).
+				if (!stale) closeScanner();
 				windowOverride = { error: err, code, successMessage };
 				return;
 			}
