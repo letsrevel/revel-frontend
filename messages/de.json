@@ -1016,6 +1016,14 @@
 		"resendSuccess": "Verifizierungs-E-Mail gesendet! Bitte überprüfe deinen Posteingang.",
 		"backToLogin": "Zurück zur Anmeldung"
 	},
+	"checkInWindow": {
+		"titleNotOpen": "Der Check-in ist noch nicht geöffnet",
+		"titleClosed": "Der Check-in ist geschlossen",
+		"description": "Es wurde noch niemand eingecheckt. Du kannst diese Person trotzdem einchecken.",
+		"cancel": "Abbrechen",
+		"checkInAnyway": "Trotzdem einchecken",
+		"checkingInAnyway": "Wird eingecheckt…"
+	},
 	"checkInDialog": {
 		"alreadyCheckedIn": "Diese*r Teilnehmer*in hat bereits eingecheckt.",
 		"ticketCancelled": "Dieses Ticket wurde storniert.",
@@ -1026,7 +1034,12 @@
 		"price": "Preis",
 		"paymentMethod": "Zahlungsmethode",
 		"paymentRequired": "Zahlung erforderlich:",
-		"cancel": "Abbrechen"
+		"cancel": "Abbrechen",
+		"notOpenTitle": "Der Check-in ist noch nicht geöffnet",
+		"closedTitle": "Der Check-in ist geschlossen",
+		"windowText": "Der Check-in öffnet {opens} und schließt {closes}",
+		"checkInAnyway": "Trotzdem einchecken",
+		"checkingInAnyway": "Wird eingecheckt…"
 	},
 	"cityAutocomplete": {
 		"preferredCity": "Bevorzugte Stadt",

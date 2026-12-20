@@ -11,6 +11,11 @@
 	import ErasedHolderBadge from '$lib/components/common/ErasedHolderBadge.svelte';
 	import { formatMoney, formatPrice } from '$lib/utils/format';
 	import GroupTicketSummary from './GroupTicketSummary.svelte';
+	import {
+		checkInWindowText,
+		checkInWindowTitle,
+		type CheckInWindowError
+	} from './check-in-window';
 	import { groupSizeOf, needsPwycPrice, pwycPrefill } from './ticket-group';
 	import {
 		getGuestNameIfDifferent,
@@ -99,6 +104,13 @@
 		 * reason must stay visible with it.
 		 */
 		errorMessage?: string | null;
+		/**
+		 * Set when the backend refused because now is outside the check-in window.
+		 * The dialog then offers "Check in anyway" in place of the primary button.
+		 */
+		windowWarning?: CheckInWindowError | null;
+		/** Repeat the check-in with `force` (same PWYC price as the primary button). */
+		onForce?: (pricePaid?: string) => void;
 	}
 
 	const {
@@ -108,7 +120,9 @@
 		onConfirm,
 		onCancel,
 		isLoading = false,
-		errorMessage = null
+		errorMessage = null,
+		windowWarning = null,
+		onForce
 	}: Props = $props();
 
 	// PWYC state
@@ -126,6 +140,7 @@
 
 	let dialogEl = $state<HTMLDivElement | null>(null);
 	let previouslyFocused: Element | null = null;
+	let cancelButtonEl = $state<HTMLButtonElement | null>(null);
 
 	// Focus management: move focus in on open, give it back on close.
 	$effect(() => {
@@ -138,6 +153,12 @@
 			previouslyFocused = null;
 			if (el instanceof HTMLElement && el.isConnected) el.focus();
 		};
+	});
+
+	// The warning appears after a failed attempt: move focus to Cancel (the safe
+	// choice) so "Check in anyway" is never reached by accident.
+	$effect(() => {
+		if (windowWarning && cancelButtonEl) cancelButtonEl.focus();
 	});
 
 	/**
@@ -437,6 +458,13 @@
 					</ComplianceCallout>
 				{/if}
 
+				{#if windowWarning}
+					<ComplianceCallout tone="warning" role="alert" testId="checkin-window-warning">
+						<p class="font-semibold">{checkInWindowTitle(windowWarning)}</p>
+						<p>{checkInWindowText(windowWarning)}</p>
+					</ComplianceCallout>
+				{/if}
+
 				{#if needsPwycInput}
 					<div class="space-y-2">
 						<label for="checkin-pwyc-price-input" class="block text-sm font-medium text-foreground">
@@ -486,6 +514,8 @@
 			<div class="flex justify-end gap-2 border-t px-6 py-4">
 				<Button
 					variant="outline"
+					class="min-h-11"
+					bind:ref={cancelButtonEl}
 					onclick={() => {
 						onCancel();
 						pwycPricePaid = '';
@@ -494,20 +524,32 @@
 				>
 					{m['checkInDialog.cancel']()}
 				</Button>
-				<Button
-					variant="default"
-					onclick={() =>
-						onConfirm(needsPwycInput && pwycPricePaid !== '' ? pwycPricePaid : undefined)}
-					disabled={!canSubmit || !canCheckIn(ticket.status, needsPaymentConfirmation)}
-				>
-					{#if isLoading}
-						{m['checkInDialog.checkingIn']()}
-					{:else if needsPaymentConfirmation || needsPwycInput}
-						{m['checkInDialog.confirmPaymentCheckInTitle']()}
-					{:else}
-						{m['checkInDialog.checkIn']()}
-					{/if}
-				</Button>
+				{#if windowWarning}
+					<Button
+						variant="outline"
+						class="min-h-11"
+						onclick={() =>
+							onForce?.(needsPwycInput && pwycPricePaid !== '' ? pwycPricePaid : undefined)}
+						disabled={!canSubmit || !canCheckIn(ticket.status, needsPaymentConfirmation)}
+					>
+						{isLoading ? m['checkInDialog.checkingInAnyway']() : m['checkInDialog.checkInAnyway']()}
+					</Button>
+				{:else}
+					<Button
+						variant="default"
+						onclick={() =>
+							onConfirm(needsPwycInput && pwycPricePaid !== '' ? pwycPricePaid : undefined)}
+						disabled={!canSubmit || !canCheckIn(ticket.status, needsPaymentConfirmation)}
+					>
+						{#if isLoading}
+							{m['checkInDialog.checkingIn']()}
+						{:else if needsPaymentConfirmation || needsPwycInput}
+							{m['checkInDialog.confirmPaymentCheckInTitle']()}
+						{:else}
+							{m['checkInDialog.checkIn']()}
+						{/if}
+					</Button>
+				{/if}
 			</div>
 		</div>
 	</div>

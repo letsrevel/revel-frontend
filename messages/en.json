@@ -1016,6 +1016,14 @@
 		"resendSuccess": "Verification email sent! Please check your inbox.",
 		"backToLogin": "Back to login"
 	},
+	"checkInWindow": {
+		"titleNotOpen": "Check-in is not open yet",
+		"titleClosed": "Check-in has closed",
+		"description": "Nothing has been checked in yet. You can still check this person in.",
+		"cancel": "Cancel",
+		"checkInAnyway": "Check in anyway",
+		"checkingInAnyway": "Checking in…"
+	},
 	"checkInDialog": {
 		"alreadyCheckedIn": "This attendee has already been checked in.",
 		"ticketCancelled": "This ticket has been cancelled.",
@@ -1026,7 +1034,12 @@
 		"price": "Price",
 		"paymentMethod": "Payment Method",
 		"paymentRequired": "Payment Required:",
-		"cancel": "Cancel"
+		"cancel": "Cancel",
+		"notOpenTitle": "Check-in is not open yet",
+		"closedTitle": "Check-in has closed",
+		"windowText": "Check-in opens {opens} and closes {closes}",
+		"checkInAnyway": "Check in anyway",
+		"checkingInAnyway": "Checking in…"
 	},
 	"cityAutocomplete": {
 		"preferredCity": "Preferred City",

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import CheckInDialog from './CheckInDialog.svelte';
 import { toCheckInTicket } from './checkin-adapter';
+import { CheckInWindowError } from './check-in-window';
 import type { AdminTicketDetailSchema, AdminTicketSchema } from '$lib/api/generated/types.gen';
 
 const base = {
@@ -217,5 +218,64 @@ describe('CheckInDialog focus management', () => {
 	it('focuses the dialog container when there is no price input', async () => {
 		renderDialog(toCheckInTicket(base as unknown as AdminTicketSchema));
 		await vi.waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus());
+	});
+});
+
+describe('CheckInDialog check-in window warning (#1526)', () => {
+	const warn = (code: 'check_in_not_open' | 'check_in_closed') =>
+		new CheckInWindowError({
+			detail: 'x',
+			code,
+			opens_at: '2026-12-20T18:00:00Z',
+			closes_at: '2026-12-21T02:00:00Z'
+		});
+
+	function renderWarned(code: 'check_in_not_open' | 'check_in_closed') {
+		const onForce = vi.fn();
+		const onConfirm = vi.fn();
+		render(CheckInDialog, {
+			props: {
+				isOpen: true,
+				ticket: toCheckInTicket(base as unknown as AdminTicketSchema),
+				needsPaymentConfirmation: false,
+				onConfirm,
+				onCancel: vi.fn(),
+				windowWarning: warn(code),
+				onForce
+			}
+		});
+		return { onForce, onConfirm };
+	}
+
+	it('shows an alert whose title follows the code', () => {
+		renderWarned('check_in_not_open');
+		const alert = screen.getByTestId('checkin-window-warning');
+		expect(alert).toHaveAttribute('role', 'alert');
+		expect(alert).toHaveTextContent('Check-in is not open yet');
+		expect(alert).toHaveTextContent(/Check-in opens .* and closes /);
+	});
+
+	it('says closed for check_in_closed', () => {
+		renderWarned('check_in_closed');
+		expect(screen.getByTestId('checkin-window-warning')).toHaveTextContent('Check-in has closed');
+	});
+
+	it('replaces the primary button with "Check in anyway", which forces', async () => {
+		const { onForce, onConfirm } = renderWarned('check_in_closed');
+		expect(screen.queryByRole('button', { name: /^check in$/i })).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole('button', { name: 'Check in anyway' }));
+		expect(onForce).toHaveBeenCalledWith(undefined);
+		expect(onConfirm).not.toHaveBeenCalled();
+	});
+
+	it('moves focus to Cancel', async () => {
+		renderWarned('check_in_closed');
+		await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
+	});
+
+	it('shows no warning and the normal button without a window refusal', () => {
+		renderDialog(toCheckInTicket(base as unknown as AdminTicketSchema));
+		expect(screen.queryByTestId('checkin-window-warning')).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /^check in$/i })).toBeInTheDocument();
 	});
 });

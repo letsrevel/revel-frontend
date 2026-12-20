@@ -4,7 +4,7 @@ import { invalidateAll } from '$app/navigation';
 import { toast } from 'svelte-sonner';
 import { eventadminticketsCheckInTicket, eventadminticketsGetTicket } from '$lib/api';
 import type { MemberScanResponseSchema } from '$lib/api/generated/types.gen';
-import { isErrorDetail } from '$lib/utils/api-error-detail';
+import { isCheckInWindowError, isErrorDetail } from '$lib/utils/api-error-detail';
 import { staffViewDisplayName } from '$lib/utils/user-display';
 import { needsPaymentConfirmation } from '$lib/utils/ticket-helpers';
 import { isSeriesPassCode } from '$lib/utils/series-pass-qr';
@@ -14,13 +14,23 @@ import type { ScanNote } from '$lib/components/checkin/scan-note';
 import { checkInMembershipLine, scanNoteFrom } from '$lib/components/checkin/scan-note';
 import { groupSizeOf } from './ticket-group';
 import { ScanError } from './scan-error';
+import { CheckInWindowError } from './check-in-window';
 import { toCheckInTicket, type CheckInDialogTicket } from './checkin-adapter';
+
+/** A pass or member check-in refused by the window, waiting for staff to confirm or cancel. */
+interface WindowOverride {
+	error: CheckInWindowError;
+	code: string;
+	successMessage: (name: string) => string;
+}
 
 interface Options {
 	/** Event id for the event-admin ticket endpoints. */
 	getEventId: () => string;
 	/** Bearer access token, or nullish when unauthenticated. */
 	getAccessToken: () => string | null | undefined;
+	/** The event's IANA timezone, for the check-in window times. */
+	getTimeZone?: () => string | null | undefined;
 }
 
 /**
@@ -72,6 +82,12 @@ export function createTicketScanCheckIn(opts: Options) {
 	/** Staff note and/or membership standing of the person just checked in (read-only, may be null). */
 	let scanNote = $state<ScanNote | null>(null);
 
+	/** Window refusal on the confirm-dialog path: the dialog shows it and offers "check in anyway". */
+	let checkInWindowWarning = $state<CheckInWindowError | null>(null);
+	/** Window refusal for a pass or member check-in (no dialog open): a standalone confirm. */
+	let windowOverride = $state<WindowOverride | null>(null);
+	let windowOverridePending = $state(false);
+
 	/** The membership-card report: no ticket was burned, this is information. */
 	let memberReport = $state<MemberScanResponseSchema | null>(null);
 	/** Set while a specific ticket row inside the member report is being resolved. */
@@ -88,19 +104,33 @@ export function createTicketScanCheckIn(opts: Options) {
 		// `fromScan`: the scanner shows its own error, so `onError` skips the toast.
 		mutationFn: async ({
 			code,
-			pricePaid
+			pricePaid,
+			force
 		}: {
 			code: string;
 			pricePaid?: string;
+			force?: boolean;
 			fromScan?: boolean;
 		}) => {
+			// Only the keys that are set: `undefined` when neither applies.
+			const body =
+				pricePaid || force
+					? { ...(pricePaid ? { price_paid: pricePaid } : {}), ...(force ? { force: true } : {}) }
+					: undefined;
 			const response = await eventadminticketsCheckInTicket({
 				path: { event_id: opts.getEventId(), code },
-				body: pricePaid ? { price_paid: pricePaid } : undefined,
+				body,
 				headers: { Authorization: `Bearer ${opts.getAccessToken()}` }
 			});
 
 			if (response.error) {
+				if (isCheckInWindowError(response.error)) {
+					throw new CheckInWindowError(
+						response.error,
+						response.response?.status ?? 400,
+						opts.getTimeZone?.() ?? undefined
+					);
+				}
 				const errorDetail =
 					(isErrorDetail(response.error) ? response.error.detail : null) ??
 					m['eventTicketsAdmin.checkInError']();
@@ -136,11 +166,27 @@ export function createTicketScanCheckIn(opts: Options) {
 			showCheckInDialog = false;
 			ticketToCheckIn = null;
 			checkInDialogError = null;
+			checkInWindowWarning = null;
 			invalidateAll();
 		},
 		onError: (err, variables) => {
 			// Scan-initiated: the scanner shows its own error; a toast would be a second one.
 			if (variables.fromScan) return;
+			if (err instanceof CheckInWindowError) {
+				// No toast, no inline error: the dialog warns, or a standalone confirm opens
+				// (a member-report ticket, which has no dialog open).
+				if (ticketToCheckIn) {
+					checkInWindowWarning = err;
+				} else {
+					memberReport = null;
+					windowOverride = {
+						error: err,
+						code: variables.code,
+						successMessage: (name) => m['memberScan.checkedInSuccess']({ name })
+					};
+				}
+				return;
+			}
 			const message = err instanceof Error ? err.message : m['eventTicketsAdmin.checkInError']();
 			// The dialog stays open on failure, so it shows the reason inline;
 			// the toast still covers scan-initiated check-ins with no dialog.
@@ -197,6 +243,12 @@ export function createTicketScanCheckIn(opts: Options) {
 		try {
 			data = await checkInTicketMutation.mutateAsync({ code, fromScan: true });
 		} catch (err) {
+			if (err instanceof CheckInWindowError) {
+				// Not a scan failure: ask staff. Close the scanner like a success would.
+				if (token === lookupToken) closeScanner();
+				windowOverride = { error: err, code, successMessage };
+				return;
+			}
 			const reason = checkInScanFailureMessage(err);
 			// The scanner is gone, so its error is unseen: the toast is the only feedback.
 			if (token !== lookupToken) toast.error(reason);
@@ -247,6 +299,7 @@ export function createTicketScanCheckIn(opts: Options) {
 
 		ticketToCheckIn = toCheckInTicket(response.data);
 		checkInDialogError = null;
+		checkInWindowWarning = null;
 		showCheckInDialog = true;
 		closeScanner();
 	}
@@ -255,12 +308,17 @@ export function createTicketScanCheckIn(opts: Options) {
 	function openCheckIn(ticket: Parameters<typeof toCheckInTicket>[0]): void {
 		ticketToCheckIn = toCheckInTicket(ticket);
 		checkInDialogError = null;
+		checkInWindowWarning = null;
 		showCheckInDialog = true;
 	}
 
-	function submitCheckIn(pricePaid?: string): void {
+	function submitCheckIn(pricePaid?: string, submitOpts?: { force?: boolean }): void {
 		if (ticketToCheckIn) {
-			checkInTicketMutation.mutate({ code: ticketToCheckIn.id, pricePaid });
+			checkInTicketMutation.mutate({
+				code: ticketToCheckIn.id,
+				pricePaid,
+				...(submitOpts?.force ? { force: true } : {})
+			});
 		}
 	}
 
@@ -268,6 +326,32 @@ export function createTicketScanCheckIn(opts: Options) {
 		showCheckInDialog = false;
 		ticketToCheckIn = null;
 		checkInDialogError = null;
+		checkInWindowWarning = null;
+	}
+
+	/** Staff confirmed: repeat the pass or member check-in with `force`. */
+	async function confirmWindowOverride(): Promise<void> {
+		const pending = windowOverride;
+		if (!pending || windowOverridePending) return;
+		windowOverridePending = true;
+		try {
+			const data = await checkInTicketMutation.mutateAsync({
+				code: pending.code,
+				force: true,
+				fromScan: true
+			});
+			routeScanOutcome(data, pending.successMessage);
+		} catch (err) {
+			toast.error(checkInScanFailureMessage(err));
+		} finally {
+			windowOverride = null;
+			windowOverridePending = false;
+		}
+	}
+
+	function cancelWindowOverride(): void {
+		if (windowOverridePending) return;
+		windowOverride = null;
 	}
 
 	/**
@@ -344,6 +428,17 @@ export function createTicketScanCheckIn(opts: Options) {
 		get checkInPending() {
 			return checkInTicketMutation.isPending;
 		},
+		get checkInWindowWarning() {
+			return checkInWindowWarning;
+		},
+		get windowOverride() {
+			return windowOverride;
+		},
+		get windowOverridePending() {
+			return windowOverridePending;
+		},
+		confirmWindowOverride,
+		cancelWindowOverride,
 		get scanNote() {
 			return scanNote;
 		},
