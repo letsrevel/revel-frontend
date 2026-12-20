@@ -49,7 +49,7 @@
 			? request.user.preferred_name ||
 					(request.user.first_name && request.user.last_name
 						? `${request.user.first_name} ${request.user.last_name}`
-						: request.user.first_name || request.user.email || 'Unknown User')
+						: request.user.first_name || request.user.email || m['staffCard.unknownUser']())
 			: ''
 	);
 

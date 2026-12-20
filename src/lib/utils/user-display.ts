@@ -1,3 +1,5 @@
+import * as m from '$lib/paraglide/messages.js';
+
 /**
  * User display name utilities.
  * Shared across admin pages: tickets, attendees, invitations, check-in dialog.
@@ -14,7 +16,10 @@ export interface UserDisplayInfo {
  * Get a display-friendly name for a user, using the best available field.
  * Priority: preferred_name > first_name + last_name > first_name > email > fallback
  */
-export function getUserDisplayName(user: UserDisplayInfo, fallback = 'Unknown User'): string {
+export function getUserDisplayName(
+	user: UserDisplayInfo,
+	fallback: string = m['staffCard.unknownUser']()
+): string {
 	if (user.preferred_name) return user.preferred_name;
 	if (user.first_name && user.last_name) return `${user.first_name} ${user.last_name}`;
 	if (user.first_name) return user.first_name;
@@ -60,7 +65,10 @@ export interface StaffViewUserInfo extends UserDisplayInfo {
  * the account's own display name. Falls back to the legacy field chain so partial
  * objects (older payloads, test fixtures) still render.
  */
-export function staffViewDisplayName(user: StaffViewUserInfo, fallback = 'Unknown User'): string {
+export function staffViewDisplayName(
+	user: StaffViewUserInfo,
+	fallback: string = m['staffCard.unknownUser']()
+): string {
 	const name = user.display_name?.trim();
 	if (name) return name;
 	return getUserDisplayName(user, fallback);

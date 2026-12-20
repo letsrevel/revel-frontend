@@ -259,7 +259,7 @@
 						type="button"
 						onclick={() => pref.id && handleDeletePreference(pref.id)}
 						class="rounded p-2 text-destructive hover:bg-destructive/10"
-						aria-label="Remove {pref.preference.name}"
+						aria-label={m['a11y.removeNamed']({ name: pref.preference.name })}
 					>
 						<Trash2 class="h-4 w-4" aria-hidden="true" />
 					</button>

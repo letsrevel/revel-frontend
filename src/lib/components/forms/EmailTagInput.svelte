@@ -170,7 +170,7 @@
 					type="button"
 					onclick={() => removeEmailTag(email)}
 					class="rounded-sm hover:bg-primary/20 dark:hover:bg-primary/30"
-					aria-label="Remove {email}"
+					aria-label={m['a11y.removeNamed']({ name: email })}
 				>
 					<XCircle class="h-3.5 w-3.5" aria-hidden="true" />
 				</button>
