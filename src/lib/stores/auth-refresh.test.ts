@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { REFRESH_LOCK_NAME, requestTokenRefresh, withRefreshLock } from './auth-refresh';
+import {
+	REFRESH_GRACE_MS,
+	REFRESH_LOCK_NAME,
+	refreshMayHaveBeenLost,
+	requestTokenRefresh,
+	withRefreshLock
+} from './auth-refresh';
 
 function jsonResponse(status: number, body: unknown): Response {
 	return new Response(JSON.stringify(body), {
@@ -11,6 +17,7 @@ function jsonResponse(status: number, body: unknown): Response {
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
+	localStorage.clear();
 	fetchMock.mockReset();
 	vi.stubGlobal('fetch', fetchMock);
 });
@@ -117,5 +124,51 @@ describe('withRefreshLock', () => {
 		vi.stubGlobal('navigator', {});
 
 		expect(await withRefreshLock(async () => 'done')).toBe('done');
+	});
+});
+
+// A refresh whose response never arrived may have rotated the token on the
+// backend. A cold load inside the grace window must refresh, not adopt.
+describe('lost-refresh marker', () => {
+	it('is set while the refresh POST is in flight and cleared by its response', async () => {
+		let respond: (r: Response) => void = () => undefined;
+		fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (respond = resolve)));
+
+		const pending = requestTokenRefresh(0);
+		await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+		expect(refreshMayHaveBeenLost()).toBe(true);
+
+		respond(jsonResponse(200, { access: 'a' }));
+		await pending;
+		expect(refreshMayHaveBeenLost()).toBe(false);
+	});
+
+	it("leaves another tab's newer marker alone", async () => {
+		let respond: (r: Response) => void = () => undefined;
+		fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (respond = resolve)));
+
+		const pending = requestTokenRefresh(0);
+		await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+		localStorage.setItem('revel-refresh-pending', String(Date.now() + 1)); // another tab
+		respond(jsonResponse(200, { access: 'a' }));
+		await pending;
+
+		expect(refreshMayHaveBeenLost()).toBe(true);
+	});
+
+	it('stays set when the refresh POST never gets a response', async () => {
+		fetchMock.mockRejectedValueOnce(new TypeError('Load failed'));
+
+		await expect(requestTokenRefresh(0)).rejects.toThrow('Load failed');
+
+		expect(refreshMayHaveBeenLost()).toBe(true);
+	});
+
+	it('expires with the backend grace window', async () => {
+		fetchMock.mockRejectedValueOnce(new TypeError('Load failed'));
+		await expect(requestTokenRefresh(0)).rejects.toThrow();
+
+		expect(refreshMayHaveBeenLost(Date.now() + REFRESH_GRACE_MS - 1000)).toBe(true);
+		expect(refreshMayHaveBeenLost(Date.now() + REFRESH_GRACE_MS + 1000)).toBe(false);
 	});
 });

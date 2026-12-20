@@ -13,6 +13,7 @@
 	import { createMutationOnError } from '$lib/api/mutation-error-handler';
 	import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 	import { isFetchBlocked } from '$lib/stores/auth-refresh-retry';
+	import { refreshMayHaveBeenLost } from '$lib/stores/auth-refresh';
 	import { tokenFingerprint, tokenUserId } from '$lib/utils/identity-fingerprint';
 	import SkipLink from '$lib/components/common/SkipLink.svelte';
 	import DemoBanner from '$lib/components/common/DemoBanner.svelte';
@@ -90,16 +91,34 @@
 	let bootstrapGeneration = 0;
 
 	/**
-	 * Bootstrap the in-memory access token from the server session. Impersonation
-	 * sessions have no refresh cookie, so they adopt the existing access-cookie
-	 * token via /api/auth/session-token; everything else mints a fresh token via
-	 * /api/auth/refresh. Then loads user data + permissions.
+	 * Bootstrap the in-memory access token from the server session, then load
+	 * user data + permissions.
+	 *
+	 * - `adopt`: a valid access cookie exists, so take it as it is via
+	 *   /api/auth/session-token. No refresh-token rotation on a cold load: a
+	 *   rotation cut off by iOS suspending Safari blacklisted the old token
+	 *   while the phone never stored the new one, which logged users out. The
+	 *   store's timer still renews the token before it expires. If adopting
+	 *   fails, a regular session falls back to a refresh; an impersonation
+	 *   session cannot (it has no refresh cookie).
+	 * - `refresh`: no access cookie, only the refresh cookie: mint a fresh token
+	 *   via /api/auth/refresh.
 	 */
-	function bootstrapAuth(impersonated: boolean): void {
+	function bootstrapAuth(mode: 'adopt' | 'refresh', impersonated = false): void {
 		if (initializationPromise) return;
+		// A refresh whose response was lost moments ago: present the old token
+		// inside the backend's grace window instead of adopting the access cookie.
+		if (mode === 'adopt' && !impersonated && refreshMayHaveBeenLost()) mode = 'refresh';
 		const generation = ++bootstrapGeneration;
 		authStore.setBootstrapState('pending');
-		const acquire = impersonated ? authStore.loadSessionToken() : authStore.refreshAccessToken();
+		const acquire =
+			mode === 'refresh'
+				? authStore.refreshAccessToken()
+				: authStore.loadSessionToken({ renewable: !impersonated }).catch((err: unknown) => {
+						// A swap or sign-out superseded this bootstrap: it decides now.
+						if (impersonated || generation !== bootstrapGeneration) throw err;
+						return authStore.refreshAccessToken();
+					});
 		initializationPromise = acquire
 			.then(async () => {
 				// A session swap may have superseded this bootstrap while the token
@@ -146,7 +165,9 @@
 		// makes it bail out when it resolves.
 		bootstrapGeneration++;
 		initializationPromise = null;
-		if (data.auth.hasAccessToken && !authStore.accessToken) bootstrapAuth(data.auth.impersonated);
+		if (data.auth.hasAccessToken && !authStore.accessToken) {
+			bootstrapAuth('adopt', data.auth.impersonated);
+		}
 	}
 
 	/** #1500: `null` -> fingerprint is a swap only when the in-memory token is someone else's. */
@@ -260,7 +281,7 @@
 		// token. Note: read authStore.accessToken fresh here — resetForSwap()
 		// above may have just cleared it.
 		if (hasServerAccessToken && !authStore.accessToken) {
-			bootstrapAuth(impersonated);
+			bootstrapAuth('adopt', impersonated);
 		}
 		// Case 2: Server has no access token, but client store still has one
 		// (logout, or session cleared server-side). With the refresh cookie still
@@ -289,7 +310,7 @@
 		// Impersonation never lands here (it has no refresh cookie), so refresh
 		// is correct.
 		else if (!hasServerAccessToken && hasRefreshToken && !authStore.accessToken) {
-			bootstrapAuth(false);
+			bootstrapAuth('refresh');
 		}
 		// Case 4 (no-op): already authenticated with an unchanged identity (handled
 		// by the auto-refresh timer + 401 interceptor), or browsing as a guest.

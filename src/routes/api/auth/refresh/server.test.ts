@@ -5,7 +5,12 @@ vi.mock('$lib/api/generated', () => ({
 	tokenRefresh: vi.fn()
 }));
 
+vi.mock('$lib/server/logger', () => ({
+	log: { warning: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }
+}));
+
 import { tokenRefresh } from '$lib/api/generated';
+import { log } from '$lib/server/logger';
 import { DELETE, POST } from './+server';
 
 const mockedTokenRefresh = vi.mocked(tokenRefresh);
@@ -58,6 +63,7 @@ async function postStatus(cookies: Cookies): Promise<number> {
 
 beforeEach(() => {
 	mockedTokenRefresh.mockReset();
+	vi.mocked(log.warning).mockClear();
 });
 
 describe('POST /api/auth/refresh', () => {
@@ -109,6 +115,23 @@ describe('POST /api/auth/refresh', () => {
 		expect(jar.get('remember_me')).toBe('true');
 	});
 
+	it('keeps a 24 hour sliding refresh cookie when remember_me is false', async () => {
+		mockedTokenRefresh.mockResolvedValue({
+			data: { access: 'new-access', refresh: 'new-refresh' },
+			error: undefined
+		} as never);
+
+		const { cookies, jar, options } = fakeCookies({
+			refresh_token: 'old-refresh',
+			remember_me: 'false'
+		});
+		await POST(postArgs(cookies));
+
+		expect(options.get('refresh_token')?.maxAge).toBe(86400);
+		expect(jar.get('remember_me')).toBe('false');
+		expect(options.get('remember_me')?.maxAge).toBe(86400);
+	});
+
 	it('downgrades a persistent session to a session cookie on a tenant host', async () => {
 		mockedTokenRefresh.mockResolvedValue({
 			data: { access: 'new-access', refresh: 'new-refresh' },
@@ -131,6 +154,40 @@ describe('POST /api/auth/refresh', () => {
 		expect(await postStatus(cookies)).toBe(401);
 		expect(mockedTokenRefresh).not.toHaveBeenCalled();
 		expect(deleted).toContain('access_token');
+	});
+
+	it('logs auth_refresh_no_cookie with only the two flags', async () => {
+		const { cookies } = fakeCookies({ access_token: 'some-access', remember_me: 'true' });
+
+		expect(await postStatus(cookies)).toBe(401);
+		expect(log.warning).toHaveBeenCalledWith('auth_refresh_no_cookie', {
+			has_access_token: true,
+			remember_me: true
+		});
+
+		vi.mocked(log.warning).mockClear();
+		await postStatus(fakeCookies().cookies);
+		expect(log.warning).toHaveBeenCalledWith('auth_refresh_no_cookie', {
+			has_access_token: false,
+			remember_me: false
+		});
+	});
+
+	it('logs the raw remember_me flag on auth_refresh_failed', async () => {
+		mockedTokenRefresh.mockResolvedValue({
+			data: undefined,
+			error: { detail: 'Token is blacklisted' },
+			response: { status: 401 }
+		} as never);
+
+		const { cookies } = fakeCookies({ refresh_token: 'dead', remember_me: 'true' });
+		// A tenant host downgrades persistence, but the logged flag stays raw.
+		await POST(postArgs(cookies, { slug: 'acme' }));
+
+		expect(log.warning).toHaveBeenCalledWith(
+			'auth_refresh_failed',
+			expect.objectContaining({ remember_me: true })
+		);
 	});
 
 	// #950: a rejection only proves THIS request's cookie was stale — another

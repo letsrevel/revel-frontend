@@ -14,9 +14,10 @@ import { isBackendUp, BACKEND_DOWN_MESSAGE } from './skip';
  *
  * Each persona fixture performs its own API login (~100ms) and plants the
  * fresh token pair as the app's auth cookies. Deliberately NOT a shared
- * storageState file: the client bootstraps its in-memory store via
- * /api/auth/refresh, which ROTATES the refresh token and blacklists the old
- * one — two parallel contexts sharing a refresh token race, and the loser is
+ * storageState file: the client renews its token via /api/auth/refresh
+ * (on a cold load without an access cookie, and before the token expires),
+ * which ROTATES the refresh token and blacklists the old one — two parallel
+ * contexts sharing a refresh token race, and the loser is
  * silently logged out mid-test. A fresh pair per context makes rotation local
  * to that context. (Multiple token pairs per user coexist happily.)
  */

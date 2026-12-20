@@ -1,18 +1,27 @@
 import type { Cookies } from '@sveltejs/kit';
 import {
+	type SessionPersistence,
 	getAccessTokenCookieOptions,
 	getRefreshTokenCookieOptions,
 	getRememberMeCookieOptions
 } from '$lib/utils/cookies';
 
+export type { SessionPersistence };
+
 /**
- * Whether the session may outlive the browser. On a tenant (custom-domain)
- * host it never may: the org owner controls that domain's DNS and could
+ * How long the refresh cookie lives. On a tenant (custom-domain) host it is
+ * always `session`: the org owner controls that domain's DNS and could
  * repoint it to receive the host-only refresh cookie of returning visitors,
- * so the refresh cookie stays session-only whatever "remember me" says.
+ * so the cookie never outlives the browser, whatever "remember me" says.
+ * Elsewhere "remember me" gives `persistent` (30 days) and no "remember me"
+ * gives `bounded` (24 hours, sliding).
  */
-export function sessionRememberMe(rememberMe: boolean, locals: { tenant?: unknown }): boolean {
-	return rememberMe && !locals.tenant;
+export function sessionPersistence(
+	rememberMe: boolean,
+	locals: { tenant?: unknown }
+): SessionPersistence {
+	if (locals.tenant) return 'session';
+	return rememberMe ? 'persistent' : 'bounded';
 }
 
 export interface SessionTokens {
@@ -33,9 +42,13 @@ export interface SessionTokens {
 export function establishSession(
 	cookies: Cookies,
 	tokens: SessionTokens,
-	rememberMe: boolean
+	persistence: SessionPersistence
 ): void {
-	cookies.set('access_token', tokens.access, getAccessTokenCookieOptions(rememberMe));
-	cookies.set('refresh_token', tokens.refresh, getRefreshTokenCookieOptions(rememberMe));
-	cookies.set('remember_me', rememberMe ? 'true' : 'false', getRememberMeCookieOptions(rememberMe));
+	cookies.set('access_token', tokens.access, getAccessTokenCookieOptions());
+	cookies.set('refresh_token', tokens.refresh, getRefreshTokenCookieOptions(persistence));
+	cookies.set(
+		'remember_me',
+		persistence === 'persistent' ? 'true' : 'false',
+		getRememberMeCookieOptions(persistence)
+	);
 }

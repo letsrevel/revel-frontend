@@ -87,7 +87,7 @@ export const load: PageServerLoad = async ({ url, cookies, fetch }) => {
 
 		// Use a shorter maxAge for impersonation sessions (15 minutes = 900 seconds)
 		const cookieOptions = {
-			...getAccessTokenCookieOptions(true),
+			...getAccessTokenCookieOptions(),
 			maxAge: data.expires_in // Use the server-provided expiry time
 		};
 

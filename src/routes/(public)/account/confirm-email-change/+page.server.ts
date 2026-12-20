@@ -8,15 +8,15 @@ import {
 	backendMessage
 } from '$lib/utils/api-error-detail';
 import { log } from '$lib/server/logger';
-import { sessionRememberMe } from '$lib/server/session';
+import { sessionPersistence } from '$lib/server/session';
 import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
 import { textField } from '$lib/server/form';
 import * as m from '$lib/paraglide/messages.js';
 import { resolveReturnTarget } from '$lib/server/tenant-canonical';
 
 /**
- * Honour the user's existing remember_me preference so a session-only login
- * doesn't get silently upgraded to a 30-day persistent cookie after they
+ * Honour the user's existing remember_me preference so a non-remembered
+ * (24 h) or tenant session-only login doesn't get silently upgraded to a 30-day persistent cookie after they
  * confirm an email change. Defaults to false if absent.
  */
 function setSessionCookies(
@@ -24,12 +24,12 @@ function setSessionCookies(
 	tokens: { access?: string; refresh?: string },
 	locals: { tenant?: unknown }
 ): void {
-	const rememberMe = sessionRememberMe(cookies.get('remember_me') === 'true', locals);
+	const persistence = sessionPersistence(cookies.get('remember_me') === 'true', locals);
 	if (tokens.access) {
-		cookies.set('access_token', tokens.access, getAccessTokenCookieOptions(rememberMe));
+		cookies.set('access_token', tokens.access, getAccessTokenCookieOptions());
 	}
 	if (tokens.refresh) {
-		cookies.set('refresh_token', tokens.refresh, getRefreshTokenCookieOptions(rememberMe));
+		cookies.set('refresh_token', tokens.refresh, getRefreshTokenCookieOptions(persistence));
 	}
 }
 

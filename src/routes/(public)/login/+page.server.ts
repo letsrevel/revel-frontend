@@ -9,7 +9,7 @@ import {
 } from '$lib/api/client';
 import { extractErrorMessage } from '$lib/utils/errors';
 import { classifyOtpFailure, totpLockedMessage } from '$lib/utils/totp-lock';
-import { establishSession, sessionRememberMe } from '$lib/server/session';
+import { establishSession, sessionPersistence } from '$lib/server/session';
 import { pendingInvitationTarget } from '$lib/server/token-claim';
 import { getDemoMode, getSsoProviders } from '$lib/server/features';
 import { log } from '$lib/server/logger';
@@ -93,7 +93,7 @@ export const actions = {
 			// Success - check if we have tokens
 			if (response.response?.ok && response.data && 'access' in response.data) {
 				const { access, refresh } = response.data;
-				establishSession(cookies, { access, refresh }, sessionRememberMe(data.rememberMe, locals));
+				establishSession(cookies, { access, refresh }, sessionPersistence(data.rememberMe, locals));
 
 				// Redirect to returnUrl (same-origin only) or dashboard; a pending
 				// invitation goes to its confirmation page first.
@@ -175,7 +175,7 @@ export const actions = {
 			// Success - check if we have tokens
 			if (response.response?.ok && response.data) {
 				const { access, refresh } = response.data;
-				establishSession(cookies, { access, refresh }, sessionRememberMe(data.rememberMe, locals));
+				establishSession(cookies, { access, refresh }, sessionPersistence(data.rememberMe, locals));
 
 				// Redirect to returnUrl (same-origin only) or dashboard; a pending
 				// invitation goes to its confirmation page first.

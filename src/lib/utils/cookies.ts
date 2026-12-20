@@ -50,48 +50,51 @@ export function getClientCookieOptions(maxAge?: number) {
 }
 
 /**
- * Access token cookie options (1 hour lifetime, or session cookie)
- * @param rememberMe - If true, cookie persists for 1 hour. If false, cookie is session-only.
+ * Access token cookie options (always a 1 hour lifetime). The persistence
+ * choice affects the refresh token only.
  */
-export function getAccessTokenCookieOptions(_rememberMe = true) {
-	// Access token always has maxAge since it's short-lived (1 hour)
-	// The rememberMe flag affects the refresh token, not the access token
+export function getAccessTokenCookieOptions() {
 	return getAuthCookieOptions(60 * 60); // 1 hour
 }
 
 /**
- * Refresh token cookie options
- * @param rememberMe - If true, cookie persists for 30 days. If false, cookie is session-only.
- *
- * When rememberMe is false, the refresh token cookie becomes a "session cookie"
- * that is deleted when the browser is closed. This means the user will need to
- * log in again after closing their browser.
- *
- * When rememberMe is true, the cookie persists for 30 days (matching the backend
- * token lifetime), keeping the user logged in across browser sessions.
+ * How long the browser keeps the refresh cookie:
+ * - `persistent`: "remember me" was ticked. 30 days.
+ * - `bounded`: "remember me" was NOT ticked. 24 hours. The 24 hours slide,
+ *   because every token rotation sets the cookie again.
+ * - `session`: no maxAge. The browser drops the cookie when it closes (always
+ *   the case on tenant hosts).
  */
-export function getRefreshTokenCookieOptions(rememberMe = true) {
-	if (rememberMe) {
-		return getAuthCookieOptions(60 * 60 * 24 * 30); // 30 days
-	}
-	// Session cookie - no maxAge, expires when browser closes
-	return getAuthCookieOptions(undefined);
+export type SessionPersistence = 'persistent' | 'bounded' | 'session';
+
+const PERSISTENCE_MAX_AGE: Record<SessionPersistence, number | undefined> = {
+	persistent: 60 * 60 * 24 * 30, // 30 days, the backend token lifetime
+	bounded: 60 * 60 * 24, // 24 hours, sliding
+	session: undefined
+};
+
+/**
+ * Refresh token cookie options
+ * @param persistence - See {@link SessionPersistence}.
+ */
+export function getRefreshTokenCookieOptions(persistence: SessionPersistence = 'persistent') {
+	return getAuthCookieOptions(PERSISTENCE_MAX_AGE[persistence]);
 }
 
 /**
  * "Remember me" preference cookie options
  * This cookie stores the user's "remember me" preference so we can honor it
- * during token refresh operations.
+ * during token refresh operations. It lives as long as the refresh cookie.
  *
- * @param rememberMe - The user's preference
+ * @param persistence - See {@link SessionPersistence}.
  */
-export function getRememberMeCookieOptions(rememberMe: boolean) {
+export function getRememberMeCookieOptions(persistence: SessionPersistence) {
+	const maxAge = PERSISTENCE_MAX_AGE[persistence];
 	return {
 		path: '/',
 		httpOnly: false, // Can be read by client if needed
 		secure: !dev,
 		sameSite: 'lax' as const,
-		// Match the refresh token behavior - persistent if remembered, session if not
-		...(rememberMe ? { maxAge: 60 * 60 * 24 * 30 } : {})
+		...(maxAge !== undefined ? { maxAge } : {})
 	};
 }

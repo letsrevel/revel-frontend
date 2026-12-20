@@ -377,7 +377,9 @@ REFRESH cookie is never persisted: it is a session cookie (no `maxAge`), `rememb
 `false`, and the login page hides the "remember me" checkbox. The access cookie keeps its usual
 1 h `maxAge`, exactly as on the platform. The same rule
 applies on every path that writes the refresh cookie: login, 2FA, OIDC, email verification and the
-refresh endpoint (`sessionRememberMe` in `src/lib/server/session.ts`). This only shortens the
+refresh endpoint (`sessionPersistence` in `src/lib/server/session.ts`, which returns `session` on a
+tenant host; elsewhere it is `persistent` (30 days) with "remember me" and `bounded` (24 h, sliding)
+without). This only shortens the
 window. Revocation and binding are the backend's job (BE #1186): refresh tokens minted on a custom
 domain carry that host, and stop working as soon as the domain is no longer active (removed, failed,
 moved, or the kill switch is off).

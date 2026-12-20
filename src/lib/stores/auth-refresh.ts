@@ -29,8 +29,50 @@ export async function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
 	return locks.request(REFRESH_LOCK_NAME, fn);
 }
 
-function postRefresh(): Promise<Response> {
-	return fetch(REFRESH_ENDPOINT, { method: 'POST', credentials: 'include' });
+/**
+ * The backend accepts the previous refresh token once within this window after
+ * a rotation (REFRESH_TOKEN_REUSE_GRACE_SECONDS, revel-backend#1357).
+ */
+export const REFRESH_GRACE_MS = 30_000;
+const PENDING_REFRESH_KEY = 'revel-refresh-pending';
+
+function setPendingMarker(value: string | null): void {
+	try {
+		if (value === null) localStorage.removeItem(PENDING_REFRESH_KEY);
+		else localStorage.setItem(PENDING_REFRESH_KEY, value);
+	} catch {
+		// Storage unavailable (private mode, disabled): no marker, adopt as usual.
+	}
+}
+
+/**
+ * True while a refresh POST that started in the last REFRESH_GRACE_MS (in any
+ * tab) never got a response: the backend may have rotated the token while the
+ * browser never stored the successor (an aborted fetch, a suspended page). A
+ * cold load then refreshes instead of adopting the access cookie, so the spent
+ * token is presented inside the grace window and the session recovers.
+ */
+export function refreshMayHaveBeenLost(now = Date.now()): boolean {
+	const started = Number(readPendingMarker());
+	return started > 0 && now - started < REFRESH_GRACE_MS;
+}
+
+function readPendingMarker(): string | null {
+	try {
+		return localStorage.getItem(PENDING_REFRESH_KEY);
+	} catch {
+		return null;
+	}
+}
+
+async function postRefresh(): Promise<Response> {
+	const marker = String(Date.now());
+	setPendingMarker(marker);
+	const response = await fetch(REFRESH_ENDPOINT, { method: 'POST', credentials: 'include' });
+	// Any response: the browser has the outcome. Leave another tab's newer
+	// marker alone (refreshes overlap where Web Locks are missing).
+	if (readPendingMarker() === marker) setPendingMarker(null);
+	return response;
 }
 
 async function rejectedFingerprint(response: Response): Promise<string | null> {

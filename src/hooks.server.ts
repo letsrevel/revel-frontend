@@ -23,7 +23,7 @@ import {
 	getRememberMeCookieOptions
 } from '$lib/utils/cookies';
 import { log } from '$lib/server/logger';
-import { sessionRememberMe } from '$lib/server/session';
+import { sessionPersistence } from '$lib/server/session';
 import { handleTenant } from '$lib/server/tenant';
 import { handleTokenCapture } from '$lib/server/invitation-capture';
 import { handleTenantRouting } from '$lib/server/tenant-routing';
@@ -106,7 +106,8 @@ async function refreshSession(
 	event: Parameters<Handle>[0]['event'],
 	refreshToken: string
 ): Promise<boolean> {
-	const rememberMe = sessionRememberMe(event.cookies.get('remember_me') === 'true', event.locals);
+	const rememberedFlag = event.cookies.get('remember_me') === 'true';
+	const persistence = sessionPersistence(rememberedFlag, event.locals);
 
 	try {
 		// `event.fetch` (not the global) so `handleFetch` below rewrites this call
@@ -117,17 +118,17 @@ async function refreshSession(
 		});
 
 		if (refreshError || !data || !data.access || !data.refresh) {
-			log.warning('token_refresh_failed', { error: refreshError });
+			log.warning('token_refresh_failed', { error: refreshError, remember_me: rememberedFlag });
 			event.cookies.delete('access_token', { path: '/', httpOnly: true, sameSite: 'lax' });
 			return false;
 		}
 
-		event.cookies.set('access_token', data.access, getAccessTokenCookieOptions(rememberMe));
-		event.cookies.set('refresh_token', data.refresh, getRefreshTokenCookieOptions(rememberMe));
+		event.cookies.set('access_token', data.access, getAccessTokenCookieOptions());
+		event.cookies.set('refresh_token', data.refresh, getRefreshTokenCookieOptions(persistence));
 		event.cookies.set(
 			'remember_me',
-			rememberMe ? 'true' : 'false',
-			getRememberMeCookieOptions(rememberMe)
+			persistence === 'persistent' ? 'true' : 'false',
+			getRememberMeCookieOptions(persistence)
 		);
 
 		const decoded = decodeJWT(data.access);
