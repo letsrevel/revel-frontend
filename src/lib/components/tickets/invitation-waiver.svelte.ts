@@ -12,11 +12,15 @@ import { createQuery } from '@tanstack/svelte-query';
 import { dashboardDashboardInvitations } from '$lib/api/generated/sdk.gen';
 
 /**
- * Query-key prefix of the waiver query. A purchase invalidates it (the waiver is
- * one-shot: once the viewer holds a ticket the endpoint stops returning it).
+ * Query key of the waiver query, nested under `['event-status', eventId]` on
+ * purpose: the waiver is one-shot and every path that changes the viewer's
+ * tickets for this event (inline checkout, reservation, failed Stripe session,
+ * ticket or reservation cancel) already invalidates that prefix, so the waiver
+ * refetches with it and a cached "Complimentary" never outlives (or misses) a
+ * change. Do not move it out from under the prefix.
  */
 export function invitationWaiverKey(eventId: string): readonly unknown[] {
-	return ['invitation-waiver', eventId];
+	return ['event-status', eventId, 'invitation-waiver'];
 }
 
 /**

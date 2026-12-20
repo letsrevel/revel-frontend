@@ -25,7 +25,6 @@ import { toast } from 'svelte-sonner';
 import { CheckoutRefusedError, checkoutError, checkoutRefusedError } from './checkout-error';
 import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
 import { readAttributionFromCurrentUrl } from '$lib/utils/attribution';
-import { invitationWaiverKey } from '$lib/components/tickets/invitation-waiver.svelte';
 
 export interface CartCheckoutParams {
 	items: CheckoutGroupSchema[];
@@ -87,9 +86,6 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 
 			// Also invalidate TanStack Query cache for other components
 			queryClient.invalidateQueries({ queryKey: ['event-status', eventId] });
-			// A waived ticket uses the invitation's one-shot waiver: drop the cached
-			// "Complimentary" so a second cart shows its real price.
-			queryClient.invalidateQueries({ queryKey: invitationWaiverKey(eventId) });
 
 			// Show success toast
 			const ticketCount = response.tickets.length;
