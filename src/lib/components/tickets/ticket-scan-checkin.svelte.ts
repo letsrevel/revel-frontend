@@ -14,7 +14,7 @@ import type { ScanNote } from '$lib/components/checkin/scan-note';
 import { checkInMembershipLine, scanNoteFrom } from '$lib/components/checkin/scan-note';
 import { groupSizeOf } from './ticket-group';
 import { ScanError } from './scan-error';
-import { CheckInWindowError } from './check-in-window';
+import { CheckInWindowError, checkInWindowTitle } from './check-in-window';
 import { toCheckInTicket, type CheckInDialogTicket } from './checkin-adapter';
 
 /** A pass or member check-in refused by the window, waiting for staff to confirm or cancel. */
@@ -173,10 +173,14 @@ export function createTicketScanCheckIn(opts: Options) {
 			// Scan-initiated: the scanner shows its own error; a toast would be a second one.
 			if (variables.fromScan) return;
 			if (err instanceof CheckInWindowError) {
-				// No toast, no inline error: the dialog warns, or a standalone confirm opens
-				// (a member-report ticket, which has no dialog open).
-				if (ticketToCheckIn) {
+				// The refused ticket's own dialog warns; with no dialog open (a member-report
+				// ticket) a standalone confirm opens; any other case only toasts.
+				if (ticketToCheckIn && ticketToCheckIn.id === variables.code) {
 					checkInWindowWarning = err;
+				} else if (ticketToCheckIn) {
+					// The refusal belongs to another ticket than the open dialog: a warning
+					// there would let staff force the wrong ticket. Toast it instead.
+					toast.error(checkInWindowTitle(err));
 				} else {
 					memberReport = null;
 					windowOverride = {
@@ -244,8 +248,14 @@ export function createTicketScanCheckIn(opts: Options) {
 			data = await checkInTicketMutation.mutateAsync({ code, fromScan: true });
 		} catch (err) {
 			if (err instanceof CheckInWindowError) {
+				if (token !== lookupToken) {
+					// The scanner was closed or reopened meanwhile: a newer session owns the
+					// override, so do not replace it. The toast is the only feedback.
+					toast.error(checkInWindowTitle(err));
+					throw new ScanError(checkInWindowTitle(err), { cause: err });
+				}
 				// Not a scan failure: ask staff. Close the scanner like a success would.
-				if (token === lookupToken) closeScanner();
+				closeScanner();
 				windowOverride = { error: err, code, successMessage };
 				return;
 			}

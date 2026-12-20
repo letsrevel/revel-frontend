@@ -157,9 +157,10 @@
 	});
 
 	// The warning appears after a failed attempt: move focus to Cancel (the safe
-	// choice) so "Check in anyway" is never reached by accident.
+	// choice) so "Check in anyway" is never reached by accident. Cancel is disabled
+	// while the request is pending, so wait until it is enabled.
 	$effect(() => {
-		if (windowWarning && cancelButtonEl) cancelButtonEl.focus();
+		if (windowWarning && !isLoading && cancelButtonEl) cancelButtonEl.focus();
 	});
 
 	/**

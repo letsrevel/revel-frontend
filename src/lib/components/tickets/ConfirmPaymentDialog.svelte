@@ -69,7 +69,7 @@
 				</p>
 			{/if}
 
-			{#if isComplimentary(ticket.sale_source) && ticket.tier?.price_type === 'pwyc'}
+			{#if isComplimentary(ticket.sale_source)}
 				<p class="text-sm font-medium text-foreground" data-testid="complimentary-price">
 					{m['ticketPrice.complimentary']()}
 				</p>

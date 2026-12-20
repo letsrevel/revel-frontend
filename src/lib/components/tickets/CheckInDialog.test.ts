@@ -273,6 +273,33 @@ describe('CheckInDialog check-in window warning (#1526)', () => {
 		await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
 	});
 
+	it('waits for Cancel to be enabled before focusing it', async () => {
+		const props = {
+			isOpen: true,
+			ticket: toCheckInTicket(base as unknown as AdminTicketSchema),
+			needsPaymentConfirmation: false,
+			onConfirm: vi.fn(),
+			onCancel: vi.fn(),
+			windowWarning: warn('check_in_closed'),
+			onForce: vi.fn()
+		};
+		const focused: HTMLElement[] = [];
+		const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+			this: HTMLElement
+		) {
+			focused.push(this);
+		});
+		const { rerender } = render(CheckInDialog, { props: { ...props, isLoading: true } });
+		const cancel = screen.getByRole('button', { name: 'Cancel' });
+		expect(cancel).toBeDisabled();
+		// A focus() on a disabled button is a silent no-op, so it must not be tried yet.
+		await new Promise((r) => setTimeout(r, 20));
+		expect(focused).not.toContain(cancel);
+		await rerender({ ...props, isLoading: false });
+		await vi.waitFor(() => expect(focused).toContain(cancel));
+		focusSpy.mockRestore();
+	});
+
 	it('shows no warning and the normal button without a window refusal', () => {
 		renderDialog(toCheckInTicket(base as unknown as AdminTicketSchema));
 		expect(screen.queryByTestId('checkin-window-warning')).not.toBeInTheDocument();

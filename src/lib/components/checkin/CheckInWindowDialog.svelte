@@ -43,6 +43,9 @@
 <Dialog {open} onOpenChange={(value) => !value && !pending && onCancel()}>
 	<DialogContent
 		class="sm:max-w-md"
+		showCloseButton={!pending}
+		escapeKeydownBehavior={pending ? 'ignore' : 'close'}
+		interactOutsideBehavior={pending ? 'ignore' : 'close'}
 		onOpenAutoFocus={(event) => {
 			event.preventDefault();
 			cancelEl?.focus();

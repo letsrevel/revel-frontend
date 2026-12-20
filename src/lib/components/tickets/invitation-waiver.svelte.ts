@@ -66,11 +66,12 @@ export function createInvitationWaiver(options: Options): { readonly waivesPurch
 
 	return {
 		get waivesPurchase(): boolean {
-			// Loading, refetching or failed: false, so the normal price shows. A cached
+			// Loading, refetching, paused (offline refetch: isFetching is false but
+			// fetchStatus is 'paused') or failed: false, so the normal price shows. A cached
 			// "waived" is never trusted while a refetch may be about to retract it.
 			return (
 				query.isSuccess &&
-				!query.isFetching &&
+				query.fetchStatus === 'idle' &&
 				(query.data?.results ?? []).some((i) => i.waives_purchase)
 			);
 		}

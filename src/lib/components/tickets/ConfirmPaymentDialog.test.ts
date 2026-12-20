@@ -78,3 +78,15 @@ describe('ConfirmPaymentDialog complimentary ticket (#1530)', () => {
 		expect(onConfirm).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe('ConfirmPaymentDialog complimentary fixed-price ticket (#1530)', () => {
+	it('shows Complimentary whatever the tier price type is', () => {
+		renderDialog({
+			id: 'F',
+			status: 'pending',
+			sale_source: 'box_office_comp',
+			tier: { name: 'GA', payment_method: 'offline', price_type: 'fixed', currency: 'EUR' }
+		});
+		expect(screen.getByText('Complimentary')).toBeInTheDocument();
+	});
+});

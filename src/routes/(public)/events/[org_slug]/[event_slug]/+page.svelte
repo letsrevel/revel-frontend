@@ -308,17 +308,6 @@
 		data.isAuthenticated || (event.can_attend_without_login && event.requires_ticket)
 	);
 
-	const waiver = createInvitationWaiver({
-		getEventId: () => event.id,
-		getAccessToken: () => authStore.accessToken,
-		getEnabled: () =>
-			shouldProbeWaiver({
-				isAuthenticated: data.isAuthenticated,
-				requiresTicket: event.requires_ticket,
-				tierCount: ticketTiers.length
-			})
-	});
-
 	// Cart purchase orchestration (#853 Task 5): authed + guest checkout
 	// controllers, the guest identity, the checkout sheet's open/error state,
 	// and the confirm-time submit handlers — extracted to keep this file under
@@ -338,6 +327,17 @@
 		setShowMyTicketModal: (open) => {
 			showMyTicketModal = open;
 		}
+	});
+	// After purchaseFlow: the gate reads the same live auth value as the checkout sheet.
+	const waiver = createInvitationWaiver({
+		getEventId: () => event.id,
+		getAccessToken: () => authStore.accessToken,
+		getEnabled: () =>
+			shouldProbeWaiver({
+				isAuthenticated: purchaseFlow.isAuthenticated,
+				requiresTicket: event.requires_ticket,
+				tierCount: ticketTiers.length
+			})
 	});
 
 	// Chart threaded from the registry (shared across every registered

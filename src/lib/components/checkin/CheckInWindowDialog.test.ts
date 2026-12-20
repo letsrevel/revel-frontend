@@ -12,11 +12,14 @@ const error = (code: 'check_in_not_open' | 'check_in_closed') =>
 		closes_at: '2026-12-21T02:00:00Z'
 	});
 
-function setup(code: 'check_in_not_open' | 'check_in_closed' = 'check_in_not_open') {
+function setup(
+	code: 'check_in_not_open' | 'check_in_closed' = 'check_in_not_open',
+	pending = false
+) {
 	const onConfirm = vi.fn();
 	const onCancel = vi.fn();
 	render(CheckInWindowDialog, {
-		props: { open: true, error: error(code), onConfirm, onCancel }
+		props: { open: true, error: error(code), pending, onConfirm, onCancel }
 	});
 	return { onConfirm, onCancel };
 }
@@ -46,5 +49,19 @@ describe('CheckInWindowDialog', () => {
 		expect(onConfirm).toHaveBeenCalledTimes(1);
 		await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 		expect(onCancel).toHaveBeenCalledTimes(1);
+	});
+
+	it('cancels on Escape when idle', async () => {
+		const { onCancel } = setup();
+		await userEvent.keyboard('{Escape}');
+		expect(onCancel).toHaveBeenCalledTimes(1);
+	});
+
+	it('blocks every dismissal route while pending', async () => {
+		const { onCancel } = setup('check_in_not_open', true);
+		expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+		await userEvent.keyboard('{Escape}');
+		expect(onCancel).not.toHaveBeenCalled();
+		expect(screen.getByRole('alert')).toBeInTheDocument();
 	});
 });

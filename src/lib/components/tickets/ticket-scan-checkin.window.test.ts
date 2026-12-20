@@ -164,6 +164,24 @@ describe('check-in window refusal (#1526)', () => {
 			expect(flow.checkInWindowWarning).toBeNull();
 		});
 
+		it('does not bind a refusal to a different ticket open in the dialog', async () => {
+			let resolveA: (v: unknown) => void = () => undefined;
+			vi.mocked(eventadminticketsCheckInTicket).mockImplementationOnce(
+				() => new Promise((r) => (resolveA = r)) as never
+			);
+			const flow = make();
+			flow.openCheckIn(TICKET as never);
+			flow.submitCheckIn();
+			flow.openCheckIn({ ...TICKET, id: 'tkt-2' } as never);
+
+			resolveA(windowFailure);
+			await flush();
+
+			expect(flow.checkInWindowWarning).toBeNull();
+			expect(flow.windowOverride).toBeNull();
+			expect(toastError).toHaveBeenCalledTimes(1);
+		});
+
 		it('still toasts any other error', async () => {
 			vi.mocked(eventadminticketsCheckInTicket).mockResolvedValue({
 				data: undefined,
@@ -216,6 +234,36 @@ describe('check-in window refusal (#1526)', () => {
 			flow.cancelWindowOverride();
 			expect(flow.windowOverride).toBeNull();
 			expect(eventadminticketsCheckInTicket).toHaveBeenCalledTimes(1);
+		});
+
+		it('a stale refused scan does not replace the newer session override', async () => {
+			let resolveA: (v: unknown) => void = () => undefined;
+			vi.mocked(eventadminticketsCheckInTicket)
+				.mockImplementationOnce(() => new Promise((r) => (resolveA = r)) as never)
+				.mockResolvedValueOnce(windowFailure as never)
+				.mockResolvedValueOnce(checkedInOk as never);
+			const PASS_A = 'series:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+			const PASS_B = 'series:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+			const flow = make();
+			flow.showQRScanner = true;
+			const scanA = flow.handleQRScan(PASS_A);
+			const settledA = scanA.catch((e: unknown) => e);
+
+			flow.showQRScanner = false;
+			flow.showQRScanner = true;
+			await flow.handleQRScan(PASS_B);
+			expect(flow.windowOverride?.code).toBe(PASS_B);
+
+			resolveA(windowFailure);
+			await settledA;
+			expect(flow.windowOverride?.code).toBe(PASS_B);
+			expect(toastError).toHaveBeenCalledTimes(1);
+
+			await flow.confirmWindowOverride();
+			expect(vi.mocked(eventadminticketsCheckInTicket).mock.calls[2][0]).toMatchObject({
+				path: { code: PASS_B },
+				body: { force: true }
+			});
 		});
 
 		it('toasts the reason when the forced retry fails', async () => {

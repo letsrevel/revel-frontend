@@ -1,6 +1,6 @@
 import { render, waitFor } from '@testing-library/svelte';
-import { QueryClient } from '@tanstack/svelte-query';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { QueryClient, onlineManager } from '@tanstack/svelte-query';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import WaiverProbe from './InvitationWaiverProbe.svelte';
 import { shouldProbeWaiver } from './invitation-waiver.svelte';
@@ -76,6 +76,21 @@ describe('createInvitationWaiver refetch (#1530)', () => {
 
 		// The next answer never arrives: the cached true must not show meanwhile.
 		sdk.dashboardDashboardInvitations.mockReturnValueOnce(new Promise(() => undefined));
+		void client.invalidateQueries({ queryKey: ['event-status', 'evt-1'] });
+		await waitFor(() => expect(getByTestId('waiver')).toHaveTextContent('no'));
+	});
+});
+
+describe('createInvitationWaiver offline refetch (#1530)', () => {
+	afterEach(() => onlineManager.setOnline(true));
+
+	it('drops a cached "waived" while a refetch is paused offline', async () => {
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		sdk.dashboardDashboardInvitations.mockResolvedValueOnce(result([true]));
+		const { getByTestId } = setup({ token: 'tok', enabled: true }, client);
+		await waitFor(() => expect(getByTestId('waiver')).toHaveTextContent('yes'));
+
+		onlineManager.setOnline(false);
 		void client.invalidateQueries({ queryKey: ['event-status', 'evt-1'] });
 		await waitFor(() => expect(getByTestId('waiver')).toHaveTextContent('no'));
 	});
