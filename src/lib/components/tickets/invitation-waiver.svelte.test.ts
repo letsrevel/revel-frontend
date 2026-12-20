@@ -3,6 +3,7 @@ import { QueryClient } from '@tanstack/svelte-query';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import WaiverProbe from './InvitationWaiverProbe.svelte';
+import { shouldProbeWaiver } from './invitation-waiver.svelte';
 
 const sdk = vi.hoisted(() => ({ dashboardDashboardInvitations: vi.fn() }));
 vi.mock('$lib/api/generated/sdk.gen', () => sdk);
@@ -60,5 +61,16 @@ describe('createInvitationWaiver (#1530)', () => {
 		await waitFor(() => expect(sdk.dashboardDashboardInvitations).toHaveBeenCalled());
 		await new Promise((r) => setTimeout(r, 20));
 		expect(getByTestId('waiver')).toHaveTextContent('no');
+	});
+});
+
+describe('shouldProbeWaiver (#1530)', () => {
+	it.each([
+		[{ isAuthenticated: true, requiresTicket: true, tierCount: 2 }, true],
+		[{ isAuthenticated: false, requiresTicket: true, tierCount: 2 }, false],
+		[{ isAuthenticated: true, requiresTicket: false, tierCount: 2 }, false],
+		[{ isAuthenticated: true, requiresTicket: true, tierCount: 0 }, false]
+	])('%o -> %s', (input, expected) => {
+		expect(shouldProbeWaiver(input)).toBe(expected);
 	});
 });

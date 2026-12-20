@@ -11,10 +11,31 @@
 import { createQuery } from '@tanstack/svelte-query';
 import { dashboardDashboardInvitations } from '$lib/api/generated/sdk.gen';
 
+/**
+ * Query-key prefix of the waiver query. A purchase invalidates it (the waiver is
+ * one-shot: once the viewer holds a ticket the endpoint stops returning it).
+ */
+export function invitationWaiverKey(eventId: string): readonly unknown[] {
+	return ['invitation-waiver', eventId];
+}
+
+/**
+ * Whether to ask for the waiver at all: a signed-in viewer (an anonymous buyer
+ * is the only kind of guest; guests are never waived) on an event that sells
+ * tickets and has tiers to buy.
+ */
+export function shouldProbeWaiver(opts: {
+	isAuthenticated: boolean;
+	requiresTicket: boolean;
+	tierCount: number;
+}): boolean {
+	return opts.isAuthenticated && opts.requiresTicket && opts.tierCount > 0;
+}
+
 interface Options {
 	getEventId: () => string;
 	getAccessToken: () => string | null;
-	/** Signed-in, non-guest viewer AND the event has purchasable ticket tiers. */
+	/** Usually `shouldProbeWaiver(...)`; the query also needs an access token. */
 	getEnabled: () => boolean;
 }
 
@@ -23,7 +44,7 @@ export function createInvitationWaiver(options: Options): { readonly waivesPurch
 		const token = options.getAccessToken();
 		const eventId = options.getEventId();
 		return {
-			queryKey: ['invitation-waiver', eventId, token ? 'auth' : 'anon'],
+			queryKey: [...invitationWaiverKey(eventId), token ? 'auth' : 'anon'],
 			queryFn: async () => {
 				const res = await dashboardDashboardInvitations({
 					query: { event_id: eventId },
@@ -33,7 +54,9 @@ export function createInvitationWaiver(options: Options): { readonly waivesPurch
 				return res.data;
 			},
 			enabled: options.getEnabled() && !!token,
-			retry: false
+			retry: false,
+			// Refetch on every mount: a cached "waived" must not outlive a purchase.
+			staleTime: 0
 		};
 	});
 
