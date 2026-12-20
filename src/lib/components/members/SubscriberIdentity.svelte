@@ -28,7 +28,9 @@
 </script>
 
 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-	<span class={nameClass}>{label}</span>
+	<!-- min-w-0 + break-words: a long unbroken email used as the label wraps
+	     instead of pushing the row past a phone-width dialog. -->
+	<span class="min-w-0 break-words {nameClass}">{label}</span>
 	{#if isAccountless(row)}
 		<StatusBadge tone="neutral" size="sm" label={m['memberRegister.badgeNoAccount']()} />
 	{/if}

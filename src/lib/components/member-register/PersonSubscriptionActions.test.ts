@@ -291,10 +291,13 @@ describe('account-less entry subscription button', () => {
 				plan('p4', { payment_method: 'free' })
 			])
 		);
-		renderSheet(makeUnlinked(), on);
+		const sheet = renderSheet(makeUnlinked(), on);
 		await userEvent.click(await screen.findByRole('button', { name: 'Add subscription' }));
 		const dialogs = await screen.findAllByRole('dialog');
-		return dialogs.find((d) => within(d).queryByTestId('subscription-fixed-record')) as HTMLElement;
+		const dlg = dialogs.find((d) =>
+			within(d).queryByTestId('subscription-fixed-record')
+		) as HTMLElement;
+		return Object.assign(dlg, { switchTo: sheet.switchTo });
 	}
 
 	it('modal lists only offline active plans of the entry tier and shows the note', async () => {
@@ -341,6 +344,20 @@ describe('account-less entry subscription button', () => {
 			expect(screen.queryByTestId('person-manage-subscription')).not.toBeInTheDocument()
 		);
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('shows the button again for another entry after a flag-off 404 hid it', async () => {
+		sdk.createRecordSub.mockResolvedValue({ error: { detail: 'nf' }, response: { status: 404 } });
+		sdk.version.mockResolvedValue({ data: { features: { accountless_subscriptions: false } } });
+		const dlg = await openCreate();
+		await waitFor(() => expect(within(dlg).getAllByRole('option').length).toBe(2));
+		await userEvent.selectOptions(within(dlg).getByLabelText('Plan'), 'p1');
+		await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));
+		await waitFor(() =>
+			expect(screen.queryByTestId('person-manage-subscription')).not.toBeInTheDocument()
+		);
+		await dlg.switchTo(makeUnlinked({ id: 'r3', full_name: 'Carla Neri' }));
+		expect(await screen.findByTestId('person-manage-subscription')).toBeInTheDocument();
 	});
 
 	it('says the entry or plan is gone on a 404 while the flag is still on', async () => {

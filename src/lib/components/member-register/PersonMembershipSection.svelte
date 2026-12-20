@@ -78,8 +78,11 @@
 	);
 
 	let manageOpen = $state(false);
-	// The route answered 404 (flag turned off meanwhile): hide the button, no error.
-	let hiddenAfter404 = $state(false);
+	// The route answered 404 and the flag is now off: hide the button, no error.
+	// Tied to the entry id, so it never carries over to another entry in the sheet
+	// (no {#key} here: a remount would close a drawer that is open).
+	let hiddenForRecordId = $state<string | null>(null);
+	const hiddenAfter404 = $derived(!!record.id && hiddenForRecordId === record.id);
 	let subscriptionActions = $state<{ openManage: () => void } | null>(null);
 	// Account-less register entries have no member row, hence no subscription.
 	const showSubscription = $derived(
@@ -218,7 +221,7 @@
 							{organization}
 							{accessToken}
 							{record}
-							onUnavailable={() => (hiddenAfter404 = true)}
+							onUnavailable={() => (hiddenForRecordId = record.id ?? null)}
 						/>
 					{/key}
 				{/if}
