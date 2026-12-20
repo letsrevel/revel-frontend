@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.59.0] - 2026-12-20
+
 ### Added
 - Check-in: when a scan or a manual check-in is refused because check-in is not open yet or has closed, staff see the window times (in the event's timezone) and can choose "Check in anyway". This works for tickets, series passes and membership cards. Needs backend 3.26.0 or later. (#1526)
 - Complimentary tickets: comp tickets (box office or invitation) show "Complimentary" in the check-in and confirm-payment dialogs instead of a price field, and no longer offer "Revert to Pending". At checkout, an invitee whose invitation waives the purchase sees "Complimentary" as the total for a single ticket. Needs backend 3.26.0 or later. (#1530)
