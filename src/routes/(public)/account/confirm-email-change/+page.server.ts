@@ -15,8 +15,8 @@ import * as m from '$lib/paraglide/messages.js';
 import { resolveReturnTarget } from '$lib/server/tenant-canonical';
 
 /**
- * Honour the user's existing remember_me preference so a session-only login
- * doesn't get silently upgraded to a 30-day persistent cookie after they
+ * Honour the user's existing remember_me preference so a non-remembered
+ * (24 h) or tenant session-only login doesn't get silently upgraded to a 30-day persistent cookie after they
  * confirm an email change. Defaults to false if absent.
  */
 function setSessionCookies(

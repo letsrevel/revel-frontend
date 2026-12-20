@@ -658,7 +658,8 @@ class AuthStore {
 	 * IMPERSONATION sessions (access cookie, NO refresh cookie). `setAccessToken` handles impersonation-aware scheduling (it
 	 * schedules a logout at expiry rather than a refresh).
 	 */
-	async loadSessionToken(): Promise<void> {
+	async loadSessionToken({ releaseGateOnFailure = true } = {}): Promise<void> {
+		const gen = this._sessionGen;
 		try {
 			const response = await fetch('/api/auth/session-token', {
 				method: 'GET',
@@ -674,16 +675,14 @@ class AuthStore {
 				throw new Error('No access token returned from session-token endpoint');
 			}
 
-			// Respect a logout that happened while this fetch was in flight.
-			if (this._isLoggingOut) {
-				return;
-			}
+			// A logout or swap landed during the fetch: the newer session decides.
+			if (this._isLoggingOut || gen !== this._sessionGen) return;
 
 			this.setAccessToken(data.access);
 		} catch (error) {
-			// No token is coming from this bootstrap — release gated requests
-			// (unlike refresh failures, this path does not force a logout).
-			this.settleBootstrapGate();
+			// No token from here: release gated requests (no forced logout). A caller
+			// that falls back to a refresh keeps them held (the refresh settles it).
+			if (releaseGateOnFailure) this.settleBootstrapGate();
 			throw error;
 		}
 	}

@@ -107,6 +107,8 @@ describe('root layout: cold bootstrap', () => {
 		await settle();
 
 		expect(store.loadSessionToken).toHaveBeenCalledTimes(1);
+		// Requests stay held through the fallback instead of going out anonymously.
+		expect(store.loadSessionToken).toHaveBeenCalledWith({ releaseGateOnFailure: false });
 		expect(store.refreshAccessToken).toHaveBeenCalledTimes(1);
 		expect(store.initialize).toHaveBeenCalledTimes(1);
 	});
@@ -121,7 +123,7 @@ describe('root layout: cold bootstrap', () => {
 		});
 		await settle();
 
-		expect(store.loadSessionToken).toHaveBeenCalledTimes(1);
+		expect(store.loadSessionToken).toHaveBeenCalledWith({ releaseGateOnFailure: true });
 		expect(store.refreshAccessToken).not.toHaveBeenCalled();
 		expect(store.initialize).not.toHaveBeenCalled();
 	});
@@ -140,11 +142,13 @@ describe('root layout: cold bootstrap', () => {
 	});
 
 	// The access cookie changed between the SSR and the session-token fetch (a
-	// sign-in as someone else in another tab). The store was empty, so nothing in
-	// memory is replaced: the token is adopted, exactly as the refresh path did
-	// before (it also had nothing to compare against on a cold load). No swap, no
-	// sign-out, no identity-switch reload.
-	it('keeps the earlier behaviour when the adopted token is another user', async () => {
+	// sign-in as someone else in another tab). The store was empty, so the
+	// bootstrap adopts the token without comparing identities, exactly as the
+	// refresh path did before (it had nothing to compare against on a cold load
+	// either). This pins the bootstrap only: the identity effects that run when
+	// the server fingerprint changes are unchanged and covered in
+	// layout-identity-recovery.test.ts (this store stub is not reactive).
+	it("bootstraps another user's token without an identity comparison, as before", async () => {
 		const ssrFingerprint = await identityFingerprint('user-a', { isImpersonated: false });
 		store.loadSessionToken.mockImplementation(async () => {
 			store.accessToken = jwtFor('user-b');

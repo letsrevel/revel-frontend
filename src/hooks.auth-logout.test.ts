@@ -14,7 +14,12 @@ vi.mock('$lib/server/logger', () => ({
 import { log } from '$lib/server/logger';
 import { handleAuth } from './hooks.server';
 
-function run(method: string, pathname: string, rememberMe?: string) {
+function run(
+	method: string,
+	pathname: string,
+	rememberMe?: string,
+	locals: Record<string, unknown> = {}
+) {
 	const cookies = {
 		get: vi.fn((name: string) =>
 			name === 'refresh_token'
@@ -34,7 +39,7 @@ function run(method: string, pathname: string, rememberMe?: string) {
 		promise: handleAuth({
 			event: {
 				cookies,
-				locals: {},
+				locals,
 				request: new Request(`http://localhost:5173${pathname}`, { method }),
 				url: new URL(`http://localhost:5173${pathname}`),
 				params: {},
@@ -86,5 +91,46 @@ describe('handleAuth: failed refresh logging', () => {
 			'token_refresh_failed',
 			expect.objectContaining({ remember_me: false })
 		);
+	});
+});
+
+describe('handleAuth: SSR refresh cookie persistence', () => {
+	const access = `h.${btoa(JSON.stringify({ user_id: 'u1', exp: 9_999_999_999 }))}.s`;
+
+	beforeEach(() => {
+		tokenRefreshMock.mockReset();
+		tokenRefreshMock.mockResolvedValue({
+			data: { access, refresh: 'RT-rotated' },
+			error: undefined
+		});
+	});
+
+	function refreshCookie(cookies: ReturnType<typeof run>['cookies'], name: string) {
+		const call = cookies.set.mock.calls.find(([n]) => n === name);
+		if (!call) throw new Error(`${name} not set`);
+		return { value: call[1] as string, options: call[2] as { maxAge?: number } };
+	}
+
+	it('keeps a remembered session for 30 days', async () => {
+		const { cookies, promise } = run('GET', '/', 'true');
+		await promise;
+		expect(refreshCookie(cookies, 'refresh_token').options.maxAge).toBe(60 * 60 * 24 * 30);
+		expect(refreshCookie(cookies, 'remember_me').value).toBe('true');
+	});
+
+	it('slides a non-remembered session to 24 hours on every rotation', async () => {
+		for (const flag of ['false', undefined]) {
+			const { cookies, promise } = run('GET', '/', flag);
+			await promise;
+			expect(refreshCookie(cookies, 'refresh_token').options.maxAge).toBe(60 * 60 * 24);
+			expect(refreshCookie(cookies, 'remember_me').value).toBe('false');
+		}
+	});
+
+	it('keeps the refresh cookie session-only on a tenant host, even when remembered', async () => {
+		const { cookies, promise } = run('GET', '/', 'true', { tenant: { id: 'org' } });
+		await promise;
+		expect(refreshCookie(cookies, 'refresh_token').options.maxAge).toBeUndefined();
+		expect(refreshCookie(cookies, 'remember_me').value).toBe('false');
 	});
 });

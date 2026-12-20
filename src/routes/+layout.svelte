@@ -110,11 +110,13 @@
 		const acquire =
 			mode === 'refresh'
 				? authStore.refreshAccessToken()
-				: authStore.loadSessionToken().catch((err: unknown) => {
-						// A swap or sign-out superseded this bootstrap: it decides now.
-						if (impersonated || generation !== bootstrapGeneration) throw err;
-						return authStore.refreshAccessToken();
-					});
+				: authStore
+						.loadSessionToken({ releaseGateOnFailure: impersonated })
+						.catch((err: unknown) => {
+							// A swap or sign-out superseded this bootstrap: it decides now.
+							if (impersonated || generation !== bootstrapGeneration) throw err;
+							return authStore.refreshAccessToken();
+						});
 		initializationPromise = acquire
 			.then(async () => {
 				// A session swap may have superseded this bootstrap while the token
