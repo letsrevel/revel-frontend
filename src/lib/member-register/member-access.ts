@@ -36,6 +36,24 @@ export async function fetchMemberAccess(
 }
 
 /**
+ * Refresh every view of subscriptions and their payments: the staff list, an
+ * open drawer (subscription + payments), the org-wide payments ledger and the
+ * person sheet's access row. A register write (merge, unlink, end, edit, link)
+ * can move or cancel an account-less entry's subscription server-side.
+ */
+export async function invalidateSubscriptionViews(
+	queryClient: QueryClient,
+	slug: string
+): Promise<void> {
+	await Promise.all([
+		queryClient.invalidateQueries({ queryKey: ['organization', slug, 'subscriptions'] }),
+		queryClient.invalidateQueries({ queryKey: ['organization', slug, 'subscription'] }),
+		queryClient.invalidateQueries({ queryKey: ['organization', slug, 'subscription-payments'] }),
+		queryClient.invalidateQueries({ queryKey: memberAccessPrefix(slug) })
+	]);
+}
+
+/**
  * Refresh everything a member write can change: the members list, the register
  * (and its duplicates scan), the person sheet's single-member lookup (outside
  * the list prefix, so a note save does not refetch it) and the subscriptions
@@ -49,7 +67,7 @@ export async function invalidateAfterMemberWrite(
 		queryClient.invalidateQueries({ queryKey: membersListKey(slug) }),
 		invalidateRegister(queryClient, slug, true),
 		queryClient.invalidateQueries({ queryKey: memberAccessPrefix(slug) }),
-		queryClient.invalidateQueries({ queryKey: ['organization', slug, 'subscriptions'] }),
+		invalidateSubscriptionViews(queryClient, slug),
 		// The backend ends a pending invitation when the account becomes a member by
 		// any route (approval, direct add, ...), not only by accepting it.
 		invalidateInvitations(queryClient, slug)

@@ -55,6 +55,19 @@ describe('changePlanState', () => {
 	});
 });
 
+describe('changePlanState for an account-less row', () => {
+	it('is hidden (terminal) whatever the status', () => {
+		for (const s of ['pending', 'active', 'paused'] as const) {
+			expect(changePlanState({ ...sub(s), user_id: null, record_id: 'rec-1' })).toBe('terminal');
+		}
+	});
+	it('is unchanged when the row has an account', () => {
+		expect(changePlanState({ ...sub('active'), user_id: 'u1', record_id: 'rec-1' })).toBe(
+			'allowed'
+		);
+	});
+});
+
 describe('eligibleChangePlans', () => {
 	const current = plan({ id: 'cur' });
 

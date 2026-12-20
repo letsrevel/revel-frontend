@@ -12946,5 +12946,11 @@
 	"authLinks.signedInAs": "Du bist als {email} angemeldet. Wenn du fortfährst, verlässt du dieses Konto.",
 	"authLinks.signedIn": "Du bist bereits angemeldet. Wenn du fortfährst, verlässt du dieses Konto.",
 	"authLinks.notNow": "Nicht jetzt",
-	"markdown.regionLabel": "Formatierter Text"
+	"markdown.regionLabel": "Formatierter Text",
+	"accountlessSubs.entryLabel": "Registereintrag",
+	"accountlessSubs.createNote": "Dieser Eintrag hat kein Konto. Die Person erhält durch dieses Abo keinen Zugang und keine Benachrichtigungen.",
+	"accountlessSubs.noPlans": "Die Stufe dieses Eintrags hat keinen aktiven Offline-Plan. Lege zuerst einen in den Stufeneinstellungen an.",
+	"memberRegister.errorNeedsSubscriptionsPermission": "Dafür brauchst du zusätzlich die Berechtigung „Abonnements verwalten“, weil dabei ein laufendes Abo gekündigt oder verschoben wird.",
+	"a11y.removeNamed": "{name} entfernen",
+	"accountlessSubs.goneError": "Dieser Eintrag oder dieser Plan existiert nicht mehr. Schließe den Dialog und prüfe das Register."
 }

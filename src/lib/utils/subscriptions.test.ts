@@ -824,3 +824,31 @@ describe('canSwitchToPlan billing calendar', () => {
 		expect(canSwitchToPlan(sub, { ...target, period_alignment: 'calendar' })).toBe(false);
 	});
 });
+
+describe('getAvailableActions for an account-less row', () => {
+	const base = (status: string) =>
+		({
+			status,
+			user_id: null,
+			record_id: 'rec-1',
+			cancel_at_period_end: false,
+			plan: { payment_method: 'offline' }
+		}) as unknown as Parameters<typeof getAvailableActions>[0];
+
+	it('never offers pause, resume or revive; keeps recordPayment and cancel', () => {
+		for (const status of ['active', 'paused', 'cancelled', 'expired', 'past_due']) {
+			const a = getAvailableActions(base(status));
+			expect(a.pause).toBe(false);
+			expect(a.resume).toBe(false);
+			expect(a.revive).toBe(false);
+		}
+		const active = getAvailableActions(base('active'));
+		expect(active.recordPayment).toBe(true);
+		expect(active.cancel).toBe(true);
+	});
+
+	it('still offers pause for the same row with an account', () => {
+		const withAccount = { ...base('active'), user_id: 'u1' } as ReturnType<typeof base>;
+		expect(getAvailableActions(withAccount).pause).toBe(true);
+	});
+});

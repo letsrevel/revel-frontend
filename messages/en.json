@@ -12946,5 +12946,11 @@
 	"authLinks.signedInAs": "You are signed in as {email}. If you continue, you leave that account.",
 	"authLinks.signedIn": "You are already signed in. If you continue, you leave that account.",
 	"authLinks.notNow": "Not now",
-	"markdown.regionLabel": "Formatted text"
+	"markdown.regionLabel": "Formatted text",
+	"accountlessSubs.entryLabel": "Register entry",
+	"accountlessSubs.createNote": "This entry has no account. The person gets no access and no notices from this subscription.",
+	"accountlessSubs.noPlans": "This entry's tier has no active offline plan. Add one in the tier settings first.",
+	"memberRegister.errorNeedsSubscriptionsPermission": "You also need the Manage subscriptions permission for this, because it cancels or moves a live subscription.",
+	"a11y.removeNamed": "Remove {name}",
+	"accountlessSubs.goneError": "This entry or this plan no longer exists. Close this dialog and check the register."
 }

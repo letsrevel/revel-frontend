@@ -6,6 +6,8 @@
 		OrganizationAdminDetailSchema,
 		PlanSchema,
 		OrganizationMemberSchema,
+		MembershipRecordSchema,
+		RecordSubscriptionCreateSchema,
 		SubscriptionCreateSchema
 	} from '$lib/api/generated/types.gen';
 	import { authStore } from '$lib/stores/auth.svelte';
@@ -40,6 +42,12 @@
 		 * replaced by their name and cannot be changed.
 		 */
 		fixedMember?: OrganizationMemberSchema | null;
+		/**
+		 * Account-less register entry: the entry is fixed, only offline plans of its
+		 * tier are offered, and the submit goes to `onSubmitRecord`.
+		 */
+		fixedRecord?: MembershipRecordSchema | null;
+		onSubmitRecord?: (payload: RecordSubscriptionCreateSchema) => void;
 	}
 
 	const {
@@ -49,7 +57,9 @@
 		onSubmit,
 		isSubmitting = false,
 		submitError = null,
-		fixedMember = null
+		fixedMember = null,
+		fixedRecord = null,
+		onSubmitRecord
 	}: Props = $props();
 	const accessToken = $derived(authStore.accessToken);
 
@@ -83,8 +93,13 @@
 	// Online plans are excluded: the backend refuses staff-created subscriptions on them,
 	// because only the member themselves can approve the payment.
 	const selectablePlans = $derived(
-		(plansQuery.data ?? []).filter((p) => p.payment_method !== 'online')
+		fixedRecord
+			? (plansQuery.data ?? []).filter(
+					(p) => p.payment_method === 'offline' && p.tier_id === fixedRecord.tier_id
+				)
+			: (plansQuery.data ?? []).filter((p) => p.payment_method !== 'online')
 	);
+	const recordName = $derived(fixedRecord ? fixedRecord.full_name || fixedRecord.email || '' : '');
 	// Derived from the UNfiltered list on purpose — the hint explains why online
 	// plans are missing, so it must key off their existence, not their absence.
 	const hasOnlinePlans = $derived(
@@ -131,7 +146,7 @@
 
 	function validate(): boolean {
 		errors = {};
-		if (!selectedMember || !selectedMember.user.id) {
+		if (!fixedRecord && (!selectedMember || !selectedMember.user.id)) {
 			errors.user = m['orgAdmin.members.subscriptions.create.errors.userRequired']();
 			return false;
 		}
@@ -145,6 +160,18 @@
 	function handleSubmit(e: Event) {
 		e.preventDefault();
 		if (!validate()) return;
+		if (fixedRecord) {
+			const body: RecordSubscriptionCreateSchema = { plan_id: planId };
+			if (recordInitial) {
+				body.initial_payment_amount = amount;
+				body.initial_payment_currency =
+					currency as RecordSubscriptionCreateSchema['initial_payment_currency'];
+				body.initial_payment_notes = notes;
+				if (occurredAt) body.initial_payment_occurred_at = occurredAt;
+			}
+			onSubmitRecord?.(body);
+			return;
+		}
 		const userId = selectedMember?.user.id;
 		if (!userId) return;
 		const payload: SubscriptionCreateSchema = {
@@ -180,8 +207,14 @@
 
 		<form onsubmit={handleSubmit} class="space-y-4">
 			<div class="space-y-1">
-				<Label>{m['orgAdmin.members.subscriptions.create.user']()}</Label>
-				{#if fixedMember}
+				<Label>
+					{fixedRecord
+						? m['accountlessSubs.entryLabel']()
+						: m['orgAdmin.members.subscriptions.create.user']()}
+				</Label>
+				{#if fixedRecord}
+					<p class="text-sm font-medium" data-testid="subscription-fixed-record">{recordName}</p>
+				{:else if fixedMember}
 					<p class="text-sm font-medium" data-testid="subscription-fixed-member">{fixedName}</p>
 				{:else}
 					<MemberCombobox
@@ -210,14 +243,21 @@
 					{/each}
 				</select>
 				{#if errors.plan}<p class="text-sm text-destructive">{errors.plan}</p>{/if}
-				{#if hasOnlinePlans}
+				{#if fixedRecord && plansQuery.isSuccess && selectablePlans.length === 0}
+					<p class="text-sm text-muted-foreground">{m['accountlessSubs.noPlans']()}</p>
+				{/if}
+				{#if hasOnlinePlans && !fixedRecord}
 					<p class="text-xs text-muted-foreground">
 						{m['orgAdmin.members.subscriptions.create.onlineExcluded']()}
 					</p>
 				{/if}
 			</div>
 
-			{#if showAwaitingNote}
+			{#if fixedRecord}
+				<p class="text-sm text-muted-foreground" data-testid="subscription-accountless-note">
+					{m['accountlessSubs.createNote']()}
+				</p>
+			{:else if showAwaitingNote}
 				<p class="text-sm text-muted-foreground" data-testid="subscription-awaiting-note">
 					{m['orgAdmin.members.subscriptions.create.offlineBecomesMember']({
 						name: memberDisplayName

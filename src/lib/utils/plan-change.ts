@@ -5,6 +5,7 @@ import type {
 	SubscriptionSchema
 } from '$lib/api/generated/types.gen';
 import { backendMessage } from './api-error-detail';
+import { isAccountless } from './subscriber-display';
 
 /**
  * Whether staff can move a subscription to another plan right now.
@@ -15,7 +16,14 @@ import { backendMessage } from './api-error-detail';
  */
 export type ChangePlanState = 'allowed' | 'online' | 'paused' | 'terminal';
 
-export function changePlanState(sub: Pick<SubscriptionSchema, 'status' | 'plan'>): ChangePlanState {
+export function changePlanState(
+	sub: Pick<SubscriptionSchema, 'status' | 'plan'> & {
+		user_id?: string | null;
+		record_id?: string | null;
+	}
+): ChangePlanState {
+	// An account-less row has no member to move: the backend refuses, so hide it.
+	if (isAccountless(sub)) return 'terminal';
 	if (sub.plan.payment_method === 'online') return 'online';
 	if (sub.status === 'cancelled' || sub.status === 'expired') return 'terminal';
 	if (sub.status === 'paused') return 'paused';

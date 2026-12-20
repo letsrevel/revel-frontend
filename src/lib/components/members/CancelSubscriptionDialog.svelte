@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { subscriberLabel } from '$lib/utils/subscriber-display';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { SubscriptionSchema, CancelSubscriptionSchema } from '$lib/api/generated/types.gen';
 	import { Dialog, DialogContent, DialogHeader, DialogTitle } from '$lib/components/ui/dialog';
@@ -72,7 +73,7 @@
 			{#if isAwaitingPayment}
 				<p class="text-sm text-muted-foreground">
 					{m['orgAdmin.members.subscriptions.cancel.requestDesc']({
-						name: subscription.user_display_name ?? ''
+						name: subscriberLabel(subscription)
 					})}
 				</p>
 			{:else}

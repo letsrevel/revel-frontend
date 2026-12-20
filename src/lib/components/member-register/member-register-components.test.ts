@@ -208,8 +208,23 @@ describe('edit form', () => {
 			body: { full_name: 'Ada King' }
 		});
 		const alert = await screen.findByTestId('register-error');
-		expect(alert).toHaveTextContent(/linked or changed since you loaded the page/i);
-		expect(alert).toHaveTextContent(/cannot be reopened/i);
+		expect(alert).toHaveTextContent(/cannot be reopened from the register/i);
+		expect(alert).not.toHaveTextContent(/linked or changed since you loaded the page/i);
+	});
+
+	it('explains a 403 on an edit as the missing Manage subscriptions permission', async () => {
+		sdk.organizationadminmemberregisterUpdateMemberRegisterRecord.mockResolvedValue({
+			error: { detail: 'You do not have permission to perform this action.' },
+			response: { status: 403 }
+		});
+		renderIn(RecordFormDialog, props(record()));
+		const name = screen.getByLabelText(/full name/i);
+		await userEvent.clear(name);
+		await userEvent.type(name, 'Ada King');
+		await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+		const alert = await screen.findByTestId('register-error');
+		expect(alert).toHaveTextContent(/manage subscriptions permission/i);
 	});
 
 	it('creates an entry with a trimmed name and no null fields', async () => {
@@ -330,7 +345,7 @@ describe('end dialog', () => {
 });
 
 describe('delete dialog', () => {
-	it('explains a 409 as "remove the member first"', async () => {
+	it('shows the 409 backend sentence as the message', async () => {
 		sdk.organizationadminmemberregisterDeleteMemberRegisterRecord.mockResolvedValue({
 			error: {
 				detail: 'Remove the member from the organization before deleting their open register entry.'
@@ -345,9 +360,9 @@ describe('delete dialog', () => {
 			onClose: noop
 		});
 		await userEvent.click(screen.getByRole('button', { name: /delete entry/i }));
-		expect(await screen.findByTestId('register-error')).toHaveTextContent(
-			/remove the member first/i
-		);
+		const alert = await screen.findByTestId('register-error');
+		expect(alert).toHaveTextContent(/remove the member from the organization before deleting/i);
+		expect(alert).not.toHaveTextContent(/remove the member first/i);
 	});
 });
 

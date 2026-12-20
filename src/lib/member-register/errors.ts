@@ -4,7 +4,28 @@ import { backendMessage } from '$lib/utils/api-error-detail';
 import { RegisterApiError } from './api';
 
 export type RegisterAction =
-	'save' | 'end' | 'delete' | 'export' | 'invite' | 'invite-all' | 'merge' | 'unlink' | 'lookup';
+	| 'save'
+	| 'update'
+	| 'end'
+	| 'delete'
+	| 'export'
+	| 'invite'
+	| 'invite-all'
+	| 'merge'
+	| 'unlink'
+	| 'lookup';
+
+/**
+ * The register writes that can cancel or move an entry's live subscription.
+ * Only these can answer the backend's "needs manage_subscriptions" 403; every
+ * other 403 (a lost permission, an owner-only route) keeps the generic copy.
+ */
+const SUBSCRIPTION_GUARDED: ReadonlySet<RegisterAction> = new Set([
+	'update',
+	'end',
+	'merge',
+	'unlink'
+]);
 
 export interface DescribedError {
 	/** 409: the entry changed since the page loaded; callers refetch. */
@@ -45,9 +66,15 @@ function throttledMessage(action: RegisterAction, retryAfter: number | null): st
 }
 
 /**
- * Turn a failed register call into UI copy. Status drives the lead sentence;
- * the backend `detail` (already localized server-side) rides along as a second
- * line so the specific refusal is never lost.
+ * Turn a failed register call into UI copy. Status drives the lead sentence.
+ *
+ * - 403 on an update, end, merge or unlink: the write would cancel or move a
+ *   live register subscription and the user lacks `manage_subscriptions`. The
+ *   body is generic, so no detail. A 403 on any other action keeps the generic copy.
+ * - 409: the backend sentence (`server`) is specific (changed under us, two live
+ *   subscriptions, live subscription, recorded payments) and becomes the message.
+ *   Without one, the stale copy applies, or the delete-linked copy for `delete`.
+ *   The detail stays `null`: the sentence is already the message.
  */
 export function describeRegisterError(error: unknown, action: RegisterAction): DescribedError {
 	const status = error instanceof RegisterApiError ? error.status : 0;
@@ -64,12 +91,19 @@ export function describeRegisterError(error: unknown, action: RegisterAction): D
 			detail: null
 		};
 	}
+	if (status === 403 && SUBSCRIPTION_GUARDED.has(action)) {
+		return {
+			stale: false,
+			message: m['memberRegister.errorNeedsSubscriptionsPermission'](),
+			detail: null
+		};
+	}
 	if (status === 409) {
-		const message =
+		const fallback =
 			action === 'delete'
 				? m['memberRegister.errorDeleteLinked']()
 				: m['memberRegister.errorStale']();
-		return { stale: action !== 'delete', message, detail: server };
+		return { stale: action !== 'delete', message: server ?? fallback, detail: null };
 	}
 	if (status === 404 && action === 'lookup') {
 		// A 404 that is not `user_not_found` (that one never reaches here) is a broken

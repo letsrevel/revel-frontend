@@ -159,7 +159,7 @@
 		{m['eventInvitationsAdmin.emailAddressesLabel']()}
 	</label>
 	<div
-		class="mt-1 flex min-h-[80px] flex-wrap gap-2 rounded-md border-2 border-gray-300 bg-white p-2 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2 dark:border-gray-600 dark:bg-gray-800"
+		class="mt-1 flex min-h-[80px] flex-wrap gap-2 rounded-md border-2 border-input bg-background p-2 transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2"
 	>
 		{#each emailTags as email (email)}
 			<span
@@ -170,7 +170,7 @@
 					type="button"
 					onclick={() => removeEmailTag(email)}
 					class="rounded-sm hover:bg-primary/20 dark:hover:bg-primary/30"
-					aria-label="Remove {email}"
+					aria-label={m['a11y.removeNamed']({ name: email })}
 				>
 					<XCircle class="h-3.5 w-3.5" aria-hidden="true" />
 				</button>
@@ -195,7 +195,7 @@
 					}
 				}}
 				placeholder={emailTags.length === 0 ? placeholder : ''}
-				class="w-full border-0 bg-transparent p-1 text-sm outline-none placeholder:text-muted-foreground dark:text-gray-100"
+				class="w-full border-0 bg-transparent p-1 text-sm text-foreground outline-none placeholder:text-muted-foreground"
 				autocomplete="off"
 				onpaste={handleEmailPaste}
 				role="combobox"

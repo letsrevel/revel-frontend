@@ -81,11 +81,19 @@
 	import { backendMessage } from '$lib/utils/api-error-detail';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
 	import { invalidateDuplicates } from '$lib/member-register/api';
+	import { invalidateSubscriptionViews } from '$lib/member-register/member-access';
 	import { standardTiers } from '$lib/utils/membership-tier-kind';
 
 	interface Props {
 		organization: OrganizationAdminDetailSchema;
 		tiers: MembershipTierSchema[];
+		/**
+		 * The viewer holds `manage_subscriptions`. A link approve that would move the
+		 * entry's live subscription answers 403 without it; the same status also
+		 * carries a ban refusal, so the permission copy is shown only to a viewer who
+		 * really lacks the permission (the two bodies differ only in their text).
+		 */
+		canManageSubscriptions?: boolean;
 	}
 
 	interface ApproveVariables {
@@ -103,7 +111,7 @@
 		inline?: boolean;
 	}
 
-	const { organization, tiers }: Props = $props();
+	const { organization, tiers, canManageSubscriptions = false }: Props = $props();
 
 	// Every status the backend can put an application in, plus the "all" escape
 	// hatch. Order is the display order of the filter row.
@@ -196,6 +204,14 @@
 			});
 
 			if (response.error) {
+				// 403 on a link approve by a viewer without manage_subscriptions: moving the
+				// entry's live subscription needs it. Anyone else keeps the backend's reason.
+				if (linkRecordId && !canManageSubscriptions && response.response?.status === 403) {
+					throw new ApproveRequestError(
+						m['memberRegister.errorNeedsSubscriptionsPermission'](),
+						false
+					);
+				}
 				throw approveErrorFrom(
 					response.error,
 					m['membershipRequestsTab.approveFailedGeneric'](),
@@ -228,6 +244,8 @@
 			queryClient.invalidateQueries({
 				queryKey: ['organization', organization.slug, 'subscriptions']
 			});
+			// A link approve moves an account-less entry's subscription to the account.
+			if (variables.linkRecordId) void invalidateSubscriptionViews(queryClient, organization.slug);
 		},
 		onError: (error: Error, variables: ApproveVariables) => {
 			// Offer the override only when the backend says it can bypass the refusal
