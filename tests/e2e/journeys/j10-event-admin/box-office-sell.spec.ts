@@ -230,7 +230,10 @@ test.describe('J10 box office door sale & comp @p2', () => {
 		const compDialog = page.getByRole('dialog', { name: 'Check In Attendee' });
 		await expect(compDialog).toBeVisible({ timeout: 10_000 });
 		await expect(compDialog).toContainText('Row A • Seat 2');
-		await expect(compDialog).toContainText('Free');
+		// A comp's price reads "Complimentary" (#1530), never the category price,
+		// and the dialog asks for no pay-what-you-can amount.
+		await expect(compDialog).toContainText('Complimentary');
+		await expect(compDialog.locator('#checkin-pwyc-price-input')).toHaveCount(0);
 		await expect(compDialog).not.toContainText(CATEGORY_PRICE);
 		await expect(compDialog).toContainText('Comp');
 		await expect(compDialog).not.toContainText('At the Door');
