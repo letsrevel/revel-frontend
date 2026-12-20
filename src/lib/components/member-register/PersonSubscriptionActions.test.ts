@@ -347,6 +347,7 @@ describe('account-less entry subscription button', () => {
 		sdk.createRecordSub.mockResolvedValue({ error: { detail: 'nf' }, response: { status: 404 } });
 		sdk.version.mockResolvedValue({ data: { features: { accountless_subscriptions: true } } });
 		const dlg = await openCreate();
+		const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
 		await waitFor(() => expect(within(dlg).getAllByRole('option').length).toBe(2));
 		await userEvent.selectOptions(within(dlg).getByLabelText('Plan'), 'p1');
 		await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));
@@ -354,6 +355,25 @@ describe('account-less entry subscription button', () => {
 			'This entry or this plan no longer exists.'
 		);
 		expect(screen.getByTestId('person-manage-subscription')).toBeInTheDocument();
+		expect(sdk.version).toHaveBeenCalled();
+		// The register is refetched, so a deleted entry does not linger in the list.
+		expect(invalidate).toHaveBeenCalledWith(
+			expect.objectContaining({ queryKey: ['organization', 'acme', 'subscription'] })
+		);
+		invalidate.mockRestore();
+	});
+
+	it('hides the button silently when the flag cannot be read after a 404', async () => {
+		sdk.createRecordSub.mockResolvedValue({ error: { detail: 'nf' }, response: { status: 404 } });
+		sdk.version.mockRejectedValue(new Error('network'));
+		const dlg = await openCreate();
+		await waitFor(() => expect(within(dlg).getAllByRole('option').length).toBe(2));
+		await userEvent.selectOptions(within(dlg).getByLabelText('Plan'), 'p1');
+		await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));
+		await waitFor(() =>
+			expect(screen.queryByTestId('person-manage-subscription')).not.toBeInTheDocument()
+		);
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 	});
 
 	it('shows the backend message on a 400', async () => {

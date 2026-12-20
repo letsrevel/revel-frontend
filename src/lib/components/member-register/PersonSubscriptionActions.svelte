@@ -127,6 +127,8 @@
 			// of the flag tells "switched off" (hide quietly) from "gone" (say so).
 			if (res.response?.status === 404) {
 				if (!(await accountlessFlagOn())) return null;
+				// Refresh first, so the register no longer shows a deleted entry.
+				void invalidateAfterMemberWrite(queryClient, organization.slug);
 				throw new Error(m['accountlessSubs.goneError']());
 			}
 			if (res.error) {
