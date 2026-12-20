@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.60.0] - 2026-12-21
+
 ### Added
 - Member register: staff who can manage both members and subscriptions can open a subscription on an offline plan for a register entry that has no account. The person gets no access and no notices. Staff can record, edit and void its payments, and cancel or uncancel it. Pause, resume, revive and plan change are not offered for it. When the entry is later linked to an account, the subscription and its payments move to that account. Visible only when the backend turns the feature on. (#1523)
 
