@@ -43,6 +43,7 @@
 		canManageSubscriptions?: boolean;
 		/** Backend flag: offline subscription on an account-less entry. */
 		accountlessSubscriptions?: boolean;
+		onAccountlessUnavailable?: () => void;
 		onClose: () => void;
 		/** Open one merged entry read-only (from the periods list). */
 		onOpenRecord: (record: MembershipRecordSchema) => void;
@@ -66,6 +67,7 @@
 		organization = null,
 		canManageSubscriptions = false,
 		accountlessSubscriptions = false,
+		onAccountlessUnavailable,
 		onClose,
 		onOpenRecord,
 		onEdit,
@@ -158,6 +160,7 @@
 				{organization}
 				{canManageSubscriptions}
 				{accountlessSubscriptions}
+				{onAccountlessUnavailable}
 				isStaff={!!record.user_id && staffUserIds.has(record.user_id)}
 				{onEdit}
 				{onEnd}

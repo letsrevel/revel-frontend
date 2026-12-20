@@ -80,6 +80,8 @@
 
 	// Create token modal state (shared between the People "Add person" menu and the invite links tab)
 	let isCreateTokenModalOpen = $state(false);
+	// A fresh flag read answered "off" (the server's copy may be cached): hide every entry's button until reload.
+	let accountlessSeenOff = $state(false);
 
 	// Fetch members: feeds the per-tier member counts on the Tiers tab
 	const membersQuery = createQuery(() => ({
@@ -307,7 +309,9 @@
 					onOpenTiers={() => (activeTab = 'tiers')}
 					onOpenPayments={canManageSubscriptions ? () => (activeTab = 'payments') : undefined}
 					{canManageSubscriptions}
-					accountlessSubscriptions={data.features?.accountless_subscriptions === true}
+					accountlessSubscriptions={data.features?.accountless_subscriptions === true &&
+						!accountlessSeenOff}
+					onAccountlessUnavailable={() => (accountlessSeenOff = true)}
 				/>
 			</TabsContent>
 

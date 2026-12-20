@@ -66,7 +66,12 @@ const ok = <T>(data: T) => ({ data, error: undefined, response: { status: 200 } 
 
 function sheetProps(
 	record: MembershipRecordSchema,
-	extra: { canManageSubscriptions?: boolean; withOrg?: boolean; accountless?: boolean } = {}
+	extra: {
+		canManageSubscriptions?: boolean;
+		withOrg?: boolean;
+		accountless?: boolean;
+		onAccountlessUnavailable?: () => void;
+	} = {}
 ) {
 	return {
 		sheet: sheetStateFor(record),
@@ -80,6 +85,7 @@ function sheetProps(
 		organization: extra.withOrg === false ? null : organization,
 		canManageSubscriptions: extra.canManageSubscriptions ?? true,
 		accountlessSubscriptions: extra.accountless ?? false,
+		onAccountlessUnavailable: extra.onAccountlessUnavailable,
 		onClose: vi.fn(),
 		onOpenRecord: vi.fn(),
 		onEdit: vi.fn(),
@@ -93,7 +99,12 @@ function sheetProps(
 
 function renderSheet(
 	record: MembershipRecordSchema,
-	extra: { canManageSubscriptions?: boolean; withOrg?: boolean; accountless?: boolean } = {}
+	extra: {
+		canManageSubscriptions?: boolean;
+		withOrg?: boolean;
+		accountless?: boolean;
+		onAccountlessUnavailable?: () => void;
+	} = {}
 ) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	const view = render(QueryClientTestWrapper, {
@@ -346,18 +357,39 @@ describe('account-less entry subscription button', () => {
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 	});
 
-	it('shows the button again for another entry after a flag-off 404 hid it', async () => {
+	it('reports a flag-off 404 upward so the page can hide the button for every entry', async () => {
 		sdk.createRecordSub.mockResolvedValue({ error: { detail: 'nf' }, response: { status: 404 } });
 		sdk.version.mockResolvedValue({ data: { features: { accountless_subscriptions: false } } });
-		const dlg = await openCreate();
+		const onAccountlessUnavailable = vi.fn();
+		sdk.listPlans.mockResolvedValue(ok([plan('p1')]));
+		renderSheet(makeUnlinked(), { ...on, onAccountlessUnavailable });
+		await userEvent.click(await screen.findByRole('button', { name: 'Add subscription' }));
+		const dlg = (await screen.findAllByRole('dialog')).find((d) =>
+			within(d).queryByTestId('subscription-fixed-record')
+		) as HTMLElement;
 		await waitFor(() => expect(within(dlg).getAllByRole('option').length).toBe(2));
 		await userEvent.selectOptions(within(dlg).getByLabelText('Plan'), 'p1');
 		await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));
-		await waitFor(() =>
-			expect(screen.queryByTestId('person-manage-subscription')).not.toBeInTheDocument()
-		);
-		await dlg.switchTo(makeUnlinked({ id: 'r3', full_name: 'Carla Neri' }));
-		expect(await screen.findByTestId('person-manage-subscription')).toBeInTheDocument();
+		await waitFor(() => expect(onAccountlessUnavailable).toHaveBeenCalledTimes(1));
+	});
+
+	it('does not report upward when the 404 means the entry is gone', async () => {
+		sdk.createRecordSub.mockResolvedValue({ error: { detail: 'nf' }, response: { status: 404 } });
+		sdk.version.mockResolvedValue({ data: { features: { accountless_subscriptions: true } } });
+		const onAccountlessUnavailable = vi.fn();
+		sdk.listPlans.mockResolvedValue(ok([plan('p1')]));
+		renderSheet(makeUnlinked(), { ...on, onAccountlessUnavailable });
+		await userEvent.click(await screen.findByRole('button', { name: 'Add subscription' }));
+		const dlg = (await screen.findAllByRole('dialog')).find((d) =>
+			within(d).queryByTestId('subscription-fixed-record')
+		) as HTMLElement;
+		await waitFor(() => expect(within(dlg).getAllByRole('option').length).toBe(2));
+		await userEvent.selectOptions(within(dlg).getByLabelText('Plan'), 'p1');
+		await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));
+		await within(dlg).findByRole('alert');
+		expect(onAccountlessUnavailable).not.toHaveBeenCalled();
+		// Another entry still shows the button: only the flag hides it page-wide.
+		expect(screen.getByTestId('person-manage-subscription')).toBeInTheDocument();
 	});
 
 	it('says the entry or plan is gone on a 404 while the flag is still on', async () => {

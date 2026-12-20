@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Check-in: when a later attempt on the open ticket is refused by the check-in window, only the window warning shows. A scan that is refused by the window no longer replaces an open "Check in anyway" prompt or ticket dialog. It shows a message instead. (#1534)
+- Member register: once "Add subscription" is hidden because the feature is off, it stays hidden for every person on the members page until reload. (#1537)
+
 ## [2.60.0] - 2026-12-21
 
 ### Added

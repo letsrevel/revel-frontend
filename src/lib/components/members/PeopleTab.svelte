@@ -91,6 +91,7 @@
 		canManageSubscriptions?: boolean;
 		/** Backend flag: staff may open an offline subscription on an account-less entry. */
 		accountlessSubscriptions?: boolean;
+		onAccountlessUnavailable?: () => void;
 		/** Open the Tiers tab (the "Add by account" dialog offers it when no standard tier exists). */
 		onOpenTiers?: () => void;
 		/** Users who are staff: the member actions offer "make staff" only to the rest. */
@@ -112,6 +113,7 @@
 		onOpenPayments,
 		canManageSubscriptions = false,
 		accountlessSubscriptions = false,
+		onAccountlessUnavailable,
 		onOpenTiers,
 		staffUserIds,
 		active = true
@@ -533,6 +535,7 @@
 	{organization}
 	{canManageSubscriptions}
 	{accountlessSubscriptions}
+	{onAccountlessUnavailable}
 	onClose={() => (sheet = null)}
 	onOpenRecord={(r) => (sheet = sheetStateForRecord(r))}
 	onEdit={openEdit}

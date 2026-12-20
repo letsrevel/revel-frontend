@@ -31,6 +31,8 @@
 		canManageSubscriptions?: boolean;
 		/** Backend flag `accountless_subscriptions`. */
 		accountlessSubscriptions?: boolean;
+		/** The create route answered 404 and the flag is off: lets the page hide it everywhere. */
+		onAccountlessUnavailable?: () => void;
 		onEdit: (record: MembershipRecordSchema) => void;
 		onEnd: (record: MembershipRecordSchema) => void;
 		onDelete: (record: MembershipRecordSchema) => void;
@@ -47,6 +49,7 @@
 		organization = null,
 		canManageSubscriptions = false,
 		accountlessSubscriptions = false,
+		onAccountlessUnavailable,
 		onEdit,
 		onEnd,
 		onDelete,
@@ -221,7 +224,10 @@
 							{organization}
 							{accessToken}
 							{record}
-							onUnavailable={() => (hiddenForRecordId = record.id ?? null)}
+							onUnavailable={() => {
+								hiddenForRecordId = record.id ?? null;
+								onAccountlessUnavailable?.();
+							}}
 						/>
 					{/key}
 				{/if}
