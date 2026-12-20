@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
+import * as m from '$lib/paraglide/messages.js';
 import MembershipRequestsTab from './MembershipRequestsTab.svelte';
 import type {
 	MembershipTierSchema,
@@ -71,7 +72,7 @@ function listResponse(
 	};
 }
 
-function renderTab(tierList: MembershipTierSchema[] = tiers) {
+function renderTab(tierList: MembershipTierSchema[] = tiers, canManageSubscriptions = false) {
 	const client = new QueryClient({
 		defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
 	});
@@ -79,7 +80,7 @@ function renderTab(tierList: MembershipTierSchema[] = tiers) {
 		props: {
 			client,
 			component: MembershipRequestsTab,
-			componentProps: { organization, tiers: tierList }
+			componentProps: { organization, tiers: tierList, canManageSubscriptions }
 		}
 	});
 	// Handed back so cache-invalidation assertions can spy on the very client the
@@ -808,6 +809,57 @@ describe('MembershipRequestsTab approve and link', () => {
 		});
 	});
 
+	it('shows the manage-subscriptions copy when a link approve is refused with a 403', async () => {
+		const user = userEvent.setup();
+		vi.mocked(organizationadminmembershiprequestsApproveMembershipRequest).mockResolvedValue({
+			data: undefined,
+			error: { detail: 'Forbidden.' },
+			response: { status: 403 }
+		} as never);
+		renderTab([tiers[0]]);
+
+		await user.click(await screen.findByRole('button', { name: /view request details from/i }));
+		await user.click(await screen.findByTestId('approve-and-link'));
+
+		expect(
+			await screen.findByText(m['memberRegister.errorNeedsSubscriptionsPermission']())
+		).toBeInTheDocument();
+		expect(toast.error).not.toHaveBeenCalledWith('Forbidden.');
+	});
+
+	it('keeps the backend reason of a link approve 403 for a viewer with manage_subscriptions', async () => {
+		const user = userEvent.setup();
+		vi.mocked(organizationadminmembershiprequestsApproveMembershipRequest).mockResolvedValue({
+			data: undefined,
+			error: { detail: 'Forbidden.' },
+			response: { status: 403 }
+		} as never);
+		renderTab([tiers[0]], true);
+
+		await user.click(await screen.findByRole('button', { name: /view request details from/i }));
+		await user.click(await screen.findByTestId('approve-and-link'));
+
+		expect((await screen.findByTestId('approve-and-link-error')).textContent).toContain(
+			'Forbidden.'
+		);
+		expect(screen.queryByText(m['memberRegister.errorNeedsSubscriptionsPermission']())).toBeNull();
+	});
+
+	it('keeps the backend detail for a plain approve refused with a 403', async () => {
+		const user = userEvent.setup();
+		vi.mocked(organizationadminmembershiprequestsApproveMembershipRequest).mockResolvedValue({
+			data: undefined,
+			error: { detail: 'Forbidden.' },
+			response: { status: 403 }
+		} as never);
+		renderTab([tiers[0]]);
+
+		await user.click(await screen.findByRole('button', { name: /approve request from/i }));
+		await waitFor(() => {
+			expect(toast.error).toHaveBeenCalledWith('Forbidden.');
+		});
+	});
+
 	function approveCalls() {
 		return vi
 			.mocked(organizationadminmembershiprequestsApproveMembershipRequest)
@@ -921,7 +973,9 @@ describe('MembershipRequestsTab approve and link', () => {
 			error: { detail: 'This user is banned from the organization.' },
 			response: { status: 403 }
 		} as never);
-		renderTab([tiers[0]]);
+		// A viewer who holds manage_subscriptions: a 403 cannot be the permission
+		// refusal, so the backend's own reason (here a ban) is shown.
+		renderTab([tiers[0]], true);
 
 		await user.click(await screen.findByRole('button', { name: /view request details from/i }));
 		await user.click(await screen.findByTestId('approve-and-link'));
