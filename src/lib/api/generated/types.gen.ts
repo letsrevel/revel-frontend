@@ -11640,6 +11640,10 @@ export type RegisterMatchReason = 'email' | 'name' | 'claim';
  * The linked account's live subscription, as shown on a register row.
  */
 export type RegisterSubscriptionSummarySchema = {
+    /**
+     * Id
+     */
+    id: string;
     status: SubscriptionStatus;
     /**
      * Plan Name
@@ -16026,7 +16030,7 @@ export type TicketMembershipRecordSchema = {
  *
  * How a ticket was issued (#1013), so a comp is not mistaken for a sale on the tier's payment method.
  */
-export type TicketSaleSource = 'checkout' | 'box_office_sale' | 'box_office_comp' | 'series_pass';
+export type TicketSaleSource = 'checkout' | 'box_office_sale' | 'box_office_comp' | 'series_pass' | 'invitation_comp';
 
 /**
  * AdminTicketDetailSchema
@@ -16335,6 +16339,63 @@ export type MemberScanTicketSummarySchema = {
      */
     tier_name?: string | null;
     status: TicketStatus;
+};
+
+/**
+ * CheckInWindowCode
+ *
+ * Stable discriminators for a check-in refused because ``now`` is outside the window (400).
+ *
+ * The frontend branches on these to offer "Check in anyway" (a retry with ``force=true``).
+ * Renaming a value is a breaking change; rewording the message is always safe.
+ */
+export type CheckInWindowCode = 'check_in_not_open' | 'check_in_closed';
+
+/**
+ * CheckInWindowErrorSchema
+ *
+ * 400 body when a check-in is outside the check-in window.
+ *
+ * ``tier_name`` is set only when the tier has its own window. ``detail`` is translated and must
+ * never be matched on; renaming a ``code`` value is a breaking change.
+ */
+export type CheckInWindowErrorSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    code: CheckInWindowCode;
+    /**
+     * Opens At
+     */
+    opens_at: string;
+    /**
+     * Closes At
+     */
+    closes_at: string;
+    /**
+     * Tier Name
+     */
+    tier_name?: string | null;
+};
+
+/**
+ * CheckInPayloadSchema
+ *
+ * Optional payload for the check-in route.
+ *
+ * ``force`` retries a check-in that was refused for being outside the check-in window.
+ * It covers the window only: event status, ticket status and payment rules still apply.
+ */
+export type CheckInPayloadSchema = {
+    /**
+     * Price Paid
+     */
+    price_paid?: number | string | null;
+    /**
+     * Force
+     */
+    force?: boolean;
 };
 
 /**
@@ -37663,7 +37724,7 @@ export type EventadminticketsTicketRefundContextResponses = {
 export type EventadminticketsTicketRefundContextResponse = EventadminticketsTicketRefundContextResponses[keyof EventadminticketsTicketRefundContextResponses];
 
 export type EventadminticketsCheckInTicketData = {
-    body?: ConfirmPaymentSchema | null;
+    body?: CheckInPayloadSchema | null;
     path: {
         /**
          * Event Id
@@ -37684,7 +37745,7 @@ export type EventadminticketsCheckInTicketErrors = {
      *
      * Bad Request
      */
-    400: ValidationErrorResponse | ErrorDetail;
+    400: CheckInWindowErrorSchema | ValidationErrorResponse | ErrorDetail;
     /**
      * Unauthorized
      */
