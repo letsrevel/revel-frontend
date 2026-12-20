@@ -15,12 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Member register: staff who can manage both members and subscriptions can open a subscription on an offline plan for a register entry that has no account. The person gets no access and no notices. Staff can record, edit and void its payments, and cancel or uncancel it. Pause, resume, revive and plan change are not offered for it. When the entry is later linked to an account, the subscription and its payments move to that account. Visible only when the backend turns the feature on. (#1523)
 
 ### Changed
+- API client regenerated for backend 3.26.0. (#1526, #1530)
 - Subscription and payment lists show the register entry's name and email, and a "No account" badge, for a subscription without an account. (#1523)
 - Ending, editing, merging or unlinking a register entry, or approving an application with a link, now says when the Manage subscriptions permission is missing because a live subscription would be cancelled or moved. Other refusals show the server's specific reason, for example when an entry with recorded payments cannot be deleted. (#1523)
 - Shared labels such as "Unknown User" and "Remove …" now follow the UI language. (#1360)
-
-### Changed
-- API client regenerated for backend 3.26.0. (#1526, #1530)
 
 ### Fixed
 - Sign-in no longer drops on iOS Safari after the app was in the background.
