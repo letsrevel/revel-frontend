@@ -28,7 +28,8 @@ const sdk = vi.hoisted(() => ({
 	getSub: vi.fn(),
 	listPayments: vi.fn(),
 	listPlans: vi.fn(),
-	listMembers: vi.fn()
+	listMembers: vi.fn(),
+	createRecordSub: vi.fn()
 }));
 vi.mock('$lib/api/generated/sdk.gen', () => ({
 	organizationadminmembersGetMember: sdk.getMember,
@@ -36,7 +37,8 @@ vi.mock('$lib/api/generated/sdk.gen', () => ({
 	organizationadminusernotesGetRecordNote: sdk.getRecordNote,
 	organizationadminsubscriptionsGetSubscription: sdk.getSub,
 	organizationadminsubscriptionsListSubscriptionPayments: sdk.listPayments,
-	organizationadminsubscriptionsListOrganizationPlans: sdk.listPlans
+	organizationadminsubscriptionsListOrganizationPlans: sdk.listPlans,
+	organizationadminmemberregisterCreateRecordSubscription: sdk.createRecordSub
 }));
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
@@ -62,7 +64,7 @@ const ok = <T>(data: T) => ({ data, error: undefined, response: { status: 200 } 
 
 function sheetProps(
 	record: MembershipRecordSchema,
-	extra: { canManageSubscriptions?: boolean; withOrg?: boolean } = {}
+	extra: { canManageSubscriptions?: boolean; withOrg?: boolean; accountless?: boolean } = {}
 ) {
 	return {
 		sheet: sheetStateFor(record),
@@ -75,6 +77,7 @@ function sheetProps(
 		canOpenPayments: false,
 		organization: extra.withOrg === false ? null : organization,
 		canManageSubscriptions: extra.canManageSubscriptions ?? true,
+		accountlessSubscriptions: extra.accountless ?? false,
 		onClose: vi.fn(),
 		onOpenRecord: vi.fn(),
 		onEdit: vi.fn(),
@@ -88,7 +91,7 @@ function sheetProps(
 
 function renderSheet(
 	record: MembershipRecordSchema,
-	extra: { canManageSubscriptions?: boolean; withOrg?: boolean } = {}
+	extra: { canManageSubscriptions?: boolean; withOrg?: boolean; accountless?: boolean } = {}
 ) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	const view = render(QueryClientTestWrapper, {
@@ -119,6 +122,7 @@ beforeEach(() => {
 	sdk.getSub.mockReset().mockResolvedValue(new Promise(() => undefined));
 	sdk.listPayments.mockReset().mockResolvedValue(ok({ results: [], count: 0 }));
 	sdk.listPlans.mockReset().mockResolvedValue(ok([]));
+	sdk.createRecordSub.mockReset();
 });
 
 describe('person sheet subscription button', () => {
@@ -215,5 +219,139 @@ describe('person sheet subscription button', () => {
 		await view.switchTo(makeRecord({ id: 'r3', user_id: 'u2', full_name: 'Bo Verdi' }));
 		await new Promise((r) => setTimeout(r, 450));
 		expect(sdk.getSub).not.toHaveBeenCalled();
+	});
+});
+
+const plan = (id: string, over: Record<string, unknown> = {}) => ({
+	id,
+	name: `Plan ${id}`,
+	tier_id: 't1',
+	tier_name: 'Gold',
+	payment_method: 'offline',
+	currency: 'EUR',
+	price: '10.00',
+	billing_period: 'monthly',
+	is_active: true,
+	...over
+});
+
+describe('account-less entry subscription button', () => {
+	const on = { accountless: true };
+
+	it('shows "Add subscription" for an unlinked open standard entry (flag + permission)', async () => {
+		renderSheet(makeUnlinked(), on);
+		expect(await screen.findByRole('button', { name: 'Add subscription' })).toBeInTheDocument();
+		expect(screen.getByTestId('person-manage-subscription').parentElement).toBe(
+			screen.getByTestId('person-register-actions').querySelector('div.flex')
+		);
+	});
+
+	it.each([
+		['the flag is off', makeUnlinked(), { accountless: false }],
+		[
+			'manage_subscriptions is missing',
+			makeUnlinked(),
+			{ accountless: true, canManageSubscriptions: false }
+		],
+		['the entry is linked', makeRecord({ id: 'r9' }), on],
+		['the entry is temporary', makeUnlinked({ kind: 'temporary' }), on],
+		['the entry has ended', makeUnlinked({ valid_until: '2026-03-01T00:00:00Z' }), on],
+		['the entry is merged', makeUnlinked({ merged_into_id: 'r1' }), on],
+		['the entry has no tier', makeUnlinked({ tier_id: null as unknown as string }), on]
+	])('is hidden when %s', async (_n, record, extra) => {
+		// A linked entry whose access row is gone shows the register actions only.
+		sdk.getMember.mockResolvedValue({ error: { detail: 'nf' }, response: { status: 404 } });
+		renderSheet(record, extra);
+		await screen.findByTestId('person-membership');
+		await new Promise((r) => setTimeout(r, 100));
+		expect(screen.queryByTestId('person-manage-subscription')).not.toBeInTheDocument();
+	});
+
+	it('"Manage subscription" opens the drawer with the summary id', async () => {
+		renderSheet(
+			makeUnlinked({ subscription: { id: 'sub-7', status: 'active', plan_name: 'P' } as never }),
+			on
+		);
+		await userEvent.click(await screen.findByRole('button', { name: 'Manage subscription' }));
+		await waitFor(() =>
+			expect(sdk.getSub).toHaveBeenCalledWith(
+				expect.objectContaining({ path: { slug: 'acme', sub_id: 'sub-7' } })
+			)
+		);
+	});
+
+	async function openCreate() {
+		sdk.listPlans.mockResolvedValue(
+			ok([
+				plan('p1'),
+				plan('p2', { payment_method: 'online' }),
+				plan('p3', { tier_id: 't2', tier_name: 'Silver' }),
+				plan('p4', { payment_method: 'free' })
+			])
+		);
+		renderSheet(makeUnlinked(), on);
+		await userEvent.click(await screen.findByRole('button', { name: 'Add subscription' }));
+		const dialogs = await screen.findAllByRole('dialog');
+		return dialogs.find((d) => within(d).queryByTestId('subscription-fixed-record')) as HTMLElement;
+	}
+
+	it('modal lists only offline active plans of the entry tier and shows the note', async () => {
+		const dlg = await openCreate();
+		expect(within(dlg).getByTestId('subscription-fixed-record')).toHaveTextContent('Bruno Verdi');
+		expect(within(dlg).getByTestId('subscription-accountless-note')).toBeInTheDocument();
+		await waitFor(() => expect(within(dlg).getAllByRole('option').length).toBe(2));
+		expect(within(dlg).getByRole('option', { name: /Plan p1/ })).toBeInTheDocument();
+		expect(within(dlg).queryByRole('option', { name: /Plan p2|Plan p3|Plan p4/ })).toBeNull();
+	});
+
+	it('shows the no-plans text when the tier has no offline plan', async () => {
+		sdk.listPlans.mockResolvedValue(ok([plan('p2', { payment_method: 'online' })]));
+		renderSheet(makeUnlinked(), on);
+		await userEvent.click(await screen.findByRole('button', { name: 'Add subscription' }));
+		expect(await screen.findByText(/has no active offline plan/)).toBeInTheDocument();
+	});
+
+	it('posts to the record endpoint with the plan and opens the drawer', async () => {
+		sdk.createRecordSub.mockResolvedValue({ data: { id: 'sub-new' }, response: { status: 201 } });
+		const dlg = await openCreate();
+		await waitFor(() => expect(within(dlg).getAllByRole('option').length).toBe(2));
+		await userEvent.selectOptions(within(dlg).getByLabelText('Plan'), 'p1');
+		await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));
+		await waitFor(() => expect(sdk.createRecordSub).toHaveBeenCalledTimes(1));
+		const arg = sdk.createRecordSub.mock.calls[0][0];
+		expect(arg.path).toEqual({ slug: 'acme', record_id: 'r2' });
+		expect(arg.body).toEqual({ plan_id: 'p1' });
+		await waitFor(() =>
+			expect(sdk.getSub).toHaveBeenCalledWith(
+				expect.objectContaining({ path: { slug: 'acme', sub_id: 'sub-new' } })
+			)
+		);
+	});
+
+	it('hides the button silently on a 404', async () => {
+		sdk.createRecordSub.mockResolvedValue({ error: { detail: 'nf' }, response: { status: 404 } });
+		const dlg = await openCreate();
+		await waitFor(() => expect(within(dlg).getAllByRole('option').length).toBe(2));
+		await userEvent.selectOptions(within(dlg).getByLabelText('Plan'), 'p1');
+		await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));
+		await waitFor(() =>
+			expect(screen.queryByTestId('person-manage-subscription')).not.toBeInTheDocument()
+		);
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('shows the backend message on a 400', async () => {
+		sdk.createRecordSub.mockResolvedValue({
+			error: { detail: 'Entry already has a subscription.' },
+			response: { status: 400 }
+		});
+		const dlg = await openCreate();
+		await waitFor(() => expect(within(dlg).getAllByRole('option').length).toBe(2));
+		await userEvent.selectOptions(within(dlg).getByLabelText('Plan'), 'p1');
+		await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));
+		expect(await within(dlg).findByRole('alert')).toHaveTextContent(
+			'Entry already has a subscription.'
+		);
+		expect(screen.getByTestId('person-manage-subscription')).toBeInTheDocument();
 	});
 });

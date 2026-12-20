@@ -3,10 +3,15 @@
 	import { onDestroy, tick } from 'svelte';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { CreditCard, Plus } from '@lucide/svelte';
-	import { organizationadminsubscriptionsCreateSubscription } from '$lib/api/generated/sdk.gen';
+	import {
+		organizationadminmemberregisterCreateRecordSubscription,
+		organizationadminsubscriptionsCreateSubscription
+	} from '$lib/api/generated/sdk.gen';
 	import type {
+		MembershipRecordSchema,
 		OrganizationAdminDetailSchema,
 		OrganizationMemberSchema,
+		RecordSubscriptionCreateSchema,
 		SubscriptionCreateSchema,
 		SubscriptionSchema
 	} from '$lib/api/generated/types.gen';
@@ -26,17 +31,26 @@
 	 * as a modal on top of the sheet; without one the create modal opens with this
 	 * member already chosen. The parent can also open the drawer through
 	 * `openManage()` (the tier-lock link of the Manage membership dialog).
+	 *
+	 * Exactly one of `member` / `record` is given. Record mode is an account-less
+	 * register entry: the create modal fixes the entry, and the subscription is
+	 * opened through the register endpoint.
 	 */
 	interface Props {
 		organization: OrganizationAdminDetailSchema;
 		accessToken: string | null | undefined;
-		member: OrganizationMemberSchema;
+		member?: OrganizationMemberSchema;
+		record?: MembershipRecordSchema;
+		/** Record mode: the create route answered 404 (the backend flag is off). */
+		onUnavailable?: () => void;
 	}
 
-	const { organization, accessToken, member }: Props = $props();
+	const { organization, accessToken, member, record, onUnavailable }: Props = $props();
 	const queryClient = useQueryClient();
 
-	const liveSubscriptionId = $derived(member.subscription_id ?? null);
+	const liveSubscriptionId = $derived(
+		record ? (record.subscription?.id ?? null) : (member?.subscription_id ?? null)
+	);
 
 	// The drawer stays mounted once it has an id so its close animation and the
 	// focus return run; `drawerOpen` is what actually shows it.
@@ -79,6 +93,41 @@
 		trigger?.focus();
 	}
 
+	function afterCreate(sub: SubscriptionSchema): void {
+		void invalidateAfterMemberWrite(queryClient, organization.slug);
+		createOpen = false;
+		const id = sub.id ?? null;
+		clearTimeout(openTimer);
+		openTimer = setTimeout(() => {
+			if (!id) return;
+			drawerSubId = id;
+			drawerOpen = true;
+		}, DIALOG_CLOSE_MS);
+	}
+
+	const createRecordMut = createMutation(() => ({
+		mutationFn: async (body: RecordSubscriptionCreateSchema) => {
+			const res = await organizationadminmemberregisterCreateRecordSubscription({
+				path: { slug: organization.slug, record_id: record?.id ?? '' },
+				body,
+				headers: { Authorization: `Bearer ${accessToken}` }
+			});
+			// The route answers 404 while the backend flag is off: not an error to show.
+			if (res.response?.status === 404) return null;
+			if (res.error) {
+				throw new Error(backendMessage(res.error) ?? 'Failed to create subscription');
+			}
+			return res.data as SubscriptionSchema;
+		},
+		onSuccess: (sub) => {
+			if (sub) return afterCreate(sub);
+			createOpen = false;
+			void invalidateAfterMemberWrite(queryClient, organization.slug);
+			onUnavailable?.();
+		},
+		onError: (err: Error) => (createError = err.message)
+	}));
+
 	const createMut = createMutation(() => ({
 		mutationFn: async (payload: SubscriptionCreateSchema) => {
 			const res = await organizationadminsubscriptionsCreateSubscription({
@@ -91,17 +140,7 @@
 			}
 			return res.data as SubscriptionSchema;
 		},
-		onSuccess: (sub) => {
-			void invalidateAfterMemberWrite(queryClient, organization.slug);
-			createOpen = false;
-			const id = sub.id ?? null;
-			clearTimeout(openTimer);
-			openTimer = setTimeout(() => {
-				if (!id) return;
-				drawerSubId = id;
-				drawerOpen = true;
-			}, DIALOG_CLOSE_MS);
-		},
+		onSuccess: afterCreate,
 		onError: (err: Error) => (createError = err.message)
 	}));
 </script>
@@ -124,7 +163,8 @@
 <SubscriptionCreateModal
 	{organization}
 	open={createOpen}
-	fixedMember={member}
+	fixedMember={member ?? null}
+	fixedRecord={record ?? null}
 	onClose={() => {
 		createOpen = false;
 		createError = null;
@@ -133,8 +173,12 @@
 		createError = null;
 		createMut.mutate(p);
 	}}
+	onSubmitRecord={(p) => {
+		createError = null;
+		createRecordMut.mutate(p);
+	}}
 	submitError={createError}
-	isSubmitting={createMut.isPending}
+	isSubmitting={createMut.isPending || createRecordMut.isPending}
 />
 
 {#if drawerSubId}

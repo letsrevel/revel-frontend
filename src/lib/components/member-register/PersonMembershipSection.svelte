@@ -29,6 +29,8 @@
 		organization?: OrganizationAdminDetailSchema | null;
 		/** The viewer holds `manage_subscriptions`. */
 		canManageSubscriptions?: boolean;
+		/** Backend flag `accountless_subscriptions`. */
+		accountlessSubscriptions?: boolean;
 		onEdit: (record: MembershipRecordSchema) => void;
 		onEnd: (record: MembershipRecordSchema) => void;
 		onDelete: (record: MembershipRecordSchema) => void;
@@ -44,6 +46,7 @@
 		isOwner,
 		organization = null,
 		canManageSubscriptions = false,
+		accountlessSubscriptions = false,
 		onEdit,
 		onEnd,
 		onDelete,
@@ -75,10 +78,27 @@
 	);
 
 	let manageOpen = $state(false);
+	// The route answered 404 (flag turned off meanwhile): hide the button, no error.
+	let hiddenAfter404 = $state(false);
 	let subscriptionActions = $state<{ openManage: () => void } | null>(null);
 	// Account-less register entries have no member row, hence no subscription.
 	const showSubscription = $derived(
 		canManageSubscriptions && !!organization && !!record.user_id && !!member
+	);
+
+	// An open, standard, unmerged entry of a tier with no account may hold an
+	// offline subscription (backend flag on, `manage_subscriptions` held).
+	const showAccountlessSubscription = $derived(
+		accountlessSubscriptions &&
+			canManageSubscriptions &&
+			!!organization &&
+			!record.user_id &&
+			record.kind === 'standard' &&
+			record.valid_until == null &&
+			!record.merged_into_id &&
+			record.ended_reason == null &&
+			!!record.tier_id &&
+			!hiddenAfter404
 	);
 
 	const canEnd = $derived(getEditability(record).canEnd);
@@ -191,6 +211,16 @@
 							? m['memberRegister.actionResendInvite']()
 							: m['memberRegister.actionInvite']()}
 					</Button>
+				{/if}
+				{#if showAccountlessSubscription && organization}
+					{#key record.id}
+						<PersonSubscriptionActions
+							{organization}
+							{accessToken}
+							{record}
+							onUnavailable={() => (hiddenAfter404 = true)}
+						/>
+					{/key}
 				{/if}
 				{#if canEnd}
 					<Button variant="outline" onclick={() => onEnd(record)}>

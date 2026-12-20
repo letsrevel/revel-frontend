@@ -41,6 +41,8 @@
 		organization?: OrganizationAdminDetailSchema | null;
 		/** The viewer holds `manage_subscriptions`: Manage / Add subscription show. */
 		canManageSubscriptions?: boolean;
+		/** Backend flag: offline subscription on an account-less entry. */
+		accountlessSubscriptions?: boolean;
 		onClose: () => void;
 		/** Open one merged entry read-only (from the periods list). */
 		onOpenRecord: (record: MembershipRecordSchema) => void;
@@ -63,6 +65,7 @@
 		canOpenPayments,
 		organization = null,
 		canManageSubscriptions = false,
+		accountlessSubscriptions = false,
 		onClose,
 		onOpenRecord,
 		onEdit,
@@ -154,6 +157,7 @@
 				{isOwner}
 				{organization}
 				{canManageSubscriptions}
+				{accountlessSubscriptions}
 				isStaff={!!record.user_id && staffUserIds.has(record.user_id)}
 				{onEdit}
 				{onEnd}

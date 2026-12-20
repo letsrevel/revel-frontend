@@ -50,6 +50,9 @@ export async function invalidateAfterMemberWrite(
 		invalidateRegister(queryClient, slug, true),
 		queryClient.invalidateQueries({ queryKey: memberAccessPrefix(slug) }),
 		queryClient.invalidateQueries({ queryKey: ['organization', slug, 'subscriptions'] }),
+		// The drawer's subscription + payments, and the org-wide payments ledger.
+		queryClient.invalidateQueries({ queryKey: ['organization', slug, 'subscription'] }),
+		queryClient.invalidateQueries({ queryKey: ['organization', slug, 'subscription-payments'] }),
 		// The backend ends a pending invitation when the account becomes a member by
 		// any route (approval, direct add, ...), not only by accepting it.
 		invalidateInvitations(queryClient, slug)

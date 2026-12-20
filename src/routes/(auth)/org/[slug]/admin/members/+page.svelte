@@ -307,11 +307,12 @@
 					onOpenTiers={() => (activeTab = 'tiers')}
 					onOpenPayments={canManageSubscriptions ? () => (activeTab = 'payments') : undefined}
 					{canManageSubscriptions}
+					accountlessSubscriptions={data.features?.accountless_subscriptions === true}
 				/>
 			</TabsContent>
 
 			<TabsContent value="applications" class="space-y-4">
-				<MembershipRequestsTab {organization} tiers={pickerTiers} />
+				<MembershipRequestsTab {organization} tiers={pickerTiers} {canManageSubscriptions} />
 			</TabsContent>
 
 			<TabsContent value="tiers" class="space-y-4">
