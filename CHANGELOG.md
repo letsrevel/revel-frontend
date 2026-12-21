@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.60.1] - 2026-12-21
+
 ### Fixed
 - Check-in: a refusal by the check-in window replaces an older error in the confirm dialog. Only the window warning shows. (#1534)
 - Check-in: a scan that the check-in window refuses no longer replaces an open "Check in anyway" prompt or ticket dialog. A message shows instead. (#1534)
