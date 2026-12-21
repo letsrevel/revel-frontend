@@ -200,6 +200,10 @@ describe('root layout: server identity changes to the token already in memory', 
 		compare = vi.spyOn(fingerprints, 'tokenFingerprint');
 		replace = vi.fn();
 		assign = vi.fn();
+		// Like the real store: logout() clears the token in memory at once.
+		store.logout.mockImplementation(async () => {
+			store.accessToken = null;
+		});
 		Object.defineProperty(window, 'location', {
 			configurable: true,
 			value: { ...original, href: 'https://app.example/admin/waitlist?page=2#top', replace, assign }
@@ -207,6 +211,7 @@ describe('root layout: server identity changes to the token already in memory', 
 	});
 	afterEach(() => {
 		Object.defineProperty(window, 'location', { configurable: true, value: original });
+		store.logout.mockImplementation(async () => undefined);
 	});
 	const settle = async (): Promise<void> => {
 		await Promise.all(compare.mock.results.map((r) => r.value));
@@ -250,25 +255,23 @@ describe('root layout: server identity changes to the token already in memory', 
 	});
 
 	it('swaps when the same user changes impersonation state', async () => {
-		const fpPlain = await identityFingerprint('user-a', { isImpersonated: false });
+		const fpOther = await identityFingerprint('user-c', { isImpersonated: false });
 		const fpImpersonated = await identityFingerprint('user-a', {
 			isImpersonated: true,
 			impersonatedById: 'admin-1'
 		});
-		const view = render(Layout, { props: { data: serverData(fpImpersonated), children } });
+		const view = render(Layout, { props: { data: serverData(fpOther), children } });
 		flushSync();
-		store.accessToken = jwtFor('user-a'); // the same user id, not impersonated
-		await view.rerender({ data: serverData(fpImpersonated), children });
+		store.accessToken = jwtFor('user-a'); // user-a, but not impersonated
+		await view.rerender({ data: serverData(fpOther), children });
 		flushSync();
 		await settle();
-		// The server now reports the plain session... while the token in memory was
-		// checked as plain: kept. Then it reports the impersonation again: swap.
-		await view.rerender({ data: serverData(fpPlain), children });
-		flushSync();
-		expect(store.resetForSwap).not.toHaveBeenCalled();
+		// The server now reports user-a impersonated: the same user id, another identity.
 		await view.rerender({ data: serverData(fpImpersonated), children });
 		flushSync();
+
 		expect(store.resetForSwap).toHaveBeenCalledTimes(1);
+		expect(store.logout).not.toHaveBeenCalled(); // not the keep path
 	});
 
 	/** The layout's own QueryClient (the provider mounts it), with one active query of A's data. */

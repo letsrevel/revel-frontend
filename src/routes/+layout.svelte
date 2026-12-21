@@ -200,9 +200,10 @@
 	 * session is kept (no reset, no renewal). But this document was rendered for the
 	 * previous identity: query initial data, component state and form drafts still hold
 	 * its data, and no cache operation reaches all of it (a query reset restores its
-	 * first-render data). So drop the token from memory first (cookies untouched: a
-	 * draft submitted from a cancelled reload gets a 401, never runs as the new account),
-	 * then load the page again; the cold load adopts the access cookie as it is.
+	 * first-render data). So drop the token from memory first (cookies untouched: an
+	 * API call from a cancelled reload gets a 401, never runs as the new account; form
+	 * actions read the cookie, see #1516), then load the page again. The cold load
+	 * adopts the access cookie as it is.
 	 */
 	function keepSessionForServerIdentity(): void {
 		void authStore.logout();
@@ -332,10 +333,13 @@
 			// usually that same identity, so compare before treating it as a swap.
 			// A server identity before: swap at once, unless the token in memory was
 			// already checked to be the new identity (a retry installed it, #1519).
-			if (serverHadIdentity) {
-				if (tokenIsServerIdentity(fingerprint, currentAccessToken)) keepSessionForServerIdentity();
-				else swapSession();
-			} else if (fingerprint) void swapUnlessSameIdentity(fingerprint, currentAccessToken);
+			if (serverHadIdentity && tokenIsServerIdentity(fingerprint, currentAccessToken)) {
+				// The page loads again and adopts the access cookie: nothing to bootstrap here.
+				keepSessionForServerIdentity();
+				return;
+			}
+			if (serverHadIdentity) swapSession();
+			else if (fingerprint) void swapUnlessSameIdentity(fingerprint, currentAccessToken);
 		}
 
 		// Case 1: Server is authenticated but the in-memory store is empty (cold
