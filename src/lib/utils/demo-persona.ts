@@ -26,16 +26,18 @@ export function markPersonaCleared(): void {
 
 /**
  * Marks the pre-filter as cleared when a filter change drops the persona tag, or
- * removes the last tag (the default would take its place). Returns true when it did, so the caller can force the loaders to run again:
- * the target URL can equal the current one.
+ * removes the last tag (the default would take its place, except on one
+ * organization's list). Returns true when it did, so the caller can force the
+ * loaders to run again: the target URL can equal the current one.
  */
 export function dismissPersonaIfRemoved(
 	persona: string | null | undefined,
 	current: readonly string[] | undefined,
-	next: readonly string[] | undefined
+	next: readonly string[] | undefined,
+	orgScoped = false
 ): boolean {
 	if (!persona || !current?.length || hasTag(next ?? [], persona)) return false;
-	if (!hasTag(current, persona) && next?.length) return false;
+	if (!hasTag(current, persona) && (next?.length || orgScoped)) return false;
 	markPersonaCleared();
 	return true;
 }

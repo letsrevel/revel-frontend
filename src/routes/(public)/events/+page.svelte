@@ -182,7 +182,8 @@
 		const dismissed = dismissPersonaIfRemoved(
 			data.personaTag,
 			currentFilters.tags,
-			newFilters.tags
+			newFilters.tags,
+			!!newFilters.organizationId
 		);
 		const params = keepCalendarParams(filtersToParams(newFilters), $page.url);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() validates the route id; the appended query string cannot be expressed through resolve()

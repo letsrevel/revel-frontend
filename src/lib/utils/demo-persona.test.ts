@@ -30,6 +30,15 @@ describe('dismissPersonaIfRemoved', () => {
 		expect(document.cookie).toContain('demo_persona_cleared=1');
 	});
 
+	it('keeps the default when the last tag is removed on an organization list', () => {
+		expect(dismissPersonaIfRemoved('larp', ['x'], [], true)).toBe(false);
+		expect(document.cookie).not.toContain('demo_persona_cleared');
+	});
+
+	it('still dismisses when the persona tag is removed on an organization list', () => {
+		expect(dismissPersonaIfRemoved('larp', ['larp'], [], true)).toBe(true);
+	});
+
 	it.each<[string, string | null, string[], string[]]>([
 		['another filter changes', 'larp', ['larp'], ['larp', 'x']],
 		['another tag remains', 'larp', ['x', 'y'], ['y']],
