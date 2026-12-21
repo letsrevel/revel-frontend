@@ -122,7 +122,7 @@
 		</li>
 		<li>
 			{m['mcp.revoke']()}
-			<a href={resolve('/(auth)/account/connected-apps')} class={linkClass}>
+			<a href={resolve('/(auth)/account/connected-apps', {})} class={linkClass}>
 				{m['mcp.revokeLink']()}
 			</a>
 		</li>
