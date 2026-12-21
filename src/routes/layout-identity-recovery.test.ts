@@ -228,7 +228,7 @@ describe('root layout: server identity changes to the token already in memory', 
 		flushSync();
 	}
 
-	it('keeps the session when the token already is the new identity', async () => {
+	it('keeps the server session when the token already is the new identity', async () => {
 		await changeServerIdentity('user-a', 'user-b', 'user-b');
 
 		expect(store.resetForSwap).not.toHaveBeenCalled(); // no reset of the token
@@ -303,16 +303,24 @@ describe('root layout: server identity changes to the token already in memory', 
 		expect(clearMutations).toHaveBeenCalled(); // no callback of A's mutations runs
 	});
 
-	it('says to reload, without claiming the session expired, if the reload is cancelled', async () => {
+	// A cancelled reload (an unsaved-changes prompt) keeps the page of the previous
+	// account open: it must hold no token, so a submitted draft can't act as the new one.
+	it('drops the token from memory before the reload, and says so if the reload is cancelled', async () => {
 		const sonner = await import('svelte-sonner');
 		const warning = vi.spyOn(sonner.toast, 'warning');
 		await changeServerIdentity('user-a', 'user-b', 'user-b');
 
+		expect(store.logout).toHaveBeenCalledTimes(1);
+		expect(store.logout.mock.invocationCallOrder[0]).toBeLessThan(
+			replace.mock.invocationCallOrder[0]
+		);
 		await vi.waitFor(() => expect(warning).toHaveBeenCalledTimes(1));
 		const [title, options] = warning.mock.calls[0];
-		expect(title).toBe(m['eventEditor.staleKeepHint']());
-		expect(options).not.toHaveProperty('description');
-		expect(options?.action).toMatchObject({ label: m['eventEditor.staleReload']() });
+		expect(title).toBe(m['memberInvite.sessionExpiredTitle']());
+		expect(options).toMatchObject({
+			description: m['eventEditor.staleKeepHint'](),
+			action: { label: m['eventEditor.staleReload']() }
+		});
 	});
 
 	it('turns a later client-side navigation into a full load', async () => {

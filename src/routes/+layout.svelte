@@ -196,14 +196,17 @@
 	}
 
 	/**
-	 * #1519: the server identity changed to the token already in memory, so the session
-	 * is kept (no reset, no renewal). But this document was rendered for the previous
-	 * identity: query initial data, component state and form drafts still hold its data,
-	 * and no cache operation reaches all of it (a query reset restores its first-render
-	 * data). Load the page again; the cold load adopts the access cookie as it is.
+	 * #1519: the server identity changed to the token already in memory, so the server
+	 * session is kept (no reset, no renewal). But this document was rendered for the
+	 * previous identity: query initial data, component state and form drafts still hold
+	 * its data, and no cache operation reaches all of it (a query reset restores its
+	 * first-render data). So drop the token from memory first (cookies untouched: a
+	 * draft submitted from a cancelled reload gets a 401, never runs as the new account),
+	 * then load the page again; the cold load adopts the access cookie as it is.
 	 */
 	function keepSessionForServerIdentity(): void {
-		reloadStaleDocument(false);
+		void authStore.logout();
+		reloadStaleDocument();
 	}
 
 	/** #1500: `null` -> fingerprint is a swap only when the in-memory token is someone else's. */
@@ -245,28 +248,23 @@
 	 * Clear first: a page with unsaved changes may cancel the unload. `replace` is a
 	 * GET, so a document that came from a form POST is not submitted again. Without
 	 * the fragment: a URL that differs only by its fragment would just scroll.
-	 * If the user stays (an unsaved-changes prompt), say so; `signedOut` when the
-	 * store ended the session (an identity switch), not for a kept session (#1519).
+	 * If the user stays (an unsaved-changes prompt), say so: the tab holds no token
+	 * then (the store ended the session, or the kept session dropped it, #1519).
 	 */
-	function reloadStaleDocument(signedOut: boolean): void {
+	function reloadStaleDocument(): void {
 		staleDocument = true;
 		queryClient.getMutationCache().clear();
 		queryClient.clear();
 		const page = window.location.href.split('#')[0];
 		import('svelte-sonner').then(({ toast }) => {
-			const action = {
-				label: m['eventEditor.staleReload'](),
-				onClick: () => window.location.replace(page)
-			};
-			if (signedOut) {
-				toast.warning(m['memberInvite.sessionExpiredTitle'](), {
-					description: m['eventEditor.staleKeepHint'](),
-					duration: Infinity,
-					action
-				});
-			} else {
-				toast.warning(m['eventEditor.staleKeepHint'](), { duration: Infinity, action });
-			}
+			toast.warning(m['memberInvite.sessionExpiredTitle'](), {
+				description: m['eventEditor.staleKeepHint'](),
+				duration: Infinity,
+				action: {
+					label: m['eventEditor.staleReload'](),
+					onClick: () => window.location.replace(page)
+				}
+			});
 		});
 		window.location.replace(page);
 	}
@@ -275,7 +273,7 @@
 	// the session here, and this document must not run on as the new identity.
 	$effect(() => {
 		if (authStore.identitySwitches === 0) return;
-		reloadStaleDocument(true);
+		reloadStaleDocument();
 	});
 
 	// Once this document is stale (an identity switch, or a kept session that changed
