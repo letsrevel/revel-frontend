@@ -1,3 +1,4 @@
+import { formatMonthYearShort } from '$lib/utils/month-year';
 import { markdownToPlainText } from '$lib/utils/plain-text';
 
 /**
@@ -8,7 +9,8 @@ import { markdownToPlainText } from '$lib/utils/plain-text';
 export function truncate(s: string, max: number): string {
 	if (!s) return '';
 	if (s.length <= max) return s;
-	return s.slice(0, max - 3) + '...';
+	// Never leave half of a surrogate pair (an emoji) before the ellipsis.
+	return s.slice(0, max - 3).replace(/[\uD800-\uDBFF]$/, '') + '...';
 }
 
 /**
@@ -24,33 +26,6 @@ export function stripMarkup(s: string | null | undefined): string {
 const TITLE_MAX = 65;
 /** The name never shrinks below this, even when city, date and site are long. */
 const NAME_MIN = 15;
-
-/**
- * Short month and year in the page language, e.g. "Jun 2026" or "Juni 2026".
- * The month is text, never a number. `timeZone` is the event zone, so the month
- * is the one the event happens in. Returns '' for a missing or invalid date.
- */
-export function formatMonthYearShort(
-	iso: string | null | undefined,
-	lang: string,
-	timeZone?: string
-): string {
-	if (!iso) return '';
-	const date = new Date(iso);
-	if (Number.isNaN(date.getTime())) return '';
-	try {
-		return new Intl.DateTimeFormat(lang, { month: 'short', year: 'numeric', timeZone }).format(
-			date
-		);
-	} catch {
-		// Unknown IANA zone: fall back to UTC rather than drop the date.
-		return new Intl.DateTimeFormat(lang, {
-			month: 'short',
-			year: 'numeric',
-			timeZone: 'UTC'
-		}).format(date);
-	}
-}
 
 /**
  * `{Name} · {Mon YYYY} · {City} | {Site}`. Empty parts are dropped with their
@@ -81,11 +56,13 @@ export function eventTitleAndDescription(
 		start?: string | null;
 		timezone?: string | null;
 		city?: { name: string } | null;
+		venue?: { city?: { name: string } | null } | null;
 	},
 	opts: { lang: string; site: string; description: string; fallback: string }
 ): { title: string; description: string } {
 	const date = formatMonthYearShort(event.start, opts.lang, event.timezone ?? undefined);
-	const city = event.city?.name;
+	// Same precedence as the event page: the venue's city wins.
+	const city = (event.venue?.city ?? event.city)?.name;
 	return {
 		title: placeTitle(event.name, { date, city, site: opts.site }),
 		description: opts.description || joinSegments(opts.fallback, date, city)

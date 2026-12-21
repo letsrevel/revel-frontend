@@ -1,18 +1,15 @@
 // src/lib/seo/text.test.ts
 import { describe, it, expect } from 'vitest';
-import {
-	stripMarkup,
-	truncate,
-	formatMonthYearShort,
-	placeTitle,
-	eventTitleAndDescription
-} from './text';
+import { stripMarkup, truncate, placeTitle, eventTitleAndDescription } from './text';
 
 describe('truncate', () => {
 	it('returns short strings unchanged and ellipsizes overflow', () => {
 		expect(truncate('short', 10)).toBe('short');
 		expect(truncate('a'.repeat(20), 10)).toBe('a'.repeat(7) + '...');
 		expect(truncate('', 10)).toBe('');
+	});
+	it('does not split an emoji at the cut', () => {
+		expect(truncate('a'.repeat(6) + '🎉' + 'b'.repeat(9), 10)).toBe('a'.repeat(6) + '...');
 	});
 });
 
@@ -56,23 +53,6 @@ describe('stripMarkup: regression (#1412)', () => {
 	});
 });
 
-describe('formatMonthYearShort', () => {
-	it('uses a textual month in the page language', () => {
-		expect(formatMonthYearShort('2026-06-15T18:00:00Z', 'en')).toBe('Jun 2026');
-		expect(formatMonthYearShort('2026-06-15T18:00:00Z', 'de')).toMatch(/^Juni? 2026$/);
-	});
-	it('uses the event timezone for the month boundary', () => {
-		const iso = '2026-06-30T23:30:00Z';
-		expect(formatMonthYearShort(iso, 'en', 'UTC')).toBe('Jun 2026');
-		expect(formatMonthYearShort(iso, 'en', 'Europe/Vienna')).toBe('Jul 2026');
-	});
-	it('returns empty for a missing, invalid date and survives a bad timezone', () => {
-		expect(formatMonthYearShort(null, 'en')).toBe('');
-		expect(formatMonthYearShort('nope', 'en')).toBe('');
-		expect(formatMonthYearShort('2026-06-15T18:00:00Z', 'en', 'Not/AZone')).toBe('Jun 2026');
-	});
-});
-
 describe('placeTitle', () => {
 	it('joins name, date, city and site', () => {
 		expect(placeTitle('Cuddle Party', { date: 'Jun 2026', city: 'Vienna', site: 'Revel' })).toBe(
@@ -112,5 +92,18 @@ describe('eventTitleAndDescription', () => {
 			title: 'Party · Jun 2026 | Revel',
 			description: 'Real text'
 		});
+	});
+	it('prefers the venue city over the event city, like the event page', () => {
+		const venue = { city: { name: 'Graz' } };
+		expect(eventTitleAndDescription({ ...base, city: { name: 'Vienna' }, venue }, o).title).toBe(
+			'Party · Jun 2026 · Graz | Revel'
+		);
+		expect(eventTitleAndDescription({ ...base, venue }, o).title).toBe(
+			'Party · Jun 2026 · Graz | Revel'
+		);
+	});
+	it('uses the event city when the venue has none', () => {
+		const event = { ...base, city: { name: 'Vienna' }, venue: { city: null } };
+		expect(eventTitleAndDescription(event, o).title).toBe('Party · Jun 2026 · Vienna | Revel');
 	});
 });
