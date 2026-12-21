@@ -8,6 +8,7 @@ import { getBackendUrl } from '$lib/config/api';
 import { log } from '$lib/server/logger';
 import { parseTagsParam } from '$lib/utils/tags';
 import { getPersonaFilter } from '$lib/server/persona';
+import { allowsPersonaDefault } from '$lib/utils/demo-persona';
 
 export const load: PageServerLoad = async ({ request, url, fetch, locals, cookies }) => {
 	// Parse query parameters
@@ -17,10 +18,10 @@ export const load: PageServerLoad = async ({ request, url, fetch, locals, cookie
 
 	// Parse filter parameters
 	const cityId = url.searchParams.get('city_id');
-	// Demo personas: a default tag filter, unless the URL already names tags.
+	// Demo personas: a default tag filter, where the URL allows one.
 	const personaTag = await getPersonaFilter(cookies, fetch);
 	const tags =
-		personaTag && !url.searchParams.has('tags')
+		personaTag && allowsPersonaDefault(url)
 			? [personaTag]
 			: parseTagsParam(url.searchParams.get('tags'));
 	const orderBy = url.searchParams.get('order_by') || 'distance';

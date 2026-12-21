@@ -97,6 +97,12 @@ describe('events listing demo persona', () => {
 		expect(sentQuery().tags).toEqual(['queer']);
 	});
 
+	it('does not pre-filter an organization-scoped list, and keeps the persona', async () => {
+		const out = await run('?organization=org-1', persona);
+		expect(sentQuery().tags).toBeUndefined();
+		expect(out).toMatchObject({ personaTag: 'larp' });
+	});
+
 	it('does not pre-filter after the visitor cleared it', async () => {
 		const out = await run('', { ...persona, demo_persona_cleared: '1' });
 		expect(sentQuery().tags).toBeUndefined();

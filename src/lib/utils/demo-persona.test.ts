@@ -13,6 +13,10 @@ describe('withPersonaTag', () => {
 		expect(withPersonaTag({ tags: ['queer'] }, url('?tags=queer'), 'larp').tags).toEqual(['queer']);
 		expect(withPersonaTag({}, url(''), null)).toEqual({});
 	});
+
+	it('adds no tag to an organization-scoped URL', () => {
+		expect(withPersonaTag({}, url('?organization=abc'), 'larp')).toEqual({});
+	});
 });
 
 describe('dismissPersonaIfRemoved', () => {
@@ -21,9 +25,15 @@ describe('dismissPersonaIfRemoved', () => {
 		expect(document.cookie).toContain('demo_persona_cleared=1');
 	});
 
+	it('sets the cleared cookie when the last other tag is removed', () => {
+		expect(dismissPersonaIfRemoved('larp', ['x'], [])).toBe(true);
+		expect(document.cookie).toContain('demo_persona_cleared=1');
+	});
+
 	it.each<[string, string | null, string[], string[]]>([
 		['another filter changes', 'larp', ['larp'], ['larp', 'x']],
-		['the tag was not applied', 'larp', ['x'], []],
+		['another tag remains', 'larp', ['x', 'y'], ['y']],
+		['there were no tags', 'larp', [], []],
 		['there is no persona', null, ['larp'], []]
 	])('does nothing when %s', (_label, persona, current, next) => {
 		expect(dismissPersonaIfRemoved(persona, current, next)).toBe(false);

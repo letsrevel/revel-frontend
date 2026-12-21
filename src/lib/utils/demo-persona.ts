@@ -2,13 +2,21 @@
 import { PERSONA_CLEARED_COOKIE, PERSONA_COOKIE_MAX_AGE } from '$lib/constants/demo-personas';
 import { hasTag } from '$lib/utils/tags';
 
-/** Applies the persona tag as a default while the URL carries no `tags` param. */
+/**
+ * Whether a URL leaves room for the default: it names no tags, and it is not one
+ * organization's list (the org page's links would otherwise hide its events).
+ */
+export function allowsPersonaDefault(url: URL): boolean {
+	return !url.searchParams.has('tags') && !url.searchParams.has('organization');
+}
+
+/** Applies the persona tag as a default where the URL allows it. */
 export function withPersonaTag<T extends { tags?: string[] }>(
 	filters: T,
 	url: URL,
 	persona: string | null | undefined
 ): T {
-	return persona && !url.searchParams.has('tags') ? { ...filters, tags: [persona] } : filters;
+	return persona && allowsPersonaDefault(url) ? { ...filters, tags: [persona] } : filters;
 }
 
 /** Remembers that the visitor removed the pre-filter, so it does not come back. */
@@ -17,8 +25,8 @@ export function markPersonaCleared(): void {
 }
 
 /**
- * Marks the pre-filter as cleared when a filter change drops the persona tag.
- * Returns true when it did, so the caller can force the loaders to run again:
+ * Marks the pre-filter as cleared when a filter change drops the persona tag, or
+ * removes the last tag (the default would take its place). Returns true when it did, so the caller can force the loaders to run again:
  * the target URL can equal the current one.
  */
 export function dismissPersonaIfRemoved(
@@ -26,7 +34,8 @@ export function dismissPersonaIfRemoved(
 	current: readonly string[] | undefined,
 	next: readonly string[] | undefined
 ): boolean {
-	if (!persona || !hasTag(current ?? [], persona) || hasTag(next ?? [], persona)) return false;
+	if (!persona || !current?.length || hasTag(next ?? [], persona)) return false;
+	if (!hasTag(current, persona) && next?.length) return false;
 	markPersonaCleared();
 	return true;
 }

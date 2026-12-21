@@ -8,6 +8,7 @@ import { resolveLang } from '$lib/seo/server';
 import { log } from '$lib/server/logger';
 import { parseTagsParam } from '$lib/utils/tags';
 import { getPersonaFilter } from '$lib/server/persona';
+import { allowsPersonaDefault } from '$lib/utils/demo-persona';
 
 const EVENT_TYPES: readonly EventType[] = ['public', 'private', 'members-only'];
 const VISIBILITIES: readonly Visibility[] = [
@@ -40,10 +41,10 @@ export const load: PageServerLoad = async ({ request, url, fetch, locals, cookie
 	const organization = locals.tenant?.id ?? (url.searchParams.get('organization') || undefined);
 	const eventType = pickAllowed(url.searchParams.get('event_type'), EVENT_TYPES);
 	const visibility = pickAllowed(url.searchParams.get('visibility'), VISIBILITIES);
-	// Demo personas: a default tag filter, unless the URL already names tags.
+	// Demo personas: a default tag filter, where the URL allows one.
 	const personaTag = await getPersonaFilter(cookies, fetch);
 	const tags =
-		personaTag && !url.searchParams.has('tags')
+		personaTag && allowsPersonaDefault(url)
 			? [personaTag]
 			: parseTagsParam(url.searchParams.get('tags'));
 	const includePast = url.searchParams.get('include_past') === 'true';

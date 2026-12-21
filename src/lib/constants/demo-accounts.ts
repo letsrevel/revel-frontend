@@ -3,6 +3,7 @@
  * All accounts use password: password123
  *
  * Source: https://github.com/letsrevel/revel-backend/blob/main/src/events/management/commands/README.md#user-accounts
+ * The `persona` accounts are not in that list: the backend's demo persona seed creates them.
  */
 import type { DemoPersona } from './demo-personas';
 
