@@ -14,7 +14,7 @@ vi.mock('$lib/api/generated/sdk.gen', () => ({
 	organizationadmincoreStripeAccountVerify: vi.fn()
 }));
 
-function setup(setupCounts: unknown) {
+function setup(setupCounts: unknown, mcp = false) {
 	return render(QueryClientTestWrapper, {
 		props: {
 			client: new QueryClient(),
@@ -28,7 +28,8 @@ function setup(setupCounts: unknown) {
 						visibility: 'private',
 						contact_email: null
 					},
-					setupCounts
+					setupCounts,
+					features: { mcp }
 				}
 			}
 		}
@@ -64,6 +65,22 @@ describe('launchpad headline follows progress', () => {
 		const list = screen.getByRole('link', { name: 'add a logo' }).closest('ul') as HTMLElement;
 		expect(list.querySelectorAll('li a').length).toBe(3);
 		expect(list.textContent).not.toContain('·');
+	});
+});
+
+describe('MCP launchpad card', () => {
+	const counts = { eventCount: 0, publishedCount: 0, latestDraft: null };
+
+	it('is hidden while features.mcp is off', () => {
+		setup(counts, false);
+		expect(screen.queryByText('Set up Revel with an AI assistant')).toBeNull();
+	});
+
+	it('shows and links to the AI assistants section when features.mcp is on', () => {
+		setup(counts, true);
+		expect(screen.getByText('Set up Revel with an AI assistant')).toBeTruthy();
+		const link = screen.getByRole('link', { name: 'See how to connect' });
+		expect(link.getAttribute('href')).toBe('/org/acme/admin/integrations#ai-assistants');
 	});
 });
 

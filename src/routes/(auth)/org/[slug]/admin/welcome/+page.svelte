@@ -12,6 +12,7 @@
 		type StripeNotice
 	} from '$lib/components/org-setup/StripeReturnNotice.svelte';
 	import SetupActions from '$lib/components/org-setup/SetupActions.svelte';
+	import McpLaunchpadCard from '$lib/components/org-setup/McpLaunchpadCard.svelte';
 	import VisibilityStrip from '$lib/components/org-setup/VisibilityStrip.svelte';
 	import { buildSetupProgress } from '$lib/utils/org-setup-progress';
 	import type { PageData } from './$types';
@@ -134,6 +135,9 @@
 				{accessToken}
 				density="full"
 			/>
+			{#if data.features.mcp}
+				<McpLaunchpadCard orgSlug={organization.slug} />
+			{/if}
 		</div>
 
 		<div

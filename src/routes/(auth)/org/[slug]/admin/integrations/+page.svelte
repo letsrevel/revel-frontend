@@ -5,6 +5,7 @@
 	import { Check, AlertCircle, Plug } from '@lucide/svelte';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
+	import McpConnectCard from '$lib/components/organization/integrations/McpConnectCard.svelte';
 	import ProviderCard from '$lib/components/organization/integrations/ProviderCard.svelte';
 	import {
 		landingOutcome,
@@ -153,5 +154,9 @@
 				onChanged={() => invalidateAll()}
 			/>
 		{/each}
+	{/if}
+
+	{#if data.features.mcp}
+		<McpConnectCard />
 	{/if}
 </div>
