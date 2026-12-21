@@ -64,7 +64,7 @@ async function withTimeout<T>(
 	const controller = new AbortController();
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const expired = new Promise<never>((_resolve, reject) => {
-		timer = setTimeout(() => {
+		timer = setTimeout((): void => {
 			const reason = timeoutError(what);
 			controller.abort(reason);
 			reject(reason);
@@ -83,14 +83,14 @@ async function withTimeout<T>(
  */
 export async function withRefreshLock<T>(
 	fn: () => Promise<T>,
-	waitMs = REFRESH_LOCK_WAIT_MS
+	waitMs: number = REFRESH_LOCK_WAIT_MS
 ): Promise<T> {
 	const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
 	if (!locks || typeof locks.request !== 'function') return fn();
 	const controller = new AbortController();
-	const timer = setTimeout(() => controller.abort(timeoutError('Refresh lock wait')), waitMs);
+	const timer = setTimeout((): void => controller.abort(timeoutError('Refresh lock wait')), waitMs);
 	try {
-		return await locks.request(REFRESH_LOCK_NAME, { signal: controller.signal }, () => {
+		return await locks.request(REFRESH_LOCK_NAME, { signal: controller.signal }, (): Promise<T> => {
 			clearTimeout(timer);
 			return fn();
 		});
@@ -148,13 +148,18 @@ async function postRefresh(): Promise<Response> {
 	const response = await withTimeout(
 		REFRESH_REQUEST_TIMEOUT_MS,
 		'Token refresh',
-		async (signal) => {
+		async (signal: AbortSignal): Promise<Response> => {
 			const sent = await fetch(REFRESH_ENDPOINT, {
 				method: 'POST',
 				credentials: 'include',
 				signal
 			});
-			const body = await sent.text();
+			// A non-2xx answer is in its status: keep it when only the body breaks off.
+			// A 2xx carries the token in its body: a broken one is a lost answer.
+			const body = await sent.text().catch((error: unknown): string => {
+				if (sent.ok || signal.aborted) throw error;
+				return '';
+			});
 			const noBody = [204, 205, 304].includes(sent.status); // a Response refuses a body here
 			return new Response(noBody ? null : body, { status: sent.status, headers: sent.headers });
 		}
@@ -181,14 +186,17 @@ async function clearRejectedRefreshCookie(response: Response): Promise<void> {
 	const rejected = await rejectedFingerprint(response);
 	if (!rejected) return;
 	try {
-		await withTimeout(REFRESH_CLEAR_TIMEOUT_MS, 'Refresh cookie clear', (signal) =>
-			fetch(REFRESH_ENDPOINT, {
-				method: 'DELETE',
-				credentials: 'include',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ rejected }),
-				signal
-			})
+		await withTimeout(
+			REFRESH_CLEAR_TIMEOUT_MS,
+			'Refresh cookie clear',
+			(signal: AbortSignal): Promise<Response> =>
+				fetch(REFRESH_ENDPOINT, {
+					method: 'DELETE',
+					credentials: 'include',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ rejected }),
+					signal
+				})
 		);
 	} catch {
 		// Best effort: the cookie expires on its own; the refresh still failed.
@@ -199,7 +207,9 @@ async function clearRejectedRefreshCookie(response: Response): Promise<void> {
  * POST /api/auth/refresh under the cross-tab lock, retrying a 401 once, and
  * returns the final response for the caller to interpret.
  */
-export function requestTokenRefresh(retryDelayMs = REFRESH_RETRY_DELAY_MS): Promise<Response> {
+export function requestTokenRefresh(
+	retryDelayMs: number = REFRESH_RETRY_DELAY_MS
+): Promise<Response> {
 	return withRefreshLock(async () => {
 		let response = await postRefresh();
 		if (response.status !== 401) return response;

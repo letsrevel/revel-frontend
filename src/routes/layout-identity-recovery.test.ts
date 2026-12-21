@@ -186,7 +186,17 @@ describe('root layout: server identity appears after a client-side recovery', ()
 // (another tab signed in as B), and the reloaded page data now reports B. The token
 // in memory already is B's: keep it instead of resetting and bootstrapping again.
 describe('root layout: server identity changes to the token already in memory', () => {
-	const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
+	/**
+	 * Wait until every fingerprint the layout started has resolved, and the layout's
+	 * own `.then` (registered first on the same promise) has stored it.
+	 */
+	let compare: ReturnType<typeof vi.spyOn<typeof fingerprints, 'tokenFingerprint'>>;
+	beforeEach(() => {
+		compare = vi.spyOn(fingerprints, 'tokenFingerprint');
+	});
+	const settle = async (): Promise<void> => {
+		await Promise.all(compare.mock.results.map((r) => r.value));
+	};
 	const serverData = (fingerprint: string): LayoutData =>
 		asData({ hasAccessToken: true, hasRefreshToken: true, fingerprint, impersonated: false });
 
@@ -208,7 +218,6 @@ describe('root layout: server identity changes to the token already in memory', 
 		const clear = vi.spyOn(QueryClient.prototype, 'clear');
 		await changeServerIdentity('user-a', 'user-b', 'user-b');
 
-		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(store.resetForSwap).not.toHaveBeenCalled();
 		expect(clear).not.toHaveBeenCalled();
 	});
@@ -227,7 +236,6 @@ describe('root layout: server identity changes to the token already in memory', 
 	});
 
 	it('swaps when the same user changes impersonation state', async () => {
-		const settleDigest = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
 		const fpPlain = await identityFingerprint('user-a', { isImpersonated: false });
 		const fpImpersonated = await identityFingerprint('user-a', {
 			isImpersonated: true,
@@ -238,7 +246,7 @@ describe('root layout: server identity changes to the token already in memory', 
 		store.accessToken = jwtFor('user-a'); // the same user id, not impersonated
 		await view.rerender({ data: serverData(fpImpersonated), children });
 		flushSync();
-		await settleDigest();
+		await settle();
 		// The server now reports the plain session... while the token in memory was
 		// checked as plain: kept. Then it reports the impersonation again: swap.
 		await view.rerender({ data: serverData(fpPlain), children });
