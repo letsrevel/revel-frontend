@@ -225,9 +225,9 @@
 							{organization}
 							{accessToken}
 							{record}
-							onUnavailable={() => {
+							onUnavailable={(flagConfirmedOff) => {
 								hiddenForRecordId = record.id ?? null;
-								onAccountlessUnavailable?.();
+								if (flagConfirmedOff) onAccountlessUnavailable?.();
 							}}
 						/>
 					{/key}

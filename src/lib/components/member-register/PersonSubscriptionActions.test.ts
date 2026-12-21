@@ -378,7 +378,7 @@ describe('account-less entry subscription button', () => {
 		sdk.version.mockResolvedValue({ data: { features: { accountless_subscriptions: true } } });
 		const onAccountlessUnavailable = vi.fn();
 		sdk.listPlans.mockResolvedValue(ok([plan('p1')]));
-		renderSheet(makeUnlinked(), { ...on, onAccountlessUnavailable });
+		const sheet = renderSheet(makeUnlinked(), { ...on, onAccountlessUnavailable });
 		await userEvent.click(await screen.findByRole('button', { name: 'Add subscription' }));
 		const dlg = (await screen.findAllByRole('dialog')).find((d) =>
 			within(d).queryByTestId('subscription-fixed-record')
@@ -389,7 +389,27 @@ describe('account-less entry subscription button', () => {
 		await within(dlg).findByRole('alert');
 		expect(onAccountlessUnavailable).not.toHaveBeenCalled();
 		// Another entry still shows the button: only the flag hides it page-wide.
-		expect(screen.getByTestId('person-manage-subscription')).toBeInTheDocument();
+		await sheet.switchTo(makeRecord({ id: 'r3', user_id: null, full_name: 'Bo Verdi' }));
+		expect(await screen.findByTestId('person-manage-subscription')).toBeInTheDocument();
+	});
+
+	it('hides this entry but does not report upward when the flag is unreadable', async () => {
+		sdk.createRecordSub.mockResolvedValue({ error: { detail: 'nf' }, response: { status: 404 } });
+		sdk.version.mockRejectedValue(new Error('network'));
+		const onAccountlessUnavailable = vi.fn();
+		sdk.listPlans.mockResolvedValue(ok([plan('p1')]));
+		renderSheet(makeUnlinked(), { ...on, onAccountlessUnavailable });
+		await userEvent.click(await screen.findByRole('button', { name: 'Add subscription' }));
+		const dlg = (await screen.findAllByRole('dialog')).find((d) =>
+			within(d).queryByTestId('subscription-fixed-record')
+		) as HTMLElement;
+		await waitFor(() => expect(within(dlg).getAllByRole('option').length).toBe(2));
+		await userEvent.selectOptions(within(dlg).getByLabelText('Plan'), 'p1');
+		await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));
+		await waitFor(() =>
+			expect(screen.queryByTestId('person-manage-subscription')).not.toBeInTheDocument()
+		);
+		expect(onAccountlessUnavailable).not.toHaveBeenCalled();
 	});
 
 	it('says the entry or plan is gone on a 404 while the flag is still on', async () => {

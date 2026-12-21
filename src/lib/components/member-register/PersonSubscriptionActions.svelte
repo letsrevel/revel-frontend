@@ -42,8 +42,11 @@
 		accessToken: string | null | undefined;
 		member?: OrganizationMemberSchema;
 		record?: MembershipRecordSchema;
-		/** Record mode: the create route answered 404 (the backend flag is off). */
-		onUnavailable?: () => void;
+		/**
+		 * Record mode: the create route answered 404 and the flag is off or unreadable.
+		 * `flagConfirmedOff` is true only when `/version` explicitly reported it off.
+		 */
+		onUnavailable?: (flagConfirmedOff: boolean) => void;
 	}
 
 	const { organization, accessToken, member, record, onUnavailable }: Props = $props();
@@ -94,13 +97,14 @@
 		trigger?.focus();
 	}
 
-	/** Fresh `/version` read; an unreadable answer counts as off (fail closed). */
-	async function accountlessFlagOn(): Promise<boolean> {
+	/** Fresh `/version` read: true/false when readable, null when unreadable. */
+	async function readAccountlessFlag(): Promise<boolean | null> {
 		try {
 			const { data } = await apiApiVersion();
-			return data?.features?.accountless_subscriptions === true;
+			const flag = data?.features?.accountless_subscriptions;
+			return typeof flag === 'boolean' ? flag : null;
 		} catch {
-			return false;
+			return null;
 		}
 	}
 
@@ -126,7 +130,10 @@
 			// The route also answers 404 for a missing entry or plan: only a fresh read
 			// of the flag tells "switched off" (hide quietly) from "gone" (say so).
 			if (res.response?.status === 404) {
-				if (!(await accountlessFlagOn())) return null;
+				// Unreadable counts as off for this entry (fail closed), but only an
+				// explicit false may hide the action page-wide.
+				const flag = await readAccountlessFlag();
+				if (flag !== true) return { flagConfirmedOff: flag === false };
 				// Refresh first, so the register no longer shows a deleted entry.
 				void invalidateAfterMemberWrite(queryClient, organization.slug);
 				throw new Error(m['accountlessSubs.goneError']());
@@ -134,13 +141,13 @@
 			if (res.error) {
 				throw new Error(backendMessage(res.error) ?? 'Failed to create subscription');
 			}
-			return res.data as SubscriptionSchema;
+			return { sub: res.data as SubscriptionSchema };
 		},
-		onSuccess: (sub) => {
-			if (sub) return afterCreate(sub);
+		onSuccess: (out) => {
+			if ('sub' in out) return afterCreate(out.sub);
 			createOpen = false;
 			void invalidateAfterMemberWrite(queryClient, organization.slug);
-			onUnavailable?.();
+			onUnavailable?.(out.flagConfirmedOff);
 		},
 		onError: (err: Error) => (createError = err.message)
 	}));
