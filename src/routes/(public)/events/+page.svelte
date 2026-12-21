@@ -62,11 +62,7 @@
 
 	// Parse current filters from URL
 	const currentFilters = $derived.by(() => {
-		const parsed = withPersonaTag(
-			parseFilters($page.url.searchParams),
-			$page.url,
-			data.personaTag
-		);
+		const parsed = withPersonaTag(parseFilters($page.url.searchParams), $page.url, data.personaTag);
 		return isTenant
 			? {
 					...parsed,
