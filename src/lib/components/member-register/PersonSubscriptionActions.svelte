@@ -121,7 +121,9 @@
 	}
 
 	const createRecordMut = createMutation(() => ({
-		mutationFn: async (body: RecordSubscriptionCreateSchema) => {
+		mutationFn: async (
+			body: RecordSubscriptionCreateSchema
+		): Promise<{ sub: SubscriptionSchema } | { flagConfirmedOff: boolean }> => {
 			const res = await organizationadminmemberregisterCreateRecordSubscription({
 				path: { slug: organization.slug, record_id: record?.id ?? '' },
 				body,
