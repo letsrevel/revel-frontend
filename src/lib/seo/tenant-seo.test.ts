@@ -168,7 +168,7 @@ describe('buildSeo on a tenant host', () => {
 			indexable: true,
 			tenant
 		});
-		expect(cfg.title).toBe('Summer Party | Acme Club');
+		expect(cfg.title).toBe('Summer Party · Jul 2026 | Acme Club');
 		expect(cfg.og.siteName).toBe('Acme Club');
 		expect(cfg.twitter.site).toBeUndefined();
 		const crumbs = cfg.jsonLd.find(
@@ -227,7 +227,7 @@ describe('buildSeo on the platform host is unchanged', () => {
 			event,
 			indexable: true
 		});
-		expect(ev.title).toBe('Summer Party | Revel');
+		expect(ev.title).toBe('Summer Party · Jul 2026 | Revel');
 		expect(ev.og.siteName).toBe('Revel');
 		expect(ev.twitter.site).toBe('@letsrevel');
 		expect(ev.og.logo).toBe('https://letsrevel.io/og-logo-v2.png');
