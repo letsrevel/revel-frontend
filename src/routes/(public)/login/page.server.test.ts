@@ -12,7 +12,14 @@ import {
 	authObtainToken,
 	authObtainTokenWithOtp
 } from '$lib/api/client';
-import { actions } from './+page.server';
+vi.mock('$lib/server/features', () => ({
+	getDemoMode: vi.fn(async () => true),
+	getSsoProviders: vi.fn(async () => [])
+}));
+vi.mock('$lib/seo', () => ({ buildSeo: vi.fn(() => ({})) }));
+vi.mock('$lib/seo/server', () => ({ resolveLang: vi.fn(() => 'en') }));
+
+import { actions, load } from './+page.server';
 
 function fakeCookies(initial: Record<string, string> = {}) {
 	const options = new Map<string, Record<string, unknown>>();
@@ -378,5 +385,20 @@ describe('verify2FA failures (#1264, totp_locked)', () => {
 		expect(result.data.restartedFrom2FA).toBe(true);
 		expect(result.data.email).toBe('a@example.com');
 		expect((result.data.errors as { form: string }).form).toBeTruthy();
+	});
+});
+
+describe('login load demo persona', () => {
+	// The dismissal is about the listing pre-filter only, not the account picker.
+	it('returns the persona even after the listing pre-filter was cleared', async () => {
+		const { cookies } = fakeCookies({ demo_persona: 'larp', demo_persona_cleared: 'larp' });
+		const result = await load({
+			url: new URL('https://example.test/login'),
+			request: new Request('https://example.test/login'),
+			fetch: vi.fn(),
+			locals: {},
+			cookies
+		} as unknown as Parameters<typeof load>[0]);
+		expect(result).toMatchObject({ persona: 'larp' });
 	});
 });

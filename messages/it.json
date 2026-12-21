@@ -3242,7 +3242,8 @@
 		"chooseAccount": "-- Scegli un account --",
 		"signInAs": "Accedi come",
 		"showLoginForm": "Mostra il modulo di accesso",
-		"useADemoAccount": "Usa un account demo"
+		"useADemoAccount": "Usa un account demo",
+		"showAllDemoAccounts": "Mostra tutti gli account demo"
 	},
 	"logoutPage": {
 		"kicker": "Esci",

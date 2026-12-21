@@ -24,6 +24,11 @@
 	import type { EventFilters as FilterState } from '$lib/utils/filters';
 	import { parseCalendarParams, getCurrentPeriod, keepCalendarParams } from '$lib/utils/calendar';
 	import { withUtmParams } from '$lib/utils/attribution';
+	import {
+		withPersonaTag,
+		markPersonaCleared,
+		dismissPersonaIfRemoved
+	} from '$lib/utils/demo-persona';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
 	import { SeoHead } from '$lib/seo';
@@ -57,7 +62,7 @@
 
 	// Parse current filters from URL
 	const currentFilters = $derived.by(() => {
-		const parsed = parseFilters($page.url.searchParams);
+		const parsed = withPersonaTag(parseFilters($page.url.searchParams), $page.url, data.personaTag);
 		return isTenant
 			? {
 					...parsed,
@@ -174,11 +179,18 @@
 			newFilters.page = 1;
 		}
 
+		const dismissed = dismissPersonaIfRemoved(
+			data.personaTag,
+			currentFilters.tags,
+			newFilters.tags,
+			!!newFilters.organizationId
+		);
 		const params = keepCalendarParams(filtersToParams(newFilters), $page.url);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() validates the route id; the appended query string cannot be expressed through resolve()
 		goto(withUtmParams(`${resolve('/(public)/events', {})}?${params}`, $page.url), {
 			replaceState: false,
-			keepFocus: true
+			keepFocus: true,
+			invalidateAll: dismissed
 		});
 	}
 
@@ -195,8 +207,12 @@
 		});
 		keepCalendarParams(params, $page.url);
 		const target = `${resolve('/(public)/events', {})}${params.toString() ? `?${params}` : ''}`;
+		if (data.personaTag) markPersonaCleared(data.personaTag);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() validates the route id; the appended query string cannot be expressed through resolve()
-		goto(withUtmParams(target, $page.url), { replaceState: false });
+		goto(withUtmParams(target, $page.url), {
+			replaceState: false,
+			invalidateAll: !!data.personaTag
+		});
 	}
 
 	function handleOpenMobileFilters(): void {

@@ -3,7 +3,10 @@
  * All accounts use password: password123
  *
  * Source: https://github.com/letsrevel/revel-backend/blob/main/src/events/management/commands/README.md#user-accounts
+ * The `persona` accounts are not in that list: the backend's demo persona seed creates them.
  */
+import type { DemoPersona } from './demo-personas';
+
 export type DemoRoleKey = 'owner' | 'staff' | 'member' | 'attendee' | 'multiOrgMember' | 'user';
 export type DemoDescriptionKey =
 	| 'fullControl'
@@ -24,6 +27,8 @@ export interface DemoAccount {
 	roleKey: DemoRoleKey;
 	organization?: string;
 	descriptionKey?: DemoDescriptionKey;
+	/** Set on the owner account of a demo persona (`?persona=<key>`). */
+	persona?: DemoPersona;
 }
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
@@ -117,6 +122,80 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 		name: 'Maria Invited',
 		roleKey: 'user',
 		descriptionKey: 'waitlistsAndInvited'
+	},
+
+	// Persona owners (tailored sales demos)
+	{
+		email: 'larp.owner@example.com',
+		name: 'Florian Brandl',
+		roleKey: 'owner',
+		organization: 'Nebelreich LARP e.V.',
+		descriptionKey: 'fullControl',
+		persona: 'larp'
+	},
+	{
+		email: 'theatre.owner@example.com',
+		name: 'Miriam Lechner',
+		roleKey: 'owner',
+		organization: 'Theater am Gürtel',
+		descriptionKey: 'fullControl',
+		persona: 'theatre'
+	},
+	{
+		email: 'queer.owner@example.com',
+		name: 'Toni Aigner',
+		roleKey: 'owner',
+		organization: 'Kollektiv Regenbogen',
+		descriptionKey: 'fullControl',
+		persona: 'queer'
+	},
+	{
+		email: 'sexpositive.owner@example.com',
+		name: 'Nico Berger',
+		roleKey: 'owner',
+		organization: 'Velvet Circle',
+		descriptionKey: 'fullControl',
+		persona: 'sexpositive'
+	},
+	{
+		email: 'tantra.owner@example.com',
+		name: 'Clara Leitner',
+		roleKey: 'owner',
+		organization: 'Stiller Lotus',
+		descriptionKey: 'fullControl',
+		persona: 'tantra'
+	},
+	{
+		email: 'verein.owner@example.com',
+		name: 'Gerhard Winkler',
+		roleKey: 'owner',
+		organization: 'Kulturverein Ottakring',
+		descriptionKey: 'fullControl',
+		persona: 'verein'
+	},
+	{
+		email: 'conference.owner@example.com',
+		name: 'Jonas Brandstätter',
+		roleKey: 'owner',
+		organization: 'Vienna Open Source Days',
+		descriptionKey: 'fullControl',
+		persona: 'conference'
+	},
+	{
+		email: 'comedy.owner@example.com',
+		name: 'Fabian Holzer',
+		roleKey: 'owner',
+		organization: 'Lachkeller',
+		descriptionKey: 'fullControl',
+		persona: 'comedy'
+	},
+	{
+		email: 'venue.owner@example.com',
+		name: 'Verena Mayrhofer',
+		roleKey: 'owner',
+		organization: 'Werk Halle',
+		descriptionKey: 'fullControl',
+		persona: 'venue'
 	}
 ];
 

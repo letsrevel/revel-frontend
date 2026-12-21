@@ -12,6 +12,7 @@ import { classifyOtpFailure, totpLockedMessage } from '$lib/utils/totp-lock';
 import { establishSession, sessionPersistence } from '$lib/server/session';
 import { pendingInvitationTarget } from '$lib/server/token-claim';
 import { getDemoMode, getSsoProviders } from '$lib/server/features';
+import { getPersona } from '$lib/server/persona';
 import { log } from '$lib/server/logger';
 import { clearOidcFlowAfterLoginError } from '$lib/server/oidc-flow';
 import { textField } from '$lib/server/form';
@@ -44,7 +45,8 @@ export const load: PageServerLoad = async ({ url, request, fetch, locals, cookie
 	// form and ate credentials typed in the window (#596).
 	const demo = await getDemoMode(fetch);
 	const ssoProviders = await getSsoProviders(fetch);
-	return { seo, demo, ssoProviders };
+	const persona = await getPersona(cookies, fetch);
+	return { seo, demo, ssoProviders, persona };
 };
 
 export const actions = {

@@ -7,6 +7,8 @@ import { buildSeo } from '$lib/seo';
 import { resolveLang } from '$lib/seo/server';
 import { log } from '$lib/server/logger';
 import { parseTagsParam } from '$lib/utils/tags';
+import { getPersonaFilter } from '$lib/server/persona';
+import { allowsPersonaDefault } from '$lib/utils/demo-persona';
 
 const EVENT_TYPES: readonly EventType[] = ['public', 'private', 'members-only'];
 const VISIBILITIES: readonly Visibility[] = [
@@ -23,7 +25,7 @@ function pickAllowed<T extends string>(value: string | null, allowed: readonly T
 	return allowed.find((candidate) => candidate === value);
 }
 
-export const load: PageServerLoad = async ({ request, url, fetch, locals }) => {
+export const load: PageServerLoad = async ({ request, url, fetch, locals, cookies }) => {
 	const lang = resolveLang(request);
 	const seo = buildSeo({ kind: 'events-listing', url, lang });
 	// Parse query parameters
@@ -39,7 +41,13 @@ export const load: PageServerLoad = async ({ request, url, fetch, locals }) => {
 	const organization = locals.tenant?.id ?? (url.searchParams.get('organization') || undefined);
 	const eventType = pickAllowed(url.searchParams.get('event_type'), EVENT_TYPES);
 	const visibility = pickAllowed(url.searchParams.get('visibility'), VISIBILITIES);
-	const tags = parseTagsParam(url.searchParams.get('tags'));
+	// Demo personas: a default tag filter, where the URL allows one. Never on a tenant
+	// host: that list is one organization's, and the default could hide its events.
+	const personaTag = locals.tenant ? null : await getPersonaFilter(cookies, fetch);
+	const tags =
+		personaTag && allowsPersonaDefault(url)
+			? [personaTag]
+			: parseTagsParam(url.searchParams.get('tags'));
 	const includePast = url.searchParams.get('include_past') === 'true';
 	const ticketType = url.searchParams.get('ticket_type') || undefined;
 	const requiresTicket =
@@ -90,6 +98,7 @@ export const load: PageServerLoad = async ({ request, url, fetch, locals }) => {
 		// Return paginated data
 		return {
 			seo,
+			personaTag,
 			events: response.data.results,
 			totalCount: response.data.count,
 			page,
@@ -113,6 +122,7 @@ export const load: PageServerLoad = async ({ request, url, fetch, locals }) => {
 		// Return empty state rather than throwing to allow graceful degradation
 		return {
 			seo,
+			personaTag,
 			events: [],
 			totalCount: 0,
 			page: 1,
