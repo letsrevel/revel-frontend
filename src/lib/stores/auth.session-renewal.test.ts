@@ -93,6 +93,29 @@ describe('a repeating server error (#1500)', () => {
 		expect(authStore.accessToken).toBe(renewed);
 	});
 
+	// #1514: a 401 that arrives while a navigation or a wake already resumed the
+	// stalled renewal may wait for that renewal too, not only one it started.
+	it('reports a renewal already in flight to a later resume', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		authStore.setAccessToken(fakeJwt());
+		fetchMock.mockImplementation(async () => jsonResponse(500, { message: 'x' }));
+		await expect(authStore.refreshAccessToken()).rejects.toThrow('500');
+		await vi.advanceTimersByTimeAsync(10 * 60_000);
+		expect(authStore.refreshStalled).toBe(true);
+
+		let respond: (r: Response) => void = () => undefined;
+		fetchMock.mockImplementation(() => new Promise<Response>((resolve) => (respond = resolve)));
+		expect(authStore.resumeStalledRefresh()).toBe(true); // navigation: runs now
+		expect(authStore.resumeStalledRefresh()).toBe(true); // a 401 meanwhile: joins it
+
+		const renewed = fakeJwt(3600, 'u1');
+		respond(jsonResponse(200, { access: renewed }));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(authStore.accessToken).toBe(renewed);
+		expect(refreshPosts()).toBe(4); // three failures, then the one shared renewal
+	});
+
 	it('keeps retrying a capacity error (502) without a limit', async () => {
 		vi.useFakeTimers();
 		const authStore = await loadStore();

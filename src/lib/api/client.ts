@@ -206,7 +206,8 @@ generatedClient.interceptors.response.use(async (response, request, options) => 
 	// A refresh already failed transiently and its retry is queued (#1496), or the
 	// retries stalled after server errors (#1500): don't start a refresh per failing
 	// call; answer "unavailable" until it lands. A stalled one resumes, throttled:
-	// when it runs now, this call waits for it and is replayed below (#1514).
+	// when a renewal runs now (resumed here, or already by a navigation or a wake),
+	// this call waits for it and is replayed below (#1514).
 	if (authStore.refreshRetryPending) return responseAfterFailedRefresh(true, response);
 	if (authStore.refreshStalled && !authStore.resumeStalledRefresh()) {
 		return responseAfterFailedRefresh(true, response);

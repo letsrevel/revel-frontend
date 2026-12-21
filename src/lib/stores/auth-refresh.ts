@@ -20,10 +20,11 @@
  *    refresh, and every 401 queued behind it, until the browser gives up. A step
  *    that runs out of time rejects like a lost connection: the caller keeps the
  *    session and retries later. Each POST gets REFRESH_REQUEST_TIMEOUT_MS,
- *    including its body; never lower it. The backend accepts a spent refresh
- *    token once (its grace), so a refresh cut off by the timeout recovers on the
- *    next try; a second cut-off refresh in a row ends the session. A slower
- *    server must keep a working refresh, so the timeout stays generous.
+ *    including its body; never lower it. The timeout itself never ends the
+ *    session. But the backend may have rotated the token anyway: a next refresh
+ *    that presents the spent token inside the backend's grace is accepted once;
+ *    one that comes later, or follows a second lost refresh, is refused (a 401)
+ *    and the session ends. So a slow server must still finish inside the timeout.
  */
 
 const REFRESH_ENDPOINT = '/api/auth/refresh';
