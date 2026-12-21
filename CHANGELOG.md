@@ -7,8 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.61.0] - 2026-12-21
+
 ### Added
-- Organizers can connect an AI assistant (Claude, ChatGPT or Gemini) to Revel. The Integrations page has a new "Connect an AI assistant" section with the server URL, the steps for each assistant and a note that the assistant never gets data about other people. Owners also see a card on the organization welcome page. Visible only when the backend turns the MCP server on.
+- Organizers can connect an AI assistant (Claude, ChatGPT or Gemini) to Revel. The Integrations page has a new "Connect an AI assistant" section with the server URL, the steps for each assistant and a note that the assistant never gets data about other people. Owners also see a card on the organization welcome page. Visible only when the backend turns the MCP server on. (#1546)
 
 ## [2.60.1] - 2026-12-21
 
