@@ -16,17 +16,86 @@
  *    fresh token. When the retry is rejected too, the 401's `rejected`
  *    fingerprint is sent to DELETE /api/auth/refresh, which clears the cookies
  *    only if the browser still holds that same token.
+ * 4. Bounds every step (#1515), so a stalled network can't hold the single-flight
+ *    refresh, and every 401 queued behind it, until the browser gives up. A step
+ *    that runs out of time rejects like a lost connection: the caller keeps the
+ *    session and retries later. Each POST gets REFRESH_REQUEST_TIMEOUT_MS,
+ *    including its body; never lower it. The backend accepts a spent refresh
+ *    token once (its grace), so a refresh cut off by the timeout recovers on the
+ *    next try; a second cut-off refresh in a row ends the session. A slower
+ *    server must keep a working refresh, so the timeout stays generous.
  */
 
 const REFRESH_ENDPOINT = '/api/auth/refresh';
 export const REFRESH_LOCK_NAME = 'revel-token-refresh';
 export const REFRESH_RETRY_DELAY_MS = 400;
 
-/** Run `fn` while holding the cross-tab refresh lock, when the browser has one. */
-export async function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
+/** One refresh POST, body included, gets this long. Never lower it (see above). */
+export const REFRESH_REQUEST_TIMEOUT_MS = 15_000;
+/** The best-effort DELETE of a dead refresh cookie (it expires on its own anyway). */
+export const REFRESH_CLEAR_TIMEOUT_MS = 5_000;
+/**
+ * The longest a tab holds the refresh lock: POST, heal delay, POST, DELETE.
+ * Every step inside the lock is bounded, so this is a hard upper limit.
+ */
+export const REFRESH_LOCK_HOLD_MAX_MS =
+	2 * REFRESH_REQUEST_TIMEOUT_MS + REFRESH_RETRY_DELAY_MS + REFRESH_CLEAR_TIMEOUT_MS;
+/**
+ * How long a tab waits for the lock before it gives up (a transient failure). Longer
+ * than a holder can keep it, so a waiter behind a working refresh never gives up.
+ */
+export const REFRESH_LOCK_WAIT_MS = 40_000;
+
+/** Why a bounded step was cut off. Not a TypeError, so it never reads as an ad blocker. */
+function timeoutError(what: string): DOMException {
+	return new DOMException(`${what} timed out`, 'TimeoutError');
+}
+
+/**
+ * Run `fn` with an AbortSignal that fires after `ms`, and reject when it fires even
+ * if `fn` ignores the signal (a body read that never ends).
+ */
+async function withTimeout<T>(
+	ms: number,
+	what: string,
+	fn: (signal: AbortSignal) => Promise<T>
+): Promise<T> {
+	const controller = new AbortController();
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const expired = new Promise<never>((_resolve, reject) => {
+		timer = setTimeout(() => {
+			const reason = timeoutError(what);
+			controller.abort(reason);
+			reject(reason);
+		}, ms);
+	});
+	try {
+		return await Promise.race([fn(controller.signal), expired]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+/**
+ * Run `fn` while holding the cross-tab refresh lock, when the browser has one. The
+ * wait for the lock is bounded (REFRESH_LOCK_WAIT_MS); once granted, the timer stops.
+ */
+export async function withRefreshLock<T>(
+	fn: () => Promise<T>,
+	waitMs = REFRESH_LOCK_WAIT_MS
+): Promise<T> {
 	const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
 	if (!locks || typeof locks.request !== 'function') return fn();
-	return locks.request(REFRESH_LOCK_NAME, fn);
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(timeoutError('Refresh lock wait')), waitMs);
+	try {
+		return await locks.request(REFRESH_LOCK_NAME, { signal: controller.signal }, () => {
+			clearTimeout(timer);
+			return fn();
+		});
+	} finally {
+		clearTimeout(timer);
+	}
 }
 
 /**
@@ -34,6 +103,11 @@ export async function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
  * a rotation (REFRESH_TOKEN_REUSE_GRACE_SECONDS, revel-backend#1357).
  */
 export const REFRESH_GRACE_MS = 30_000;
+/**
+ * The marker is written when the POST is sent; the backend window starts when the
+ * rotation commits, which can be up to a whole request timeout later (#1533).
+ */
+export const LOST_REFRESH_SLACK_MS = REFRESH_REQUEST_TIMEOUT_MS;
 const PENDING_REFRESH_KEY = 'revel-refresh-pending';
 
 function setPendingMarker(value: string | null): void {
@@ -46,15 +120,15 @@ function setPendingMarker(value: string | null): void {
 }
 
 /**
- * True while a refresh POST that started in the last REFRESH_GRACE_MS (in any
- * tab) never got a response: the backend may have rotated the token while the
+ * True while a refresh POST that started in the last REFRESH_GRACE_MS plus
+ * LOST_REFRESH_SLACK_MS (in any tab) never got a response: the backend may have rotated the token while the
  * browser never stored the successor (an aborted fetch, a suspended page). A
  * cold load then refreshes instead of adopting the access cookie, so the spent
  * token is presented inside the grace window and the session recovers.
  */
 export function refreshMayHaveBeenLost(now = Date.now()): boolean {
 	const started = Number(readPendingMarker());
-	return started > 0 && now - started < REFRESH_GRACE_MS;
+	return started > 0 && now - started < REFRESH_GRACE_MS + LOST_REFRESH_SLACK_MS;
 }
 
 function readPendingMarker(): string | null {
@@ -68,7 +142,22 @@ function readPendingMarker(): string | null {
 async function postRefresh(): Promise<Response> {
 	const marker = String(Date.now());
 	setPendingMarker(marker);
-	const response = await fetch(REFRESH_ENDPOINT, { method: 'POST', credentials: 'include' });
+	// The body is read inside the timeout too: the new token is in it, so the
+	// browser has the outcome only once the body has arrived.
+	const response = await withTimeout(
+		REFRESH_REQUEST_TIMEOUT_MS,
+		'Token refresh',
+		async (signal) => {
+			const sent = await fetch(REFRESH_ENDPOINT, {
+				method: 'POST',
+				credentials: 'include',
+				signal
+			});
+			const body = await sent.text();
+			const noBody = [204, 205, 304].includes(sent.status); // a Response refuses a body here
+			return new Response(noBody ? null : body, { status: sent.status, headers: sent.headers });
+		}
+	);
 	// Any response: the browser has the outcome. Leave another tab's newer
 	// marker alone (refreshes overlap where Web Locks are missing).
 	if (readPendingMarker() === marker) setPendingMarker(null);
@@ -91,12 +180,15 @@ async function clearRejectedRefreshCookie(response: Response): Promise<void> {
 	const rejected = await rejectedFingerprint(response);
 	if (!rejected) return;
 	try {
-		await fetch(REFRESH_ENDPOINT, {
-			method: 'DELETE',
-			credentials: 'include',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ rejected })
-		});
+		await withTimeout(REFRESH_CLEAR_TIMEOUT_MS, 'Refresh cookie clear', (signal) =>
+			fetch(REFRESH_ENDPOINT, {
+				method: 'DELETE',
+				credentials: 'include',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ rejected }),
+				signal
+			})
+		);
 	} catch {
 		// Best effort: the cookie expires on its own; the refresh still failed.
 	}

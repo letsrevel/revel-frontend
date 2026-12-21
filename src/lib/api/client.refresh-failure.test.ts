@@ -351,6 +351,34 @@ describe('API client 401 interceptor after a failed refresh', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 
+	it('does not replay a resumed call that was sent in an earlier session', async () => {
+		store.accessToken = jwtFor('user-a');
+		store.refreshStalled = true;
+		store.resumeStalledRefresh.mockImplementationOnce(() => true);
+		store.renewAccessToken.mockImplementationOnce(async () => {
+			store.accessToken = jwtFor('user-a', { jti: 'renewed' }); // same user...
+			store.sessionGeneration++; // ...but a sign-out and new sign-in landed meanwhile
+			return RENEWED;
+		});
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(401);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('answers 503 when the resume is throttled, without renewing', async () => {
+		store.accessToken = jwtFor('user-a');
+		store.refreshStalled = true;
+		store.resumeStalledRefresh.mockImplementationOnce(() => false);
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(503);
+		expect(store.renewAccessToken).not.toHaveBeenCalled();
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
 	it('answers 503 while a renewal retry is queued, even when asked to resume', async () => {
 		store.accessToken = jwtFor('user-a');
 		store.refreshRetryPending = true;

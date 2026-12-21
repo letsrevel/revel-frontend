@@ -144,9 +144,9 @@ class AuthStore {
 		return this._identitySwitches;
 	}
 
-	/** Renew now if automatic retries stopped after repeated server errors (#1500). */
-	resumeStalledRefresh(): void {
-		this._refreshRetry.resume();
+	/** Renew if automatic retries stopped after repeated server errors (#1500); true when it started now (#1514). */
+	resumeStalledRefresh(): boolean {
+		return this._refreshRetry.resume();
 	}
 
 	get bootstrapState(): 'idle' | 'pending' | 'settled' {

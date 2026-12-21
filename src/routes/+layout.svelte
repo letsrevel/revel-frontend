@@ -170,6 +170,41 @@
 		}
 	}
 
+	// #1519: the fingerprint of the token in memory, once computed. One object, so
+	// token and fingerprint always belong together; a plain variable, never tracked.
+	let checkedToken: { token: string; fingerprint: string | null } | null = null;
+	let lastSeenToken: string | null = null; // the token the auth effect saw last
+
+	function rememberTokenFingerprint(token: string): void {
+		if (checkedToken?.token === token) return;
+		tokenFingerprint(token)
+			.then((fingerprint) => {
+				if (authStore.accessToken === token) checkedToken = { token, fingerprint };
+			})
+			.catch(() => undefined); // not computable: the server identity change swaps
+	}
+
+	/** #1519: the token in memory already is the new server identity, and no other profile is loaded. */
+	function tokenIsServerIdentity(serverFingerprint: string | null, token: string): boolean {
+		const profile = authStore.user;
+		return (
+			!!serverFingerprint &&
+			checkedToken?.token === token &&
+			checkedToken.fingerprint === serverFingerprint &&
+			(!profile || profile.id === tokenUserId(token))
+		);
+	}
+
+	/**
+	 * #1519: the server identity changed to the token already in memory. Keep the token,
+	 * the profile and the bootstrap. The page was rendered for the previous identity:
+	 * drop its cached queries and load the visible ones again under this token.
+	 */
+	function keepSessionForServerIdentity(): void {
+		queryClient.removeQueries({ type: 'inactive' });
+		void queryClient.invalidateQueries();
+	}
+
 	/** #1500: `null` -> fingerprint is a swap only when the in-memory token is someone else's. */
 	async function swapUnlessSameIdentity(serverFingerprint: string, token: string): Promise<void> {
 		const session = authStore.sessionGeneration;
@@ -248,6 +283,8 @@
 		const fingerprint = data.auth.fingerprint;
 		const impersonated = data.auth.impersonated;
 		const currentAccessToken = authStore.accessToken;
+		const tokenChanged = currentAccessToken !== lastSeenToken;
+		lastSeenToken = currentAccessToken;
 
 		// Re-run when the auth presence boolean OR the identity fingerprint
 		// changes. The fingerprint catches a server-side session SWAP
@@ -257,6 +294,9 @@
 		const presenceChanged = hasServerAccessToken !== previousServerHasToken;
 		const identityChanged = fingerprint !== previousFingerprint;
 		if (!presenceChanged && !identityChanged) {
+			// Only the token changed (a renewal, a retry): note whose it is, so a later
+			// server identity change can be compared without a wait (#1519).
+			if (currentAccessToken && tokenChanged) rememberTokenFingerprint(currentAccessToken);
 			return;
 		}
 
@@ -272,8 +312,12 @@
 			// No server identity before (an SSR without a usable access cookie) while
 			// the browser recovered the session itself: the new fingerprint is
 			// usually that same identity, so compare before treating it as a swap.
-			if (serverHadIdentity) swapSession();
-			else if (fingerprint) void swapUnlessSameIdentity(fingerprint, currentAccessToken);
+			// A server identity before: swap at once, unless the token in memory was
+			// already checked to be the new identity (a retry installed it, #1519).
+			if (serverHadIdentity) {
+				if (tokenIsServerIdentity(fingerprint, currentAccessToken)) keepSessionForServerIdentity();
+				else swapSession();
+			} else if (fingerprint) void swapUnlessSameIdentity(fingerprint, currentAccessToken);
 		}
 
 		// Case 1: Server is authenticated but the in-memory store is empty (cold

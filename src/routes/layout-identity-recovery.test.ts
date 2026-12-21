@@ -226,6 +226,39 @@ describe('root layout: server identity changes to the token already in memory', 
 		expect(store.resetForSwap).toHaveBeenCalledTimes(1);
 	});
 
+	it('swaps when the same user changes impersonation state', async () => {
+		const settleDigest = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
+		const fpPlain = await identityFingerprint('user-a', { isImpersonated: false });
+		const fpImpersonated = await identityFingerprint('user-a', {
+			isImpersonated: true,
+			impersonatedById: 'admin-1'
+		});
+		const view = render(Layout, { props: { data: serverData(fpImpersonated), children } });
+		flushSync();
+		store.accessToken = jwtFor('user-a'); // the same user id, not impersonated
+		await view.rerender({ data: serverData(fpImpersonated), children });
+		flushSync();
+		await settleDigest();
+		// The server now reports the plain session... while the token in memory was
+		// checked as plain: kept. Then it reports the impersonation again: swap.
+		await view.rerender({ data: serverData(fpPlain), children });
+		flushSync();
+		expect(store.resetForSwap).not.toHaveBeenCalled();
+		await view.rerender({ data: serverData(fpImpersonated), children });
+		flushSync();
+		expect(store.resetForSwap).toHaveBeenCalledTimes(1);
+	});
+
+	it("drops the previous identity's cached queries when it keeps the session", async () => {
+		const remove = vi.spyOn(QueryClient.prototype, 'removeQueries');
+		const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+		await changeServerIdentity('user-a', 'user-b', 'user-b');
+
+		expect(store.resetForSwap).not.toHaveBeenCalled();
+		expect(remove).toHaveBeenCalledWith({ type: 'inactive' });
+		expect(invalidate).toHaveBeenCalled();
+	});
+
 	it('swaps when the token changed again before the server identity did', async () => {
 		const fpA = await identityFingerprint('user-a', { isImpersonated: false });
 		const fpB = await identityFingerprint('user-b', { isImpersonated: false });

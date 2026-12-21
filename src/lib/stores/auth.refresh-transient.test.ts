@@ -108,6 +108,23 @@ describe('authStore refresh: transient failures keep the session (#1496)', () =>
 		expect(authStore.isAuthenticated).toBe(false);
 	});
 
+	it('still ends the session on a 401 without a rejected token (no refresh cookie)', async () => {
+		vi.useFakeTimers();
+		const authStore = await loadStore();
+		authStore.setAccessToken(fakeJwt());
+		fetchMock.mockImplementation(async () =>
+			jsonResponse(401, { message: 'No refresh token available' })
+		);
+
+		const refresh = authStore.refreshAccessToken();
+		const outcome = expect(refresh).rejects.toThrow('401');
+		await vi.advanceTimersByTimeAsync(500);
+		await outcome;
+
+		expect(authStore.isAuthenticated).toBe(false);
+		expect(fetchMock.mock.calls.map(([, init]) => init?.method)).toEqual(['POST', 'POST']);
+	});
+
 	// #1515: only a confirmed 401 from the refresh endpoint ends a session. A 2xx
 	// without a usable token or another 4xx (a proxy, a captive portal) is transient.
 	it('keeps the session when a 200 carries no access token', async () => {
