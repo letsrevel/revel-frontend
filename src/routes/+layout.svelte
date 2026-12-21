@@ -170,6 +170,46 @@
 		}
 	}
 
+	// #1519: the fingerprint of the token in memory, once computed. One object, so
+	// token and fingerprint always belong together; a plain variable, never tracked.
+	let checkedToken: { token: string; fingerprint: string | null } | null = null;
+	let lastSeenToken: string | null = null; // the token the auth effect saw last
+
+	function rememberTokenFingerprint(token: string): void {
+		if (checkedToken?.token === token) return;
+		tokenFingerprint(token)
+			.then((fingerprint) => {
+				if (authStore.accessToken === token) checkedToken = { token, fingerprint };
+			})
+			.catch(() => undefined); // not computable: the server identity change swaps
+	}
+
+	/** #1519: the token in memory already is the new server identity, and no other profile is loaded. */
+	function tokenIsServerIdentity(serverFingerprint: string | null, token: string): boolean {
+		const profile = authStore.user;
+		return (
+			!!serverFingerprint &&
+			checkedToken?.token === token &&
+			checkedToken.fingerprint === serverFingerprint &&
+			(!profile || profile.id === tokenUserId(token))
+		);
+	}
+
+	/**
+	 * #1519: the server identity changed to the token already in memory, so the server
+	 * session is kept (no reset, no renewal). But this document was rendered for the
+	 * previous identity: query initial data, component state and form drafts still hold
+	 * its data, and no cache operation reaches all of it (a query reset restores its
+	 * first-render data). So drop the token from memory first (cookies untouched: an
+	 * API call from a cancelled reload gets a 401, never runs as the new account; form
+	 * actions read the cookie, see #1516), then load the page again. The cold load
+	 * adopts the access cookie as it is.
+	 */
+	function keepSessionForServerIdentity(): void {
+		void authStore.logout();
+		reloadStaleDocument();
+	}
+
 	/** #1500: `null` -> fingerprint is a swap only when the in-memory token is someone else's. */
 	async function swapUnlessSameIdentity(serverFingerprint: string, token: string): Promise<void> {
 		const session = authStore.sessionGeneration;
@@ -199,16 +239,21 @@
 		void invalidateAll(); // server-loaded page data ran without the session too
 	});
 
-	// A refresh returned another identity (a sign-in in another tab). Everything in
-	// memory belongs to the previous one: cached queries, the initial data they were
-	// seeded with, mutations still in flight and their callbacks. Reload the document,
-	// as sign-out does, so the page starts clean as the new identity.
-	// Clear first: a page with unsaved changes may cancel the unload. `replace` is a
-	// GET, so a document that came from a form POST is not submitted again. Without
-	// the fragment: a URL that differs only by its fragment would just scroll.
-	// If the user stays (an unsaved-changes prompt), the tab is signed out: say so.
-	$effect(() => {
-		if (authStore.identitySwitches === 0) return;
+	// Set once this document belongs to an identity that is no longer this tab's.
+	let staleDocument = false;
+
+	/**
+	 * Everything in memory belongs to the previous identity: cached queries, the initial
+	 * data they were seeded with, component state, mutations still in flight and their
+	 * callbacks. Reload the document, as sign-out does, so the page starts clean.
+	 * Clear first: a page with unsaved changes may cancel the unload. `replace` is a
+	 * GET, so a document that came from a form POST is not submitted again. Without
+	 * the fragment: a URL that differs only by its fragment would just scroll.
+	 * If the user stays (an unsaved-changes prompt), say so: the tab holds no token
+	 * then (the store ended the session, or the kept session dropped it, #1519).
+	 */
+	function reloadStaleDocument(): void {
+		staleDocument = true;
 		queryClient.getMutationCache().clear();
 		queryClient.clear();
 		const page = window.location.href.split('#')[0];
@@ -223,12 +268,21 @@
 			});
 		});
 		window.location.replace(page);
+	}
+
+	// A refresh returned another identity (a sign-in in another tab): the store ended
+	// the session here, and this document must not run on as the new identity.
+	$effect(() => {
+		if (authStore.identitySwitches === 0) return;
+		reloadStaleDocument();
 	});
 
-	// After an identity switch this document is stale: a client-side navigation
-	// becomes a full load, so the next page starts clean as the current account.
+	// Once this document is stale (an identity switch, or a kept session that changed
+	// identity, #1519), a client-side navigation becomes a full load, so the next page
+	// starts clean as the current account.
 	beforeNavigate((navigation) => {
-		if (authStore.identitySwitches === 0 || !navigation.to || navigation.willUnload) return;
+		const stale = staleDocument || authStore.identitySwitches > 0;
+		if (!stale || !navigation.to || navigation.willUnload) return;
 		navigation.cancel();
 		window.location.assign(navigation.to.url.href);
 	});
@@ -248,6 +302,8 @@
 		const fingerprint = data.auth.fingerprint;
 		const impersonated = data.auth.impersonated;
 		const currentAccessToken = authStore.accessToken;
+		const tokenChanged = currentAccessToken !== lastSeenToken;
+		lastSeenToken = currentAccessToken;
 
 		// Re-run when the auth presence boolean OR the identity fingerprint
 		// changes. The fingerprint catches a server-side session SWAP
@@ -257,6 +313,9 @@
 		const presenceChanged = hasServerAccessToken !== previousServerHasToken;
 		const identityChanged = fingerprint !== previousFingerprint;
 		if (!presenceChanged && !identityChanged) {
+			// Only the token changed (a renewal, a retry): note whose it is, so a later
+			// server identity change can be compared without a wait (#1519).
+			if (currentAccessToken && tokenChanged) rememberTokenFingerprint(currentAccessToken);
 			return;
 		}
 
@@ -272,6 +331,13 @@
 			// No server identity before (an SSR without a usable access cookie) while
 			// the browser recovered the session itself: the new fingerprint is
 			// usually that same identity, so compare before treating it as a swap.
+			// A server identity before: swap at once, unless the token in memory was
+			// already checked to be the new identity (a retry installed it, #1519).
+			if (serverHadIdentity && tokenIsServerIdentity(fingerprint, currentAccessToken)) {
+				// The page loads again and adopts the access cookie: nothing to bootstrap here.
+				keepSessionForServerIdentity();
+				return;
+			}
 			if (serverHadIdentity) swapSession();
 			else if (fingerprint) void swapUnlessSameIdentity(fingerprint, currentAccessToken);
 		}

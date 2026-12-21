@@ -7,9 +7,10 @@
  * the backend is briefly unreachable. Neither proves the refresh cookie is
  * dead, so the session is kept and the refresh is retried: on a backoff ladder
  * (the same one as the user/permissions retries, #1207), and at once when the
- * page becomes visible again or the browser comes back online. Only a
- * definitive failure (the refresh endpoint's 401 after its heal retry, or a
- * success response without a token) ends the session.
+ * page becomes visible again or the browser comes back online. Only the refresh
+ * endpoint's 401 after its heal retry ends the session (#1515): a success that is
+ * not JSON or carries no token, or another 4xx (a proxy, a captive portal), says
+ * nothing about the refresh cookie either.
  */
 
 import { decodeToken } from './jwt';
@@ -29,7 +30,15 @@ export class RefreshResponseError extends Error {
 	}
 }
 
-/** POST /api/auth/refresh got no response at all (offline, connection lost). */
+/** A 2xx from POST /api/auth/refresh without a usable token (not JSON, no `access`). */
+export class RefreshMalformedError extends Error {
+	constructor() {
+		super('Token refresh failed: no access token returned');
+		this.name = 'RefreshMalformedError';
+	}
+}
+
+/** POST /api/auth/refresh got no response at all (offline, connection lost, timed out). */
 export class RefreshNetworkError extends Error {
 	constructor(cause: unknown) {
 		super('Token refresh failed: no response', { cause });
@@ -47,18 +56,20 @@ export function isFetchBlocked(error: unknown): boolean {
 }
 
 /**
- * True when a failed refresh says nothing about the session: no response, a 429
- * or a 5xx. Any other error (401, a success without a token, a bug) is definitive.
+ * True when a failed refresh says nothing about the session: no response, a 2xx
+ * without a token, or any non-2xx except 401 (#1515). Only the refresh endpoint's
+ * 401 (`isRefusedRefresh`) and an unknown error (a bug) are definitive.
  */
 export function isTransientRefreshError(error: unknown): boolean {
-	if (error instanceof RefreshNetworkError) return true;
-	return error instanceof RefreshResponseError && (error.status === 429 || error.status >= 500);
+	if (error instanceof RefreshNetworkError || error instanceof RefreshMalformedError) return true;
+	return error instanceof RefreshResponseError && error.status !== 401;
 }
 
 /**
  * True for a failure the backend or the network will clear on its own: no response,
- * 429, 502, 503, 504. Retried without a limit. Any other 5xx (a 500 that repeats on
- * every try) keeps the session too, but is retried only a few times (#1500).
+ * 429, 502, 503, 504. Retried without a limit. Any other transient failure (a 500
+ * that repeats on every try, another 4xx, a 2xx without a token) keeps the session
+ * too, but is retried only a few times (#1500, #1515).
  */
 export function isCapacityRefreshError(error: unknown): boolean {
 	if (error instanceof RefreshNetworkError) return true;
@@ -100,8 +111,8 @@ export function responseAfterFailedRefresh(sessionAlive: boolean, original: Resp
 
 /**
  * Exchange the refresh cookie for a new access token (see auth-refresh.ts),
- * classifying the failure: `RefreshNetworkError` (no response),
- * `RefreshResponseError` (non-2xx), or a plain `Error` (2xx without a token).
+ * classifying the failure: `RefreshNetworkError` (no response, or it timed out),
+ * `RefreshResponseError` (non-2xx), or `RefreshMalformedError` (2xx without a token).
  */
 export async function fetchRefreshedAccessToken(): Promise<string> {
 	let response: Response;
@@ -113,11 +124,9 @@ export async function fetchRefreshedAccessToken(): Promise<string> {
 	if (!response.ok) throw new RefreshResponseError(response.status);
 	let data: unknown = null;
 	try {
-		data = await response.json();
-	} catch (error) {
-		// The body stream broke (connection lost after the headers): no answer yet.
-		// A SyntaxError is a server bug, not a network fault: it stays definitive.
-		if (!(error instanceof SyntaxError)) throw new RefreshNetworkError(error);
+		data = await response.json(); // already buffered by requestTokenRefresh
+	} catch {
+		// Not JSON (a captive portal page, a proxy): handled below as no token.
 	}
 	if (
 		data &&
@@ -128,7 +137,7 @@ export async function fetchRefreshedAccessToken(): Promise<string> {
 	) {
 		return data.access;
 	}
-	throw new Error('No access token returned');
+	throw new RefreshMalformedError();
 }
 
 /**
@@ -227,8 +236,12 @@ export class RefreshRetry {
 	 */
 	handleFailure(error: unknown): boolean {
 		if (!isTransientRefreshError(error)) return false;
+		// "In a row": a capacity failure (no response, 429, 502-504) breaks the streak,
+		// also another caller's while a retry is queued.
+		const capacity = isCapacityRefreshError(error);
+		if (capacity) this.serverErrors = 0;
 		if (this.timer) return true; // another caller's failure: the queued retry stays
-		if (!isCapacityRefreshError(error) && ++this.serverErrors >= MAX_SERVER_ERROR_FAILURES) {
+		if (!capacity && ++this.serverErrors >= MAX_SERVER_ERROR_FAILURES) {
 			this.stalledFlag = true;
 			this.lastRunAt = Date.now(); // the attempt that just failed
 			return true;
@@ -240,18 +253,20 @@ export class RefreshRetry {
 	/**
 	 * Run a stalled refresh again (navigation, a 401): at once, or when
 	 * `STALLED_RESUME_GAP_MS` has passed since the last attempt. One run at most.
+	 * Returns true only when the run started now (#1514): the caller can wait for it.
 	 */
-	resume(): void {
-		if (!this.stalledFlag || this.timer) return;
+	resume(): boolean {
+		if (!this.stalledFlag || this.timer) return false;
 		const wait = this.lastRunAt + STALLED_RESUME_GAP_MS - Date.now();
 		if (wait <= 0) {
 			this.run();
-			return;
+			return true;
 		}
 		this.timer = setTimeout(() => {
 			this.timer = null;
 			this.run();
 		}, wait);
+		return false;
 	}
 
 	/** Whether a retry is waiting. */

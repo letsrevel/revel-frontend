@@ -12,7 +12,7 @@ const store = vi.hoisted(() => ({
 	sessionGeneration: 1,
 	sessionAlive: true,
 	waitForAuthReady: vi.fn(async () => undefined),
-	resumeStalledRefresh: vi.fn(),
+	resumeStalledRefresh: vi.fn<() => boolean>(() => false),
 	renewAccessToken: vi.fn<() => Promise<RenewResult>>()
 }));
 
@@ -309,6 +309,84 @@ describe('API client 401 interceptor after a failed refresh', () => {
 		expect(store.resumeStalledRefresh).toHaveBeenCalledTimes(1);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		store.isAuthenticated = true;
+	});
+
+	// #1514: a 401 that resumes a stalled renewal NOW waits for it and is sent again
+	// once, as on the normal 401 path. Only a throttled resume answers 503.
+	it('replays the call once when its 401 resumed a stalled renewal at once', async () => {
+		const renewed = jwtFor('user-a', { jti: 'renewed' });
+		store.accessToken = jwtFor('user-a'); // expired in memory
+		store.refreshStalled = true;
+		store.resumeStalledRefresh.mockImplementationOnce(() => true);
+		store.renewAccessToken.mockImplementationOnce(async () => {
+			store.accessToken = renewed;
+			store.refreshStalled = false;
+			return RENEWED;
+		});
+		fetchMock
+			.mockResolvedValueOnce(new Response(null, { status: 401 }))
+			.mockResolvedValueOnce(new Response(JSON.stringify({ id: 'user-a' }), { status: 200 }));
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(200);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		const again = fetchMock.mock.calls[1][0] as Request;
+		expect(again.headers.get('Authorization')).toBe(`Bearer ${renewed}`);
+	});
+
+	it('does not replay a resumed call under another identity', async () => {
+		store.accessToken = jwtFor('user-a');
+		store.refreshStalled = true;
+		store.resumeStalledRefresh.mockImplementationOnce(() => true);
+		store.renewAccessToken.mockImplementationOnce(async () => {
+			store.accessToken = jwtFor('user-b');
+			store.sessionGeneration++; // the store started a new session
+			return RENEWED;
+		});
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(401);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not replay a resumed call that was sent in an earlier session', async () => {
+		store.accessToken = jwtFor('user-a');
+		store.refreshStalled = true;
+		store.resumeStalledRefresh.mockImplementationOnce(() => true);
+		store.renewAccessToken.mockImplementationOnce(async () => {
+			store.accessToken = jwtFor('user-a', { jti: 'renewed' }); // same user...
+			store.sessionGeneration++; // ...but a sign-out and new sign-in landed meanwhile
+			return RENEWED;
+		});
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(401);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('answers 503 when the resume is throttled, without renewing', async () => {
+		store.accessToken = jwtFor('user-a');
+		store.refreshStalled = true;
+		store.resumeStalledRefresh.mockImplementationOnce(() => false);
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(503);
+		expect(store.renewAccessToken).not.toHaveBeenCalled();
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('answers 503 while a renewal retry is queued, even when asked to resume', async () => {
+		store.accessToken = jwtFor('user-a');
+		store.refreshRetryPending = true;
+
+		const { response } = await accountMe();
+
+		expect(response?.status).toBe(503);
+		expect(store.renewAccessToken).not.toHaveBeenCalled();
 	});
 
 	it('does not start a refresh per 401 while the retries are stalled', async () => {
