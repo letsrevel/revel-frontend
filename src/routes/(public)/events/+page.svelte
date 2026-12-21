@@ -206,8 +206,8 @@
 		});
 		keepCalendarParams(params, $page.url);
 		const target = `${resolve('/(public)/events', {})}${params.toString() ? `?${params}` : ''}`;
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() validates the route id; the appended query string cannot be expressed through resolve()
 		if (data.personaTag) markPersonaCleared();
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() validates the route id; the appended query string cannot be expressed through resolve()
 		goto(withUtmParams(target, $page.url), {
 			replaceState: false,
 			invalidateAll: !!data.personaTag
