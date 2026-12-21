@@ -196,15 +196,14 @@
 	}
 
 	/**
-	 * #1519: the server identity changed to the token already in memory. Keep the token,
-	 * the profile and the bootstrap. The page was rendered for the previous identity:
-	 * drop its cached queries, and empty the visible ones before they load again under
-	 * this token (a reset, not an invalidation, which would show the old data meanwhile
-	 * and keep it when the reload fails).
+	 * #1519: the server identity changed to the token already in memory, so the session
+	 * is kept (no reset, no renewal). But this document was rendered for the previous
+	 * identity: query initial data, component state and form drafts still hold its data,
+	 * and no cache operation reaches all of it (a query reset restores its first-render
+	 * data). Load the page again; the cold load adopts the access cookie as it is.
 	 */
 	function keepSessionForServerIdentity(): void {
-		queryClient.removeQueries({ type: 'inactive' });
-		void queryClient.resetQueries();
+		reloadStaleDocument(false);
 	}
 
 	/** #1500: `null` -> fingerprint is a swap only when the in-memory token is someone else's. */
@@ -236,36 +235,55 @@
 		void invalidateAll(); // server-loaded page data ran without the session too
 	});
 
-	// A refresh returned another identity (a sign-in in another tab). Everything in
-	// memory belongs to the previous one: cached queries, the initial data they were
-	// seeded with, mutations still in flight and their callbacks. Reload the document,
-	// as sign-out does, so the page starts clean as the new identity.
-	// Clear first: a page with unsaved changes may cancel the unload. `replace` is a
-	// GET, so a document that came from a form POST is not submitted again. Without
-	// the fragment: a URL that differs only by its fragment would just scroll.
-	// If the user stays (an unsaved-changes prompt), the tab is signed out: say so.
-	$effect(() => {
-		if (authStore.identitySwitches === 0) return;
+	// Set once this document belongs to an identity that is no longer this tab's.
+	let staleDocument = false;
+
+	/**
+	 * Everything in memory belongs to the previous identity: cached queries, the initial
+	 * data they were seeded with, component state, mutations still in flight and their
+	 * callbacks. Reload the document, as sign-out does, so the page starts clean.
+	 * Clear first: a page with unsaved changes may cancel the unload. `replace` is a
+	 * GET, so a document that came from a form POST is not submitted again. Without
+	 * the fragment: a URL that differs only by its fragment would just scroll.
+	 * If the user stays (an unsaved-changes prompt), say so; `signedOut` when the
+	 * store ended the session (an identity switch), not for a kept session (#1519).
+	 */
+	function reloadStaleDocument(signedOut: boolean): void {
+		staleDocument = true;
 		queryClient.getMutationCache().clear();
 		queryClient.clear();
 		const page = window.location.href.split('#')[0];
 		import('svelte-sonner').then(({ toast }) => {
-			toast.warning(m['memberInvite.sessionExpiredTitle'](), {
-				description: m['eventEditor.staleKeepHint'](),
-				duration: Infinity,
-				action: {
-					label: m['eventEditor.staleReload'](),
-					onClick: () => window.location.replace(page)
-				}
-			});
+			const action = {
+				label: m['eventEditor.staleReload'](),
+				onClick: () => window.location.replace(page)
+			};
+			if (signedOut) {
+				toast.warning(m['memberInvite.sessionExpiredTitle'](), {
+					description: m['eventEditor.staleKeepHint'](),
+					duration: Infinity,
+					action
+				});
+			} else {
+				toast.warning(m['eventEditor.staleKeepHint'](), { duration: Infinity, action });
+			}
 		});
 		window.location.replace(page);
+	}
+
+	// A refresh returned another identity (a sign-in in another tab): the store ended
+	// the session here, and this document must not run on as the new identity.
+	$effect(() => {
+		if (authStore.identitySwitches === 0) return;
+		reloadStaleDocument(true);
 	});
 
-	// After an identity switch this document is stale: a client-side navigation
-	// becomes a full load, so the next page starts clean as the current account.
+	// Once this document is stale (an identity switch, or a kept session that changed
+	// identity, #1519), a client-side navigation becomes a full load, so the next page
+	// starts clean as the current account.
 	beforeNavigate((navigation) => {
-		if (authStore.identitySwitches === 0 || !navigation.to || navigation.willUnload) return;
+		const stale = staleDocument || authStore.identitySwitches > 0;
+		if (!stale || !navigation.to || navigation.willUnload) return;
 		navigation.cancel();
 		window.location.assign(navigation.to.url.href);
 	});

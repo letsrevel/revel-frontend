@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - You stay signed in when a session renewal gets a page that is not from Revel (for example a hotel or airport Wi-Fi login page) or an unexpected error. Only a refused renewal signs you out. (#1515)
 - A session renewal that gets no answer now stops after 15 seconds and is tried again later. Before, it could wait until the browser gave up, and actions waited behind it. (#1515)
 - An action that fails while the app is renewing your session after repeated server errors is now sent again once the session is renewed, instead of showing an error. (#1514)
-- A tab that signed in again on its own as the account of another tab no longer resets its session one more time when the page reloads. (#1519)
+- A tab that signed in again on its own as the account of another tab now keeps that session and loads the page again for that account. Before, it reset the session and signed in once more. (#1519)
 - After a session renewal that got no answer, the session now also recovers when the server handled that renewal late. (#1533)
 
 ## [2.60.0] - 2026-12-21

@@ -1,11 +1,12 @@
 import { render } from '@testing-library/svelte';
 import { createRawSnippet, flushSync } from 'svelte';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { QueryClient, QueryObserver } from '@tanstack/svelte-query';
+import { MutationCache, QueryClient, QueryObserver } from '@tanstack/svelte-query';
 import Layout from './+layout.svelte';
 import type { LayoutData } from './$types';
 import { afterNavigate, beforeNavigate, invalidateAll } from '$app/navigation';
 import * as fingerprints from '$lib/utils/identity-fingerprint';
+import * as m from '$lib/paraglide/messages.js';
 const { identityFingerprint } = fingerprints;
 
 const store = vi.hoisted(() => ({
@@ -191,8 +192,21 @@ describe('root layout: server identity changes to the token already in memory', 
 	 * own `.then` (registered first on the same promise) has stored it.
 	 */
 	let compare: ReturnType<typeof vi.spyOn<typeof fingerprints, 'tokenFingerprint'>>;
+	// The keep path loads the page again (#1519): observe it instead of navigating jsdom.
+	const original = window.location;
+	let replace: ReturnType<typeof vi.fn>;
+	let assign: ReturnType<typeof vi.fn>;
 	beforeEach(() => {
 		compare = vi.spyOn(fingerprints, 'tokenFingerprint');
+		replace = vi.fn();
+		assign = vi.fn();
+		Object.defineProperty(window, 'location', {
+			configurable: true,
+			value: { ...original, href: 'https://app.example/admin/waitlist?page=2#top', replace, assign }
+		});
+	});
+	afterEach(() => {
+		Object.defineProperty(window, 'location', { configurable: true, value: original });
 	});
 	const settle = async (): Promise<void> => {
 		await Promise.all(compare.mock.results.map((r) => r.value));
@@ -215,11 +229,11 @@ describe('root layout: server identity changes to the token already in memory', 
 	}
 
 	it('keeps the session when the token already is the new identity', async () => {
-		const clear = vi.spyOn(QueryClient.prototype, 'clear');
 		await changeServerIdentity('user-a', 'user-b', 'user-b');
 
-		expect(store.resetForSwap).not.toHaveBeenCalled();
-		expect(clear).not.toHaveBeenCalled();
+		expect(store.resetForSwap).not.toHaveBeenCalled(); // no reset of the token
+		expect(store.loadSessionToken).toHaveBeenCalledTimes(1); // and no second bootstrap
+		expect(store.refreshAccessToken).not.toHaveBeenCalled(); // or renewal
 	});
 
 	it('swaps at once when the token is the previous identity', async () => {
@@ -258,51 +272,69 @@ describe('root layout: server identity changes to the token already in memory', 
 	});
 
 	/** The layout's own QueryClient (the provider mounts it), with one active query of A's data. */
-	function seedActiveQuery(reload: () => Promise<unknown>): {
-		client: () => QueryClient;
-		observer: () => QueryObserver;
-	} {
-		let observer: QueryObserver | null = null;
+	function seedActiveQuery(): { client: () => QueryClient } {
 		const mount = QueryClient.prototype.mount;
 		const spy = vi.spyOn(QueryClient.prototype, 'mount').mockImplementation(function (
 			this: QueryClient
 		) {
 			this.setQueryData(['waitlist'], [{ email: 'a@example.test' }]); // rendered for A
-			observer = new QueryObserver(this, {
+			new QueryObserver(this, {
 				queryKey: ['waitlist'],
-				queryFn: reload,
-				staleTime: Infinity,
-				retry: false
-			});
-			observer.subscribe(() => undefined); // mounted: an active query
+				queryFn: () => new Promise<never>(() => undefined),
+				staleTime: Infinity
+			}).subscribe(() => undefined); // mounted: an active query
 			mount.call(this);
 		});
-		return {
-			client: () => spy.mock.contexts[0] as QueryClient,
-			observer: () => observer as unknown as QueryObserver
-		};
+		return { client: () => spy.mock.contexts[0] as QueryClient };
 	}
 
-	it("drops the previous identity's data from visible queries before they reload", async () => {
-		const never = new Promise<never>(() => undefined); // the reload is still on its way
-		const seeded = seedActiveQuery(() => never);
+	// No cache operation reaches everything the page holds for A: a query reset restores
+	// its first-render data (SSR-seeded initialData), and component state and form drafts
+	// are outside the cache. Only a full load starts clean, so that is what must happen.
+	it('loads the page again, so no data or draft of the previous identity survives', async () => {
+		const seeded = seedActiveQuery();
+		const clearMutations = vi.spyOn(MutationCache.prototype, 'clear');
 		await changeServerIdentity('user-a', 'user-b', 'user-b');
 
-		expect(store.resetForSwap).not.toHaveBeenCalled();
+		expect(store.resetForSwap).not.toHaveBeenCalled(); // the session itself is kept
+		expect(replace).toHaveBeenCalledTimes(1); // a full load (a GET), not a client update
+		expect(replace).toHaveBeenCalledWith('https://app.example/admin/waitlist?page=2');
 		expect(seeded.client().getQueryData(['waitlist'])).toBeUndefined();
-		expect(seeded.observer().getCurrentResult().data).toBeUndefined();
-		expect(seeded.observer().getCurrentResult().fetchStatus).toBe('fetching'); // reloads
+		expect(clearMutations).toHaveBeenCalled(); // no callback of A's mutations runs
 	});
 
-	it("keeps none of the previous identity's data when the reload fails", async () => {
-		const seeded = seedActiveQuery(async () => {
-			throw new Error('offline');
-		});
+	it('says to reload, without claiming the session expired, if the reload is cancelled', async () => {
+		const sonner = await import('svelte-sonner');
+		const warning = vi.spyOn(sonner.toast, 'warning');
 		await changeServerIdentity('user-a', 'user-b', 'user-b');
-		await vi.waitFor(() => expect(seeded.observer().getCurrentResult().fetchStatus).toBe('idle'));
 
-		expect(seeded.client().getQueryData(['waitlist'])).toBeUndefined();
-		expect(seeded.observer().getCurrentResult().data).toBeUndefined();
+		await vi.waitFor(() => expect(warning).toHaveBeenCalledTimes(1));
+		const [title, options] = warning.mock.calls[0];
+		expect(title).toBe(m['eventEditor.staleKeepHint']());
+		expect(options).not.toHaveProperty('description');
+		expect(options?.action).toMatchObject({ label: m['eventEditor.staleReload']() });
+	});
+
+	it('turns a later client-side navigation into a full load', async () => {
+		await changeServerIdentity('user-a', 'user-b', 'user-b');
+		const [callback] = vi.mocked(beforeNavigate).mock.lastCall ?? [];
+		if (!callback) throw new Error('the layout registered no beforeNavigate callback');
+		const cancel = vi.fn();
+		callback({
+			to: { url: new URL('https://app.example/account/settings') },
+			willUnload: false,
+			cancel
+		} as unknown as Parameters<typeof callback>[0]);
+
+		expect(cancel).toHaveBeenCalledTimes(1);
+		expect(assign).toHaveBeenCalledWith('https://app.example/account/settings');
+	});
+
+	it('does not reload when it swaps instead', async () => {
+		await changeServerIdentity('user-a', 'user-a', 'user-b');
+
+		expect(store.resetForSwap).toHaveBeenCalledTimes(1);
+		expect(replace).not.toHaveBeenCalled();
 	});
 
 	it('swaps when the token changed again before the server identity did', async () => {
