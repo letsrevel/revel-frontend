@@ -105,7 +105,7 @@
 					: 20
 		});
 		const target = `${resolve('/(public)/organizations', {})}${params.toString() ? `?${params}` : ''}`;
-		if (data.personaTag) markPersonaCleared();
+		if (data.personaTag) markPersonaCleared(data.personaTag);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() validates the route id; the appended query string cannot be expressed through resolve()
 		goto(withUtmParams(target, $page.url), {
 			replaceState: false,

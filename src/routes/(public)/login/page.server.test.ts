@@ -391,7 +391,7 @@ describe('verify2FA failures (#1264, totp_locked)', () => {
 describe('login load demo persona', () => {
 	// The dismissal is about the listing pre-filter only, not the account picker.
 	it('returns the persona even after the listing pre-filter was cleared', async () => {
-		const { cookies } = fakeCookies({ demo_persona: 'larp', demo_persona_cleared: '1' });
+		const { cookies } = fakeCookies({ demo_persona: 'larp', demo_persona_cleared: 'larp' });
 		const result = await load({
 			url: new URL('https://example.test/login'),
 			request: new Request('https://example.test/login'),

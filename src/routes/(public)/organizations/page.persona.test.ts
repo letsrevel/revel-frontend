@@ -47,7 +47,7 @@ describe('organizations listing: clearing the demo persona pre-filter', () => {
 		async (button) => {
 			renderPage('larp');
 			await click(button);
-			expect(document.cookie).toContain('demo_persona_cleared=1');
+			expect(document.cookie).toContain('demo_persona_cleared=larp');
 			expect(h.goto.mock.calls.at(-1)?.[1]).toMatchObject({ invalidateAll: true });
 		}
 	);

@@ -90,7 +90,7 @@ describe('getPersona / getPersonaFilter', () => {
 	const jar = (values: Record<string, string>) => ({ get: (key: string) => values[key] }) as never;
 
 	it('keeps the persona for login after the filter was cleared', async () => {
-		const cookies = jar({ demo_persona: 'tantra', demo_persona_cleared: '1' });
+		const cookies = jar({ demo_persona: 'tantra', demo_persona_cleared: 'tantra' });
 		expect(await getPersona(cookies, fetch)).toBe('tantra');
 		expect(await getPersonaFilter(cookies, fetch)).toBeNull();
 	});

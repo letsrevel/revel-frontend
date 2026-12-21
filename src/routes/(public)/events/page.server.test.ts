@@ -104,7 +104,7 @@ describe('events listing demo persona', () => {
 	});
 
 	it('does not pre-filter after the visitor cleared it', async () => {
-		const out = await run('', { ...persona, demo_persona_cleared: '1' });
+		const out = await run('', { ...persona, demo_persona_cleared: 'larp' });
 		expect(sentQuery().tags).toBeUndefined();
 		expect(out).toMatchObject({ personaTag: null });
 	});
@@ -114,6 +114,18 @@ describe('events listing demo persona', () => {
 		const out = await run('', persona);
 		expect(sentQuery().tags).toBeUndefined();
 		expect(out).toMatchObject({ personaTag: null });
+	});
+
+	it('does not pre-filter a tenant host list', async () => {
+		list.mockClear();
+		const out = await load(loadEvent('', { id: 'tenant-1' }, persona));
+		expect(sentQuery().tags).toBeUndefined();
+		expect(out).toMatchObject({ personaTag: null });
+	});
+
+	it('pre-filters when the cleared persona is an earlier one', async () => {
+		await run('', { ...persona, demo_persona_cleared: 'queer' });
+		expect(sentQuery().tags).toEqual(['larp']);
 	});
 
 	it('ignores an unknown persona', async () => {

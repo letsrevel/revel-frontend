@@ -22,12 +22,12 @@ describe('withPersonaTag', () => {
 describe('dismissPersonaIfRemoved', () => {
 	it('sets the cleared cookie when the persona tag is removed', () => {
 		expect(dismissPersonaIfRemoved('larp', ['larp', 'x'], ['x'])).toBe(true);
-		expect(document.cookie).toContain('demo_persona_cleared=1');
+		expect(document.cookie).toContain('demo_persona_cleared=larp');
 	});
 
 	it('sets the cleared cookie when the last other tag is removed', () => {
 		expect(dismissPersonaIfRemoved('larp', ['x'], [])).toBe(true);
-		expect(document.cookie).toContain('demo_persona_cleared=1');
+		expect(document.cookie).toContain('demo_persona_cleared=larp');
 	});
 
 	it('keeps the default when the last tag is removed on an organization list', () => {

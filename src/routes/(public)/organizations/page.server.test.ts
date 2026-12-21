@@ -77,7 +77,7 @@ describe('organizations listing demo persona', () => {
 	});
 
 	it('does not pre-filter after the visitor cleared it', async () => {
-		const out = await run('', { ...persona, demo_persona_cleared: '1' });
+		const out = await run('', { ...persona, demo_persona_cleared: 'larp' });
 		expect(sentQuery().tags).toBeUndefined();
 		expect(out).toMatchObject({ personaTag: null });
 	});

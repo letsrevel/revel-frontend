@@ -127,64 +127,73 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 	// Persona owners (tailored sales demos)
 	{
 		email: 'larp.owner@example.com',
-		name: 'LARP Owner',
+		name: 'Florian Brandl',
 		roleKey: 'owner',
+		organization: 'Nebelreich LARP e.V.',
 		descriptionKey: 'fullControl',
 		persona: 'larp'
 	},
 	{
 		email: 'theatre.owner@example.com',
-		name: 'Theatre Owner',
+		name: 'Miriam Lechner',
 		roleKey: 'owner',
+		organization: 'Theater am Gürtel',
 		descriptionKey: 'fullControl',
 		persona: 'theatre'
 	},
 	{
 		email: 'queer.owner@example.com',
-		name: 'Queer Owner',
+		name: 'Toni Aigner',
 		roleKey: 'owner',
+		organization: 'Kollektiv Regenbogen',
 		descriptionKey: 'fullControl',
 		persona: 'queer'
 	},
 	{
 		email: 'sexpositive.owner@example.com',
-		name: 'Sex-positive Owner',
+		name: 'Nico Berger',
 		roleKey: 'owner',
+		organization: 'Velvet Circle',
 		descriptionKey: 'fullControl',
 		persona: 'sexpositive'
 	},
 	{
 		email: 'tantra.owner@example.com',
-		name: 'Tantra Owner',
+		name: 'Clara Leitner',
 		roleKey: 'owner',
+		organization: 'Stiller Lotus',
 		descriptionKey: 'fullControl',
 		persona: 'tantra'
 	},
 	{
 		email: 'verein.owner@example.com',
-		name: 'Verein Owner',
+		name: 'Gerhard Winkler',
 		roleKey: 'owner',
+		organization: 'Kulturverein Ottakring',
 		descriptionKey: 'fullControl',
 		persona: 'verein'
 	},
 	{
 		email: 'conference.owner@example.com',
-		name: 'Conference Owner',
+		name: 'Jonas Brandstätter',
 		roleKey: 'owner',
+		organization: 'Vienna Open Source Days',
 		descriptionKey: 'fullControl',
 		persona: 'conference'
 	},
 	{
 		email: 'comedy.owner@example.com',
-		name: 'Comedy Owner',
+		name: 'Fabian Holzer',
 		roleKey: 'owner',
+		organization: 'Lachkeller',
 		descriptionKey: 'fullControl',
 		persona: 'comedy'
 	},
 	{
 		email: 'venue.owner@example.com',
-		name: 'Venue Owner',
+		name: 'Verena Mayrhofer',
 		roleKey: 'owner',
+		organization: 'Werk Halle',
 		descriptionKey: 'fullControl',
 		persona: 'venue'
 	}

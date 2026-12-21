@@ -19,9 +19,12 @@ export function withPersonaTag<T extends { tags?: string[] }>(
 	return persona && allowsPersonaDefault(url) ? { ...filters, tags: [persona] } : filters;
 }
 
-/** Remembers that the visitor removed the pre-filter, so it does not come back. */
-export function markPersonaCleared(): void {
-	document.cookie = `${PERSONA_CLEARED_COOKIE}=1; path=/; max-age=${PERSONA_COOKIE_MAX_AGE}; samesite=lax`;
+/**
+ * Remembers that the visitor removed this persona's pre-filter, so it does not come back.
+ * The persona is the value: a tab that still shows an older one cannot dismiss a newer one.
+ */
+export function markPersonaCleared(persona: string): void {
+	document.cookie = `${PERSONA_CLEARED_COOKIE}=${persona}; path=/; max-age=${PERSONA_COOKIE_MAX_AGE}; samesite=lax`;
 }
 
 /**
@@ -38,6 +41,6 @@ export function dismissPersonaIfRemoved(
 ): boolean {
 	if (!persona || !current?.length || hasTag(next ?? [], persona)) return false;
 	if (!hasTag(current, persona) && (next?.length || orgScoped)) return false;
-	markPersonaCleared();
+	markPersonaCleared(persona);
 	return true;
 }

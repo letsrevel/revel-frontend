@@ -41,8 +41,9 @@ export const load: PageServerLoad = async ({ request, url, fetch, locals, cookie
 	const organization = locals.tenant?.id ?? (url.searchParams.get('organization') || undefined);
 	const eventType = pickAllowed(url.searchParams.get('event_type'), EVENT_TYPES);
 	const visibility = pickAllowed(url.searchParams.get('visibility'), VISIBILITIES);
-	// Demo personas: a default tag filter, where the URL allows one.
-	const personaTag = await getPersonaFilter(cookies, fetch);
+	// Demo personas: a default tag filter, where the URL allows one. Never on a tenant
+	// host: that list is one organization's, and the default could hide its events.
+	const personaTag = locals.tenant ? null : await getPersonaFilter(cookies, fetch);
 	const tags =
 		personaTag && allowsPersonaDefault(url)
 			? [personaTag]

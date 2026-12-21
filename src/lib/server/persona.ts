@@ -61,6 +61,6 @@ export async function getPersonaFilter(
 	cookies: Cookies,
 	fetch: typeof globalThis.fetch
 ): Promise<DemoPersona | null> {
-	if (cookies.get(PERSONA_CLEARED_COOKIE)) return null;
-	return getPersona(cookies, fetch);
+	const persona = await getPersona(cookies, fetch);
+	return cookies.get(PERSONA_CLEARED_COOKIE) === persona ? null : persona;
 }
