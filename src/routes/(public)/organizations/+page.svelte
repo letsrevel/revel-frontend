@@ -20,6 +20,11 @@
 	} from '$lib/utils/organizationFilters';
 	import type { OrganizationFilters as FilterState } from '$lib/utils/organizationFilters';
 	import { withUtmParams } from '$lib/utils/attribution';
+	import {
+		withPersonaTag,
+		markPersonaCleared,
+		dismissPersonaIfRemoved
+	} from '$lib/utils/demo-persona';
 	import { Button } from '$lib/components/ui/button';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
@@ -48,7 +53,9 @@
 	const error = $derived(data.error);
 
 	// Parse current filters from URL
-	const currentFilters = $derived(parseOrganizationFilters($page.url.searchParams));
+	const currentFilters = $derived(
+		withPersonaTag(parseOrganizationFilters($page.url.searchParams), $page.url, data.personaTag)
+	);
 
 	// Mobile filter sheet state
 	let isMobileFilterOpen = $state(false);
@@ -72,11 +79,17 @@
 			newFilters.page = 1;
 		}
 
+		const dismissed = dismissPersonaIfRemoved(
+			data.personaTag,
+			currentFilters.tags,
+			newFilters.tags
+		);
 		const params = organizationFiltersToParams(newFilters);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() validates the route id; the appended query string cannot be expressed through resolve()
 		goto(withUtmParams(`${resolve('/(public)/organizations', {})}?${params}`, $page.url), {
 			replaceState: false,
-			keepFocus: true
+			keepFocus: true,
+			invalidateAll: dismissed
 		});
 	}
 
@@ -93,7 +106,11 @@
 		});
 		const target = `${resolve('/(public)/organizations', {})}${params.toString() ? `?${params}` : ''}`;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() validates the route id; the appended query string cannot be expressed through resolve()
-		goto(withUtmParams(target, $page.url), { replaceState: false });
+		if (data.personaTag) markPersonaCleared();
+		goto(withUtmParams(target, $page.url), {
+			replaceState: false,
+			invalidateAll: !!data.personaTag
+		});
 	}
 
 	function handleOpenMobileFilters(): void {

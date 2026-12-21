@@ -6,17 +6,24 @@ vi.mock('$lib/server/logger', () => ({
 }));
 vi.mock('$lib/seo', () => ({ buildSeo: vi.fn(() => ({})) }));
 vi.mock('$lib/seo/server', () => ({ resolveLang: vi.fn(() => 'en') }));
+vi.mock('$lib/server/features', () => ({ getDemoMode: vi.fn() }));
 
 import { eventpublicdiscoveryListEvents } from '$lib/api';
 import { load } from './+page.server';
+import { getDemoMode } from '$lib/server/features';
 
 const list = vi.mocked(eventpublicdiscoveryListEvents);
 
-function loadEvent(search: string, tenant: { id: string } | null): Parameters<typeof load>[0] {
+function loadEvent(
+	search: string,
+	tenant: { id: string } | null,
+	cookies: Record<string, string> = {}
+): Parameters<typeof load>[0] {
 	return {
 		request: new Request('https://example.test/events'),
 		url: new URL(`https://example.test/events${search}`),
 		fetch: vi.fn(),
+		cookies: { get: (key: string) => cookies[key] },
 		locals: { tenant, user: null }
 	} as unknown as Parameters<typeof load>[0];
 }
@@ -63,5 +70,48 @@ describe('events listing loader', () => {
 	it('removes case duplicates from the tags param', async () => {
 		await load(loadEvent('?tags=fun,Fun', null));
 		expect(sentQuery().tags).toEqual(['fun']);
+	});
+});
+
+describe('events listing demo persona', () => {
+	const persona = { demo_persona: 'larp' };
+	const run = (s: string, c: Record<string, string>) => load(loadEvent(s, null, c));
+
+	beforeEach(() => {
+		list.mockReset();
+		list.mockResolvedValue({
+			data: { results: [], count: 0, next: null, previous: null },
+			error: undefined
+		} as never);
+		vi.mocked(getDemoMode).mockResolvedValue(true);
+	});
+
+	it('pre-filters to the persona tag', async () => {
+		const out = await run('', persona);
+		expect(sentQuery().tags).toEqual(['larp']);
+		expect(out).toMatchObject({ personaTag: 'larp', filters: { tags: ['larp'] } });
+	});
+
+	it('lets tags in the URL win', async () => {
+		await run('?tags=queer', persona);
+		expect(sentQuery().tags).toEqual(['queer']);
+	});
+
+	it('does not pre-filter after the visitor cleared it', async () => {
+		const out = await run('', { ...persona, demo_persona_cleared: '1' });
+		expect(sentQuery().tags).toBeUndefined();
+		expect(out).toMatchObject({ personaTag: null });
+	});
+
+	it('ignores the cookie outside demo mode', async () => {
+		vi.mocked(getDemoMode).mockResolvedValue(false);
+		const out = await run('', persona);
+		expect(sentQuery().tags).toBeUndefined();
+		expect(out).toMatchObject({ personaTag: null });
+	});
+
+	it('ignores an unknown persona', async () => {
+		await run('', { demo_persona: 'pirates' });
+		expect(sentQuery().tags).toBeUndefined();
 	});
 });

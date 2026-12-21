@@ -4,6 +4,8 @@
  *
  * Source: https://github.com/letsrevel/revel-backend/blob/main/src/events/management/commands/README.md#user-accounts
  */
+import type { DemoPersona } from './demo-personas';
+
 export type DemoRoleKey = 'owner' | 'staff' | 'member' | 'attendee' | 'multiOrgMember' | 'user';
 export type DemoDescriptionKey =
 	| 'fullControl'
@@ -24,6 +26,8 @@ export interface DemoAccount {
 	roleKey: DemoRoleKey;
 	organization?: string;
 	descriptionKey?: DemoDescriptionKey;
+	/** Set on the owner account of a demo persona (`?persona=<key>`). */
+	persona?: DemoPersona;
 }
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
@@ -117,6 +121,71 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 		name: 'Maria Invited',
 		roleKey: 'user',
 		descriptionKey: 'waitlistsAndInvited'
+	},
+
+	// Persona owners (tailored sales demos)
+	{
+		email: 'larp.owner@example.com',
+		name: 'LARP Owner',
+		roleKey: 'owner',
+		descriptionKey: 'fullControl',
+		persona: 'larp'
+	},
+	{
+		email: 'theatre.owner@example.com',
+		name: 'Theatre Owner',
+		roleKey: 'owner',
+		descriptionKey: 'fullControl',
+		persona: 'theatre'
+	},
+	{
+		email: 'queer.owner@example.com',
+		name: 'Queer Owner',
+		roleKey: 'owner',
+		descriptionKey: 'fullControl',
+		persona: 'queer'
+	},
+	{
+		email: 'sexpositive.owner@example.com',
+		name: 'Sex-positive Owner',
+		roleKey: 'owner',
+		descriptionKey: 'fullControl',
+		persona: 'sexpositive'
+	},
+	{
+		email: 'tantra.owner@example.com',
+		name: 'Tantra Owner',
+		roleKey: 'owner',
+		descriptionKey: 'fullControl',
+		persona: 'tantra'
+	},
+	{
+		email: 'verein.owner@example.com',
+		name: 'Verein Owner',
+		roleKey: 'owner',
+		descriptionKey: 'fullControl',
+		persona: 'verein'
+	},
+	{
+		email: 'conference.owner@example.com',
+		name: 'Conference Owner',
+		roleKey: 'owner',
+		descriptionKey: 'fullControl',
+		persona: 'conference'
+	},
+	{
+		email: 'comedy.owner@example.com',
+		name: 'Comedy Owner',
+		roleKey: 'owner',
+		descriptionKey: 'fullControl',
+		persona: 'comedy'
+	},
+	{
+		email: 'venue.owner@example.com',
+		name: 'Venue Owner',
+		roleKey: 'owner',
+		descriptionKey: 'fullControl',
+		persona: 'venue'
 	}
 ];
 

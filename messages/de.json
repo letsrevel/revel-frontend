@@ -3242,7 +3242,8 @@
 		"chooseAccount": "-- Konto auswählen --",
 		"signInAs": "Anmelden als",
 		"showLoginForm": "Anmeldeformular anzeigen",
-		"useADemoAccount": "Demokonto verwenden"
+		"useADemoAccount": "Demokonto verwenden",
+		"showAllDemoAccounts": "Alle Demokonten anzeigen"
 	},
 	"logoutPage": {
 		"kicker": "Abmelden",

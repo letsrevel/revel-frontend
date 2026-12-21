@@ -7,8 +7,9 @@ import { resolveLang } from '$lib/seo/server';
 import { getBackendUrl } from '$lib/config/api';
 import { log } from '$lib/server/logger';
 import { parseTagsParam } from '$lib/utils/tags';
+import { getPersonaFilter } from '$lib/server/persona';
 
-export const load: PageServerLoad = async ({ request, url, fetch, locals }) => {
+export const load: PageServerLoad = async ({ request, url, fetch, locals, cookies }) => {
 	// Parse query parameters
 	const search = url.searchParams.get('search') || undefined;
 	const page = parseInt(url.searchParams.get('page') || '1');
@@ -16,7 +17,12 @@ export const load: PageServerLoad = async ({ request, url, fetch, locals }) => {
 
 	// Parse filter parameters
 	const cityId = url.searchParams.get('city_id');
-	const tags = parseTagsParam(url.searchParams.get('tags'));
+	// Demo personas: a default tag filter, unless the URL already names tags.
+	const personaTag = await getPersonaFilter(cookies, fetch);
+	const tags =
+		personaTag && !url.searchParams.has('tags')
+			? [personaTag]
+			: parseTagsParam(url.searchParams.get('tags'));
 	const orderBy = url.searchParams.get('order_by') || 'distance';
 
 	try {
@@ -67,6 +73,7 @@ export const load: PageServerLoad = async ({ request, url, fetch, locals }) => {
 		// Return paginated data
 		return {
 			seo,
+			personaTag,
 			organizations,
 			totalCount: response.data.count,
 			page,
@@ -89,6 +96,7 @@ export const load: PageServerLoad = async ({ request, url, fetch, locals }) => {
 		// Return empty state rather than throwing to allow graceful degradation
 		return {
 			seo,
+			personaTag,
 			organizations: [],
 			totalCount: 0,
 			page: 1,

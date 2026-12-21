@@ -131,3 +131,37 @@ describe('login 2FA restart in demo mode', () => {
 		);
 	});
 });
+
+describe('login demo persona picker', () => {
+	const demoData = { seo: {}, demo: true, ssoProviders: [], persona: 'larp' } as never;
+	const picker = () => screen.getByRole('combobox') as HTMLSelectElement;
+	const values = () => Array.from(picker().options, (o) => o.value).filter(Boolean);
+
+	it('shows and preselects only the persona account', () => {
+		render(Page, { data: demoData, form: null });
+		expect(values()).toEqual(['larp.owner@example.com']);
+		expect(picker().value).toBe('larp.owner@example.com');
+		const email = document.querySelector<HTMLInputElement>('input[name="email"]');
+		expect(email?.value).toBe('larp.owner@example.com');
+	});
+
+	it('shows every account, persona first, after "Show all"', async () => {
+		render(Page, { data: demoData, form: null });
+		screen.getByRole('button', { name: /show all demo accounts/i }).click();
+		await waitFor(() => expect(values().length).toBeGreaterThan(1));
+		expect(values()[0]).toBe('larp.owner@example.com');
+		expect(values()).toContain('alice.owner@example.com');
+		expect(screen.queryByRole('button', { name: /show all demo accounts/i })).toBeNull();
+		await waitFor(() => expect(document.activeElement).toBe(picker()));
+	});
+
+	it('shows the full list without a persona', () => {
+		render(Page, {
+			data: { seo: {}, demo: true, ssoProviders: [], persona: null } as never,
+			form: null
+		});
+		expect(values()[0]).toBe('alice.owner@example.com');
+		expect(picker().value).toBe('');
+		expect(screen.queryByRole('button', { name: /show all demo accounts/i })).toBeNull();
+	});
+});

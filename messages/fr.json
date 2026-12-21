@@ -3035,7 +3035,8 @@
 		"chooseAccount": "-- Choisir un compte --",
 		"signInAs": "Se connecter en tant que",
 		"showLoginForm": "Afficher le formulaire de connexion",
-		"useADemoAccount": "Utiliser un compte de démonstration"
+		"useADemoAccount": "Utiliser un compte de démonstration",
+		"showAllDemoAccounts": "Afficher tous les comptes de démonstration"
 	},
 	"logoutPage": {
 		"kicker": "Déconnexion",

@@ -73,8 +73,21 @@
 	// Set when the resend request itself failed (network/transport error).
 	let resendTransportError = $state(false);
 
-	// Demo account selection
+	// Demo account selection. A persona visitor (`?persona=`, demo only) sees that
+	// account alone, preselected, until "Show all"; an `?email=` seed wins.
+	const personaAccount = $derived(
+		data.persona ? DEMO_ACCOUNTS.find((a) => a.persona === data.persona) : undefined
+	);
+	let showAllAccounts = $state(false);
+	const pickerAccounts = $derived.by(() => {
+		if (!personaAccount) return DEMO_ACCOUNTS;
+		if (!showAllAccounts) return [personaAccount];
+		return [personaAccount, ...DEMO_ACCOUNTS.filter((a) => a !== personaAccount)];
+	});
 	let selectedAccountEmail = $state('');
+	// Initial value only: later the visitor's own choice must stand.
+	// svelte-ignore state_referenced_locally
+	if (personaAccount && !email) selectDemoAccount(personaAccount.email);
 
 	// 2FA state - derive from form
 	const requires2FA = $derived(form?.requires2FA || false);
@@ -283,7 +296,7 @@
 									class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 								>
 									<option value="">{m['login.chooseAccount']()}</option>
-									{#each DEMO_ACCOUNTS as account (account.email)}
+									{#each pickerAccounts as account (account.email)}
 										<option value={account.email}>
 											{account.name} ({demoRoleLabel(account.roleKey)}{account.organization
 												? ` - ${account.organization}`
@@ -291,6 +304,19 @@
 										</option>
 									{/each}
 								</select>
+								{#if personaAccount && !showAllAccounts}
+									<button
+										type="button"
+										onclick={() => {
+											showAllAccounts = true;
+											// The button unmounts: keep keyboard focus in the picker.
+											void tick().then(() => document.getElementById('demo-account')?.focus());
+										}}
+										class="text-sm text-primary underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+									>
+										{m['login.showAllDemoAccounts']()}
+									</button>
+								{/if}
 							</div>
 
 							<!-- Hidden inputs for form submission -->

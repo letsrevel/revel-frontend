@@ -3242,7 +3242,8 @@
 		"chooseAccount": "-- Choose an account --",
 		"signInAs": "Sign in as",
 		"showLoginForm": "Show login form",
-		"useADemoAccount": "Use a demo account"
+		"useADemoAccount": "Use a demo account",
+		"showAllDemoAccounts": "Show all demo accounts"
 	},
 	"logoutPage": {
 		"kicker": "Log out",

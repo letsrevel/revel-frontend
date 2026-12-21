@@ -26,6 +26,7 @@ import { log } from '$lib/server/logger';
 import { sessionPersistence } from '$lib/server/session';
 import { handleTenant } from '$lib/server/tenant';
 import { handleTokenCapture } from '$lib/server/invitation-capture';
+import { handlePersona } from '$lib/server/persona';
 import { handleTenantRouting } from '$lib/server/tenant-routing';
 import { handleTenantHead } from '$lib/server/tenant-head';
 import { startMetricsServer } from '$lib/server/metrics';
@@ -398,6 +399,7 @@ export const handle = sequence(
 	handleTenant,
 	handleTenantRouting,
 	handleTokenCapture,
+	handlePersona,
 	handleEmbedShell,
 	handleTenantHead,
 	i18nHandle(),

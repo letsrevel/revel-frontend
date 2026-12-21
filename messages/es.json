@@ -3242,7 +3242,8 @@
 		"chooseAccount": "-- Elige una cuenta --",
 		"signInAs": "Iniciar sesión como",
 		"showLoginForm": "Mostrar formulario de inicio de sesión",
-		"useADemoAccount": "Usar una cuenta de demostración"
+		"useADemoAccount": "Usar una cuenta de demostración",
+		"showAllDemoAccounts": "Mostrar todas las cuentas de demostración"
 	},
 	"logoutPage": {
 		"kicker": "Cerrar sesión",
