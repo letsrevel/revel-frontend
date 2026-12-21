@@ -16,7 +16,7 @@ import {
 import { oembedDiscoveryUrl } from '$lib/embed/oembed';
 import { orgOrigin, type LinkContext } from '$lib/utils/org-links';
 import { siteName, tenantIconUrl, withSiteName, type SeoTenant } from './tenant';
-import { truncate, stripMarkup } from './text';
+import { truncate, stripMarkup, joinSegments, eventTitleAndDescription } from './text';
 import { getEventImage, getOrgImage, getSeriesImage } from './images';
 import { landingPageHreflang } from './hreflang';
 import {
@@ -254,15 +254,16 @@ function buildSeoConfig(input: BuildSeoInput): SeoConfig {
 		case 'event': {
 			const event = input.event;
 			const desc = stripMarkup(event.description);
-			const truncated = truncate(desc, 155);
 			const image = getEventImage(event);
-			const title = withSiteName(event.name, tenant);
-			const description =
-				truncated ||
-				m['seo.event.fallbackDescription'](
+			const { title, description } = eventTitleAndDescription(event, {
+				lang: input.lang,
+				site,
+				description: truncate(desc, 155),
+				fallback: m['seo.event.fallbackDescription'](
 					{ event: event.name, organization: event.organization.name },
 					opts
-				);
+				)
+			});
 			return {
 				title,
 				description,
@@ -315,7 +316,7 @@ function buildSeoConfig(input: BuildSeoInput): SeoConfig {
 			const truncated = truncate(desc, 155);
 			const image = getOrgImage(org);
 			// The org page is the site itself: just the org name on a tenant host.
-			const title = tenant ? org.name : `${org.name} | Revel`;
+			const title = tenant ? org.name : `${joinSegments(org.name, org.city?.name)} | ${site}`;
 			const description =
 				truncated ||
 				(tenant

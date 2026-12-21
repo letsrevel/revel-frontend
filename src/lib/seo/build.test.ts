@@ -244,4 +244,73 @@ describe('buildSeo', () => {
 		});
 		expect(cfg.canonical).toBe('https://letsrevel.io/events/acme/my-event');
 	});
+
+	describe('titles with city and date', () => {
+		const ev = {
+			...fakeEvent,
+			city: { name: 'Vienna' },
+			timezone: 'Europe/Vienna',
+			description: ''
+		};
+		const mk = (lang: 'en' | 'de', tenant?: { name: string }) =>
+			buildSeo({
+				kind: 'event',
+				url: url('/events/acme/my-event'),
+				lang,
+				event: ev as unknown as EventDetailSchema,
+				indexable: true,
+				tenant: (tenant ?? null) as never
+			});
+		it('event: title has month, year and city; og/twitter keep the plain name', () => {
+			const cfg = mk('en');
+			expect(cfg.title).toBe('My Event · Jul 2026 · Vienna | Revel');
+			expect(cfg.og.title).toBe('My Event');
+			expect(cfg.twitter.title).toBe('My Event');
+			expect(cfg.description).toContain('Jul 2026 · Vienna');
+		});
+		it('event: month follows the page language', () => {
+			expect(mk('de').title).toMatch(/^My Event · Juli? 2026 · Vienna \| Revel$/);
+		});
+		it('event: tenant host keeps the tenant site name', () => {
+			expect(mk('en', { name: 'Club' }).title).toBe('My Event · Jul 2026 · Vienna | Club');
+		});
+		it('org: city in the title on the platform, plain name on a tenant host', () => {
+			const org = { id: 'o1', name: 'Acme', slug: 'acme', city: { name: 'Vienna' } };
+			const mkOrg = (tenant?: { name: string }) =>
+				buildSeo({
+					kind: 'org',
+					url: url('/org/acme'),
+					lang: 'en',
+					org: org as unknown as OrganizationRetrieveSchema,
+					indexable: true,
+					tenant: (tenant ?? null) as never
+				});
+			expect(mkOrg().title).toBe('Acme · Vienna | Revel');
+			expect(mkOrg({ name: 'Acme' }).title).toBe('Acme');
+		});
+		it('org: no city keeps the old title', () => {
+			const org = { id: 'o1', name: 'Acme', slug: 'acme', city: null };
+			const cfg = buildSeo({
+				kind: 'org',
+				url: url('/org/acme'),
+				lang: 'en',
+				org: org as unknown as OrganizationRetrieveSchema,
+				indexable: true
+			});
+			expect(cfg.title).toBe('Acme | Revel');
+		});
+		it('org: a long name is never truncated', () => {
+			const name = 'Vienna Association for Very Long Organization Names and More';
+			const mkOrg = (city: { name: string } | null) =>
+				buildSeo({
+					kind: 'org',
+					url: url('/org/acme'),
+					lang: 'en',
+					org: { id: 'o1', name, slug: 'acme', city } as unknown as OrganizationRetrieveSchema,
+					indexable: true
+				});
+			expect(mkOrg(null).title).toBe(`${name} | Revel`);
+			expect(mkOrg({ name: 'Vienna' }).title).toBe(`${name} · Vienna | Revel`);
+		});
+	});
 });
