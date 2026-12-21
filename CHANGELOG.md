@@ -8,7 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Event page titles now include the month, year and city (for example "Cuddle Party · Jun 2026 · Vienna | Revel"). Organization page titles include the city. Social cards keep the plain name. (#1549)
+- Event and organization page titles now give search engines more context. (#1549)
+  - Event titles include the month, year and city (for example "Cuddle Party · Jun 2026 · Vienna | Revel").
+  - Organization titles include the city.
+  - Social cards keep the plain name.
 
 ## [2.61.0] - 2026-12-21
 

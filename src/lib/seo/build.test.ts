@@ -299,5 +299,18 @@ describe('buildSeo', () => {
 			});
 			expect(cfg.title).toBe('Acme | Revel');
 		});
+		it('org: a long name is never truncated', () => {
+			const name = 'Vienna Association for Very Long Organization Names and More';
+			const mkOrg = (city: { name: string } | null) =>
+				buildSeo({
+					kind: 'org',
+					url: url('/org/acme'),
+					lang: 'en',
+					org: { id: 'o1', name, slug: 'acme', city } as unknown as OrganizationRetrieveSchema,
+					indexable: true
+				});
+			expect(mkOrg(null).title).toBe(`${name} | Revel`);
+			expect(mkOrg({ name: 'Vienna' }).title).toBe(`${name} · Vienna | Revel`);
+		});
 	});
 });

@@ -9,8 +9,21 @@ import { markdownToPlainText } from '$lib/utils/plain-text';
 export function truncate(s: string, max: number): string {
 	if (!s) return '';
 	if (s.length <= max) return s;
-	// Never leave half of a surrogate pair (an emoji) before the ellipsis.
-	return s.slice(0, max - 3).replace(/[\uD800-\uDBFF]$/, '') + '...';
+	return cutWhole(s, max - 3) + '...';
+}
+
+/** The longest start of `s`, at most `max` long, that does not break an emoji. */
+function cutWhole(s: string, max: number): string {
+	// Older browsers (Firefox before 125) have no Segmenter: keep surrogate pairs whole.
+	if (typeof Intl.Segmenter !== 'function') {
+		return s.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
+	}
+	let out = '';
+	for (const { segment } of new Intl.Segmenter().segment(s)) {
+		if (out.length + segment.length > max) break;
+		out += segment;
+	}
+	return out;
 }
 
 /**

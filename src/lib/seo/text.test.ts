@@ -11,6 +11,10 @@ describe('truncate', () => {
 	it('does not split an emoji at the cut', () => {
 		expect(truncate('a'.repeat(6) + '🎉' + 'b'.repeat(9), 10)).toBe('a'.repeat(6) + '...');
 	});
+	it.each(['🇦🇹', '👍🏽', '👨‍👩‍👧'])('does not split the joined emoji %s', (emoji) => {
+		// The cut falls inside the emoji, after its first code point.
+		expect(truncate('a'.repeat(5) + emoji + 'b'.repeat(9), 10)).toBe('a'.repeat(5) + '...');
+	});
 });
 
 describe('stripMarkup', () => {
