@@ -82,8 +82,9 @@
 
 	let manageOpen = $state(false);
 	// The route answered 404 and the flag is now off: hide the button, no error.
-	// Tied to the entry id, so it never carries over to another entry in the sheet
-	// (no {#key} here: a remount would close a drawer that is open).
+	// Kept per entry so the sheet hides it at once. The parent also hears about it
+	// (`onAccountlessUnavailable`) and hides it for every entry until reload.
+	// (No {#key} here: a remount would close a drawer that is open.)
 	let hiddenForRecordId = $state<string | null>(null);
 	const hiddenAfter404 = $derived(!!record.id && hiddenForRecordId === record.id);
 	let subscriptionActions = $state<{ openManage: () => void } | null>(null);
