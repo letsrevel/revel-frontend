@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Check-in: a refusal by the check-in window replaces an older error in the confirm dialog. Only the window warning shows. (#1534)
+- Check-in: a scan that the check-in window refuses no longer replaces an open "Check in anyway" prompt or ticket dialog. A message shows instead. (#1534)
+- Member register: after the server turns off account-less subscriptions, "Add subscription" is hidden for all people on the members page until reload. (#1537)
+
 ## [2.60.0] - 2026-12-21
 
 ### Added

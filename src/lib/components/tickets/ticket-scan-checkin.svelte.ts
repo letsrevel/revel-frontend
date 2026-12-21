@@ -186,6 +186,8 @@ export function createTicketScanCheckIn(opts: Options) {
 				// ticket) a standalone confirm opens; any other case only toasts.
 				if (ticketToCheckIn && ticketToCheckIn.id === variables.code) {
 					checkInWindowWarning = err;
+					// The warning replaces any older inline error from an earlier attempt.
+					checkInDialogError = null;
 				} else if (ticketToCheckIn) {
 					// The refusal belongs to another ticket than the open dialog: a warning
 					// there would let staff force the wrong ticket. Toast it instead.
@@ -260,9 +262,10 @@ export function createTicketScanCheckIn(opts: Options) {
 		} catch (err) {
 			if (err instanceof CheckInWindowError) {
 				const stale = token !== lookupToken;
-				if (stale && (showQRScanner || overrideSlotTaken())) {
-					// A newer scan session (scanner reopened) or another override owns the
-					// screen: do not replace it with this late refusal. Toast it instead.
+				if ((stale && showQRScanner) || overrideSlotTaken()) {
+					// A newer scan session (scanner reopened), an open override or a
+					// ticket dialog owns the screen: do not replace it with this refusal.
+					// Toast it instead.
 					toast.error(checkInWindowTitle(err));
 					throw new ScanError(checkInWindowTitle(err), { cause: err });
 				}

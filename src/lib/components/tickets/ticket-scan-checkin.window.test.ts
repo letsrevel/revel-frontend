@@ -182,6 +182,26 @@ describe('check-in window refusal (#1526)', () => {
 			expect(toastError).toHaveBeenCalledTimes(1);
 		});
 
+		it('clears an older inline error when a later attempt is refused by the window', async () => {
+			vi.mocked(eventadminticketsCheckInTicket)
+				.mockResolvedValueOnce({
+					data: undefined,
+					error: { detail: 'Already in' },
+					response: { status: 400 }
+				} as never)
+				.mockResolvedValueOnce(windowFailure as never);
+			const flow = make();
+			flow.openCheckIn(TICKET as never);
+			flow.submitCheckIn();
+			await flush();
+			expect(flow.checkInDialogError).toBe('Already in');
+
+			flow.submitCheckIn();
+			await flush();
+			expect(flow.checkInWindowWarning).toBeInstanceOf(CheckInWindowError);
+			expect(flow.checkInDialogError).toBeNull();
+		});
+
 		it('still toasts any other error', async () => {
 			vi.mocked(eventadminticketsCheckInTicket).mockResolvedValue({
 				data: undefined,
@@ -325,6 +345,37 @@ describe('check-in window refusal (#1526)', () => {
 			await flow.checkInMemberTicket('tkt-b');
 			await flush();
 			expect(flow.windowOverride?.code).toBe('tkt-a');
+			expect(toastError).toHaveBeenCalledTimes(1);
+		});
+
+		it('a current scan refusal does not replace an open override', async () => {
+			vi.mocked(eventadminticketsGetTicket).mockResolvedValueOnce({
+				data: TICKET,
+				error: undefined,
+				response: { status: 200 }
+			} as never);
+			vi.mocked(eventadminticketsCheckInTicket).mockResolvedValue(windowFailure as never);
+			const flow = make();
+			await flow.checkInMemberTicket('tkt-b');
+			await flush();
+			expect(flow.windowOverride?.code).toBe('tkt-b');
+
+			flow.showQRScanner = true;
+			await expect(flow.handleQRScan(SERIES_SCAN)).rejects.toThrow();
+			expect(flow.windowOverride?.code).toBe('tkt-b');
+			expect(flow.showQRScanner).toBe(true);
+			expect(toastError).toHaveBeenCalledTimes(1);
+		});
+
+		it('a current scan refusal does not replace an open ticket dialog', async () => {
+			vi.mocked(eventadminticketsCheckInTicket).mockResolvedValue(windowFailure as never);
+			const flow = make();
+			flow.openCheckIn(TICKET as never);
+			flow.showQRScanner = true;
+			await expect(flow.handleQRScan(SERIES_SCAN)).rejects.toThrow();
+			expect(flow.windowOverride).toBeNull();
+			expect(flow.checkInWindowWarning).toBeNull();
+			expect(flow.ticketToCheckIn?.id).toBe(TICKET.id);
 			expect(toastError).toHaveBeenCalledTimes(1);
 		});
 
