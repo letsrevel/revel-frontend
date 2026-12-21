@@ -1,7 +1,7 @@
 import { render } from '@testing-library/svelte';
 import { createRawSnippet, flushSync } from 'svelte';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { QueryClient } from '@tanstack/svelte-query';
+import { QueryClient, QueryObserver } from '@tanstack/svelte-query';
 import Layout from './+layout.svelte';
 import type { LayoutData } from './$types';
 import { afterNavigate, beforeNavigate, invalidateAll } from '$app/navigation';
@@ -257,14 +257,52 @@ describe('root layout: server identity changes to the token already in memory', 
 		expect(store.resetForSwap).toHaveBeenCalledTimes(1);
 	});
 
-	it("drops the previous identity's cached queries when it keeps the session", async () => {
-		const remove = vi.spyOn(QueryClient.prototype, 'removeQueries');
-		const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+	/** The layout's own QueryClient (the provider mounts it), with one active query of A's data. */
+	function seedActiveQuery(reload: () => Promise<unknown>): {
+		client: () => QueryClient;
+		observer: () => QueryObserver;
+	} {
+		let observer: QueryObserver | null = null;
+		const mount = QueryClient.prototype.mount;
+		const spy = vi.spyOn(QueryClient.prototype, 'mount').mockImplementation(function (
+			this: QueryClient
+		) {
+			this.setQueryData(['waitlist'], [{ email: 'a@example.test' }]); // rendered for A
+			observer = new QueryObserver(this, {
+				queryKey: ['waitlist'],
+				queryFn: reload,
+				staleTime: Infinity,
+				retry: false
+			});
+			observer.subscribe(() => undefined); // mounted: an active query
+			mount.call(this);
+		});
+		return {
+			client: () => spy.mock.contexts[0] as QueryClient,
+			observer: () => observer as unknown as QueryObserver
+		};
+	}
+
+	it("drops the previous identity's data from visible queries before they reload", async () => {
+		const never = new Promise<never>(() => undefined); // the reload is still on its way
+		const seeded = seedActiveQuery(() => never);
 		await changeServerIdentity('user-a', 'user-b', 'user-b');
 
 		expect(store.resetForSwap).not.toHaveBeenCalled();
-		expect(remove).toHaveBeenCalledWith({ type: 'inactive' });
-		expect(invalidate).toHaveBeenCalled();
+		expect(seeded.client().getQueryData(['waitlist'])).toBeUndefined();
+		expect(seeded.observer().getCurrentResult().data).toBeUndefined();
+		expect(seeded.observer().getCurrentResult().fetchStatus).toBe('fetching'); // reloads
+	});
+
+	it("keeps none of the previous identity's data when the reload fails", async () => {
+		const seeded = seedActiveQuery(async () => {
+			throw new Error('offline');
+		});
+		await changeServerIdentity('user-a', 'user-b', 'user-b');
+		await vi.waitFor(() => expect(seeded.observer().getCurrentResult().fetchStatus).toBe('idle'));
+
+		expect(seeded.client().getQueryData(['waitlist'])).toBeUndefined();
+		expect(seeded.observer().getCurrentResult().data).toBeUndefined();
 	});
 
 	it('swaps when the token changed again before the server identity did', async () => {

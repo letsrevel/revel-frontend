@@ -123,6 +123,24 @@ describe('RefreshRetry stall streak (#1515)', () => {
 		retry.cancel();
 		vi.useRealTimers();
 	});
+
+	it("breaks the streak with another caller's capacity failure while a retry is queued", async () => {
+		vi.useFakeTimers();
+		const retry = new RefreshRetry({
+			refresh: async () => undefined,
+			shouldRefreshOnWake: () => false
+		});
+		retry.handleFailure(new RefreshMalformedError());
+		await vi.advanceTimersByTimeAsync(60_000);
+		retry.handleFailure(new RefreshMalformedError()); // a retry is queued now
+		retry.handleFailure(new RefreshResponseError(503)); // the token timer's own renewal
+		await vi.advanceTimersByTimeAsync(60_000);
+		retry.handleFailure(new RefreshMalformedError());
+
+		expect(retry.stalled).toBe(false); // one non-capacity failure since the 503
+		retry.cancel();
+		vi.useRealTimers();
+	});
 });
 
 describe('RefreshRetry.resume result (#1514)', () => {

@@ -198,11 +198,13 @@
 	/**
 	 * #1519: the server identity changed to the token already in memory. Keep the token,
 	 * the profile and the bootstrap. The page was rendered for the previous identity:
-	 * drop its cached queries and load the visible ones again under this token.
+	 * drop its cached queries, and empty the visible ones before they load again under
+	 * this token (a reset, not an invalidation, which would show the old data meanwhile
+	 * and keep it when the reload fails).
 	 */
 	function keepSessionForServerIdentity(): void {
 		queryClient.removeQueries({ type: 'inactive' });
-		void queryClient.invalidateQueries();
+		void queryClient.resetQueries();
 	}
 
 	/** #1500: `null` -> fingerprint is a swap only when the in-memory token is someone else's. */

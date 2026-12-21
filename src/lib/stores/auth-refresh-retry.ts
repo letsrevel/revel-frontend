@@ -236,10 +236,12 @@ export class RefreshRetry {
 	 */
 	handleFailure(error: unknown): boolean {
 		if (!isTransientRefreshError(error)) return false;
+		// "In a row": a capacity failure (no response, 429, 502-504) breaks the streak,
+		// also another caller's while a retry is queued.
+		const capacity = isCapacityRefreshError(error);
+		if (capacity) this.serverErrors = 0;
 		if (this.timer) return true; // another caller's failure: the queued retry stays
-		// "In a row": a capacity failure (no response, 429, 502-504) breaks the streak.
-		if (isCapacityRefreshError(error)) this.serverErrors = 0;
-		else if (++this.serverErrors >= MAX_SERVER_ERROR_FAILURES) {
+		if (!capacity && ++this.serverErrors >= MAX_SERVER_ERROR_FAILURES) {
 			this.stalledFlag = true;
 			this.lastRunAt = Date.now(); // the attempt that just failed
 			return true;
