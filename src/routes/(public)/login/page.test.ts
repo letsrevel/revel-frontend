@@ -155,6 +155,13 @@ describe('login demo persona picker', () => {
 		await waitFor(() => expect(document.activeElement).toBe(picker()));
 	});
 
+	it('lets an ?email= or form echo win over the persona preselect', () => {
+		render(Page, { data: demoData, form: { email: 'a@example.com' } as never });
+		expect(picker().value).toBe('');
+		const email = document.querySelector<HTMLInputElement>('input[name="email"]');
+		expect(email?.value).toBe('a@example.com');
+	});
+
 	it('shows the full list without a persona', () => {
 		render(Page, {
 			data: { seo: {}, demo: true, ssoProviders: [], persona: null } as never,

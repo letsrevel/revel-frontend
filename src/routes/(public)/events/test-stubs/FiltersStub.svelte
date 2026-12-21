@@ -1,7 +1,7 @@
 <script lang="ts">
-	// Test stub for EventFilters: two buttons that drive the page's handlers.
+	// Test stub for EventFilters: buttons that drive the page's handlers.
 	interface Props {
-		onUpdateFilters: (updates: { eventType?: 'conference' }) => void;
+		onUpdateFilters: (updates: { eventType?: 'conference'; tags?: string[] }) => void;
 		onClearFilters: () => void;
 	}
 	const { onUpdateFilters, onClearFilters }: Props = $props();
@@ -11,3 +11,4 @@
 	stub-change-filter
 </button>
 <button type="button" onclick={onClearFilters}>stub-clear-all</button>
+<button type="button" onclick={() => onUpdateFilters({ tags: undefined })}>stub-remove-tags</button>
