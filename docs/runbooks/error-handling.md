@@ -352,7 +352,7 @@ A layout or page script can fail to load (network error, or a chunk that a deplo
 | When | What the visitor sees |
 |------|-----------------------|
 | First load of a server-rendered public page | The server-rendered page stays, without client JavaScript. Links and native forms do full page loads. The document does not become `noindex`. |
-| First load of a signed-in page (`(auth)` routes) | The error page. The server sends many of these pages with only a loading spinner. |
+| First load of a signed-in page (`(auth)` routes) | The error page (SvelteKit's plain fallback page if the root layout or error page script fails too). The server sends many of these pages with only a loading spinner. |
 | First load of an `ssr = false` page | The error page. There is no server content to keep. |
 | Client-side navigation | A full page load if a new version is deployed. If not, the error page. |
 
