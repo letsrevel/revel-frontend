@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.62.0] - 2026-12-22
+
 ### Added
 - Demo only: a `?persona=` link (for example `?persona=larp`) tailors the demo. The login page shows the account of that persona first, and the events and organizations lists start filtered to its tag. The filter is a default that you can remove. Other installations ignore the parameter. (#1551)
 
