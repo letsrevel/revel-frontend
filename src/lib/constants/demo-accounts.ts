@@ -127,7 +127,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 		descriptionKey: 'waitlistsAndInvited'
 	},
 
-	// Persona owners (tailored sales demos)
+	// Persona accounts (tailored sales demos)
 	{
 		email: 'larp.owner@example.com',
 		name: 'Florian Brandl',
