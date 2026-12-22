@@ -11,13 +11,17 @@ import { env } from '$env/dynamic/public';
  */
 export const DEFAULT_CANONICAL_ORIGIN = 'https://letsrevel.io';
 
+const BARE_HOST_RE = /^[\w.-]+(:\d+)?\/?$/;
+/** `new URL` accepts hosts such as "a.org,https" (a comma-separated list), so check the characters. */
+const HOST_RE = /^[a-z0-9.:[\]-]+$/;
+
 /** Origin from the setting. A bare host means https; empty or invalid means the default. */
 export function parseCanonicalOrigin(value: string | undefined): string {
 	const raw = value?.trim();
 	if (!raw) return DEFAULT_CANONICAL_ORIGIN;
 	try {
-		const url = new URL(raw.includes('://') ? raw : `https://${raw}`);
-		return url.protocol === 'https:' || url.protocol === 'http:'
+		const url = new URL(BARE_HOST_RE.test(raw) ? `https://${raw}` : raw);
+		return /^https?:$/.test(url.protocol) && HOST_RE.test(url.host)
 			? url.origin
 			: DEFAULT_CANONICAL_ORIGIN;
 	} catch {

@@ -33,15 +33,15 @@ function landing(href: string): SeoConfig {
 	});
 }
 
-/** Every URL of the page that says where it lives, i.e. all but the images. */
+/** Every URL that tells search engines where the page lives. */
 const identity = (cfg: SeoConfig): string =>
-	JSON.stringify([cfg.canonical, cfg.og.url, cfg.hreflang, cfg.jsonLd]);
+	JSON.stringify([cfg.canonical, cfg.hreflang, cfg.jsonLd]);
 
 describe('marketing pages on another instance', () => {
-	it('home: canonical, og:url and WebSite point at the canonical site', () => {
+	it('home: canonical and WebSite point at the canonical site, a shared link does not', () => {
 		const cfg = home(`${OTHER}/?utm_source=x`);
 		expect(cfg.canonical).toBe(`${SITE}/`);
-		expect(cfg.og.url).toBe(`${SITE}/`);
+		expect(cfg.og.url).toBe(`${OTHER}/?utm_source=x`);
 		expect(identity(cfg)).not.toContain(OTHER);
 		expect(cfg.og.image).toBe(`${OTHER}/og-image-v3.png`);
 	});
@@ -49,6 +49,7 @@ describe('marketing pages on another instance', () => {
 	it('landing: same path on the canonical site, in every language version', () => {
 		const cfg = landing(`${OTHER}/de/${SLUG}`);
 		expect(cfg.canonical).toBe(`${SITE}/de/${SLUG}`);
+		expect(cfg.og.url).toBe(`${OTHER}/de/${SLUG}`);
 		expect(cfg.hreflang).toHaveLength(7);
 		expect(cfg.hreflang).toContainEqual({ lang: 'de', href: `${SITE}/de/${SLUG}` });
 		expect(cfg.hreflang).toContainEqual({ lang: 'x-default', href: `${SITE}/${SLUG}` });

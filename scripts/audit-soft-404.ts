@@ -14,6 +14,13 @@ async function main() {
 	const urls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)).map((m) => m[1]);
 
 	const violations: string[] = [];
+	// Off the canonical site the sitemap leaves out the home and landing pages (#1359),
+	// so the audit would silently skip them.
+	if (!urls.some((u) => new URL(u).pathname === '/')) {
+		violations.push(
+			`The sitemap has no home and landing pages. Start the server with PUBLIC_CANONICAL_ORIGIN=${BASE}`
+		);
+	}
 	for (const u of urls) {
 		const r = await check(u);
 		if (r.status === 200 && r.noindex) {

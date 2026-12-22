@@ -88,8 +88,8 @@ behavior) and the backend operator docs.
 Every instance ships Revel's home and landing pages. So that copies do not compete with the
 original, an instance on any other host than `PUBLIC_CANONICAL_ORIGIN` does two things:
 
-- The canonical, `hreflang`, `og:url` and JSON-LD URLs of those pages point at the same path on
-  `PUBLIC_CANONICAL_ORIGIN`.
+- The canonical, `hreflang` and JSON-LD URLs of those pages point at the same path on
+  `PUBLIC_CANONICAL_ORIGIN`. `og:url` stays on your instance, so shared links still open it.
 - `sitemap-static.xml` leaves those pages out.
 
 Your events, series, organizations, listings and legal pages keep their own canonical URL and stay

@@ -14,17 +14,23 @@ afterEach(() => {
 });
 
 describe('parseCanonicalOrigin', () => {
-	it.each([undefined, '', '   ', 'https://', 'ftp://events.example.org'])(
-		'%j falls back to letsrevel.io',
-		(value) => {
-			expect(parseCanonicalOrigin(value)).toBe(DEFAULT_CANONICAL_ORIGIN);
-		}
-	);
+	it.each([
+		undefined,
+		'',
+		'   ',
+		'https://',
+		'https//events.example.org',
+		'ftp://events.example.org',
+		'https://a.example.org,https://b.example.org'
+	])('%j falls back to letsrevel.io', (value) => {
+		expect(parseCanonicalOrigin(value)).toBe(DEFAULT_CANONICAL_ORIGIN);
+	});
 
 	it.each([
 		['https://events.example.org', 'https://events.example.org'],
 		['https://events.example.org/some/path/', 'https://events.example.org'],
 		[' events.example.org ', 'https://events.example.org'],
+		['https:/events.example.org', 'https://events.example.org'],
 		['http://localhost:5173', 'http://localhost:5173'],
 		['localhost:5173', 'https://localhost:5173']
 	])('%j is read as %s', (value, origin) => {

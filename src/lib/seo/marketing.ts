@@ -10,7 +10,9 @@ import type { SeoConfig } from './types';
 /**
  * SEO for the marketing pages (home and landing pages). Every instance ships them,
  * so on any host but the canonical site their canonical, hreflang and structured
- * data point at the same path there (#1359). Images stay on the serving instance.
+ * data point at the same path there (#1359). `og:url` and the images stay on the serving
+ * instance: social networks link a shared page to its `og:url`, so an operator's own
+ * link must not turn into a link to the canonical site.
  * Tenant hosts never render these pages.
  */
 export interface MarketingContext {
@@ -38,7 +40,7 @@ export function homeSeo({ url, lang, ogLocale, alts }: MarketingContext): SeoCon
 			// og:description has a tighter budget than the meta description:
 			// social previews truncate around ~125 chars on mobile (#624).
 			description: m['seo.home.ogDescription']({}, opts),
-			url: canonical,
+			url: url.toString(),
 			...defaultOgImageMeta(url.origin),
 			siteName: siteName(),
 			locale: ogLocale,
@@ -73,7 +75,7 @@ export function landingSeo(
 			type: 'website',
 			title,
 			description,
-			url: canonical,
+			url: url.toString(),
 			...defaultOgImageMeta(url.origin),
 			siteName: siteName(),
 			locale: ogLocale,
