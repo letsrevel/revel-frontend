@@ -106,7 +106,8 @@ test.describe('failed script chunk (#1558)', () => {
 	test('a page with a POST form shows the error page', async ({ page }) => {
 		const ids = await nodeIds(page, FORM_PAGE);
 		const aborted = await abortNode(page, ids[ids.length - 1]);
-		await gotoAndFail(page, FORM_PAGE, aborted);
+		// Proves that the count of 0 in the tests above can fail.
+		expect(await gotoAndFail(page, FORM_PAGE, aborted)).toBeGreaterThan(0);
 		// Not a count of noindex tags: this page can send its own.
 		await expect(page.getByText('500', { exact: true })).toBeVisible();
 		await expect(page.locator('form')).toHaveCount(0);
