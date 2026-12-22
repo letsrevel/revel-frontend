@@ -50,8 +50,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/google-sans':
-        specifier: ^5.3.4
-        version: 5.3.4
+        specifier: ^5.3.5
+        version: 5.3.5
       '@tanstack/svelte-query':
         specifier: ^6.4.10
         version: 6.4.10(svelte@5.60.2(@typescript-eslint/types@8.75.0))
@@ -86,8 +86,8 @@ importers:
         specifier: ^4.10.0
         version: 4.10.0(@noble/hashes@2.4.0)
       marked:
-        specifier: ^18.4.1
-        version: 18.4.1
+        specifier: ^18.4.2
+        version: 18.4.2
       mode-watcher:
         specifier: ^1.1.0
         version: 1.1.0(svelte@5.60.2(@typescript-eslint/types@8.75.0))
@@ -98,8 +98,8 @@ importers:
         specifier: ^1.5.4
         version: 1.5.4
       svelte-dnd-action:
-        specifier: ^0.9.81
-        version: 0.9.81(svelte@5.60.2(@typescript-eslint/types@8.75.0))
+        specifier: ^0.9.82
+        version: 0.9.82(svelte@5.60.2(@typescript-eslint/types@8.75.0))
       svelte-easy-crop:
         specifier: ^5.0.1
         version: 5.0.1(svelte@5.60.2(@typescript-eslint/types@8.75.0))
@@ -563,8 +563,8 @@ packages:
   '@fontsource-variable/nata-sans@5.3.1':
     resolution: {integrity: sha512-IVAH9998ual4PpS8wYUAU/HJfygekwP9nT6hPnyPYejIPkJZ0UwTyRQ4IjFp1VXJUd30CM8GilOG6d4cq3EP3w==}
 
-  '@fontsource/google-sans@5.3.4':
-    resolution: {integrity: sha512-wsrPocSckv5RLVQaJxKrx6MKL8ns4LhJZXgbJz6Xpu6sAJCCuEPmJ9d01i0qx3GBI7QZrKfnWfVLUAGyw2NFlA==}
+  '@fontsource/google-sans@5.3.5':
+    resolution: {integrity: sha512-dQKLc00qvToZkqxFUO5h2z08Oq3ES1oH3wvAlJNSNx8iDItT+1O/D503JQQA5HOihvbca+wqPZ1H8wyV4NPsiA==}
 
   '@hey-api/codegen-core@0.9.1':
     resolution: {integrity: sha512-s97jL1dgTMuiMHv2BZ1X4Tgd99Mf9GOvGdNqNcGwIMmnR+PgYNoraj4Zvp134MKsNCap/m7k0r0vKKnl56pj4w==}
@@ -2331,8 +2331,8 @@ packages:
     engines: {node: '>= 20'}
     hasBin: true
 
-  marked@18.4.1:
-    resolution: {integrity: sha512-t0LCLuEv9HH38OZDnLhwUQZ/bwCeg0tK8eY3ssZHKEtiYW0nS5CKWqwETSt/pP6OC46Zwa26S1m5bwbjKTJgPA==}
+  marked@18.4.2:
+    resolution: {integrity: sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ==}
     engines: {node: '>= 20'}
     hasBin: true
 
@@ -2887,8 +2887,8 @@ packages:
       svelte: ^4.0.0 || ^5.0.0
       typescript: ^5.0.0 || ^6.0.0
 
-  svelte-dnd-action@0.9.81:
-    resolution: {integrity: sha512-MYRwG5s+G7c+I3VWAkLGbb+X2laHsU+qo2MdNwZd2mCT+PkgReTr9I8yKaF5HVkykRddPWJiUfiTa7jJ3/58pA==}
+  svelte-dnd-action@0.9.82:
+    resolution: {integrity: sha512-xeKJrPY3As9g08CPKAWY+TyPprVX3PZODR5mz51sBWYrsSfeAzUhy0TFU0thhjcBg05xb8PrDVKOXt0WhaIubg==}
     peerDependencies:
       svelte: '>=3.23.0 || ^5.0.0-next.0'
 
@@ -3466,7 +3466,7 @@ snapshots:
 
   '@fontsource-variable/nata-sans@5.3.1': {}
 
-  '@fontsource/google-sans@5.3.4': {}
+  '@fontsource/google-sans@5.3.5': {}
 
   '@hey-api/codegen-core@0.9.1':
     dependencies:
@@ -5079,7 +5079,7 @@ snapshots:
 
   marked@17.0.6: {}
 
-  marked@18.4.1: {}
+  marked@18.4.2: {}
 
   merge2@1.4.1: {}
 
@@ -5617,7 +5617,7 @@ snapshots:
     transitivePeerDependencies:
       - picomatch
 
-  svelte-dnd-action@0.9.81(svelte@5.60.2(@typescript-eslint/types@8.75.0)):
+  svelte-dnd-action@0.9.82(svelte@5.60.2(@typescript-eslint/types@8.75.0)):
     dependencies:
       svelte: 5.60.2(@typescript-eslint/types@8.75.0)
 
