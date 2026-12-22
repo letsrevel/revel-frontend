@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.62.1] - 2026-12-22
+
 ### Fixed
 - Self-hosted instances no longer compete with letsrevel.io in search results for Revel's home and landing pages. (#1359)
   - On any other host, these pages name letsrevel.io as the original, and the static sitemap leaves them out.
