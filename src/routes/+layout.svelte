@@ -388,6 +388,7 @@
 
 		// Hydration marker: interactions dispatched before hydration are silently
 		// lost, so the E2E goto() helper waits for this attribute (tests/e2e).
+		// The chunk-failure guard also reads it (hydration-guard.ts, #1558).
 		document.body.dataset.hydrated = 'true';
 		await appStore.fetchBackendVersion();
 	});

@@ -1,0 +1,109 @@
+import { test, expect, type Locator, type Page } from '@playwright/test';
+
+// Regression guard for #1558: when a script chunk failed on the first page load,
+// SvelteKit replaced the server-rendered page with the `noindex` error page.
+//
+// The fix (src/hooks.client.ts) relies on the internal order of SvelteKit's
+// hydration code, so run this spec on every SvelteKit upgrade. CI does not run it.
+// It needs the production build: the dev server has no hashed node chunks.
+
+const PAGE = '/es/club-membership-management';
+const HEADING = 'Gestiona un club, no una hoja de cálculo';
+const MISSING_PAGE = '/this-page-does-not-exist';
+const NEXT_PAGE = '/es/eventbrite-alternative';
+// ssr = false: the server sends only the start script.
+const CLIENT_ONLY_PAGE = '/events/confirm-action?token=x';
+
+/** The node ids the server tells the client to hydrate: root layout first, page last. */
+async function nodeIds(page: Page, path: string): Promise<string[]> {
+	const html = await (await page.request.get(path)).text();
+	const ids = html.match(/node_ids: \[([\d, ]+)\]/)?.[1];
+	if (!ids) throw new Error(`No node_ids in the document of ${path}`);
+	return ids.split(', ');
+}
+
+/** Aborts the script of one node. Returns the number of aborted requests so far. */
+async function abortNode(page: Page, id: string): Promise<() => number> {
+	let aborted = 0;
+	await page.route(new RegExp(`/immutable/nodes/${id}\\.[^/]+\\.js$`), (route) => {
+		aborted++;
+		return route.abort();
+	});
+	return () => aborted;
+}
+
+/** The error page never comes when the fix works, so allow the time in which it came before the fix. */
+async function gotoAndFail(page: Page, path: string, aborted: () => number): Promise<void> {
+	await page.goto(path);
+	await expect.poll(aborted).toBeGreaterThan(0);
+	await page.waitForTimeout(1_500);
+}
+
+const noindex = (page: Page): Locator => page.locator('meta[name="robots"][content*="noindex"]');
+const heading = (page: Page): Locator => page.getByRole('heading', { level: 1 });
+
+test.describe('failed script chunk (#1558)', () => {
+	for (const [name, index] of [
+		['root layout', 0],
+		['group layout', 1],
+		['page', 2]
+	] as const) {
+		test(`keeps the server-rendered page when the ${name} chunk fails`, async ({ page }) => {
+			let documents = 0;
+			page.on('request', (request) => {
+				if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents++;
+			});
+			const ids = await nodeIds(page, PAGE);
+			expect(ids).toHaveLength(3);
+			const aborted = await abortNode(page, ids[index]);
+
+			await gotoAndFail(page, PAGE, aborted);
+
+			await expect(heading(page)).toHaveText(HEADING);
+			await expect(noindex(page)).toHaveCount(0);
+			expect(documents, 'no reload').toBe(1);
+			// The page is kept because hydration stopped, not because it succeeded.
+			await expect(page.locator('body')).not.toHaveAttribute('data-hydrated');
+		});
+	}
+
+	test('a server 404 keeps its error page and noindex', async ({ page }) => {
+		const response = await page.goto(MISSING_PAGE);
+		expect(response?.status()).toBe(404);
+		await expect(page.locator('body')).toHaveAttribute('data-hydrated', 'true');
+		await expect(noindex(page)).toHaveCount(1);
+	});
+
+	test('a server 404 keeps noindex when its own chunk fails', async ({ page }) => {
+		const ids = await nodeIds(page, MISSING_PAGE);
+		const aborted = await abortNode(page, ids[ids.length - 1]);
+		await gotoAndFail(page, MISSING_PAGE, aborted);
+		await expect(noindex(page)).toHaveCount(1);
+		await expect(heading(page)).toBeVisible();
+	});
+
+	test('client-side navigation to a page with a failed chunk shows the error page', async ({
+		page
+	}) => {
+		const ids = await nodeIds(page, NEXT_PAGE);
+		const aborted = await abortNode(page, ids[ids.length - 1]);
+		await page.goto(PAGE);
+		await expect(page.locator('body')).toHaveAttribute('data-hydrated', 'true');
+
+		// With the keyboard: on WebKit, Playwright's pointer click on this link times out.
+		await page.locator(`a[href="${NEXT_PAGE}"]`).first().press('Enter');
+
+		await expect(noindex(page)).toHaveCount(1);
+		expect(aborted()).toBeGreaterThan(0);
+	});
+
+	test('a client-only page shows the error page, not a blank page', async ({ page }) => {
+		// The shell of an `ssr = false` page has no node_ids, so abort every node
+		// above the root layout (0) and the root error page (1).
+		const aborted = await abortNode(page, '(?:[2-9]|\\d{2,})');
+		await page.goto(CLIENT_ONLY_PAGE);
+		await expect(noindex(page)).toHaveCount(1);
+		await expect(heading(page)).toBeVisible();
+		expect(aborted()).toBeGreaterThan(0);
+	});
+});

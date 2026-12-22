@@ -345,7 +345,21 @@ If the backend provides a `detail` or `message` field, that will be shown instea
 - Request takes too long (timeout)
 - DNS resolution fails
 
-### 3. Validation Errors
+### 3. Failed Script Chunks
+
+A layout or page script can fail to load (network error, or a chunk that a deploy removed).
+
+| When | What the visitor sees |
+|------|-----------------------|
+| First load of a server-rendered page | The server-rendered page stays, without client JavaScript. Links and native forms do full page loads. The document does not become `noindex`. |
+| First load of an `ssr = false` page | The error page. There is no server content to keep. |
+| Client-side navigation | A full page load if a new version is deployed. If not, the error page. |
+
+`src/hooks.client.ts` does this with `src/lib/utils/hydration-guard.ts`. It relies on an internal detail of
+SvelteKit, and CI does not run the browser test. Run it on every SvelteKit upgrade:
+`pnpm test:e2e tests/e2e/regression/chunk-error.spec.ts` (no backend needed).
+
+### 4. Validation Errors
 
 **Backend format:**
 
