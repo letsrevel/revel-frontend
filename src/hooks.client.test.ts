@@ -2,8 +2,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { NavigationEvent } from '@sveltejs/kit';
 import { handleError, init } from './hooks.client';
 
-const SERVER_PAGE = '<div><main><h1>Club</h1></main><script></script></div>';
-const EMPTY_SHELL = '<div><script></script></div>';
+const SERVER_PAGE = '<div data-app-root><main><h1>Club</h1></main><script></script></div>';
+const EMPTY_SHELL = '<div data-app-root><script></script></div>';
 
 /** What Vite's preload helper does before it throws the same error again. */
 function failChunk(): Error {
@@ -13,10 +13,13 @@ function failChunk(): Error {
 }
 
 /** `held` when the hook never settles, which stops SvelteKit's hydration. */
-async function outcome(error: unknown): Promise<'held' | 'released'> {
+async function outcome(
+	error: unknown,
+	routeId: string | null = '/(public)'
+): Promise<'held' | 'released'> {
 	const result = handleError({
 		error,
-		event: {} as NavigationEvent,
+		event: { route: { id: routeId } } as NavigationEvent,
 		status: 500,
 		message: 'Internal Error'
 	});
@@ -60,6 +63,19 @@ describe('client handleError (#1558)', () => {
 	it('lets SvelteKit show the error page when the server rendered nothing (ssr = false)', async () => {
 		document.body.innerHTML = EMPTY_SHELL;
 		expect(await outcome(failChunk())).toBe('released');
+	});
+
+	it('ignores elements that a browser extension adds next to an empty app container', async () => {
+		document.body.innerHTML = EMPTY_SHELL + '<div><iframe title="extension"></iframe></div>';
+		expect(await outcome(failChunk())).toBe('released');
+	});
+
+	it('lets SvelteKit show the error page on a signed-in route, where the server sends a spinner', async () => {
+		expect(await outcome(failChunk(), '/(auth)/dashboard/tickets')).toBe('released');
+	});
+
+	it('keeps a server 404, which has no route', async () => {
+		expect(await outcome(failChunk(), null)).toBe('held');
 	});
 
 	it.each([undefined, null, 'text'])(

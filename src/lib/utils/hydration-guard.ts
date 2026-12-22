@@ -22,7 +22,7 @@ export function watchChunkErrors(): void {
 
 /** With `ssr = false` the server sends only the start script: there is no page to keep. */
 function hasServerContent(): boolean {
-	return document.body.querySelector(':scope > div > :not(script)') !== null;
+	return document.querySelector('[data-app-root] > :not(script)') !== null;
 }
 
 /** The root layout sets this marker when it mounts, which ends the first hydration. */
@@ -30,13 +30,22 @@ function isHydrated(): boolean {
 	return document.body.dataset.hydrated === 'true';
 }
 
+/**
+ * Signed-in pages load their data in the browser, so the server sends many of
+ * them with only a loading spinner. The error page helps more than an endless spinner.
+ */
+function isSignedInRoute(routeId: string | null): boolean {
+	return routeId?.startsWith('/(auth)/') ?? false;
+}
+
 /** True when the visitor must keep the server-rendered page instead of the error page. */
-export function shouldKeepServerPage(error: unknown): boolean {
+export function shouldKeepServerPage(error: unknown, routeId: string | null): boolean {
 	return (
 		typeof error === 'object' &&
 		error !== null &&
 		chunkErrors.has(error) &&
 		!isHydrated() &&
+		!isSignedInRoute(routeId) &&
 		hasServerContent()
 	);
 }

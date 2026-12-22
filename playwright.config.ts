@@ -8,7 +8,7 @@ import { defineConfig, devices } from '@playwright/test';
  * - `chromium` / `mobile-chrome` run the journey suites (tests/e2e/journeys/)
  *   on desktop + mobile viewports. Journey specs self-skip when no backend is
  *   reachable; persona fixtures log in via the backend API per test.
- * - `regression-*` run the CSP / FOUC regression specs on the full 5-browser
+ * - `regression-*` run the CSP / FOUC / failed-chunk regression specs on the full 5-browser
  *   matrix; they only need the built frontend, not a backend.
  *
  * Tiered runs: journey describes are tagged @p0–@p3, e.g.

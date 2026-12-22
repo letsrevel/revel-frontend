@@ -4,13 +4,15 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 // SvelteKit replaced the server-rendered page with the `noindex` error page.
 //
 // The fix (src/hooks.client.ts) relies on the internal order of SvelteKit's
-// hydration code, so run this spec on every SvelteKit upgrade. CI does not run it.
+// hydration code and on Vite's preload helper, so run this spec on every SvelteKit or
+// Vite upgrade. CI does not run it.
 // It needs the production build: the dev server has no hashed node chunks.
 
 const PAGE = '/es/club-membership-management';
 const HEADING = 'Gestiona un club, no una hoja de cálculo';
 const MISSING_PAGE = '/this-page-does-not-exist';
 const NEXT_PAGE = '/es/eventbrite-alternative';
+const SIGNED_IN_PAGE = '/dashboard/tickets';
 // ssr = false: the server sends only the start script.
 const CLIENT_ONLY_PAGE = '/events/confirm-action?token=x';
 
@@ -32,10 +34,21 @@ async function abortNode(page: Page, id: string): Promise<() => number> {
 	return () => aborted;
 }
 
-/** The error page never comes when the fix works, so allow the time in which it came before the fix. */
+/**
+ * Waits until the client hook logs the error object of the failed import: this
+ * proves that hydration ran and reached the failure. Before the fix the error page
+ * came after this log, so allow it some time to appear.
+ */
 async function gotoAndFail(page: Page, path: string, aborted: () => number): Promise<void> {
+	const logged = page.waitForEvent('console', {
+		predicate: async (message) =>
+			message.type() === 'error' &&
+			message.args().length === 1 &&
+			(await message.args()[0].evaluate((value: unknown) => value instanceof TypeError))
+	});
 	await page.goto(path);
-	await expect.poll(aborted).toBeGreaterThan(0);
+	await logged;
+	expect(aborted()).toBeGreaterThan(0);
 	await page.waitForTimeout(1_500);
 }
 
@@ -95,6 +108,26 @@ test.describe('failed script chunk (#1558)', () => {
 
 		await expect(noindex(page)).toHaveCount(1);
 		expect(aborted()).toBeGreaterThan(0);
+	});
+
+	test('a signed-in page shows the error page, not an endless spinner', async ({
+		page,
+		baseURL
+	}) => {
+		// The frontend server only decodes this cookie (the backend verifies it), so
+		// a placeholder without a signature opens the page and no backend is needed.
+		const claims = { user_id: 'e2e', exp: Math.floor(Date.now() / 1000) + 3600 };
+		const payload = Buffer.from(JSON.stringify(claims)).toString('base64url');
+		await page
+			.context()
+			.addCookies([{ name: 'access_token', value: `e2e.${payload}.unsigned`, url: baseURL }]);
+		const ids = await nodeIds(page, SIGNED_IN_PAGE);
+		const aborted = await abortNode(page, ids[ids.length - 1]);
+
+		await gotoAndFail(page, SIGNED_IN_PAGE, aborted);
+
+		await expect(noindex(page)).toHaveCount(1);
+		await expect(heading(page)).toBeVisible();
 	});
 
 	test('a client-only page shows the error page, not a blank page', async ({ page }) => {

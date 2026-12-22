@@ -11,14 +11,18 @@ export const init: ClientInit = () => {
  * (#1558). A promise that never settles stops hydration before that: the page
  * stays readable, and links and native forms do full page loads.
  *
- * This relies on an internal detail of SvelteKit, not on a documented contract:
- * `_hydrate` awaits `handleError` BEFORE it loads the error page and clears the
- * DOM. CI does not run the browser spec that proves it, so run
- * `tests/e2e/regression/chunk-error.spec.ts` on every SvelteKit upgrade.
+ * This relies on internal details, not on documented contracts:
+ * - SvelteKit: `_hydrate` awaits `handleError` BEFORE it loads the error page and
+ *   clears the DOM.
+ * - Vite: the preload helper reports the same error object that it throws.
+ * CI does not run the browser spec that proves them, so run
+ * `tests/e2e/regression/chunk-error.spec.ts` on every SvelteKit or Vite upgrade.
  */
-export const handleError: HandleClientError = ({ error }) => {
+export const handleError: HandleClientError = ({ error, event }) => {
 	// Same as SvelteKit's default hook. A kept page logs too, so that it can be diagnosed.
 	console.error(error);
 
-	return shouldKeepServerPage(error) ? new Promise<never>(() => undefined) : undefined;
+	return shouldKeepServerPage(error, event.route.id)
+		? new Promise<never>(() => undefined)
+		: undefined;
 };
