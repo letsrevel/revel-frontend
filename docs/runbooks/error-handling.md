@@ -345,7 +345,27 @@ If the backend provides a `detail` or `message` field, that will be shown instea
 - Request takes too long (timeout)
 - DNS resolution fails
 
-### 3. Validation Errors
+### 3. Failed Script Chunks
+
+A layout or page script can fail to load (network error, or a chunk that a deploy removed).
+
+| When | What the visitor sees |
+|------|-----------------------|
+| First load of a server-rendered public page | The server-rendered page stays, without client JavaScript. Links do full page loads. The document does not become `noindex`. |
+| First load of a signed-in page (`(auth)` routes) | The error page (SvelteKit's plain fallback page if the root layout or error page script fails too). The server sends many of these pages with only a loading spinner. |
+| First load of a page with a form that is not `method="get"` (sign-in, registration, account links, polls, questionnaires) | The error page. Without JavaScript the form could lose the input, or start a flow that stops at a step that needs JavaScript, such as a two-factor code. |
+| First load of an `ssr = false` page | The error page. There is no server content to keep. |
+| Client-side navigation | A full page load if a new version is deployed. If not, the error page. |
+
+A search or filter form that works without JavaScript must set `method="get"`. If not, its page shows the error page.
+
+`src/hooks.client.ts` does this with `src/lib/utils/hydration-guard.ts`. It relies on internal details of
+SvelteKit and Vite, and CI does not run the browser test. Run it on every SvelteKit or Vite upgrade:
+`pnpm test:e2e tests/e2e/regression/chunk-error.spec.ts` (no backend needed). Stop every server on port
+5173 first, also a preview server. Playwright reuses a running server and does not build again, so the test would
+not check the upgraded packages.
+
+### 4. Validation Errors
 
 **Backend format:**
 

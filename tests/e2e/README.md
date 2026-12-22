@@ -32,14 +32,14 @@ make e2e-setup && make e2e-run     # …as two halves; make e2e-teardown stops t
 pnpm test:e2e                      # everything
 pnpm test:e2e --grep @p0           # one tier (@p0–@p3)
 pnpm test:e2e --project=chromium   # desktop journeys only
-pnpm test:e2e tests/e2e/regression # CSP/FOUC guards (no backend needed)
+pnpm test:e2e tests/e2e/regression # CSP/FOUC/failed-chunk guards (no backend needed)
 ```
 
 ## Layout
 
 - `journeys/jNN-*/` — one directory per USER_JOURNEYS.md journey; specs import
   `{ test, expect }` from `../../support/fixtures` and tag describes `@p0`–`@p3`.
-- `regression/` — CSP + dark-mode-FOUC guards; full 5-browser matrix; plain
+- `regression/` — CSP, dark-mode-FOUC and failed-chunk guards; full 5-browser matrix; plain
   `@playwright/test`.
 - `support/` — personas, backend arrange client (`api.ts`, `factories.ts`),
   Mailpit + Stripe helpers, backend probe.

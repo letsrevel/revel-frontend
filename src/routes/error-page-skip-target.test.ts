@@ -30,9 +30,9 @@ vi.mock('$lib/components/notifications/GlobalEmailSuppressionBanner.svelte', asy
 	default: (await import('$lib/components/common/__mocks__/StubBannerLink.svelte')).default
 }));
 
-function setData(data: Record<string, unknown>): void {
+function setData(data: Record<string, unknown>, status = 404): void {
 	pageStore.set({
-		status: 404,
+		status,
 		error: { message: 'Not found' },
 		url: new URL('http://localhost/missing'),
 		data
@@ -59,5 +59,12 @@ describe('+error.svelte', () => {
 		expect(queryByTestId('platform-header')).toBeNull();
 		expect(queryByTestId('platform-footer')).toBeNull();
 		expect(container.querySelectorAll('main#main-content')).toHaveLength(1);
+	});
+
+	it.each([403, 404, 410, 429, 500, 503])('is noindex for a server %i (#1558)', (status) => {
+		setData({}, status);
+		render(ErrorPage);
+		const robots = document.head.querySelectorAll('meta[name="robots"]');
+		expect([...robots].map((meta) => meta.getAttribute('content'))).toEqual(['noindex, nofollow']);
 	});
 });
