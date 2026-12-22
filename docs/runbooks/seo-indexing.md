@@ -30,7 +30,8 @@ Each page is available in 6 languages: English (`/`), German (`/de/`), Italian (
 ### 1.2 Submit Sitemap
 1. In Search Console, go to **Sitemaps**
 2. Submit: `https://letsrevel.io/sitemap.xml`
-3. The sitemap includes all landing pages with proper priorities
+3. The sitemap includes all landing pages with proper priorities. On an instance other than
+   `PUBLIC_CANONICAL_ORIGIN` it leaves them out (see [deployment](deployment.md#marketing-pages-and-search-engines))
 
 ### 1.3 Request Indexing (Manual)
 For faster indexing of new pages:

@@ -18,12 +18,11 @@ import { orgOrigin, type LinkContext } from '$lib/utils/org-links';
 import { siteName, tenantIconUrl, withSiteName, type SeoTenant } from './tenant';
 import { truncate, stripMarkup, joinSegments, eventTitleAndDescription } from './text';
 import { getEventImage, getOrgImage, getSeriesImage } from './images';
-import { landingPageHreflang } from './hreflang';
+import { homeSeo, landingSeo } from './marketing';
 import {
 	generateEventJsonLd,
 	generateOrganizationJsonLd,
 	generateSeriesJsonLd,
-	generateWebSiteJsonLd,
 	generateBreadcrumbJsonLd,
 	generateItemListJsonLd,
 	type ListItem
@@ -142,38 +141,8 @@ function buildSeoConfig(input: BuildSeoInput): SeoConfig {
 		: { name: 'Home', url: origin };
 
 	switch (input.kind) {
-		case 'home': {
-			const title = m['seo.home.title']({}, opts);
-			const description = m['seo.home.description']({}, opts);
-			// og:description has a tighter budget than the meta description:
-			// social previews truncate around ~125 chars on mobile (#624).
-			const ogDescription = m['seo.home.ogDescription']({}, opts);
-			return {
-				title,
-				description,
-				canonical,
-				og: {
-					type: 'website',
-					title: m['seo.home.ogTitle']({}, opts),
-					description: ogDescription,
-					url: canonical,
-					...defaultOgImageMeta(origin),
-					siteName: site,
-					locale: ogLocale,
-					localeAlternate: alts
-				},
-				twitter: {
-					card: 'summary_large_image',
-					title: m['seo.home.ogTitle']({}, opts),
-					description: m['seo.home.twitterDescription']({}, opts),
-					image: defaultOgImage(origin),
-					imageAlt: DEFAULT_OG_IMAGE_ALT,
-					...twitterSite
-				},
-				hreflang: [],
-				jsonLd: [generateWebSiteJsonLd(origin)]
-			};
-		}
+		case 'home':
+			return homeSeo({ url: input.url, lang: input.lang, ogLocale, alts });
 
 		case 'events-listing': {
 			const title = withSiteName(m['seo.eventsListing.title']({}, opts), tenant);
@@ -427,41 +396,8 @@ function buildSeoConfig(input: BuildSeoInput): SeoConfig {
 			};
 		}
 
-		case 'landing': {
-			const title = input.title ?? input.slug;
-			const description = input.description ?? '';
-			return {
-				title,
-				description,
-				canonical,
-				og: {
-					type: 'website',
-					title,
-					description,
-					url: canonical,
-					...defaultOgImageMeta(origin),
-					siteName: site,
-					locale: ogLocale,
-					localeAlternate: alts
-				},
-				twitter: {
-					card: 'summary_large_image',
-					title,
-					description,
-					image: defaultOgImage(origin),
-					imageAlt: DEFAULT_OG_IMAGE_ALT,
-					...twitterSite
-				},
-				hreflang: landingPageHreflang(origin, input.slug),
-				jsonLd: [
-					generateBreadcrumbJsonLd([
-						{ name: 'Home', url: origin },
-						{ name: title, url: canonical }
-					]),
-					...(input.extraJsonLd ?? [])
-				]
-			};
-		}
+		case 'landing':
+			return landingSeo({ url: input.url, lang: input.lang, ogLocale, alts }, input);
 
 		case 'legal': {
 			const titles: Record<typeof input.doc, string> = {

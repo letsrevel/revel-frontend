@@ -66,6 +66,7 @@ docker run -p 3000:3000 \
 | `PUBLIC_API_URL`             | Backend API base URL (runtime)                                            | `http://localhost:8000` | Yes      |
 | `PUBLIC_VERSION`             | Frontend version displayed in footer (build arg, stored as runtime ENV)                         | `dev`                   | No       |
 | `PUBLIC_HIDE_SOLUTIONS_FOOTER` | Hide the footer's "Solutions" marketing column (runtime); `true` to hide | unset (shown)           | No       |
+| `PUBLIC_CANONICAL_ORIGIN`    | Origin of the site whose home and landing pages search engines should index (runtime). See [below](#marketing-pages-and-search-engines) | `https://letsrevel.io` | No |
 | `ORIGIN`                     | Pins the public origin used for the CSRF same-origin check, `url.origin` and form actions (runtime). **Single-host deploys only.** When set it wins over the two headers below, so leave it unset for multi-host | unset (origin derived from the request) | Single-host |
 | `HOST_HEADER`                | Header carrying the public host, e.g. `x-forwarded-host`. Multi-host (custom domains) deploys; replaces `ORIGIN` | unset | Multi-host |
 | `PROTOCOL_HEADER`            | Header carrying the public scheme, e.g. `x-forwarded-proto`. Pair with `HOST_HEADER`; the scheme is `https` when the header is absent | unset | Multi-host |
@@ -81,6 +82,22 @@ assumes `https`. A plain-HTTP single-host setup therefore needs `ORIGIN=http://.
 
 Custom domains, DNS and TLS are covered in [`../tenant-mode.md`](../tenant-mode.md) (frontend
 behavior) and the backend operator docs.
+
+#### Marketing pages and search engines
+
+Every instance ships Revel's home and landing pages. So that copies do not compete with the
+original, an instance on any other host than `PUBLIC_CANONICAL_ORIGIN` does two things:
+
+- The canonical, `hreflang`, `og:url` and JSON-LD URLs of those pages point at the same path on
+  `PUBLIC_CANONICAL_ORIGIN`.
+- `sitemap-static.xml` leaves those pages out.
+
+Your events, series, organizations, listings and legal pages keep their own canonical URL and stay
+in your sitemaps. `robots.txt` does not change.
+
+The default (`https://letsrevel.io`) is right for most self-hosted instances. If you publish your own
+marketing pages, set the variable to your own origin. Only the hostname is compared: scheme, port and
+a leading `www.` do not matter. An invalid value falls back to the default.
 
 #### Hiding the footer's Solutions column
 

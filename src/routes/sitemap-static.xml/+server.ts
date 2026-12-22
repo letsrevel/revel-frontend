@@ -1,4 +1,5 @@
 import { organizationGetOrganization } from '$lib/api';
+import { isCanonicalSite } from '$lib/config/canonical-site';
 import { orgOrigin } from '$lib/utils/org-links';
 import { serverLinkContext } from '$lib/server/tenant-canonical';
 import type { RequestHandler } from './$types';
@@ -94,8 +95,12 @@ export const GET: RequestHandler = async ({ url, locals, fetch }) => {
 
 	const baseUrl = url.origin;
 	const lines: string[] = [];
+	// Home and landing pages are Revel's marketing: on any other instance they are
+	// canonical on the canonical site, so its sitemap leaves them out (#1359).
+	const marketing = isCanonicalSite(url);
 
 	for (const s of STATIC) {
+		if (s.path === '/' && !marketing) continue;
 		const loc = `${baseUrl}${s.path}`;
 		lines.push(`<url>
   <loc>${escapeXml(loc)}</loc>
@@ -104,7 +109,7 @@ export const GET: RequestHandler = async ({ url, locals, fetch }) => {
 </url>`);
 	}
 
-	for (const slug of LANDING_SLUGS) {
+	for (const slug of marketing ? LANDING_SLUGS : []) {
 		for (const l of LANGS) {
 			const loc = `${baseUrl}${PREFIX[l]}/${slug}`;
 			lines.push(`<url>

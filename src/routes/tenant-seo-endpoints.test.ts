@@ -187,6 +187,21 @@ describe('robots.txt', () => {
 	});
 });
 
+describe('an instance that is not the canonical site (#1359)', () => {
+	const O = 'https://events.example.org';
+	const onOther = (path: string) => ({ url: new URL(`${O}${path}`), locals: { tenant: null } });
+
+	it('still advertises its own sitemaps in robots.txt and sitemap.xml', async () => {
+		const txt = await (await call(robots, onOther('/robots.txt'))).text();
+		const index = await (await call(sitemapIndex, onOther('/sitemap.xml'))).text();
+		expect(txt).toContain(`Sitemap: ${O}/sitemap.xml`);
+		for (const name of ['static', 'events-1', 'orgs-1', 'series-1']) {
+			expect(txt).toContain(`Sitemap: ${O}/sitemap-${name}.xml`);
+			expect(index).toContain(`<loc>${O}/sitemap-${name}.xml</loc>`);
+		}
+	});
+});
+
 describe('feed.xml', () => {
 	it('tenant: org channel, scoped query, no Revel contact details', async () => {
 		const body = await (await call(feed, onTenant('/feed.xml'))).text();
