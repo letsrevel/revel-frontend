@@ -15,7 +15,7 @@ export const DEFAULT_CANONICAL_ORIGIN = 'https://letsrevel.io';
  * `localhost`, an IPv6 address or a dotted name. `new URL` also accepts what typos turn
  * into: "https//a.org" gives the host "https", "https://a.org,https://b.org" gives "a.org,https".
  */
-const HOSTNAME_RE = /^(localhost|\[.+\]|[^,]+\.[^,]+)$/;
+const HOSTNAME_RE = /^(localhost|\[.+\]|[a-z0-9_-]+(\.[a-z0-9_-]+)+)$/;
 
 /** Origin from the setting. A bare host means https; empty or invalid means the default. */
 export function parseCanonicalOrigin(value: string | undefined): string {

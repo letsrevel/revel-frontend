@@ -97,7 +97,8 @@ in your sitemaps. `robots.txt` does not change.
 
 The default (`https://letsrevel.io`) is right for most self-hosted instances. If you publish your own
 marketing pages, set the variable to your own origin. Only the hostname is compared: scheme, port and
-a leading `www.` do not matter. An invalid value falls back to the default.
+a leading `www.` do not matter. An invalid value falls back to the default. So does a host without a
+dot (`http://frontend:3000`), except `localhost`: search engines cannot index it.
 
 #### Hiding the footer's Solutions column
 

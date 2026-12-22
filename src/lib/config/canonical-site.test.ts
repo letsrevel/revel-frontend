@@ -21,7 +21,11 @@ describe('parseCanonicalOrigin', () => {
 		'https://',
 		'https//events.example.org',
 		'ftp://events.example.org',
-		'https://a.example.org,https://b.example.org'
+		'https://a.example.org,https://b.example.org',
+		'events.example.org;www.example.org',
+		'"events.example.org"',
+		'https://*.example.org',
+		'http://frontend:3000'
 	])('%j falls back to letsrevel.io', (value) => {
 		expect(parseCanonicalOrigin(value)).toBe(DEFAULT_CANONICAL_ORIGIN);
 	});
