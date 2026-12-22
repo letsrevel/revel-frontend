@@ -80,8 +80,15 @@ describe('client handleError (#1558)', () => {
 		expect(await outcome(failChunk())).toBe('released');
 	});
 
-	it('keeps a page with a form that only filters', async () => {
-		document.body.innerHTML = '<div data-app-root><main><form><input /></form></main></div>';
+	it('lets SvelteKit show the error page on a page with a form without a method', async () => {
+		document.body.innerHTML =
+			'<div data-app-root><main><form><button></button></form></main></div>';
+		expect(await outcome(failChunk())).toBe('released');
+	});
+
+	it('keeps a page with a GET form, which works without JavaScript', async () => {
+		document.body.innerHTML =
+			'<div data-app-root><main><form method="GET"><input /></form></main></div>';
 		expect(await outcome(failChunk())).toBe('held');
 	});
 

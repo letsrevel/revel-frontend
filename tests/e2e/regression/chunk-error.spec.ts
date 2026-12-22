@@ -113,6 +113,30 @@ test.describe('failed script chunk (#1558)', () => {
 		await expect(page.locator('form')).toHaveCount(0);
 	});
 
+	// The pages with a form without a method (polls, questionnaires) need a backend,
+	// and no page has a GET form, so put the form in the HTML of a landing page.
+	for (const [form, kept] of [
+		['<form>', false],
+		['<form method="get">', true]
+	] as const) {
+		test(`a page with ${form} ${kept ? 'is kept' : 'shows the error page'}`, async ({ page }) => {
+			const ids = await nodeIds(page, PAGE);
+			const aborted = await abortNode(page, ids[ids.length - 1]);
+			await page.route(`**${PAGE}`, async (route) => {
+				const response = await route.fetch();
+				const html = await response.text();
+				const body = html.replace(/<main[^>]*>/, (main) => `${main}${form}<input></form>`);
+				await route.fulfill({ response, body });
+			});
+
+			const dataRequests = await gotoAndFail(page, PAGE, aborted);
+
+			await expect(page.locator('main form')).toHaveCount(kept ? 1 : 0);
+			await expect(noindex(page)).toHaveCount(kept ? 0 : 1);
+			expect(dataRequests > 0).toBe(!kept);
+		});
+	}
+
 	test('client-side navigation to a page with a failed chunk shows the error page', async ({
 		page
 	}) => {

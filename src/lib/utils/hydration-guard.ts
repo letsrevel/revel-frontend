@@ -26,12 +26,18 @@ function hasServerContent(): boolean {
 }
 
 /**
- * A page with a POST form can start a flow that it cannot finish without
- * JavaScript: an email change can continue with a two-factor code, and the code
- * inputs need JavaScript. So these pages show the error page.
+ * A form that is not explicitly a GET form can need JavaScript, so its page shows
+ * the error page:
+ * - Without a `method`, a script handles the submit (a poll vote). Without that
+ *   script the browser reloads the page and the input is lost.
+ * - A POST form can start a flow that needs JavaScript to finish: an email change
+ *   can continue with a two-factor code, and the code inputs need JavaScript.
+ *
+ * A search or filter form that works without JavaScript must set `method="get"`,
+ * or its page is not kept.
  */
-function hasServerForm(): boolean {
-	return document.querySelector('[data-app-root] form[method="post" i]') !== null;
+function hasScriptedForm(): boolean {
+	return document.querySelector('[data-app-root] form:not([method="get" i])') !== null;
 }
 
 /** The root layout sets this marker when it mounts, which ends the first hydration. */
@@ -56,6 +62,6 @@ export function shouldKeepServerPage(error: unknown, routeId: string | null): bo
 		!isHydrated() &&
 		!isSignedInRoute(routeId) &&
 		hasServerContent() &&
-		!hasServerForm()
+		!hasScriptedForm()
 	);
 }

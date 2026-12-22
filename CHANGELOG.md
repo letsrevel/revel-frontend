@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - On any other host, these pages name letsrevel.io as the original, and the static sitemap leaves them out.
   - Events, organizations, series, listings and legal pages of an instance do not change.
   - Operators with their own marketing pages set the new `PUBLIC_CANONICAL_ORIGIN` variable to their own origin.
-- A public page stays readable when one of its scripts fails to load on the first visit. Before, an error page that search engines must not index replaced it. Links still work; buttons that need the script work again after a reload. Signed-in pages and account pages with a form, such as sign-in, still show the error page. (#1558)
+- A public page stays readable when one of its scripts fails to load on the first visit. Before, an error page that search engines must not index replaced it. Links still work; buttons that need the script work again after a reload. Signed-in pages and pages with a form to send, such as sign-in or a poll, still show the error page. (#1558)
 
 ## [2.62.0] - 2026-12-22
 
