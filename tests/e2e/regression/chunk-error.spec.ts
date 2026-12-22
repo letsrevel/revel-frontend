@@ -13,6 +13,7 @@ const HEADING = 'Gestiona un club, no una hoja de cálculo';
 const MISSING_PAGE = '/this-page-does-not-exist';
 const NEXT_PAGE = '/es/eventbrite-alternative';
 const SIGNED_IN_PAGE = '/dashboard/tickets';
+const FORM_PAGE = '/login';
 // ssr = false: the server sends only the start script.
 const CLIENT_ONLY_PAGE = '/events/confirm-action?token=x';
 
@@ -36,10 +37,16 @@ async function abortNode(page: Page, id: string): Promise<() => number> {
 
 /**
  * Waits until the client hook logs the error object of the failed import: this
- * proves that hydration ran and reached the failure. Before the fix the error page
- * came after this log, so allow it some time to appear.
+ * proves that hydration ran and reached the failure. Returns the number of
+ * `__data.json` requests: SvelteKit sends one directly after that log when it
+ * starts to build the error page, so 0 means that it stopped. That does not
+ * depend on how fast the error page renders.
  */
-async function gotoAndFail(page: Page, path: string, aborted: () => number): Promise<void> {
+async function gotoAndFail(page: Page, path: string, aborted: () => number): Promise<number> {
+	let dataRequests = 0;
+	page.on('request', (request) => {
+		if (request.url().includes('/__data.json')) dataRequests++;
+	});
 	const logged = page.waitForEvent('console', {
 		predicate: async (message) =>
 			message.type() === 'error' &&
@@ -50,6 +57,7 @@ async function gotoAndFail(page: Page, path: string, aborted: () => number): Pro
 	await logged;
 	expect(aborted()).toBeGreaterThan(0);
 	await page.waitForTimeout(1_500);
+	return dataRequests;
 }
 
 const noindex = (page: Page): Locator => page.locator('meta[name="robots"][content*="noindex"]');
@@ -70,7 +78,7 @@ test.describe('failed script chunk (#1558)', () => {
 			expect(ids).toHaveLength(3);
 			const aborted = await abortNode(page, ids[index]);
 
-			await gotoAndFail(page, PAGE, aborted);
+			expect(await gotoAndFail(page, PAGE, aborted), 'no error page started').toBe(0);
 
 			await expect(heading(page)).toHaveText(HEADING);
 			await expect(noindex(page)).toHaveCount(0);
@@ -90,9 +98,18 @@ test.describe('failed script chunk (#1558)', () => {
 	test('a server 404 keeps noindex when its own chunk fails', async ({ page }) => {
 		const ids = await nodeIds(page, MISSING_PAGE);
 		const aborted = await abortNode(page, ids[ids.length - 1]);
-		await gotoAndFail(page, MISSING_PAGE, aborted);
+		expect(await gotoAndFail(page, MISSING_PAGE, aborted), 'no error page started').toBe(0);
 		await expect(noindex(page)).toHaveCount(1);
 		await expect(heading(page)).toBeVisible();
+	});
+
+	test('a page with a POST form shows the error page', async ({ page }) => {
+		const ids = await nodeIds(page, FORM_PAGE);
+		const aborted = await abortNode(page, ids[ids.length - 1]);
+		await gotoAndFail(page, FORM_PAGE, aborted);
+		// Not a count of noindex tags: this page can send its own.
+		await expect(page.getByText('500', { exact: true })).toBeVisible();
+		await expect(page.locator('form')).toHaveCount(0);
 	});
 
 	test('client-side navigation to a page with a failed chunk shows the error page', async ({

@@ -25,6 +25,15 @@ function hasServerContent(): boolean {
 	return document.querySelector('[data-app-root] > :not(script)') !== null;
 }
 
+/**
+ * A page with a POST form can start a flow that it cannot finish without
+ * JavaScript: an email change can continue with a two-factor code, and the code
+ * inputs need JavaScript. So these pages show the error page.
+ */
+function hasServerForm(): boolean {
+	return document.querySelector('[data-app-root] form[method="post" i]') !== null;
+}
+
 /** The root layout sets this marker when it mounts, which ends the first hydration. */
 function isHydrated(): boolean {
 	return document.body.dataset.hydrated === 'true';
@@ -46,6 +55,7 @@ export function shouldKeepServerPage(error: unknown, routeId: string | null): bo
 		chunkErrors.has(error) &&
 		!isHydrated() &&
 		!isSignedInRoute(routeId) &&
-		hasServerContent()
+		hasServerContent() &&
+		!hasServerForm()
 	);
 }

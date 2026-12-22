@@ -351,15 +351,17 @@ A layout or page script can fail to load (network error, or a chunk that a deplo
 
 | When | What the visitor sees |
 |------|-----------------------|
-| First load of a server-rendered public page | The server-rendered page stays, without client JavaScript. Links and native forms do full page loads. The document does not become `noindex`. |
+| First load of a server-rendered public page | The server-rendered page stays, without client JavaScript. Links do full page loads. The document does not become `noindex`. |
 | First load of a signed-in page (`(auth)` routes) | The error page (SvelteKit's plain fallback page if the root layout or error page script fails too). The server sends many of these pages with only a loading spinner. |
+| First load of a page with a `method="POST"` form (sign-in, registration, account links) | The error page. A flow that starts without JavaScript could stop at a step that needs it, such as a two-factor code. |
 | First load of an `ssr = false` page | The error page. There is no server content to keep. |
 | Client-side navigation | A full page load if a new version is deployed. If not, the error page. |
 
 `src/hooks.client.ts` does this with `src/lib/utils/hydration-guard.ts`. It relies on internal details of
 SvelteKit and Vite, and CI does not run the browser test. Run it on every SvelteKit or Vite upgrade:
-`pnpm test:e2e tests/e2e/regression/chunk-error.spec.ts` (no backend needed). Stop a dev server on port 5173
-first: Playwright reuses it, and the test needs the production build that Playwright makes and serves.
+`pnpm test:e2e tests/e2e/regression/chunk-error.spec.ts` (no backend needed). Stop every server on port
+5173 first, also a preview server. Playwright reuses a running server and does not build again, so the test would
+not check the upgraded packages.
 
 ### 4. Validation Errors
 

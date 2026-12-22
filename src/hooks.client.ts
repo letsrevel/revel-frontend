@@ -9,7 +9,8 @@ export const init: ClientInit = () => {
  * When a layout or page chunk fails during the first hydration, SvelteKit
  * replaces the server-rendered page with `+error.svelte`, which is `noindex`
  * (#1558). A promise that never settles stops hydration before that: the page
- * stays readable, and links and native forms do full page loads.
+ * stays readable, and links do full page loads. `shouldKeepServerPage` lists the
+ * pages that show the error page instead.
  *
  * This relies on internal details, not on documented contracts:
  * - SvelteKit: `_hydrate` awaits `handleError` BEFORE it loads the error page and

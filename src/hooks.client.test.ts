@@ -74,6 +74,17 @@ describe('client handleError (#1558)', () => {
 		expect(await outcome(failChunk(), '/(auth)/dashboard/tickets')).toBe('released');
 	});
 
+	it('lets SvelteKit show the error page on a page with a POST form', async () => {
+		document.body.innerHTML =
+			'<div data-app-root><main><form method="POST"><button></button></form></main></div>';
+		expect(await outcome(failChunk())).toBe('released');
+	});
+
+	it('keeps a page with a form that only filters', async () => {
+		document.body.innerHTML = '<div data-app-root><main><form><input /></form></main></div>';
+		expect(await outcome(failChunk())).toBe('held');
+	});
+
 	it('keeps a server 404, which has no route', async () => {
 		expect(await outcome(failChunk(), null)).toBe('held');
 	});
