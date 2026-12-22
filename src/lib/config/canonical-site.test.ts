@@ -31,6 +31,10 @@ describe('parseCanonicalOrigin', () => {
 		['https://events.example.org/some/path/', 'https://events.example.org'],
 		[' events.example.org ', 'https://events.example.org'],
 		['https:/events.example.org', 'https://events.example.org'],
+		['events.example.org/de', 'https://events.example.org'],
+		['https://my_host.example.org', 'https://my_host.example.org'],
+		['münchen.example', 'https://xn--mnchen-3ya.example'],
+		['[::1]:5173', 'https://[::1]:5173'],
 		['http://localhost:5173', 'http://localhost:5173'],
 		['localhost:5173', 'https://localhost:5173']
 	])('%j is read as %s', (value, origin) => {
