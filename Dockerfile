@@ -71,6 +71,8 @@ ENV PUBLIC_VERSION=${PUBLIC_VERSION}
 # backend; it is read at runtime via $env/dynamic/public, so the same image
 # works for any deployment. Falls back to http://localhost:8000 if unset.
 #   - PUBLIC_API_URL  (e.g. https://api.example.com)
+#   - PUBLIC_CANONICAL_ORIGIN (optional; the site whose home and landing pages search
+#                     engines should index. Default https://letsrevel.io.)
 #   - HOST_HEADER=x-forwarded-host and PROTOCOL_HEADER=x-forwarded-proto
 #                     (multi-host / tenant deploys: adapter-node derives the origin
 #                     from the proxy headers per request, so CSRF checks, url.origin

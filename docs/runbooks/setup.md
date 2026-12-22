@@ -169,6 +169,10 @@ the default layout):
 # PUBLIC_HIDE_SOLUTIONS_FOOTER=true
 ```
 
+Revel's home and landing pages are canonical on letsrevel.io by default. If you
+publish your own, set `PUBLIC_CANONICAL_ORIGIN` to your origin (see
+[Marketing pages and search engines](deployment.md#marketing-pages-and-search-engines)).
+
 ---
 
 ## Verify Everything Works

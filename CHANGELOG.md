@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Self-hosted instances no longer compete with letsrevel.io in search results for Revel's home and landing pages. (#1359)
+  - On any other host, these pages name letsrevel.io as the original, and the static sitemap leaves them out.
+  - Events, organizations, series, listings and legal pages of an instance do not change.
+  - Operators with their own marketing pages set the new `PUBLIC_CANONICAL_ORIGIN` variable to their own origin.
+
 ## [2.62.0] - 2026-12-22
 
 ### Added
