@@ -74,20 +74,21 @@
 	let resendTransportError = $state(false);
 
 	// Demo account selection. A persona visitor (`?persona=`, demo only) sees that
-	// account alone, preselected, until "Show all"; an `?email=` seed wins.
-	const personaAccount = $derived(
-		data.persona ? DEMO_ACCOUNTS.find((a) => a.persona === data.persona) : undefined
+	// persona's accounts alone, the first preselected, until "Show all"; an
+	// `?email=` seed wins.
+	const personaAccounts = $derived(
+		data.persona ? DEMO_ACCOUNTS.filter((a) => a.persona === data.persona) : []
 	);
 	let showAllAccounts = $state(false);
 	const pickerAccounts = $derived.by(() => {
-		if (!personaAccount) return DEMO_ACCOUNTS;
-		if (!showAllAccounts) return [personaAccount];
-		return [personaAccount, ...DEMO_ACCOUNTS.filter((a) => a !== personaAccount)];
+		if (personaAccounts.length === 0) return DEMO_ACCOUNTS;
+		if (!showAllAccounts) return personaAccounts;
+		return [...personaAccounts, ...DEMO_ACCOUNTS.filter((a) => !personaAccounts.includes(a))];
 	});
 	let selectedAccountEmail = $state('');
 	// Initial value only: later the visitor's own choice must stand.
 	// svelte-ignore state_referenced_locally
-	if (personaAccount && !email) selectDemoAccount(personaAccount.email);
+	if (personaAccounts.length > 0 && !email) selectDemoAccount(personaAccounts[0].email);
 
 	// 2FA state - derive from form
 	const requires2FA = $derived(form?.requires2FA || false);
@@ -304,7 +305,7 @@
 										</option>
 									{/each}
 								</select>
-								{#if personaAccount && !showAllAccounts}
+								{#if personaAccounts.length > 0 && !showAllAccounts}
 									<button
 										type="button"
 										onclick={() => {

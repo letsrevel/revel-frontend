@@ -155,6 +155,21 @@ describe('login demo persona picker', () => {
 		await waitFor(() => expect(document.activeElement).toBe(picker()));
 	});
 
+	it('shows both venue accounts, owner preselected, then staff', async () => {
+		render(Page, {
+			data: { seo: {}, demo: true, ssoProviders: [], persona: 'venue' } as never,
+			form: null
+		});
+		const venue = ['venue.owner@example.com', 'venue.staff@example.com'];
+		expect(values()).toEqual(venue);
+		expect(picker().value).toBe(venue[0]);
+
+		screen.getByRole('button', { name: /show all demo accounts/i }).click();
+		await waitFor(() => expect(values().length).toBeGreaterThan(2));
+		expect(values().slice(0, 2)).toEqual(venue);
+		expect(new Set(values()).size).toBe(values().length);
+	});
+
 	it('lets an ?email= or form echo win over the persona preselect', () => {
 		render(Page, { data: demoData, form: { email: 'a@example.com' } as never });
 		expect(picker().value).toBe('');

@@ -27,7 +27,10 @@ export interface DemoAccount {
 	roleKey: DemoRoleKey;
 	organization?: string;
 	descriptionKey?: DemoDescriptionKey;
-	/** Set on the owner account of a demo persona (`?persona=<key>`). */
+	/**
+	 * Set on the accounts of a demo persona (`?persona=<key>`). The owner comes first:
+	 * the login page preselects the first one.
+	 */
 	persona?: DemoPersona;
 }
 
@@ -195,6 +198,14 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 		roleKey: 'owner',
 		organization: 'Werk Halle',
 		descriptionKey: 'fullControl',
+		persona: 'venue'
+	},
+	{
+		email: 'venue.staff@example.com',
+		name: 'Paul Wimmer',
+		roleKey: 'staff',
+		organization: 'Werk Halle',
+		descriptionKey: 'canManageEvents',
 		persona: 'venue'
 	}
 ];
