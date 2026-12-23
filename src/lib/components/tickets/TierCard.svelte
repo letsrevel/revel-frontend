@@ -413,7 +413,14 @@
 		</Button>
 		{#if membershipRestriction.reason}
 			<p class="max-w-[250px] text-xs text-muted-foreground sm:text-right">
-				{membershipRestriction.reason}
+				{#if isAuthenticated}
+					{membershipRestriction.reason}
+				{:else}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- loginHrefFor() wraps resolve(); it only appends the query -->
+					<a href={loginHref} class="font-bold text-primary hover:underline">
+						{membershipRestriction.reason}
+					</a>
+				{/if}
 			</p>
 		{/if}
 		<!-- Country rules (#1001): after paused/sold-out/membership, but BEFORE

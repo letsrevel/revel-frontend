@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A member who holds the required membership tier can get a ticket that is limited to that tier. Before, the event page showed "Not Eligible" to everyone.
 - Organization owners and staff can get a ticket that is limited to a membership tier, also when they do not hold that tier. A member who just received the tier can get it at once.
+- "Sign in to check eligibility" on a ticket that is limited to a membership tier is now a link to the login page.
 
 ## [2.64.0] - 2026-12-23
 

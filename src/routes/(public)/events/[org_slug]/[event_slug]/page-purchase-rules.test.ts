@@ -357,6 +357,17 @@ describe('event page purchase rules: may not buy', () => {
 		expectRefused('Entry', label(), texts());
 	});
 
+	it.each([true, false])(
+		'7 Gold-only tier, signed-out visitor: the reason links to sign-in (guest checkout %s)',
+		async (guestCheckout) => {
+			await visit({ viewer: guest, guestCheckout, tiers: [no('Entry', goldOnly)] });
+			expectRefused('Entry', notEligible());
+			expect(
+				screen.getByRole('link', { name: m['tierCardAdmin.signInToCheck']() })
+			).toHaveAttribute('href', '/login?returnUrl=%2Fevents%2Forg%2Fgig');
+		}
+	);
+
 	it('15 guest checkout off: a signed-out visitor gets the sign-in link', async () => {
 		await visit({ viewer: guest, tiers: [tier('Entry')] });
 		expect(screen.getByText('Entry')).toBeInTheDocument();
