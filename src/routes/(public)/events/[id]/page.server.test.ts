@@ -28,6 +28,7 @@ import {
 	eventpublicdetailsListResources,
 	eventpublicticketsListTiers,
 	eventpublicdiscoveryGetEventTokenDetails,
+	permissionMyPermissions,
 	eventseriesGetEventSeries,
 	organizationGetOrganization
 } from '$lib/api';
@@ -264,5 +265,31 @@ describe('event [id] loader — Turnstile site key', () => {
 
 		expect(anon).toMatchObject({ turnstileSiteKey: 'site-key' });
 		expect(authed).toMatchObject({ turnstileSiteKey: 'site-key' });
+	});
+});
+
+describe('event [id] loader — "Powered by Revel" flag', () => {
+	it('is on for a guest (this route renders the same event page)', async () => {
+		getEvent.mockResolvedValue(ok(EVENT) as never);
+
+		const result = (await load(loadEvent())) as { showPoweredBy: boolean };
+
+		expect(result.showPoweredBy).toBe(true);
+	});
+
+	it.each([
+		['on for a signed-in person who organizes nothing', {}, true],
+		['off for a signed-in organizer', { x: 'owner' }, false]
+	])('is %s', async (_case, organizations, expected) => {
+		getEvent.mockResolvedValue(ok(EVENT) as never);
+		vi.mocked(permissionMyPermissions).mockResolvedValue(
+			ok({ organization_permissions: organizations }) as never
+		);
+		const event = loadEvent();
+		event.locals.user = { accessToken: 'jwt' } as never;
+
+		const result = (await load(event)) as { showPoweredBy: boolean };
+
+		expect(result.showPoweredBy).toBe(expected);
 	});
 });

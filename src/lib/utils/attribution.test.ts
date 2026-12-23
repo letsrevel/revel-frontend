@@ -5,7 +5,8 @@ import {
 	withUtmParams,
 	formatTicketAttributionLine,
 	landingCreateOrgPath,
-	tagLandingCtaHref
+	tagLandingCtaHref,
+	landingAttributionQuery
 } from './attribution';
 import { registrationReturnUrl, safeReturnUrl } from './safe-redirect';
 import { landingPages } from '$lib/data/landing-pages';
@@ -198,5 +199,32 @@ describe('withUtmParams cross-origin (#1056)', () => {
 			new URL('https://letsrevel.io/events?utm_source=news')
 		);
 		expect(out).toBe('https://owls.example.com/org/night-owls?utm_source=news');
+	});
+});
+
+describe('landingAttributionQuery from the "Powered by Revel" line', () => {
+	const tags = (search: string) =>
+		Object.fromEntries(
+			new URLSearchParams(
+				landingAttributionQuery('home', 'hero', new URL(`https://letsrevel.io/${search}`))
+			)
+		);
+
+	it('counts the sign-up under medium powered-by', () => {
+		expect(tags('?from=powered-by')).toEqual({
+			utm_source: 'revel',
+			utm_medium: 'powered-by',
+			utm_campaign: 'home',
+			utm_content: 'hero'
+		});
+	});
+
+	it('keeps medium landing for any other visit', () => {
+		expect(tags('').utm_medium).toBe('landing');
+		expect(tags('?from=elsewhere').utm_medium).toBe('landing');
+	});
+
+	it('lets an inbound campaign win', () => {
+		expect(tags('?from=powered-by&utm_source=newsletter')).toEqual({ utm_source: 'newsletter' });
 	});
 });

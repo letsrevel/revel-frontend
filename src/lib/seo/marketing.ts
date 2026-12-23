@@ -1,5 +1,6 @@
 import * as m from '$lib/paraglide/messages.js';
 import { isCanonicalSite, marketingOrigin } from '$lib/config/canonical-site';
+import { POWERED_BY_FROM } from '$lib/utils/attribution';
 import { TWITTER_SITE, type Lang } from './constants';
 import { landingPageHreflang } from './hreflang';
 import { generateBreadcrumbJsonLd, generateWebSiteJsonLd } from './jsonld';
@@ -26,9 +27,18 @@ function marketingCanonical(url: URL): string {
 	return isCanonicalSite(url) ? url.toString() : `${marketingOrigin(url)}${url.pathname}`;
 }
 
+/** `?from=powered-by` only counts sign-ups; it must not make a second home page. */
+function withoutPoweredBy(url: URL): URL {
+	if (url.searchParams.get('from') !== POWERED_BY_FROM) return url;
+	const clean = new URL(url);
+	clean.searchParams.delete('from');
+	return clean;
+}
+
 export function homeSeo({ url, lang, ogLocale, alts }: MarketingContext): SeoConfig {
 	const opts = { locale: lang };
-	const canonical = marketingCanonical(url);
+	const pageUrl = withoutPoweredBy(url);
+	const canonical = marketingCanonical(pageUrl);
 	const ogTitle = m['seo.home.ogTitle']({}, opts);
 	return {
 		title: m['seo.home.title']({}, opts),
@@ -40,7 +50,7 @@ export function homeSeo({ url, lang, ogLocale, alts }: MarketingContext): SeoCon
 			// og:description has a tighter budget than the meta description:
 			// social previews truncate around ~125 chars on mobile (#624).
 			description: m['seo.home.ogDescription']({}, opts),
-			url: url.toString(),
+			url: pageUrl.toString(),
 			...defaultOgImageMeta(url.origin),
 			siteName: siteName(),
 			locale: ogLocale,

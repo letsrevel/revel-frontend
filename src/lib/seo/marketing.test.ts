@@ -90,6 +90,14 @@ describe('marketing pages on another instance', () => {
 });
 
 describe('marketing pages on the canonical site', () => {
+	it('the "Powered by Revel" link does not make a second home page', () => {
+		const cfg = home(`${SITE}/?from=powered-by`);
+		expect(cfg.canonical).toBe(`${SITE}/`);
+		expect(cfg.og.url).toBe(`${SITE}/`);
+		expect(home(`${SITE}/?a=1&from=powered-by`).canonical).toBe(`${SITE}/?a=1`);
+		expect(home(`${SITE}/?from=other`).canonical).toBe(`${SITE}/?from=other`);
+	});
+
 	it('are self-canonical and keep the query string, as before', () => {
 		expect(home(`${SITE}/?a=1`).canonical).toBe(`${SITE}/?a=1`);
 		const cfg = landing(`${SITE}/de/${SLUG}`);

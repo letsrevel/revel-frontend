@@ -1,3 +1,4 @@
+import { showPoweredBy } from '$lib/utils/powered-by';
 import * as m from '$lib/paraglide/messages.js';
 import type { PageServerLoad } from './$types';
 import { buildSeo } from '$lib/seo';
@@ -136,6 +137,11 @@ export const load: PageServerLoad = async ({ params, url, fetch, locals, request
 			pageSize,
 			orderBy,
 			canEdit,
+			showPoweredBy: showPoweredBy({
+				onTenantDomain: !!locals.tenant,
+				isSignedIn: !!locals.user,
+				permissions: userPermissions
+			}),
 			isAuthenticated: !!locals.user
 		};
 	} catch (err) {

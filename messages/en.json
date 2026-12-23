@@ -12985,5 +12985,7 @@
 	"mcp.revokeLink": "Connected apps",
 	"mcp.launchpad.title": "Set up Revel with an AI assistant",
 	"mcp.launchpad.body": "Connect Claude, ChatGPT or Gemini and set up your events by chatting. The assistant never gets data about your attendees or members.",
-	"mcp.launchpad.cta": "See how to connect"
+	"mcp.launchpad.cta": "See how to connect",
+	"poweredByLine.text": "Powered by Revel. Organizing something yourself?",
+	"poweredByLine.link": "See how it works"
 }

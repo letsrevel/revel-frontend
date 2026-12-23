@@ -135,6 +135,8 @@ describe('navLoginHref', () => {
 	});
 	it('stays bare on the home page', () => {
 		expect(at('/')).toBe('/login');
+		// The "Powered by Revel" link: the marker only counts sign-ups.
+		expect(at('/?from=powered-by')).toBe('/login');
 	});
 	it('forwards the returnUrl of an auth-flow page instead of looping', () => {
 		expect(at('/register?returnUrl=%2Fevents%2Fx')).toBe('/login?returnUrl=%2Fevents%2Fx');

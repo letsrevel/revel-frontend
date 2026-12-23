@@ -1,4 +1,5 @@
 import { resolve } from '$app/paths';
+import { POWERED_BY_FROM } from '$lib/utils/attribution';
 
 // Whitespace and C0/C1 control characters, forbidden anywhere in a return URL.
 // The URL parser (and browsers following a `Location` header) strip tab/newline
@@ -89,23 +90,28 @@ const AUTH_FLOW_PATH =
 /**
  * The header/nav "Log in" link. Returns to the current page, except:
  * - on the bare home page (`/`, no query) it stays bare, so login keeps its
- *   default landing (the dashboard); `/?ref=CODE` still returns to itself;
+ *   default landing (the dashboard), and so does `/?from=powered-by`, which only
+ *   counts sign-ups; `/?ref=CODE` still returns to itself;
  * - on an auth-flow or one-shot token page it forwards that page's own
  *   `?returnUrl=` (if any) instead, so register -> "Log in" keeps the original
  *   destination and `?token=` never reaches the login URL.
  */
 export function navLoginHref(url: Pick<URL, 'pathname' | 'search' | 'searchParams'>): string {
-	if (url.pathname === '/' && !url.search) return loginHref();
+	const isHome = url.pathname === '/' && (!url.search || url.search === `?from=${POWERED_BY_FROM}`);
+	if (isHome) return loginHref();
 	if (AUTH_FLOW_PATH.test(url.pathname)) return loginHref(url.searchParams.get('returnUrl'));
 	return loginHrefFor(url);
 }
 
 /**
- * The header/nav "Sign up" link (#1489). Same rules as `navLoginHref`, so a
+ * The header/nav "Sign up" link (#1489). Rules as in `navLoginHref`, so a
  * logged-out buyer on a tagged event link keeps the page and its query (the
  * `utm_*` tags, "URL only, no storage") through registration and the
  * verification email. A return target the backend would refuse (see
  * `registrationReturnUrl`) is dropped, so the link never breaks sign-up.
+ *
+ * One difference: `/?from=powered-by` is not treated as the bare home page here.
+ * The new account returns to it, so that the sign-up is still counted.
  */
 export function navRegisterHref(url: Pick<URL, 'pathname' | 'search' | 'searchParams'>): string {
 	const base = resolve('/(public)/register', {});
