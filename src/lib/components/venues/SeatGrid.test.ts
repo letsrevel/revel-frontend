@@ -11,6 +11,10 @@ import { BUTTON_PX, CELL_PX, syntheticCells } from './seat-grid-layout';
 import { SeatAdjustState } from './seat-adjust-state.svelte';
 import SeatGrid from './SeatGrid.svelte';
 
+// jsdom (and Chrome) give the mouse pointer id 1, and setPointerCapture throws
+// for any id that is not an active pointer.
+const MOUSE = 1;
+
 const ROWS = 3;
 const COLUMNS = 5;
 
@@ -245,25 +249,44 @@ describe('SeatGrid — adjust mode', () => {
 		const first = render(SeatGrid, off.props);
 		const target = cell(first.container, '0-1');
 		target.dispatchEvent(
-			new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 })
+			new PointerEvent('pointerdown', {
+				pointerId: MOUSE,
+				bubbles: true,
+				button: 0,
+				clientX: 0,
+				clientY: 0
+			})
 		);
 		target.dispatchEvent(
-			new PointerEvent('pointermove', { bubbles: true, clientX: 48, clientY: 0 })
+			new PointerEvent('pointermove', { pointerId: MOUSE, bubbles: true, clientX: 48, clientY: 0 })
 		);
-		target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 48, clientY: 0 }));
+		target.dispatchEvent(
+			new PointerEvent('pointerup', { pointerId: MOUSE, bubbles: true, clientX: 48, clientY: 0 })
+		);
 		expect(off.harness.nudges).toEqual([]);
 
 		const on = adjustProps();
 		const second = render(SeatGrid, on.props);
 		const draggable = cell(second.container, '0-1');
 		draggable.dispatchEvent(
-			new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 })
+			new PointerEvent('pointerdown', {
+				pointerId: MOUSE,
+				bubbles: true,
+				button: 0,
+				clientX: 0,
+				clientY: 0
+			})
 		);
 		draggable.dispatchEvent(
-			new PointerEvent('pointermove', { bubbles: true, clientX: 24, clientY: -48 })
+			new PointerEvent('pointermove', {
+				pointerId: MOUSE,
+				bubbles: true,
+				clientX: 24,
+				clientY: -48
+			})
 		);
 		draggable.dispatchEvent(
-			new PointerEvent('pointerup', { bubbles: true, clientX: 24, clientY: -48 })
+			new PointerEvent('pointerup', { pointerId: MOUSE, bubbles: true, clientX: 24, clientY: -48 })
 		);
 		// 24px / 48px per pitch = half a seat right, one full row up.
 		expect(on.harness.nudges).toEqual([{ row: 0, col: 1, dx: 0.5, dy: -1, coarse: false }]);
@@ -277,10 +300,16 @@ describe('SeatGrid — adjust mode', () => {
 		const target = cell(container, '0-1');
 		const before = parseFloat(target.style.left);
 		target.dispatchEvent(
-			new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 })
+			new PointerEvent('pointerdown', {
+				pointerId: MOUSE,
+				bubbles: true,
+				button: 0,
+				clientX: 0,
+				clientY: 0
+			})
 		);
 		target.dispatchEvent(
-			new PointerEvent('pointermove', { bubbles: true, clientX: 30, clientY: 0 })
+			new PointerEvent('pointermove', { pointerId: MOUSE, bubbles: true, clientX: 30, clientY: 0 })
 		);
 		await tick();
 		expect(parseFloat(cell(container, '0-1').style.left)).toBeCloseTo(before + 30, 5);
@@ -372,10 +401,16 @@ describe('SeatGrid — abandoning a drag', () => {
 		if (!target) throw new Error('no cell');
 
 		target.dispatchEvent(
-			new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 })
+			new PointerEvent('pointerdown', {
+				pointerId: MOUSE,
+				bubbles: true,
+				button: 0,
+				clientX: 0,
+				clientY: 0
+			})
 		);
 		target.dispatchEvent(
-			new PointerEvent('pointermove', { bubbles: true, clientX: 48, clientY: 0 })
+			new PointerEvent('pointermove', { pointerId: MOUSE, bubbles: true, clientX: 48, clientY: 0 })
 		);
 		await tick();
 		const moved = target.style.left;
@@ -390,7 +425,9 @@ describe('SeatGrid — abandoning a drag', () => {
 		// The release, and the click the browser synthesizes after it, are inert:
 		// no nudge, no history entry, and no fall-through to the normal-mode
 		// toggle/select branch.
-		target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 48, clientY: 0 }));
+		target.dispatchEvent(
+			new PointerEvent('pointerup', { pointerId: MOUSE, bubbles: true, clientX: 48, clientY: 0 })
+		);
 		target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 		await tick();
 
@@ -408,12 +445,18 @@ describe('SeatGrid — abandoning a drag', () => {
 		const home = target.style.left;
 
 		target.dispatchEvent(
-			new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 })
+			new PointerEvent('pointerdown', {
+				pointerId: MOUSE,
+				bubbles: true,
+				button: 0,
+				clientX: 0,
+				clientY: 0
+			})
 		);
 		harness.adjust.setActive(false);
 		await tick();
 		target.dispatchEvent(
-			new PointerEvent('pointermove', { bubbles: true, clientX: 90, clientY: 0 })
+			new PointerEvent('pointermove', { pointerId: MOUSE, bubbles: true, clientX: 90, clientY: 0 })
 		);
 		await tick();
 
