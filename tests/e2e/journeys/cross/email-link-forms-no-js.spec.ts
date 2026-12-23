@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { Browser, Page, Request } from '@playwright/test';
+import type { OwnershipTransferStartSchema } from '../../../../src/lib/api/generated/types.gen';
 import { test, expect } from '../../support/fixtures';
 import { ApiClient } from '../../support/api';
 import {
@@ -193,13 +194,14 @@ async function arrangeOffer(
 	org: CreatedOrg,
 	recipient: ThrowawayUser
 ): Promise<{ path: string; token: string }> {
-	await owner.post(`/api/organization-admin/${org.slug}/ownership-transfer`, {
+	const start: OwnershipTransferStartSchema = {
 		recipient_email: recipient.email,
 		recipient_email_confirm: recipient.email,
-		previous_owner_role: 'staff',
+		previous_owner_role: 'stay_staff',
 		password: org.owner.password,
 		acknowledge: true
-	});
+	};
+	await owner.post(`/api/organization-admin/${org.slug}/ownership-transfer`, start);
 	const confirm = await transferLink(
 		org.owner.email,
 		`Confirm the ownership transfer of ${org.name}`,
