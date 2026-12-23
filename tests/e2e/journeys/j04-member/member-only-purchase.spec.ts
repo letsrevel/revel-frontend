@@ -3,10 +3,8 @@ import {
 	approveMembershipRequest,
 	createMembershipTier,
 	createOrganization,
-	createTicketedEvent,
 	createTicketTier,
 	createVerifiedUser,
-	deleteDefaultTier,
 	requestMembership,
 	setMemberStatus,
 	type CreatedOrg,
@@ -14,6 +12,7 @@ import {
 } from '../../support/factories';
 import { pageAs } from '../../support/session';
 import {
+	createEventWithoutTiers,
 	expectCanAddTicket,
 	expectTicketRefused,
 	openEventAs,
@@ -32,18 +31,6 @@ async function arrangeOrg(): Promise<CreatedOrg> {
 	return createOrganization({ acceptMembershipRequests: true, publicVisibility: true });
 }
 
-/** An event of `org` with no default tier and no per-person cap of 1 (the model default). */
-async function arrangeEvent(org: CreatedOrg) {
-	const event = await createTicketedEvent({
-		owner: org.owner,
-		orgSlug: org.slug,
-		freeTier: false,
-		event: { max_tickets_per_user: 10 }
-	});
-	await deleteDefaultTier(event.id, org.owner);
-	return event;
-}
-
 async function createMember(
 	org: CreatedOrg,
 	label: string,
@@ -59,7 +46,7 @@ test.describe('J4 member-only ticket purchase @p1', () => {
 	test('a members tier: an active member can add it, a non-member cannot', async ({ browser }) => {
 		test.setTimeout(180_000);
 		const org = await arrangeOrg();
-		const event = await arrangeEvent(org);
+		const event = await createEventWithoutTiers(org);
 		const tier = await createTicketTier(
 			event.id,
 			{ name: 'Members Entry', ...FREE, purchasable_by: 'members' },
@@ -92,7 +79,7 @@ test.describe('J4 member-only ticket purchase @p1', () => {
 		const org = await arrangeOrg();
 		const gold = await createMembershipTier(org.owner, org.slug, 'Gold');
 		const silver = await createMembershipTier(org.owner, org.slug, 'Silver');
-		const event = await arrangeEvent(org);
+		const event = await createEventWithoutTiers(org);
 		const tier = await createTicketTier(
 			event.id,
 			{
@@ -133,7 +120,7 @@ test.describe('J4 member-only ticket purchase @p1', () => {
 		const org = await arrangeOrg();
 		const gold = await createMembershipTier(org.owner, org.slug, 'Gold');
 		const silver = await createMembershipTier(org.owner, org.slug, 'Silver');
-		const event = await arrangeEvent(org);
+		const event = await createEventWithoutTiers(org);
 		const tier = await createTicketTier(
 			event.id,
 			{
@@ -163,7 +150,7 @@ test.describe('J4 member-only ticket purchase @p1', () => {
 	}) => {
 		test.setTimeout(180_000);
 		const org = await arrangeOrg();
-		const event = await arrangeEvent(org);
+		const event = await createEventWithoutTiers(org);
 		const tier = await createTicketTier(
 			event.id,
 			{ name: 'Inner Members', ...FREE, visibility: 'members-only', purchasable_by: 'members' },

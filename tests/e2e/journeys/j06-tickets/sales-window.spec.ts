@@ -8,6 +8,7 @@ import {
 	deleteDefaultTier
 } from '../../support/factories';
 import { gotoHydrated } from '../../support/navigation';
+import { daysFromNow } from '../../support/member-register';
 import { pageAs } from '../../support/session';
 import { expectCanAddTicket, expectTicketRefused, openEventAs } from '../../support/tier-list';
 
@@ -18,14 +19,11 @@ import { expectCanAddTicket, expectTicketRefused, openEventAs } from '../../supp
 //
 // Self-arranged (throwaway org, user and event), so it is re-runnable.
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const daysFromNow = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString();
-
 const OPEN_TIER = 'Open Entry';
 
 async function expectSalesStates(page: Page): Promise<void> {
 	await expectTicketRefused(page, 'Past Entry', 'Not Available', 'Sales ended');
-	await expectTicketRefused(page, 'Future Entry', 'Not Available', /^Sales start /);
+	await expectTicketRefused(page, 'Future Entry', 'Not Available', /Sales start \S/);
 	// The button itself carries the reason.
 	await expectTicketRefused(page, 'Halted Entry', 'Sales paused');
 

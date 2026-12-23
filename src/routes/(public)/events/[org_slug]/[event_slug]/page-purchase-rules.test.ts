@@ -52,7 +52,8 @@ vi.mock('$lib/seo', () => ({ buildSeo: vi.fn(() => ({})), SeoHead: () => undefin
 vi.mock('$app/state', () => ({
 	page: { url: new URL('https://revel.test/events/org/gig'), data: {}, params: {} }
 }));
-// Sections around the tier list need much more data and decide nothing about buying.
+// These need much more data. The sidebar and the purchase dialogs also offer tickets;
+// this file covers only the inline tier list.
 const stub = vi.hoisted(() => () => ({ default: () => undefined }));
 vi.mock('$lib/components/events/EventGuestSignInPrompt.svelte', stub);
 vi.mock('$lib/components/events/EventHeader.svelte', stub);
@@ -238,6 +239,11 @@ describe('event page purchase rules: may buy', () => {
 		['5 non_members tier, non-member', user, tier('Entry', nonMembersTier)],
 		['6 non_members except Gold, Silver member', member(SILVER), tier('Entry', exceptGold)],
 		['7 Gold-only tier, Gold member', member(GOLD), tier('Entry', goldOnly)],
+		[
+			'7 Gold-only tier, Gold member, listing does not say can_purchase',
+			member(GOLD),
+			tier('Entry', { ...goldOnly, can_purchase: undefined })
+		],
 		['8 linked invitations only, linked invitee', user, tier('Entry', linkedOnly)],
 		['9 members-only visibility, member sees it', member(), tier('Entry', membersOnly)],
 		['10 private visibility, invitee sees it', user, tier('Entry', privateTier)],
@@ -355,6 +361,10 @@ describe('event page purchase rules: may not buy', () => {
 		const { viewer, guestCheckout, label = notEligible, texts = () => [] } = refusal;
 		await visit({ viewer, tiers: [refusal.tier], guestCheckout });
 		expectRefused('Entry', label(), texts());
+		// Signing in is no way out for a person who is signed in.
+		if (viewer.signedIn) expect(screen.queryByRole('link', { name: /Gold/ })).toBeNull();
+		// Never tell a holder of the tier that the tier is missing.
+		if (viewer.member?.tier === GOLD) expect(screen.queryByText(requiresGold()[0])).toBeNull();
 	});
 
 	it('event refuses the viewer (questionnaire missing) although the tier is open', async () => {
@@ -373,9 +383,9 @@ describe('event page purchase rules: may not buy', () => {
 		async (guestCheckout) => {
 			await visit({ viewer: guest, guestCheckout, tiers: [no('Entry', goldOnly)] });
 			expectRefused('Entry', notEligible());
-			expect(
-				screen.getByRole('link', { name: m['tierCardAdmin.signInToCheck']() })
-			).toHaveAttribute('href', '/login?returnUrl=%2Fevents%2Forg%2Fgig');
+			const link = screen.getByRole('link', { name: m['tierCardAdmin.signInToCheck']() });
+			expect(link).toHaveAttribute('href', '/login?returnUrl=%2Fevents%2Forg%2Fgig');
+			expect(link.closest('.opacity-60')).toBeNull(); // dimmed text fails WCAG AA
 		}
 	);
 

@@ -4,20 +4,23 @@ import {
 	approveMembershipRequest,
 	createMembershipTier,
 	createOrganization,
-	createTicketedEvent,
 	createTicketTier,
 	createVerifiedUser,
-	deleteDefaultTier,
 	requestMembership,
 	setMemberStatus
 } from '../../support/factories';
 import { pageAs } from '../../support/session';
-import { expectCanAddTicket, expectTicketRefused, openEventAs } from '../../support/tier-list';
+import {
+	createEventWithoutTiers,
+	expectCanAddTicket,
+	expectTicketRefused,
+	openEventAs
+} from '../../support/tier-list';
 
 // J9 — the owner and staff are exempt from a tier's "who can buy" rule. Neither
-// is invited or holds the Gold tier, and the staff member's membership is cancelled, so each tier below
-// is open to them only because of their role. An outsider proves the tiers do
-// refuse.
+// is invited or holds the Gold tier, and the staff member's membership is
+// cancelled, so each tier below is open to them only because of their role. An
+// outsider proves the tiers do refuse.
 //
 // Self-arranged (throwaway org, users and event), so it is re-runnable.
 
@@ -30,14 +33,7 @@ test.describe('J9 owner and staff purchase exemption @p2', () => {
 			acceptMembershipRequests: true,
 			publicVisibility: true
 		});
-		const event = await createTicketedEvent({
-			owner: org.owner,
-			orgSlug: org.slug,
-			freeTier: false,
-			// The model default is 1, which would hide the second stepper after one add.
-			event: { max_tickets_per_user: 10 }
-		});
-		await deleteDefaultTier(event.id, org.owner);
+		const event = await createEventWithoutTiers(org);
 		const gold = await createMembershipTier(org.owner, org.slug, 'Gold');
 		// One entry per rule the owner and staff are exempt from.
 		const gatedTiers = [

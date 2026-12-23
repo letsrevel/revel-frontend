@@ -2,16 +2,14 @@ import { test, expect } from '../../support/fixtures';
 import {
 	approveMembershipRequest,
 	createOrganization,
-	createTicketedEvent,
 	createTicketTier,
 	createVerifiedUser,
-	deleteDefaultTier,
 	inviteToEvent,
-	requestMembership,
-	type CreatedOrg
+	requestMembership
 } from '../../support/factories';
 import { pageAs } from '../../support/session';
 import {
+	createEventWithoutTiers,
 	expectCanAddTicket,
 	expectTicketRefused,
 	openEventAs,
@@ -27,23 +25,11 @@ import {
 
 const FREE = { payment_method: 'free', price: '0.00' };
 
-async function arrangeEvent(org: CreatedOrg) {
-	const event = await createTicketedEvent({
-		owner: org.owner,
-		orgSlug: org.slug,
-		freeTier: false,
-		// The model default is 1, which would hide the other tiers' steppers after one add.
-		event: { max_tickets_per_user: 10 }
-	});
-	await deleteDefaultTier(event.id, org.owner);
-	return event;
-}
-
 test.describe('J12 invited ticket purchase @p1', () => {
 	test('an invited tier: the invitee can add it, a stranger cannot', async ({ browser }) => {
 		test.setTimeout(180_000);
 		const org = await createOrganization({ publicVisibility: true });
-		const event = await arrangeEvent(org);
+		const event = await createEventWithoutTiers(org);
 		const tier = await createTicketTier(
 			event.id,
 			{ name: 'Invitees Entry', ...FREE, purchasable_by: 'invited' },
@@ -78,7 +64,7 @@ test.describe('J12 invited ticket purchase @p1', () => {
 			acceptMembershipRequests: true,
 			publicVisibility: true
 		});
-		const event = await arrangeEvent(org);
+		const event = await createEventWithoutTiers(org);
 		const tier = await createTicketTier(
 			event.id,
 			{ name: 'Circle Entry', ...FREE, purchasable_by: 'invited_and_members' },
@@ -115,7 +101,7 @@ test.describe('J12 invited ticket purchase @p1', () => {
 	}) => {
 		test.setTimeout(180_000);
 		const org = await createOrganization({ publicVisibility: true });
-		const event = await arrangeEvent(org);
+		const event = await createEventWithoutTiers(org);
 		const restricted = {
 			...FREE,
 			purchasable_by: 'invited',
@@ -152,7 +138,7 @@ test.describe('J12 invited ticket purchase @p1', () => {
 	}) => {
 		test.setTimeout(180_000);
 		const org = await createOrganization({ publicVisibility: true });
-		const event = await arrangeEvent(org);
+		const event = await createEventWithoutTiers(org);
 		const tier = await createTicketTier(
 			event.id,
 			{ name: 'Hush Entry', ...FREE, visibility: 'private', purchasable_by: 'invited' },

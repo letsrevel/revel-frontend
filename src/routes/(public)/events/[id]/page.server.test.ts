@@ -55,11 +55,19 @@ function ok<T>(data: T): { data: T; error: undefined } {
 
 /** Minimal stand-in for the SvelteKit load event this loader actually reads. */
 function loadEvent(
-	options: { search?: string; cookieToken?: string | null; tenant?: { id: string } } = {}
+	options: {
+		search?: string;
+		cookieToken?: string | null;
+		tenant?: { id: string };
+		signedIn?: boolean;
+	} = {}
 ): Parameters<typeof load>[0] {
 	return {
 		params: { id: 'event-1' },
-		locals: { user: null, tenant: options.tenant ?? null },
+		locals: {
+			user: options.signedIn ? { accessToken: 'jwt' } : null,
+			tenant: options.tenant ?? null
+		},
 		fetch: globalThis.fetch,
 		url: new URL(`https://letsrevel.io/events/event-1${options.search ?? ''}`),
 		request: new Request(`https://letsrevel.io/events/event-1${options.search ?? ''}`),
@@ -184,6 +192,50 @@ describe('event [id] loader — invitation-link token', () => {
 		);
 		const result = await load(loadEvent({ cookieToken: 'tok-other' }));
 		expect(result.eventTokenDetails).toBeNull();
+	});
+});
+
+// This route renders the same page as the slug route from its own copy of the loader.
+describe('event [id] loader — what decides who can buy a ticket', () => {
+	const GOLD = { id: 'gold', name: 'Gold' };
+	const SILVER = { id: 'silver', name: 'Silver' };
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		getEvent.mockResolvedValue(ok(EVENT) as never);
+		listResources.mockResolvedValue(ok({ results: [] }) as never);
+		listTiers.mockResolvedValue(ok([{ id: 't1', can_purchase: false }]) as never);
+		vi.mocked(permissionMyPermissions).mockResolvedValue(
+			ok({
+				memberships: {
+					other: { status: 'active', tier: SILVER },
+					'org-1': { status: 'paused', tier: GOLD }
+				},
+				organization_permissions: { other: 'owner', 'org-1': { default: {} } }
+			}) as never
+		);
+	});
+
+	it('asks for the tiers as the signed-in person and hands them over unchanged', async () => {
+		const result = await load(loadEvent({ signedIn: true }));
+		expect(listTiers).toHaveBeenCalledWith(
+			expect.objectContaining({
+				path: { event_id: 'event-1' },
+				headers: { Authorization: 'Bearer jwt' }
+			})
+		);
+		expect(result.ticketTiers).toEqual([{ id: 't1', can_purchase: false }]);
+	});
+
+	it('takes the membership and role from the organization of the event', async () => {
+		expect(await load(loadEvent({ signedIn: true }))).toMatchObject({
+			isAuthenticated: true,
+			isMember: true,
+			membershipTier: GOLD,
+			membershipStatus: 'paused',
+			isOwner: false,
+			isStaff: true
+		});
 	});
 });
 

@@ -27,7 +27,8 @@
 		isAuthenticated: boolean;
 		hasTicket: boolean;
 		isEligible: boolean;
-		/** The viewer's membership tier. Required: an omitted value refuses every restricted tier. */
+		/** The viewer's membership tier. It explains a refusal on a restricted tier, and refuses
+		 * by itself only when the listing does not say `can_purchase: true`. */
 		membershipTier: MembershipTierSchema | null;
 		canAttendWithoutLogin: boolean;
 		/** Per-tier remaining tickets info (from my-status endpoint) */
@@ -356,6 +357,14 @@
 
 	const membershipRestriction = $derived(checkMembershipTierRestriction());
 
+	// The sign-in link must stay readable, so a card that shows it is not dimmed.
+	const showsSignInHint = $derived(
+		!isAuthenticated &&
+			!membershipRestriction.allowed &&
+			salesStatus.active &&
+			availabilityStatus.available
+	);
+
 	// A `non_members` tier stays listed for members but reports `can_purchase:
 	// false` (BE #1316); the list exposes no per-tier reason, so the purchasable_by
 	// rule is what explains it. Sale-window / paused / sold-out branches come first.
@@ -565,7 +574,7 @@
 	icon={Ticket}
 	price={priceDisplay}
 	{priceNote}
-	muted={tier.can_purchase === false}
+	muted={tier.can_purchase === false && !showsSignInHint}
 	{badges}
 	{meta}
 	{actions}
