@@ -28,7 +28,8 @@
 		isAuthenticated: boolean;
 		hasTicket?: boolean;
 		userStatus?: UserEventStatus | null;
-		membershipTier?: MembershipTierSchema | null;
+		/** The viewer's membership tier. Required: an omitted value refuses every restricted tier. */
+		membershipTier: MembershipTierSchema | null;
 		eventId?: string;
 		eventSlug?: string;
 		organizationSlug?: string;
@@ -67,7 +68,7 @@
 		isAuthenticated,
 		hasTicket = false,
 		userStatus,
-		membershipTier = null,
+		membershipTier,
 		eventId,
 		eventSlug,
 		organizationSlug,

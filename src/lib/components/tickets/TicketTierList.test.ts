@@ -22,7 +22,13 @@ function makeTier(overrides: Partial<TierSchemaWithId> = {}): TierSchemaWithId {
 
 function renderList(props: Record<string, unknown> = {}) {
 	return render(TicketTierList, {
-		props: { tiers: [makeTier()], isAuthenticated: true, onSelectTier: vi.fn(), ...props }
+		props: {
+			tiers: [makeTier()],
+			isAuthenticated: true,
+			membershipTier: null,
+			onSelectTier: vi.fn(),
+			...props
+		}
 	});
 }
 

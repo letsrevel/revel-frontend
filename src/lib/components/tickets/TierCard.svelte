@@ -27,7 +27,8 @@
 		isAuthenticated: boolean;
 		hasTicket?: boolean;
 		isEligible?: boolean;
-		membershipTier?: MembershipTierSchema | null;
+		/** The viewer's membership tier. Required: an omitted value refuses every restricted tier. */
+		membershipTier: MembershipTierSchema | null;
 		canAttendWithoutLogin?: boolean;
 		/** Per-tier remaining tickets info (from my-status endpoint) */
 		tierRemainingInfo?: TierRemainingTicketsSchema;
@@ -79,7 +80,7 @@
 		isAuthenticated,
 		hasTicket = false,
 		isEligible = true,
-		membershipTier = null,
+		membershipTier,
 		canAttendWithoutLogin = false,
 		tierRemainingInfo,
 		timezone,
