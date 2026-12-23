@@ -5713,6 +5713,10 @@ export type EventDetailSchema = {
      */
     check_in_starts_at?: string | null;
     /**
+     * Check In Lead Minutes
+     */
+    check_in_lead_minutes: number;
+    /**
      * Check In Ends At
      */
     check_in_ends_at?: string | null;
@@ -5884,9 +5888,15 @@ export type EventCreateSchema = {
     /**
      * Check In Starts At
      *
-     * When check-in opens for this event
+     * When check-in opens for this event. Null = `check_in_lead_minutes` before the start.
      */
     check_in_starts_at?: string | null;
+    /**
+     * Check In Lead Minutes
+     *
+     * Minutes before the event start when check-in opens (60 = 1 hour). Used only when `check_in_starts_at` is null.
+     */
+    check_in_lead_minutes?: number;
     /**
      * Check In Ends At
      *
@@ -6107,6 +6117,8 @@ export type OrganizationTokenCreateSchema = {
     membership_tier_id?: string | null;
     /**
      * Duration
+     *
+     * Minutes until expiry (max 10 years); 0 = never.
      */
     duration?: number;
 };
@@ -9025,6 +9037,12 @@ export type TemplateEditSchema = {
      * Accept Rsvp Notes
      */
     accept_rsvp_notes?: boolean | null;
+    /**
+     * Check In Lead Minutes
+     *
+     * Minutes before the event start when check-in opens (60 = 1 hour). Used only when the event has no `check_in_starts_at`.
+     */
+    check_in_lead_minutes?: number | null;
     /**
      * Can Attend Without Login
      */
@@ -14741,6 +14759,8 @@ export type EventTokenCreateSchema = {
     ticket_tier_ids?: Array<string>;
     /**
      * Duration
+     *
+     * Minutes until expiry (max 10 years); 0 = never.
      */
     duration?: number;
 };
@@ -14876,9 +14896,15 @@ export type EventEditSchema = {
     /**
      * Check In Starts At
      *
-     * When check-in opens for this event
+     * When check-in opens for this event. Null = `check_in_lead_minutes` before the start.
      */
     check_in_starts_at?: string | null;
+    /**
+     * Check In Lead Minutes
+     *
+     * Minutes before the event start when check-in opens (60 = 1 hour). Used only when `check_in_starts_at` is null.
+     */
+    check_in_lead_minutes?: number;
     /**
      * Check In Ends At
      *
@@ -40422,6 +40448,84 @@ export type PotluckCreatePotluckItemAsOrganizerResponses = {
 
 export type PotluckCreatePotluckItemAsOrganizerResponse = PotluckCreatePotluckItemAsOrganizerResponses[keyof PotluckCreatePotluckItemAsOrganizerResponses];
 
+export type PotluckListPotluckItemsAsAttendeeData = {
+    body?: never;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/events/{event_id}/potluck/attendee-items';
+};
+
+export type PotluckListPotluckItemsAsAttendeeErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type PotluckListPotluckItemsAsAttendeeError = PotluckListPotluckItemsAsAttendeeErrors[keyof PotluckListPotluckItemsAsAttendeeErrors];
+
+export type PotluckListPotluckItemsAsAttendeeResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<PotluckItemRetrieveSchema>;
+};
+
+export type PotluckListPotluckItemsAsAttendeeResponse = PotluckListPotluckItemsAsAttendeeResponses[keyof PotluckListPotluckItemsAsAttendeeResponses];
+
+export type PotluckCreatePotluckItemAsAttendeeData = {
+    body: PotluckItemCreateSchema;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/events/{event_id}/potluck/attendee-items';
+};
+
+export type PotluckCreatePotluckItemAsAttendeeErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type PotluckCreatePotluckItemAsAttendeeError = PotluckCreatePotluckItemAsAttendeeErrors[keyof PotluckCreatePotluckItemAsAttendeeErrors];
+
+export type PotluckCreatePotluckItemAsAttendeeResponses = {
+    /**
+     * OK
+     */
+    200: PotluckItemRetrieveSchema;
+};
+
+export type PotluckCreatePotluckItemAsAttendeeResponse = PotluckCreatePotluckItemAsAttendeeResponses[keyof PotluckCreatePotluckItemAsAttendeeResponses];
+
 export type PotluckDeletePotluckItemData = {
     body?: never;
     path: {
@@ -40589,6 +40693,90 @@ export type PotluckUnclaimPotluckItemResponses = {
 };
 
 export type PotluckUnclaimPotluckItemResponse = PotluckUnclaimPotluckItemResponses[keyof PotluckUnclaimPotluckItemResponses];
+
+export type PotluckClaimPotluckItemAsAttendeeData = {
+    body?: never;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/events/{event_id}/potluck/{item_id}/attendee-claim';
+};
+
+export type PotluckClaimPotluckItemAsAttendeeErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type PotluckClaimPotluckItemAsAttendeeError = PotluckClaimPotluckItemAsAttendeeErrors[keyof PotluckClaimPotluckItemAsAttendeeErrors];
+
+export type PotluckClaimPotluckItemAsAttendeeResponses = {
+    /**
+     * OK
+     */
+    200: PotluckItemRetrieveSchema;
+};
+
+export type PotluckClaimPotluckItemAsAttendeeResponse = PotluckClaimPotluckItemAsAttendeeResponses[keyof PotluckClaimPotluckItemAsAttendeeResponses];
+
+export type PotluckUnclaimPotluckItemAsAttendeeData = {
+    body?: never;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/events/{event_id}/potluck/{item_id}/attendee-unclaim';
+};
+
+export type PotluckUnclaimPotluckItemAsAttendeeErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type PotluckUnclaimPotluckItemAsAttendeeError = PotluckUnclaimPotluckItemAsAttendeeErrors[keyof PotluckUnclaimPotluckItemAsAttendeeErrors];
+
+export type PotluckUnclaimPotluckItemAsAttendeeResponses = {
+    /**
+     * OK
+     */
+    200: PotluckItemRetrieveSchema;
+};
+
+export type PotluckUnclaimPotluckItemAsAttendeeResponse = PotluckUnclaimPotluckItemAsAttendeeResponses[keyof PotluckUnclaimPotluckItemAsAttendeeResponses];
 
 export type QuestionnaireReplaceEventsData = {
     body: EventAssignmentSchema;
