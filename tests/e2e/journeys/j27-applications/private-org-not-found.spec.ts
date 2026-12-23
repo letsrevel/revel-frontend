@@ -5,20 +5,20 @@ import { authenticateContext } from '../../support/session';
 import { gotoHydrated } from '../../support/navigation';
 import { membershipPath } from '../../support/membership-locators';
 
-// J27.6 (USER_JOURNEYS.md) — private orgs are not enumerable. For an org the
+// J27.6 (USER_JOURNEYS.md) — hidden (members-only) orgs are not enumerable. For an org the
 // caller cannot see, both GET /join-eligibility and POST /apply answer 404
 // (never a 200/403 that would confirm the slug exists), and the membership /
 // apply page renders the plain not-found page — for an anonymous visitor and a
 // logged-in outsider alike.
 //
-// The org is PRIVATE yet accepts membership requests, so a 404 is provably
+// The org is MEMBERS-ONLY (an organization cannot be `private`) yet accepts membership requests, so a 404 is provably
 // about visibility and not "applications are closed". The owner reaching the
 // same URL is the control that the slug is real.
 //
 // Throwaway org + throwaway outsider; nothing is mutated.
 
-test.describe('J27 private org is not enumerable @p2', () => {
-	test('a guessed private-org slug 404s on the membership page and the apply API', async ({
+test.describe('J27 members-only org is not enumerable @p2', () => {
+	test('a guessed members-only org slug 404s on the membership page and the apply API', async ({
 		browser,
 		page
 	}) => {
@@ -28,10 +28,10 @@ test.describe('J27 private org is not enumerable @p2', () => {
 			createOrganization(),
 			createVerifiedUser('Outsider')
 		]);
-		// Private (the default for a new org), but open to applications.
+		// Hidden from non-members, but open to applications.
 		const ownerApi = await ApiClient.login(org.owner.email, org.owner.password);
 		await ownerApi.put(`/api/organization-admin/${org.slug}`, {
-			visibility: 'private',
+			visibility: 'members-only',
 			accept_membership_requests: true
 		});
 
