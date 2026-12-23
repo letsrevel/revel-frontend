@@ -6819,7 +6819,8 @@
 	},
 	"ticketTierList": {
 		"ticketOptions": "Ticket Options",
-		"signInToClaim": "Sign in to claim your ticket"
+		"signInToClaim": "Sign in to claim your ticket",
+		"runsEventNote": "You can get every ticket on sale because you run this event. Others only get the tickets meant for them."
 	},
 	"ticketingStep": {
 		"ticketingOptions": "Ticketing Options",
@@ -6965,6 +6966,7 @@
 		"confirm": "Delete Tier"
 	},
 	"tierForm": {
+		"limitsSkipStaff": "These limits never apply to you: owners and staff can get any ticket that is on sale.",
 		"pauseSales": "Pause sales",
 		"pauseSalesHelp": "Hides this ticket from checkout on Revel until you resume. The sales window is not changed. If the event is listed elsewhere, it is hidden there too on the next update.",
 		"descriptionOptional": "Description (optional)",

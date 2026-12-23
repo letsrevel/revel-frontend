@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Owners and staff now see that purchase limits do not apply to them: under "Who Can Purchase" in the ticket editor, and above the tickets on the event page when a ticket is limited.
+
 ## [2.64.3] - 2026-12-23
 
 ### Fixed

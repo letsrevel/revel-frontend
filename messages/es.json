@@ -6819,7 +6819,8 @@
 	},
 	"ticketTierList": {
 		"ticketOptions": "Opciones de entrada",
-		"signInToClaim": "Inicia sesión para obtener tu entrada"
+		"signInToClaim": "Inicia sesión para obtener tu entrada",
+		"runsEventNote": "Puedes obtener todas las entradas a la venta porque organizas este evento. Las demás personas solo obtienen las entradas destinadas a ellas."
 	},
 	"ticketingStep": {
 		"ticketingOptions": "Opciones de entrada",
@@ -6965,6 +6966,7 @@
 		"confirm": "Eliminar nivel"
 	},
 	"tierForm": {
+		"limitsSkipStaff": "Estas limitaciones nunca se te aplican: los propietarios y el personal pueden obtener cualquier entrada que esté a la venta.",
 		"pauseSales": "Pausar ventas",
 		"pauseSalesHelp": "Oculta esta entrada del pago en Revel hasta que la reanudes. El periodo de venta no cambia. Si el evento está publicado en otro sitio, también se oculta allí en la próxima actualización.",
 		"descriptionOptional": "Descripción (opcional)",

@@ -6789,7 +6789,8 @@
 	},
 	"ticketTierList": {
 		"ticketOptions": "Options de billet",
-		"signInToClaim": "Connecte-toi pour obtenir ton billet"
+		"signInToClaim": "Connecte-toi pour obtenir ton billet",
+		"runsEventNote": "Tu peux obtenir tous les billets en vente parce que tu organises cet événement. Les autres n'obtiennent que les billets qui leur sont destinés."
 	},
 	"ticketingStep": {
 		"ticketingOptions": "Options de billetterie",
@@ -6935,6 +6936,7 @@
 		"confirm": "Supprimer le niveau"
 	},
 	"tierForm": {
+		"limitsSkipStaff": "Ces limites ne s'appliquent jamais à toi : les propriétaires et l'équipe peuvent obtenir n'importe quel billet en vente.",
 		"pauseSales": "Mettre les ventes en pause",
 		"pauseSalesHelp": "Masque ce billet du paiement sur Revel jusqu'à la reprise. La période de vente ne change pas. Si l'événement est publié ailleurs, il y est aussi masqué à la prochaine mise à jour.",
 		"descriptionOptional": "Description (facultatif)",

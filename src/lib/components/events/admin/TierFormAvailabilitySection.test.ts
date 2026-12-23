@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/svelte';
 import { describe, it, expect } from 'vitest';
 import TierFormAvailabilitySection from './TierFormAvailabilitySection.svelte';
+import * as m from '$lib/paraglide/messages.js';
 
 function renderSection(
 	totalQuantity: string,
@@ -119,5 +120,43 @@ describe('TierFormAvailabilitySection total_quantity save error (#1770)', () => 
 		const input = document.getElementById('total-quantity') as HTMLInputElement;
 		expect(input).not.toHaveAttribute('aria-invalid');
 		expect(input.getAttribute('aria-describedby')).toBe('total-quantity-hint');
+	});
+});
+
+describe('TierFormAvailabilitySection note that limits skip owners and staff', () => {
+	const note = () => screen.queryByText(m['tierForm.limitsSkipStaff']());
+	function renderAudience(purchasableBy: 'public' | 'members' | 'invited'): void {
+		render(TierFormAvailabilitySection, {
+			props: {
+				totalQuantity: '',
+				salesStartAt: '',
+				salesEndAt: '',
+				salesStartReadback: '',
+				salesEndReadback: '',
+				visibility: 'public' as const,
+				purchasableBy,
+				restrictVisibilityToLinkedInvitations: false,
+				restrictPurchaseToLinkedInvitations: false,
+				restrictedToMembershipTiersIds: [],
+				excludedMembershipTiersIds: [],
+				membershipTiers: [],
+				salesPaused: false,
+				isPending: false
+			}
+		});
+	}
+
+	it.each(['members', 'invited'] as const)('describes the select for a %s tier', (choice) => {
+		renderAudience(choice);
+		expect(note()).toBeInTheDocument();
+		expect(document.getElementById('purchasable-by')).toHaveAccessibleDescription(
+			m['tierForm.limitsSkipStaff']()
+		);
+	});
+
+	it('is gone for a public tier', () => {
+		renderAudience('public');
+		expect(note()).not.toBeInTheDocument();
+		expect(document.getElementById('purchasable-by')).not.toHaveAttribute('aria-describedby');
 	});
 });

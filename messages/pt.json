@@ -6819,7 +6819,8 @@
 	},
 	"ticketTierList": {
 		"ticketOptions": "Opções de bilhete",
-		"signInToClaim": "Inicia sessão para obter o teu bilhete"
+		"signInToClaim": "Inicia sessão para obter o teu bilhete",
+		"runsEventNote": "Podes obter todos os bilhetes à venda porque organizas este evento. As outras pessoas só obtêm os bilhetes que lhes são destinados."
 	},
 	"ticketingStep": {
 		"ticketingOptions": "Opções de bilhética",
@@ -6965,6 +6966,7 @@
 		"confirm": "Eliminar nível"
 	},
 	"tierForm": {
+		"limitsSkipStaff": "Estes limites nunca se aplicam a ti: os proprietários e a equipa podem obter qualquer bilhete que esteja à venda.",
 		"pauseSales": "Pausar vendas",
 		"pauseSalesHelp": "Esconde este bilhete do checkout no Revel até retomares. O período de vendas não muda. Se o evento estiver publicado noutro sítio, também fica escondido lá na próxima atualização.",
 		"descriptionOptional": "Descrição (opcional)",

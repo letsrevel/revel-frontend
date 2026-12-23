@@ -434,6 +434,7 @@
 		cart={canUseCart ? cart : undefined}
 		quickBuyDisabled={purchaseFlow.isProcessing}
 		{eventRemaining}
+		viewerRunsEvent={data.isOwner || data.isStaff}
 		compliance={event.compliance}
 		onPickSeats={canUseCart
 			? (tier) => {

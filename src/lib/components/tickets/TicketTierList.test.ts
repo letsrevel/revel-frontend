@@ -26,6 +26,7 @@ function renderList(props: Record<string, unknown> = {}) {
 			tiers: [makeTier()],
 			isAuthenticated: true,
 			membershipTier: null,
+			viewerRunsEvent: false,
 			onSelectTier: vi.fn(),
 			...props
 		}
