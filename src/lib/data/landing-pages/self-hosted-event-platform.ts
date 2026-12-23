@@ -33,7 +33,7 @@ export const selfHostedEventPlatformEN: LandingPageContent = {
 			icon: 'euro',
 			title: 'No Platform Fee',
 			description:
-				"Our 1.5% + €0.25 only applies on the hosted version. On your own server you pay for hosting and, if you sell online, Stripe's processing fee."
+				"Our fee (1.5% + €0.25 on ticket orders, 1.5% with no fixed fee on membership payments) only applies on the hosted version. On your own server you pay for hosting and, if you sell online, Stripe's processing fee."
 		},
 		{
 			icon: 'code',
@@ -94,7 +94,7 @@ export const selfHostedEventPlatformEN: LandingPageContent = {
 		{
 			question: 'How is it different from your hosted version?',
 			answer:
-				"It's the same code. On the hosted version we run the servers, the updates and the backups, and take 1.5% + €0.25 on online payments. When you self-host, all of that is yours to handle, including setting up optional services like email, wallet passes or the Eventbrite integration with your own credentials."
+				"It's the same code. On the hosted version we run the servers, the updates and the backups, and take 1.5% + €0.25 on ticket orders and 1.5% with no fixed fee on membership payments. When you self-host, all of that is yours to handle, including setting up optional services like email, wallet passes or the Eventbrite integration with your own credentials."
 		},
 		{
 			question: 'Which languages does it support?',
@@ -143,7 +143,7 @@ export const selfHostedEventPlatformDE: LandingPageContent = {
 			icon: 'euro',
 			title: 'Keine Plattformgebühr',
 			description:
-				'Unsere 1,5% + 0,25€ fallen nur in der gehosteten Version an. Auf deinem eigenen Server zahlst du fürs Hosting und, wenn du online verkaufst, die Transaktionsgebühr von Stripe.'
+				'Unsere Gebühr (1,5% + 0,25€ bei Ticketbestellungen, 1,5% ohne Fixbetrag bei Mitgliedschaftszahlungen) fällt nur in der gehosteten Version an. Auf deinem eigenen Server zahlst du fürs Hosting und, wenn du online verkaufst, die Transaktionsgebühr von Stripe.'
 		},
 		{
 			icon: 'code',
@@ -205,7 +205,7 @@ export const selfHostedEventPlatformDE: LandingPageContent = {
 		{
 			question: 'Was ist anders als bei eurer gehosteten Version?',
 			answer:
-				'Es ist derselbe Code. In der gehosteten Version kümmern wir uns um Server, Updates und Backups und nehmen 1,5% + 0,25€ auf Online-Zahlungen. Wenn du selbst hostest, liegt all das bei dir, auch die Einrichtung optionaler Dienste wie E-Mail, Wallet-Pässe oder die Eventbrite-Integration mit deinen eigenen Zugangsdaten.'
+				'Es ist derselbe Code. In der gehosteten Version kümmern wir uns um Server, Updates und Backups und nehmen 1,5% + 0,25€ auf Ticketbestellungen und 1,5% ohne Fixbetrag auf Mitgliedschaftszahlungen. Wenn du selbst hostest, liegt all das bei dir, auch die Einrichtung optionaler Dienste wie E-Mail, Wallet-Pässe oder die Eventbrite-Integration mit deinen eigenen Zugangsdaten.'
 		},
 		{
 			question: 'Welche Sprachen werden unterstützt?',
@@ -254,7 +254,7 @@ export const selfHostedEventPlatformES: LandingPageContent = {
 			icon: 'euro',
 			title: 'Sin comisión de plataforma',
 			description:
-				'Nuestro 1,5 % + 0,25 € solo se aplica en la versión alojada. En tu propio servidor pagas el alojamiento y, si vendes online, la comisión de procesamiento de Stripe.'
+				'Nuestra comisión (1,5 % + 0,25 € en los pedidos de entradas, 1,5 % sin importe fijo en los pagos de membresías) solo se aplica en la versión alojada. En tu propio servidor pagas el alojamiento y, si vendes online, la comisión de procesamiento de Stripe.'
 		},
 		{
 			icon: 'code',
@@ -316,7 +316,7 @@ export const selfHostedEventPlatformES: LandingPageContent = {
 		{
 			question: '¿En qué se diferencia de vuestra versión alojada?',
 			answer:
-				'Es el mismo código. En la versión alojada nos encargamos de los servidores, las actualizaciones y las copias de seguridad, y cobramos 1,5 % + 0,25 € por los pagos online. Si lo alojas por tu cuenta, todo eso queda en tus manos, incluida la configuración de servicios opcionales como el correo, los pases para wallet o la integración con Eventbrite con tus propias credenciales.'
+				'Es el mismo código. En la versión alojada nos encargamos de los servidores, las actualizaciones y las copias de seguridad, y cobramos el 1,5 % + 0,25 € por los pedidos de entradas y el 1,5 % sin importe fijo por los pagos de membresías. Si lo alojas por tu cuenta, todo eso queda en tus manos, incluida la configuración de servicios opcionales como el correo, los pases para wallet o la integración con Eventbrite con tus propias credenciales.'
 		},
 		{
 			question: '¿Qué idiomas admite?',
@@ -365,7 +365,7 @@ export const selfHostedEventPlatformPT: LandingPageContent = {
 			icon: 'euro',
 			title: 'Sem comissão de plataforma',
 			description:
-				'A nossa comissão de 1,5 % + 0,25 € só se aplica na versão alojada. No teu próprio servidor pagas o alojamento e, se venderes online, a taxa de processamento do Stripe.'
+				'A nossa comissão (1,5 % + 0,25 € nas encomendas de bilhetes, 1,5 % sem valor fixo nos pagamentos de adesões) só se aplica na versão alojada. No teu próprio servidor pagas o alojamento e, se venderes online, a taxa de processamento do Stripe.'
 		},
 		{
 			icon: 'code',
@@ -427,7 +427,7 @@ export const selfHostedEventPlatformPT: LandingPageContent = {
 		{
 			question: 'Qual é a diferença em relação à vossa versão alojada?',
 			answer:
-				'É o mesmo código. Na versão alojada tratamos nós dos servidores, das atualizações e das cópias de segurança, e ficamos com 1,5 % + 0,25 € nos pagamentos online. Quando alojas por conta própria, tudo isso fica a teu cargo, incluindo configurar serviços opcionais como o email, os passes para wallet ou a integração com o Eventbrite com as tuas próprias credenciais.'
+				'É o mesmo código. Na versão alojada tratamos nós dos servidores, das atualizações e das cópias de segurança, e ficamos com 1,5 % + 0,25 € nas encomendas de bilhetes e 1,5 % sem valor fixo nos pagamentos de adesões. Quando alojas por conta própria, tudo isso fica a teu cargo, incluindo configurar serviços opcionais como o email, os passes para wallet ou a integração com o Eventbrite com as tuas próprias credenciais.'
 		},
 		{
 			question: 'Que idiomas suporta?',
@@ -476,7 +476,7 @@ export const selfHostedEventPlatformIT: LandingPageContent = {
 			icon: 'euro',
 			title: 'Zero commissioni di piattaforma',
 			description:
-				"Il nostro 1,5% + €0,25 si applica solo alla versione hosted. Sul tuo server paghi l'hosting e, se vendi online, la commissione di elaborazione di Stripe."
+				"La nostra commissione (1,5% + €0,25 sugli ordini di biglietti, 1,5% senza quota fissa sui pagamenti delle membership) si applica solo alla versione hosted. Sul tuo server paghi l'hosting e, se vendi online, la commissione di elaborazione di Stripe."
 		},
 		{
 			icon: 'code',
@@ -538,7 +538,7 @@ export const selfHostedEventPlatformIT: LandingPageContent = {
 		{
 			question: 'In cosa è diverso dalla vostra versione hosted?',
 			answer:
-				"È lo stesso codice. Nella versione hosted gestiamo noi server, aggiornamenti e backup, e tratteniamo 1,5% + €0,25 sui pagamenti online. Se fai self-hosting, tutto questo spetta a te, compresa la configurazione dei servizi opzionali come email, pass per il wallet o l'integrazione con Eventbrite, con le tue credenziali."
+				"È lo stesso codice. Nella versione hosted gestiamo noi server, aggiornamenti e backup, e tratteniamo l'1,5% + €0,25 sugli ordini di biglietti e l'1,5% senza quota fissa sui pagamenti delle membership. Se fai self-hosting, tutto questo spetta a te, compresa la configurazione dei servizi opzionali come email, pass per il wallet o l'integrazione con Eventbrite, con le tue credenziali."
 		},
 		{
 			question: 'Quali lingue supporta?',
@@ -587,7 +587,7 @@ export const selfHostedEventPlatformFR: LandingPageContent = {
 			icon: 'euro',
 			title: 'Zéro commission de plateforme',
 			description:
-				'Nos 1,5 % + 0,25 € ne s’appliquent qu’à la version hébergée. Sur ton propre serveur, tu paies l’hébergement et, si tu vends en ligne, les frais de traitement de Stripe.'
+				'Nos frais (1,5 % + 0,25 € sur les commandes de billets, 1,5 % sans montant fixe sur les paiements d’adhésion) ne s’appliquent qu’à la version hébergée. Sur ton propre serveur, tu paies l’hébergement et, si tu vends en ligne, les frais de traitement de Stripe.'
 		},
 		{
 			icon: 'code',
@@ -649,7 +649,7 @@ export const selfHostedEventPlatformFR: LandingPageContent = {
 		{
 			question: 'Qu’est-ce qui change par rapport à votre version hébergée ?',
 			answer:
-				'C’est le même code. Sur la version hébergée, nous gérons les serveurs, les mises à jour et les sauvegardes, et nous prenons 1,5 % + 0,25 € sur les paiements en ligne. En auto-hébergement, tout ça est à ta charge, y compris la configuration des services optionnels comme l’e-mail, les passes Wallet ou l’intégration Eventbrite avec tes propres identifiants.'
+				'C’est le même code. Sur la version hébergée, nous gérons les serveurs, les mises à jour et les sauvegardes, et nous prenons 1,5 % + 0,25 € sur les commandes de billets et 1,5 % sans montant fixe sur les paiements d’adhésion. En auto-hébergement, tout ça est à ta charge, y compris la configuration des services optionnels comme l’e-mail, les passes Wallet ou l’intégration Eventbrite avec tes propres identifiants.'
 		},
 		{
 			question: 'Quelles langues sont disponibles ?',

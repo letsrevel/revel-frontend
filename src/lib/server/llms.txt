@@ -6,6 +6,7 @@
 
 - Free events, RSVPs, memberships without payment, questionnaires and all organizer tools cost nothing.
 - Paid tickets sold online: 1.5% + €0.25 per transaction to Revel, charged once per checkout rather than per ticket, plus Stripe's card fees. No monthly fee, no setup fee.
+- Paid memberships paid online: 1.5%, no fixed fee, plus Stripe's card fees.
 - Door sales and bank transfers: no platform fee.
 - Payments run through Stripe Connect directly to the organizer's own Stripe account; the organizer is the merchant of record.
 - Self-hosting is free under the MIT license.
