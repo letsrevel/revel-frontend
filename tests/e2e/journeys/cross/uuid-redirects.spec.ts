@@ -81,7 +81,7 @@ test.describe('UUID → slug redirects (Stripe opaque returns) @p1', () => {
 	});
 
 	test('membership UUID path resolves a PRIVATE org for its owner', async ({ browser }) => {
-		const org = await createOrganization(); // default: private visibility
+		const org = await createOrganization(); // default: staff-only visibility
 		const ownerPage = await pageAs(browser, org.owner);
 		await ownerPage.goto(`/org/${org.id}/membership?e2e_probe=1`);
 		await expect(ownerPage).toHaveURL(endsWith(`/org/${org.slug}/membership?e2e_probe=1`));

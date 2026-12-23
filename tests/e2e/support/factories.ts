@@ -119,6 +119,18 @@ export interface CreatedEvent {
 }
 
 /**
+ * The backend refuses a live event in an organization that is less visible than
+ * the event needs (409 `org_visibility_too_low`), and new organizations are
+ * staff-only. `org_visibility` on create-event raises the organization only when
+ * it is below the need, and never lowers it. Ask for the lowest value that
+ * satisfies the rule, so that a throwaway org stays as hidden as it can.
+ */
+function lowestOrgVisibilityFor(eventVisibility: unknown): 'unlisted' | 'members-only' | undefined {
+	if (eventVisibility === 'staff-only') return undefined;
+	return eventVisibility === 'members-only' ? 'members-only' : 'unlisted';
+}
+
+/**
  * API-create an OPEN, public event (owned by a seeded org owner — or, when
  * `owner` is a ThrowawayUser, by that user on their own org), optionally
  * with an immediately-purchasable free tier. Specs use this instead of relying
@@ -141,19 +153,20 @@ export async function createTicketedEvent(
 	const start = new Date(Date.now() + 7 * dayMs);
 	const end = new Date(start.getTime() + 3 * 60 * 60 * 1000);
 
+	const body: Record<string, unknown> = {
+		name,
+		start: start.toISOString(),
+		end: end.toISOString(),
+		status: 'open',
+		event_type: 'public',
+		visibility: 'public',
+		requires_ticket: true,
+		max_attendees: 500,
+		...options.event
+	};
 	const event = await api.post<{ id: string; slug: string }>(
 		`/api/organization-admin/${orgSlug}/create-event`,
-		{
-			name,
-			start: start.toISOString(),
-			end: end.toISOString(),
-			status: 'open',
-			event_type: 'public',
-			visibility: 'public',
-			requires_ticket: true,
-			max_attendees: 500,
-			...options.event
-		}
+		{ ...body, org_visibility: lowestOrgVisibilityFor(body.visibility) }
 	);
 
 	let freeTierId: string | undefined;
@@ -228,9 +241,10 @@ export async function createOrganization(
 	options: {
 		acceptMembershipRequests?: boolean;
 		contactEmail?: string;
-		/** New orgs default to PRIVATE visibility, which also hides their public
+		/** New orgs default to STAFF-ONLY visibility, which also hides their public
 		 * series pages (series visibility derives from the org's) — set this for
-		 * specs that browse the org's public surfaces as an outsider. */
+		 * specs that browse the org's public surfaces as an outsider. A live event
+		 * raises the org only as far as it needs (see `createTicketedEvent`). */
 		publicVisibility?: boolean;
 	} = {}
 ): Promise<CreatedOrg> {

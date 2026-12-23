@@ -160,6 +160,30 @@ async function arrangeBoard(): Promise<Board> {
 	};
 }
 
+/**
+ * Record the body of the next approve request, from inside the page.
+ * `request.postDataJSON()` cannot do it: the API client clones each
+ * authenticated request (to replay it after a token renewal), and Chromium does
+ * not expose a cloned request's body to Playwright — it reads as `null`.
+ * Returns a reader that waits until the request is sent.
+ */
+async function captureApproveBody(page: Page): Promise<() => Promise<string>> {
+	let resolve: (body: string) => void;
+	const captured = new Promise<string>((done) => (resolve = done));
+	await page.exposeFunction('e2eApproveBody', (body: string) => resolve(body));
+	await page.evaluate(() => {
+		const hooked = window as unknown as { e2eApproveBody: (body: string) => void };
+		const originalFetch = window.fetch.bind(window);
+		window.fetch = async (input, init) => {
+			if (input instanceof Request && input.url.includes('/approve') && input.method === 'POST') {
+				hooked.e2eApproveBody(await input.clone().text());
+			}
+			return originalFetch(input, init);
+		};
+	});
+	return () => captured;
+}
+
 test.describe('j27 requests admin @p2', () => {
 	test('the six status filters slice the application board', async ({ browser }) => {
 		test.setTimeout(180_000);
@@ -245,16 +269,13 @@ test.describe('j27 requests admin @p2', () => {
 		await expect(page.getByText('Tier: General membership')).toBeVisible();
 
 		const approveModal = page.getByRole('dialog', { name: 'Approve Membership Request' });
-		const approveCall = page.waitForRequest(
-			(request) => request.url().includes('/approve') && request.method() === 'POST'
-		);
+		const approveBody = await captureApproveBody(page);
 		await page.getByRole('button', { name: `Approve request from ${name}` }).click();
 
 		// The contract: an EMPTY body. The application already carries its tier and
 		// the backend resolves it — sending a tier_id here would let the UI
 		// overrule the member's choice with tiers[0].
-		const request = await approveCall;
-		expect(request.postDataJSON()).toEqual({});
+		expect(JSON.parse(await approveBody())).toEqual({});
 
 		// No picker, at any point: not while the mutation was in flight, and not
 		// after it settled. (Two tiers exist — a tier-less row here WOULD open one.)
