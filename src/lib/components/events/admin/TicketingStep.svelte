@@ -49,6 +49,7 @@
 		end?: string | null;
 		check_in_starts_at?: string | null;
 		check_in_ends_at?: string | null;
+		check_in_lead_minutes?: number;
 	}
 
 	// Shape of a validation error item returned by the backend (loc/msg pairs).
@@ -589,7 +590,8 @@
 			start: formData.start ?? '',
 			end: formData.end,
 			checkInStart: formData.check_in_starts_at,
-			checkInEnd: formData.check_in_ends_at
+			checkInEnd: formData.check_in_ends_at,
+			checkInLeadMinutes: formData.check_in_lead_minutes
 		}}
 		onClose={handleCloseTierForm}
 	/>

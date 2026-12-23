@@ -127,7 +127,7 @@ describe('isResolvedWindowEmpty', () => {
 	const base = {
 		eventStart: '2026-10-10T20:00',
 		eventEnd: '2026-10-11T02:00',
-		eventCheckInStart: null,
+		eventOpens: '2026-10-10T19:00',
 		eventCheckInEnd: null,
 		opensOffset: null,
 		closesOffset: null
@@ -141,14 +141,16 @@ describe('isResolvedWindowEmpty', () => {
 		expect(isResolvedWindowEmpty({ ...base, opensOffset: 7 * 60 })).toBe(true);
 	});
 
-	it('flags a closes offset before the inherited event check-in start', () => {
-		expect(
-			isResolvedWindowEmpty({
-				...base,
-				eventCheckInStart: '2026-10-10T19:00',
-				closesOffset: -120
-			})
-		).toBe(true);
+	it.each([
+		[-30, false],
+		[-60, true],
+		[-120, true]
+	])('compares a closes offset of %i with the inherited opening', (closesOffset, empty) => {
+		expect(isResolvedWindowEmpty({ ...base, closesOffset })).toBe(empty);
+	});
+
+	it('stays quiet when the opening side cannot be resolved', () => {
+		expect(isResolvedWindowEmpty({ ...base, eventOpens: '', closesOffset: -120 })).toBe(false);
 	});
 
 	it('flags equal open and close', () => {

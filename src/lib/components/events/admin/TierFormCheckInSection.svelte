@@ -14,6 +14,7 @@
 		splitMinutes,
 		type TierCheckInEventContext
 	} from './check-in-offset';
+	import { resolveCheckInOpeningLocal } from './check-in-lead';
 
 	interface Props {
 		/** Picked `datetime-local` values; '' = inherit the event's check-in window. */
@@ -72,7 +73,11 @@
 			isResolvedWindowEmpty({
 				eventStart,
 				eventEnd: eventContext.end,
-				eventCheckInStart: eventContext.checkInStart,
+				eventOpens: resolveCheckInOpeningLocal({
+					start: eventStart,
+					check_in_starts_at: eventContext.checkInStart,
+					check_in_lead_minutes: eventContext.checkInLeadMinutes
+				}),
 				eventCheckInEnd: eventContext.checkInEnd,
 				opensOffset: opensAt ? offsetFromPicked(eventStart, opensAt) : null,
 				closesOffset: closesAt ? offsetFromPicked(eventStart, closesAt) : null

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import {
 	checkInAfterEndWarning,
 	eventDeadlineWarnings,
@@ -220,6 +220,59 @@ describe('C2 deadlines after the event end', () => {
 		expect(checkInAfterEndWarning({ end, check_in_starts_at: '2030-06-01T18:00:00Z' })).toBeNull();
 		expect(checkInAfterEndWarning({ end, check_in_starts_at: end })).toBeNull();
 	});
+	describe('check-in that opens a lead time before the start', () => {
+		const start = '2030-06-01T18:00:00Z';
+		const fires = (input: Parameters<typeof checkInAfterEndWarning>[0]) =>
+			checkInAfterEndWarning({ start, end, ...input })?.id === 'C2-checkin';
+
+		// Lead 120: check-in opens at 16:00.
+		it.each([
+			['earlier than the opening', '2030-06-01T15:00:00Z', true],
+			['at the opening', '2030-06-01T16:00:00Z', true],
+			['later than the opening', '2030-06-01T17:00:00Z', false]
+		])('checks an end %s', (_, check_in_ends_at, expected) => {
+			expect(fires({ check_in_lead_minutes: 120, check_in_ends_at })).toBe(expected);
+		});
+
+		it('handles a lead of 0 and an unknown lead (60 minutes)', () => {
+			const check_in_ends_at = '2030-06-01T17:30:00Z';
+			expect(fires({ check_in_lead_minutes: 0, check_in_ends_at })).toBe(true);
+			expect(fires({ check_in_ends_at })).toBe(false);
+			expect(fires({ check_in_ends_at: '2030-06-01T17:00:00Z' })).toBe(true);
+			expect(fires({ check_in_lead_minutes: null, check_in_ends_at: start })).toBe(false);
+		});
+
+		it('lets an exact opening win over the lead', () => {
+			expect(
+				fires({
+					check_in_starts_at: '2030-06-01T14:00:00Z',
+					check_in_lead_minutes: 60,
+					check_in_ends_at: '2030-06-01T15:00:00Z'
+				})
+			).toBe(false);
+		});
+
+		it('stays quiet without a start or without a check-in end', () => {
+			const check_in_ends_at = '2030-06-01T15:00:00Z';
+			expect(fires({ start: '', check_in_ends_at })).toBe(false);
+			// The event ends before check-in opens: still no warning.
+			expect(fires({ end: '2030-06-01T16:00:00Z', check_in_lead_minutes: 60 })).toBe(false);
+		});
+
+		it('counts the lead as elapsed time across a clock change', () => {
+			const previousTz = process.env.TZ;
+			process.env.TZ = 'Europe/Vienna';
+			onTestFinished(() => {
+				if (previousTz === undefined) delete process.env.TZ;
+				else process.env.TZ = previousTz;
+			});
+			// Clocks jump 02:00 → 03:00: two elapsed hours before 04:00 is 01:00.
+			const local = { start: '2030-03-31T04:00', end: '', check_in_lead_minutes: 120 };
+			expect(fires({ ...local, check_in_ends_at: '2030-03-31T01:30' })).toBe(false);
+			expect(fires({ ...local, check_in_ends_at: '2030-03-31T01:00' })).toBe(true);
+		});
+	});
+
 	it('rsvp_before and apply_before after the end', () => {
 		const w = rsvpAfterEndWarning({ end, rsvp_before: '2030-06-02T00:00:00Z' });
 		expect(w?.id).toBe('C2-rsvp');

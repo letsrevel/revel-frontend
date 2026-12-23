@@ -129,15 +129,22 @@ export function offsetPickerBounds(eventStartLocal: string): { min?: string; max
 
 /**
  * Whether the tier's RESOLVED check-in window is empty (closes at or before it
- * opens), applying the backend's per-field fallback: tier offset → the event's
- * check-in window → event start/end. Returns `false` whenever a side can't be
- * resolved from the form (e.g. an open-ended event with no check-in end), since
- * the backend is the authority and we only want a soft warning.
+ * opens), applying the backend's per-field fallback:
+ *
+ * - opens: tier offset → `eventOpens`, the event's resolved opening (its exact
+ *   check-in start, else the start minus the lead time; see
+ *   `resolveCheckInOpeningLocal`, which counts the lead as elapsed time);
+ * - closes: tier offset → the event's check-in end → the event end.
+ *
+ * Returns `false` whenever a side can't be resolved from the form (e.g. an
+ * open-ended event with no check-in end), since the backend is the authority
+ * and we only want a soft warning.
  */
 export function isResolvedWindowEmpty(input: {
 	eventStart: string;
 	eventEnd: string | null | undefined;
-	eventCheckInStart: string | null | undefined;
+	/** The event's resolved check-in opening as a `datetime-local`; '' = unknown. */
+	eventOpens: string;
 	eventCheckInEnd: string | null | undefined;
 	opensOffset: number | null;
 	closesOffset: number | null;
@@ -145,14 +152,12 @@ export function isResolvedWindowEmpty(input: {
 	const start = wallClockMinutes(input.eventStart);
 	if (start === null) return false;
 	const opens =
-		input.opensOffset !== null
-			? start + input.opensOffset
-			: (wallClockMinutes(input.eventCheckInStart) ?? start);
+		input.opensOffset !== null ? start + input.opensOffset : wallClockMinutes(input.eventOpens);
 	const closes =
 		input.closesOffset !== null
 			? start + input.closesOffset
 			: (wallClockMinutes(input.eventCheckInEnd) ?? wallClockMinutes(input.eventEnd));
-	if (closes === null) return false;
+	if (opens === null || closes === null) return false;
 	return closes <= opens;
 }
 
@@ -190,12 +195,14 @@ export function checkInOffsetPayload(
 	return formatIsoDuration(offset);
 }
 
-/** The event form's `datetime-local` values a tier's check-in offsets resolve against. */
+/** The event form values a tier's check-in window resolves against (times are `datetime-local`). */
 export interface TierCheckInEventContext {
 	start: string;
 	end?: string | null;
 	checkInStart?: string | null;
 	checkInEnd?: string | null;
+	/** How long before the start check-in opens when `checkInStart` is unset. */
+	checkInLeadMinutes?: number | null;
 }
 
 type StoredOffsets = {

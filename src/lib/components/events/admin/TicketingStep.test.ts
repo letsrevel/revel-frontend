@@ -160,3 +160,35 @@ describe('TicketingStep — max tickets per user', () => {
 		expect(onUpdate).toHaveBeenLastCalledWith({ max_tickets_per_user: 5 });
 	});
 });
+
+describe('TicketingStep — tier check-in window', () => {
+	it("passes the event's check-in lead time to the tier form", async () => {
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+				component: TicketingStep,
+				componentProps: {
+					eventId: 'event-1',
+					organizationSlug: 'org',
+					organizationStripeConnected: false,
+					formData: {
+						start: '2026-10-10T20:00',
+						end: '2026-10-11T02:00',
+						check_in_lead_minutes: 120
+					},
+					onUpdate: vi.fn(),
+					onBack: vi.fn(),
+					onNext: vi.fn()
+				}
+			}
+		});
+
+		await fireEvent.click(await screen.findByRole('button', { name: /add another tier/i }));
+		// Closes before the default opening (19:00) but after the event's (18:00).
+		await fireEvent.input(screen.getByLabelText('Check-in closes'), {
+			target: { value: '2026-10-10T18:30' }
+		});
+
+		expect(screen.queryByText(/close before it opens/)).not.toBeInTheDocument();
+	});
+});
