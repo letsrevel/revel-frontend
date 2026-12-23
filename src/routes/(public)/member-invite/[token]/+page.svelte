@@ -19,6 +19,7 @@
 		TriangleAlert
 	} from '@lucide/svelte';
 	import { CLAIM_CONFLICT_COPY } from '$lib/member-register/claim-conflict';
+	import { TOKEN_PAGE_REFERRER_POLICY } from '$lib/utils/referrer-policy';
 	import * as m from '$lib/paraglide/messages.js';
 
 	interface Props {
@@ -159,9 +160,10 @@
 
 <svelte:head>
 	<title>{m['memberInvite.title']()}</title>
-	<!-- Invitation tokens must never be indexed or leak through Referer. -->
+	<!-- Invitation tokens must never be indexed, and the path must never leak
+	     through Referer (only the origin is sent). -->
 	<meta name="robots" content="noindex,nofollow" />
-	<meta name="referrer" content="no-referrer" />
+	<meta name="referrer" content={TOKEN_PAGE_REFERRER_POLICY} />
 </svelte:head>
 
 <div class="container mx-auto max-w-2xl px-4 py-10 sm:py-14">

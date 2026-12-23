@@ -4,6 +4,7 @@ const api = vi.hoisted(() => ({ call: vi.fn() }));
 vi.mock('$lib/api/generated/sdk.gen', () => ({ ownershiptransfersCancelByToken: api.call }));
 vi.mock('$lib/server/logger', () => ({ log: { error: vi.fn(), warning: vi.fn() } }));
 
+import { strictSetHeaders } from '$lib/test-utils/strict-set-headers';
 import { load, actions } from './+page.server';
 
 const reply = (status: number, error?: unknown) => ({
@@ -40,11 +41,11 @@ describe('cancel link page load', () => {
 		await expect(load(loadEvent(undefined).event)).rejects.toMatchObject({ status: 404 });
 	});
 
-	it('sets no-store and no-referrer headers and calls no API', async () => {
+	it('sets no-store and strict-origin headers and calls no API', async () => {
 		const { event, setHeaders } = loadEvent(true);
 		await load(event);
 		expect(setHeaders).toHaveBeenCalledWith({
-			'Referrer-Policy': 'no-referrer',
+			'Referrer-Policy': 'strict-origin',
 			'Cache-Control': 'no-store'
 		});
 		expect(api.call).not.toHaveBeenCalled();
@@ -80,4 +81,27 @@ describe('cancel action', () => {
 		expect(out.status).toBe(400);
 		expect(api.call).not.toHaveBeenCalled();
 	});
+});
+
+describe('cancel link page native POST', () => {
+	it.each([200, 400])(
+		'runs the action then the load without a repeated header (%i)',
+		async (status) => {
+			api.call.mockResolvedValue(reply(status, { detail: 'x' }));
+			const { headers, setHeaders } = strictSetHeaders();
+			const body = new FormData();
+			body.set('token', 'tok-1');
+			await actions.cancel({
+				request: new Request('http://localhost/x?/cancel', { method: 'POST', body }),
+				fetch: vi.fn(),
+				setHeaders
+			} as unknown as Parameters<typeof actions.cancel>[0]);
+			await load({
+				parent: async () => ({ features: { ownership_transfer: true } }),
+				setHeaders,
+				url: new URL('http://localhost/x?/cancel')
+			} as unknown as Parameters<typeof load>[0]);
+			expect(headers).toEqual({ 'cache-control': 'no-store', 'referrer-policy': 'strict-origin' });
+		}
+	);
 });

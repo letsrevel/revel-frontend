@@ -43,6 +43,14 @@ describe('auth callback page', () => {
 		expect(spy).toHaveBeenCalledWith(window.history.state, '', '/auth/callback');
 	});
 
+	it('sends at most the origin as referrer', () => {
+		render(Page, { props: { data: {}, form: null } as never });
+		expect(document.head.querySelector('meta[name="referrer"]')).toHaveAttribute(
+			'content',
+			'strict-origin'
+		);
+	});
+
 	it('shows no account note for a guest', () => {
 		render(Page, {
 			props: { data: { confirm: { token: 't', currentEmail: null } }, form: null } as never

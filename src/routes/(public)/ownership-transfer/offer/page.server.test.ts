@@ -14,6 +14,7 @@ vi.mock('$lib/api/generated/sdk.gen', () => ({
 }));
 vi.mock('$lib/server/logger', () => ({ log: { error: vi.fn(), warning: vi.fn() } }));
 
+import { strictSetHeaders } from '$lib/test-utils/strict-set-headers';
 import { load, actions } from './+page.server';
 
 const reply = (status: number, data?: unknown, error?: unknown, headers?: HeadersInit) => ({
@@ -43,14 +44,15 @@ function loadEvent(opts: { flag?: boolean; search?: string; user?: unknown } = {
 function action(
 	name: 'accept' | 'decline',
 	fields: Record<string, string>,
-	user: unknown = { id: 'u1', accessToken: 'jwt' }
+	user: unknown = { id: 'u1', accessToken: 'jwt' },
+	setHeaders: (headers: Record<string, string>) => void = vi.fn()
 ) {
 	const body = new FormData();
 	for (const [k, v] of Object.entries(fields)) body.set(k, v);
 	return actions[name]({
 		request: new Request('http://localhost/x', { method: 'POST', body }),
 		fetch: vi.fn(),
-		setHeaders: vi.fn(),
+		setHeaders,
 		locals: { user }
 	} as unknown as Parameters<(typeof actions)['accept']>[0]) as Promise<{
 		status?: number;
@@ -194,4 +196,57 @@ describe('decline action', () => {
 		expect(out.data?.error).toContain('not valid any more');
 		expect(out.data?.action).toBe('decline');
 	});
+});
+
+describe('offer headers', () => {
+	const user = { id: 'u1', accessToken: 'jwt' };
+	const ready = () => api.preview.mockResolvedValue(reply(200, OFFER));
+
+	it.each([
+		['no token, signed out', {}, () => undefined],
+		['no token, signed in', { user }, () => undefined],
+		['ready, signed out', { search: '?token=abc' }, ready],
+		['ready, signed in', { search: '?token=abc', user }, ready],
+		[
+			'API refusal',
+			{ search: '?token=abc' },
+			() => api.preview.mockResolvedValue(reply(400, undefined, { code: 'invalid_token' }))
+		],
+		[
+			'thrown preview error',
+			{ search: '?token=abc' },
+			() => api.preview.mockRejectedValue(new Error('down'))
+		]
+	])('sets both headers on the load: %s', async (_name, opts, arrange) => {
+		arrange();
+		const event = loadEvent(opts);
+		await load(event);
+		expect(event.setHeaders).toHaveBeenCalledExactlyOnceWith({
+			'Cache-Control': 'no-store',
+			'Referrer-Policy': 'strict-origin'
+		});
+	});
+
+	const cases = [
+		['accept', 200],
+		['accept', 400],
+		['decline', 204],
+		['decline', 400]
+	] as const;
+
+	it.each(cases)(
+		'native POST %s (%i): the action sets no header and the load does not throw',
+		async (name, status) => {
+			api.accept.mockResolvedValue(reply(status, { completes_at: null }, { detail: 'x' }));
+			api.cancel.mockResolvedValue(reply(status, undefined, { detail: 'x' }));
+			const { headers, setHeaders } = strictSetHeaders();
+			await action(name, { token: 'tok', acknowledge: 'on' }, user, setHeaders);
+			expect(setHeaders).not.toHaveBeenCalled();
+			await load({
+				...loadEvent({ search: `?/${name}`, user }),
+				setHeaders
+			});
+			expect(headers).toEqual({ 'cache-control': 'no-store', 'referrer-policy': 'strict-origin' });
+		}
+	);
 });

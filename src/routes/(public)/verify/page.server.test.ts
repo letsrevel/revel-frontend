@@ -18,6 +18,7 @@ vi.mock('$lib/seo/server', () => ({ resolveLang: () => 'en' }));
 
 import { accountVerifyEmail } from '$lib/api/generated/sdk.gen';
 import { authObtainTokenWithOtp } from '$lib/api/client';
+import { strictSetHeaders } from '$lib/test-utils/strict-set-headers';
 import { load, actions } from './+page.server';
 
 const mockedVerify = vi.mocked(accountVerifyEmail);
@@ -366,7 +367,7 @@ describe('/verify 2FA challenge', () => {
 		expect(cookies.set).not.toHaveBeenCalled();
 		expect(event.setHeaders).toHaveBeenCalledWith({
 			'Cache-Control': 'no-store',
-			'Referrer-Policy': 'no-referrer'
+			'Referrer-Policy': 'strict-origin'
 		});
 	});
 
@@ -408,5 +409,41 @@ describe('/verify 2FA challenge', () => {
 		const out = await runOtp({ tempToken: 'tmp-1', code: '123456' });
 		expect(out.result).toMatchObject({ success: true, otpRestart: true });
 		expect(out.cookies.set).not.toHaveBeenCalled();
+	});
+});
+
+describe('/verify native POST', () => {
+	async function postThenLoad(
+		name: 'verify' | 'otp',
+		fields: Record<string, string>,
+		user?: { id: string }
+	) {
+		const { headers, setHeaders } = strictSetHeaders();
+		const { event } = verifyEvent(fields, {}, user);
+		await actions[name]({ ...event, setHeaders } as never);
+		await load({ ...loadArgs(`?/${name}`, user), setHeaders });
+		expect(headers).toEqual({ 'cache-control': 'no-store', 'referrer-policy': 'strict-origin' });
+	}
+
+	it('does not throw after a session mismatch', async () => {
+		await postThenLoad('verify', { token: 't', expectedUser: '' }, { id: 'u2' });
+	});
+
+	it('does not throw after a 2FA challenge', async () => {
+		mockedVerify.mockResolvedValue({
+			data: { user: { id: 'u' }, token: { token: 'tmp-1', type: 'otp' } },
+			error: undefined,
+			response: { ok: true, status: 200 }
+		} as never);
+		await postThenLoad('verify', { token: 't' });
+	});
+
+	it('does not throw after a throttled code', async () => {
+		vi.mocked(authObtainTokenWithOtp).mockResolvedValue({
+			data: undefined,
+			error: { detail: 'slow' },
+			response: new Response(null, { status: 429 })
+		} as never);
+		await postThenLoad('otp', { tempToken: 'tmp-1', code: '123456' });
 	});
 });

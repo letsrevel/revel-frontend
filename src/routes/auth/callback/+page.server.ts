@@ -2,7 +2,8 @@ import { fail, redirect, isRedirect, type Cookies } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { authOidcExchange } from '$lib/api/client';
 import { establishSession, sessionPersistence } from '$lib/server/session';
-import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
+import { completeOtpChallenge, isOtpChallenge } from '$lib/server/otp-challenge';
+import { tokenPageHeaders } from '$lib/server/token-page-headers';
 import { textField } from '$lib/server/form';
 import { readOidcBinding } from '$lib/server/oidc-binding';
 import { clearOidcFlow, OIDC_FLOW_COOKIE } from '$lib/server/oidc-flow';
@@ -46,7 +47,7 @@ async function redeem({ token, cookies, fetch, locals, setHeaders }: ExchangeArg
 		}
 
 		if (isOtpChallenge(data)) {
-			otpPageHeaders(setHeaders);
+			tokenPageHeaders(setHeaders);
 			return {
 				otp: {
 					tempToken: data.token,
@@ -106,7 +107,7 @@ export const load: PageServerLoad = async ({
 	// No flow cookie, or someone is already signed in: ask before signing in
 	// (and before replacing that session).
 	if (!cookies.get(OIDC_FLOW_COOKIE) || locals.user) {
-		otpPageHeaders(setHeaders);
+		tokenPageHeaders(setHeaders);
 		// The OIDC token carries no email, so the account to be signed in cannot be named.
 		return {
 			confirm: {
@@ -133,7 +134,7 @@ export const actions = {
 		// in or out): show the card again with the account that would be replaced.
 		const current = locals.user?.id ?? '';
 		if (textField(formData, 'expectedUser') !== current) {
-			otpPageHeaders(setHeaders);
+			tokenPageHeaders(setHeaders);
 			return {
 				confirm: {
 					token,
@@ -169,7 +170,7 @@ export const actions = {
 		if (result.kind === 'error') throw redirect(303, LOGIN_ERROR);
 
 		// throttled / invalid_code_format: the token is intact, stay on the step.
-		otpPageHeaders(setHeaders);
+		tokenPageHeaders(setHeaders);
 		return fail(result.kind === 'throttled' ? 429 : 400, {
 			errors: {
 				code:

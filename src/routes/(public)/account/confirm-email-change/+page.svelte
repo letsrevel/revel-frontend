@@ -74,6 +74,8 @@
 		if (key === 'throttled') return m['confirmEmailChange.error_throttled']();
 		return m['confirmEmailChange.error_generic']();
 	});
+	// Retrying needs the token, which a native POST drops from the URL.
+	const needsReopen = $derived(errors.form === 'throttled' || errors.form === 'generic');
 </script>
 
 <svelte:head>
@@ -186,7 +188,7 @@
 			{/if}
 		</div>
 	</AuthBandLayout>
-{:else if !token}
+{:else if !token && !formErrorMessage}
 	<AuthBandLayout
 		width="lg"
 		chip={invalidChip}
@@ -207,40 +209,42 @@
 		width="lg"
 		chip={confirmChip}
 		title={m['confirmEmailChange.confirm_heading']()}
-		subtitle={m['confirmEmailChange.confirm_intro']({ brand })}
+		subtitle={token ? m['confirmEmailChange.confirm_intro']({ brand }) : undefined}
 	>
-		<!-- Warning box: highlight/20 + border are decorative; title/body stay
-		     on foreground/muted-foreground, both already-audited pairs. -->
-		<div
-			class="rounded-lg border-2 border-highlight/40 bg-highlight/20 p-6 shadow-poster dark:border-highlight/50 dark:bg-highlight/25"
-			role="region"
-			aria-labelledby="confirmEmailChange_warning_title"
-		>
-			<div class="flex items-start gap-3">
-				<AlertTriangle
-					class="mt-0.5 h-5 w-5 flex-shrink-0 text-highlight-foreground dark:text-highlight"
-					aria-hidden="true"
-				/>
-				<div class="flex-1 space-y-2">
-					<h2 id="confirmEmailChange_warning_title" class="font-bold text-foreground">
-						{m['confirmEmailChange.confirm_warningTitle']()}
-					</h2>
-					<p class="text-sm text-muted-foreground">
-						{m['confirmEmailChange.confirm_warningBody']()}
-					</p>
-					<ul class="space-y-1 text-sm text-muted-foreground">
-						<li class="flex gap-2">
-							<span aria-hidden="true">•</span>
-							<span>{m['confirmEmailChange.confirm_warningBullet1']({ brand })}</span>
-						</li>
-						<li class="flex gap-2">
-							<span aria-hidden="true">•</span>
-							<span>{m['confirmEmailChange.confirm_warningBullet2']()}</span>
-						</li>
-					</ul>
+		{#if token}
+			<!-- Warning box: highlight/20 + border are decorative; title/body stay
+			     on foreground/muted-foreground, both already-audited pairs. -->
+			<div
+				class="rounded-lg border-2 border-highlight/40 bg-highlight/20 p-6 shadow-poster dark:border-highlight/50 dark:bg-highlight/25"
+				role="region"
+				aria-labelledby="confirmEmailChange_warning_title"
+			>
+				<div class="flex items-start gap-3">
+					<AlertTriangle
+						class="mt-0.5 h-5 w-5 flex-shrink-0 text-highlight-foreground dark:text-highlight"
+						aria-hidden="true"
+					/>
+					<div class="flex-1 space-y-2">
+						<h2 id="confirmEmailChange_warning_title" class="font-bold text-foreground">
+							{m['confirmEmailChange.confirm_warningTitle']()}
+						</h2>
+						<p class="text-sm text-muted-foreground">
+							{m['confirmEmailChange.confirm_warningBody']()}
+						</p>
+						<ul class="space-y-1 text-sm text-muted-foreground">
+							<li class="flex gap-2">
+								<span aria-hidden="true">•</span>
+								<span>{m['confirmEmailChange.confirm_warningBullet1']({ brand })}</span>
+							</li>
+							<li class="flex gap-2">
+								<span aria-hidden="true">•</span>
+								<span>{m['confirmEmailChange.confirm_warningBullet2']()}</span>
+							</li>
+						</ul>
+					</div>
 				</div>
 			</div>
-		</div>
+		{/if}
 
 		{#if formErrorMessage}
 			<div role="alert" class="rounded-md border border-destructive bg-destructive/10 p-4">
@@ -256,47 +260,52 @@
 					</div>
 				{/if}
 			</div>
+			{#if !token && needsReopen}
+				<p class="text-sm text-muted-foreground">{m['ownershipTransfer.link.reopenHint']()}</p>
+			{/if}
 		{/if}
 
-		<form
-			method="POST"
-			action="?/confirmEmailChange"
-			use:enhance={() => {
-				if (isSubmitting) return;
-				isSubmitting = true;
-				return async ({ result }) => {
-					isSubmitting = false;
-					await applyAction(result);
-					await afterTokensRotated(result);
-				};
-			}}
-			class="space-y-4"
-		>
-			<input type="hidden" name="token" value={token} />
-			{#if returnHost}
-				<input type="hidden" name="return_host" value={returnHost} />
-			{/if}
+		{#if token}
+			<form
+				method="POST"
+				action="?/confirmEmailChange"
+				use:enhance={() => {
+					if (isSubmitting) return;
+					isSubmitting = true;
+					return async ({ result }) => {
+						isSubmitting = false;
+						await applyAction(result);
+						await afterTokensRotated(result);
+					};
+				}}
+				class="space-y-4"
+			>
+				<input type="hidden" name="token" value={token} />
+				{#if returnHost}
+					<input type="hidden" name="return_host" value={returnHost} />
+				{/if}
 
-			<div class="flex gap-3">
-				<a
-					href={resolve('/(public)', {})}
-					class="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-				>
-					{m['confirmEmailChange.confirm_cancel']()}
-				</a>
-				<button
-					type="submit"
-					disabled={isSubmitting}
-					class="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-				>
-					{#if isSubmitting}
-						<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
-						<span>{m['confirmEmailChange.confirm_submitting']()}</span>
-					{:else}
-						<span>{m['confirmEmailChange.confirm_submit']()}</span>
-					{/if}
-				</button>
-			</div>
-		</form>
+				<div class="flex gap-3">
+					<a
+						href={resolve('/(public)', {})}
+						class="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+					>
+						{m['confirmEmailChange.confirm_cancel']()}
+					</a>
+					<button
+						type="submit"
+						disabled={isSubmitting}
+						class="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+					>
+						{#if isSubmitting}
+							<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
+							<span>{m['confirmEmailChange.confirm_submitting']()}</span>
+						{:else}
+							<span>{m['confirmEmailChange.confirm_submit']()}</span>
+						{/if}
+					</button>
+				</div>
+			</form>
+		{/if}
 	</AuthBandLayout>
 {/if}

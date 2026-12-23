@@ -51,7 +51,7 @@ describe('member-invite page (#1171)', () => {
 		);
 		expect(document.head.querySelector('meta[name="referrer"]')).toHaveAttribute(
 			'content',
-			'no-referrer'
+			'strict-origin'
 		);
 	});
 
