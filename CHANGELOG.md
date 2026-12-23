@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.64.0] - 2026-12-23
+
 ### Added
 - Event and series pages end with one line: "Powered by Revel. Organizing something yourself? See how it works", with a link to the home page. People who already organize on Revel do not see it, and custom domains and embeds keep their own line.
 
