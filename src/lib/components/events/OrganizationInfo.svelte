@@ -32,10 +32,10 @@
 		>;
 		isAuthenticated: boolean;
 		isMember: boolean;
-		membershipTier?: MembershipTierSchema | null;
-		membershipStatus?: MembershipStatus | null;
-		isOwner?: boolean;
-		isStaff?: boolean;
+		membershipTier: MembershipTierSchema | null;
+		membershipStatus: MembershipStatus | null;
+		isOwner: boolean;
+		isStaff: boolean;
 		class?: string;
 	}
 
@@ -43,10 +43,10 @@
 		organization,
 		isAuthenticated,
 		isMember,
-		membershipTier = null,
-		membershipStatus = null,
-		isOwner = false,
-		isStaff = false,
+		membershipTier,
+		membershipStatus,
+		isOwner,
+		isStaff,
 		class: className
 	}: Props = $props();
 

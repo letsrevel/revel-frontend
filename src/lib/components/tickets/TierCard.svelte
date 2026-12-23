@@ -25,13 +25,13 @@
 	interface Props {
 		tier: TierSchemaWithId;
 		isAuthenticated: boolean;
-		hasTicket?: boolean;
-		isEligible?: boolean;
+		hasTicket: boolean;
+		isEligible: boolean;
 		/** The viewer's membership tier. Required: an omitted value refuses every restricted tier. */
 		membershipTier: MembershipTierSchema | null;
-		canAttendWithoutLogin?: boolean;
+		canAttendWithoutLogin: boolean;
 		/** Per-tier remaining tickets info (from my-status endpoint) */
-		tierRemainingInfo?: TierRemainingTicketsSchema;
+		tierRemainingInfo: TierRemainingTicketsSchema | undefined;
 		/** The event's IANA timezone, so sales windows render event-local (#474). */
 		timezone?: string | null;
 		/**
@@ -70,26 +70,26 @@
 		onSelectTier: (tier: TierSchemaWithId) => void;
 		/** `event.compliance.online_payment === 'blocked'` (#1001): card checkout
 		 * would be refused, so an online tier can't be bought here. */
-		onlineBlocked?: boolean;
+		onlineBlocked: boolean;
 		/** Priced tickets are reservations (events held in Italy, #1069). */
-		reservationOnly?: boolean;
+		reservationOnly: boolean;
 	}
 
 	const {
 		tier,
 		isAuthenticated,
-		hasTicket = false,
-		isEligible = true,
+		hasTicket,
+		isEligible,
 		membershipTier,
-		canAttendWithoutLogin = false,
+		canAttendWithoutLogin,
 		tierRemainingInfo,
 		timezone,
 		capacityDisclosed = true,
 		quickBuy,
 		pickSeats,
 		onSelectTier,
-		onlineBlocked = false,
-		reservationOnly = false
+		onlineBlocked,
+		reservationOnly
 	}: Props = $props();
 
 	const loginHref = $derived(loginHrefFor(page.url));

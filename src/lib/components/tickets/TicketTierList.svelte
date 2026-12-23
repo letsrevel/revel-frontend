@@ -26,18 +26,18 @@
 	interface Props {
 		tiers: TierSchemaWithId[];
 		isAuthenticated: boolean;
-		hasTicket?: boolean;
-		userStatus?: UserEventStatus | null;
+		hasTicket: boolean;
+		userStatus: UserEventStatus | null;
 		/** The viewer's membership tier. Required: an omitted value refuses every restricted tier. */
 		membershipTier: MembershipTierSchema | null;
-		eventId?: string;
-		eventSlug?: string;
-		organizationSlug?: string;
-		eventName?: string;
-		eventTokenDetails?: EventTokenPreviewSchema | null;
-		canAttendWithoutLogin?: boolean;
+		eventId: string;
+		eventSlug: string;
+		organizationSlug: string;
+		eventName: string;
+		eventTokenDetails: EventTokenPreviewSchema | null;
+		canAttendWithoutLogin: boolean;
 		/** Per-tier remaining tickets info (from my-status endpoint) */
-		tierRemainingTickets?: TierRemainingTicketsSchema[];
+		tierRemainingTickets: TierRemainingTicketsSchema[] | undefined;
 		/** The event's IANA timezone, so tier sales windows & deadlines render event-local (#474). */
 		timezone?: string | null;
 		/** The event's `visibility_settings.show_capacity` (#825) — see TierCard. */
@@ -49,7 +49,7 @@
 		 * checkout is in flight so quantities can't change mid-submit. */
 		quickBuyDisabled?: boolean;
 		/** Event-level shared remaining budget (BE #901); null = no cap / unknown. */
-		eventRemaining?: number | null;
+		eventRemaining: number | null;
 		onSelectTier: (tier: TierSchemaWithId) => void;
 		/** Map-first entry point (#679): opens the whole-venue seating overview. */
 		onViewSeatingMap?: () => void;
@@ -60,13 +60,13 @@
 		 * (page body + dialog), so each mount needs its own id. */
 		headingId?: string;
 		/** The event's country rules (#1001): hides the card option when blocked. */
-		compliance?: EventComplianceSchema | null;
+		compliance: EventComplianceSchema | null | undefined;
 	}
 
 	const {
 		tiers,
 		isAuthenticated,
-		hasTicket = false,
+		hasTicket,
 		userStatus,
 		membershipTier,
 		eventId,
@@ -74,18 +74,18 @@
 		organizationSlug,
 		eventName,
 		eventTokenDetails,
-		canAttendWithoutLogin = false,
+		canAttendWithoutLogin,
 		tierRemainingTickets,
 		timezone,
 		capacityDisclosed = true,
 		cart,
 		quickBuyDisabled = false,
-		eventRemaining = null,
+		eventRemaining,
 		onSelectTier,
 		onViewSeatingMap,
 		onPickSeats,
 		headingId = 'ticket-tiers',
-		compliance = null
+		compliance
 	}: Props = $props();
 
 	const loginHref = $derived(loginHrefFor(page.url));

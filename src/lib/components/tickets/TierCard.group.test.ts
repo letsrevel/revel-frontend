@@ -25,6 +25,7 @@ function renderCard(tier: TierSchemaWithId, withStepper = false) {
 		props: {
 			tier,
 			isAuthenticated: true,
+			isEligible: true,
 			onSelectTier: vi.fn(),
 			quickBuy: withStepper
 				? { quantity: 0, max: 5, joinBlock: null, onSetQuantity: vi.fn(), disabled: false }

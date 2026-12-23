@@ -36,22 +36,22 @@
 		tiers: PublicMembershipTierSchema[];
 		isAuthenticated: boolean;
 		/** The viewer's standing in the org, from the server load. */
-		isMember?: boolean;
-		membershipTier?: MembershipTierSchema | null;
-		membershipStatus?: MembershipStatus | null;
-		isOwner?: boolean;
-		isStaff?: boolean;
+		isMember: boolean;
+		membershipTier: MembershipTierSchema | null;
+		membershipStatus: MembershipStatus | null;
+		isOwner: boolean;
+		isStaff: boolean;
 	}
 
 	const {
 		organization,
 		tiers,
 		isAuthenticated,
-		isMember = false,
-		membershipTier = null,
-		membershipStatus = null,
-		isOwner = false,
-		isStaff = false
+		isMember,
+		membershipTier,
+		membershipStatus,
+		isOwner,
+		isStaff
 	}: Props = $props();
 
 	const accessToken = $derived(authStore.accessToken);

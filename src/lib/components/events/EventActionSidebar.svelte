@@ -36,10 +36,10 @@
 		event: EventDetailSchema;
 		userStatus: UserEventStatus | null;
 		isAuthenticated: boolean;
-		userPermissions?: OrganizationPermissionsSchema | null;
-		eventTokenDetails?: EventTokenPreviewSchema | null;
+		userPermissions: OrganizationPermissionsSchema | null;
+		eventTokenDetails: EventTokenPreviewSchema | null;
 		variant?: 'sidebar' | 'card';
-		canAttendWithoutLogin?: boolean;
+		canAttendWithoutLogin: boolean;
 		onGetTicketsClick?: () => void;
 		onShowTicketClick?: () => void;
 		onResumePayment?: () => void;
@@ -57,7 +57,7 @@
 		userPermissions,
 		eventTokenDetails,
 		variant = 'sidebar',
-		canAttendWithoutLogin = false,
+		canAttendWithoutLogin,
 		onGetTicketsClick,
 		onShowTicketClick,
 		onResumePayment,
