@@ -29,6 +29,7 @@
 	import { isNonDefaultVisibility } from '$lib/utils/event-visibility';
 	import type { OrganizationQuestionnaireInListSchema } from '$lib/api/generated';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { untrack } from 'svelte';
 
 	interface Props {
 		formData: Partial<EventCreateSchema> & {
@@ -139,6 +140,14 @@
 			formData.is_virtual || formData.vat_country_code || vatCountryMismatch ? 'taxes' : null
 		].filter((s): s is string => s !== null)
 	);
+
+	// A refused check-in field must not stay hidden in the collapsed "advanced" section.
+	const hasCheckInError = $derived(
+		Object.keys(validationErrors).some((key) => key.startsWith('check_in_'))
+	);
+	$effect(() => {
+		if (hasCheckInError) untrack(() => openSections.add('advanced'));
+	});
 
 	// Tag draft state — owned here (not in DetailsStepTagsInput) so a half-typed
 	// tag draft survives collapsing/reopening the Advanced accordion, which
@@ -338,7 +347,7 @@
 		{#if isSectionOpen('advanced')}
 			<div class="space-y-4 p-4">
 				{#if formData.requires_ticket}
-					<CheckInFields {formData} {onUpdate} />
+					<CheckInFields {formData} {onUpdate} {validationErrors} />
 				{/if}
 
 				<!-- Potluck Open -->

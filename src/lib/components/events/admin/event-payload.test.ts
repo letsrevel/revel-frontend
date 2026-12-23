@@ -337,3 +337,46 @@ describe('buildEditorUpdateData max_tickets_per_user', () => {
 		expect(payload.max_tickets_per_user).toBe(3);
 	});
 });
+
+// be#1996. `check_in_lead_minutes` is used only while `check_in_starts_at` is null,
+// the API refuses `null` for it, and an omitted value keeps the stored one.
+describe('check-in lead write semantics', () => {
+	const builders = {
+		'wizard step 1': (f: EventFormPayloadData) => buildWizardStep1UpdateData(f),
+		'wizard step 2': (f: EventFormPayloadData) => buildWizardStep2UpdateData(f),
+		editor: (f: EventFormPayloadData) => buildEditorUpdateData(f, START_ISO),
+		'recurring template': (f: EventFormPayloadData) =>
+			buildRecurringTemplateCreateData(f, NAME, START_ISO, CITY_ID)
+	};
+	const EXACT_LOCAL = '2026-08-01T17:15';
+
+	for (const [label, build] of Object.entries(builders)) {
+		it(`${label}: sends a chosen lead with no exact time`, () => {
+			const payload = build({ check_in_lead_minutes: 120, check_in_starts_at: null });
+			expect(payload.check_in_lead_minutes).toBe(120);
+			expect(payload.check_in_starts_at).toBeNull();
+		});
+
+		it(`${label}: sends a lead of 0 (at event start)`, () => {
+			expect(build({ check_in_lead_minutes: 0 }).check_in_lead_minutes).toBe(0);
+		});
+
+		it(`${label}: sends the exact time and keeps the stored lead`, () => {
+			const payload = build({ check_in_lead_minutes: 45, check_in_starts_at: EXACT_LOCAL });
+			expect(payload.check_in_starts_at).toBe(toISOString(EXACT_LOCAL));
+			expect(payload.check_in_lead_minutes).toBe(45);
+		});
+
+		it(`${label}: drops the exact time when the organizer goes back to a lead`, () => {
+			const exact = { check_in_lead_minutes: 45, check_in_starts_at: EXACT_LOCAL };
+			const payload = build({ ...exact, check_in_lead_minutes: 30, check_in_starts_at: null });
+			expect(payload.check_in_starts_at).toBeNull();
+			expect(payload.check_in_lead_minutes).toBe(30);
+		});
+
+		it(`${label}: leaves an unknown lead out of the JSON`, () => {
+			const json = JSON.parse(JSON.stringify(build({})));
+			expect(json).not.toHaveProperty('check_in_lead_minutes');
+		});
+	}
+});

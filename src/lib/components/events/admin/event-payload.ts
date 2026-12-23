@@ -49,6 +49,14 @@ function visibilitySettingsForWrite(
 }
 
 /**
+ * The check-in lead to write. `undefined` omits the field: the API refuses `null`,
+ * and a default filled in here would overwrite the stored lead on an update.
+ */
+function checkInLeadForWrite(formData: EventFormPayloadData): number | undefined {
+	return formData.check_in_lead_minutes ?? undefined;
+}
+
+/**
  * Build the create-event payload (essential fields only). Identical between
  * EventWizard and EventEditor. `name`/`startIso` are passed explicitly because
  * callers validate them (non-null) before invoking.
@@ -129,6 +137,7 @@ export function buildRecurringTemplateCreateData(
 		invitation_message: formData.invitation_message?.trim() || null,
 		check_in_starts_at: toISOString(formData.check_in_starts_at),
 		check_in_ends_at: toISOString(formData.check_in_ends_at),
+		check_in_lead_minutes: checkInLeadForWrite(formData),
 		potluck_open: formData.potluck_open ?? false,
 		accept_invitation_requests: formData.accept_invitation_requests ?? false,
 		accept_rsvp_notes: formData.accept_rsvp_notes ?? false,
@@ -174,6 +183,7 @@ export function buildWizardStep1UpdateData(
 		invitation_message: formData.invitation_message || null,
 		check_in_starts_at: toISOString(formData.check_in_starts_at),
 		check_in_ends_at: toISOString(formData.check_in_ends_at),
+		check_in_lead_minutes: checkInLeadForWrite(formData),
 		potluck_open: formData.potluck_open || false,
 		accept_invitation_requests: formData.accept_invitation_requests || false,
 		accept_rsvp_notes: formData.accept_rsvp_notes || false,
@@ -216,6 +226,7 @@ export function buildWizardStep2UpdateData(
 		invitation_message: formData.invitation_message || null,
 		check_in_starts_at: toISOString(formData.check_in_starts_at),
 		check_in_ends_at: toISOString(formData.check_in_ends_at),
+		check_in_lead_minutes: checkInLeadForWrite(formData),
 		potluck_open: formData.potluck_open || false,
 		accept_invitation_requests: formData.accept_invitation_requests || false,
 		accept_rsvp_notes: formData.accept_rsvp_notes || false,
@@ -265,6 +276,7 @@ export function buildEditorUpdateData(
 		invitation_message: formData.invitation_message || null,
 		check_in_starts_at: toISOString(formData.check_in_starts_at),
 		check_in_ends_at: toISOString(formData.check_in_ends_at),
+		check_in_lead_minutes: checkInLeadForWrite(formData),
 		potluck_open: formData.potluck_open || false,
 		accept_invitation_requests: formData.accept_invitation_requests || false,
 		accept_rsvp_notes: formData.accept_rsvp_notes || false,

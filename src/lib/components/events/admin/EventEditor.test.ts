@@ -465,3 +465,34 @@ describe('EventEditor: resource hydration (#1470)', () => {
 		}
 	});
 });
+
+describe('EventEditor: check-in opening survives an untouched save (be#1996)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		sdk.eventpublicdetailsListResources.mockResolvedValue({ data: { results: [] } });
+		sdk.questionnaireListOrgQuestionnaires.mockResolvedValue({ data: { results: [] } });
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(saved('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(saved('"v3"', {}));
+		sdk.eventadmincoreUpdateEventFaq.mockResolvedValue(saved('"v3f"', {}));
+	});
+
+	async function savedBody(extra: Partial<EventDetailSchema>) {
+		mount({ existingEvent: { ...event, ...extra } });
+		await clickSave();
+		await waitFor(() => expect(sdk.eventadmincoreUpdateEvent).toHaveBeenCalledTimes(1));
+		return sdk.eventadmincoreUpdateEvent.mock.calls[0][0].body;
+	}
+
+	it('sends the stored lead unchanged', async () => {
+		const body = await savedBody({ check_in_lead_minutes: 45, check_in_starts_at: null });
+		expect(body.check_in_lead_minutes).toBe(45);
+		expect(body.check_in_starts_at).toBeNull();
+	});
+
+	it('sends the stored exact time (same instant) with its lead', async () => {
+		const exact = '2030-06-01T16:15:00Z';
+		const body = await savedBody({ check_in_lead_minutes: 45, check_in_starts_at: exact });
+		expect(new Date(body.check_in_starts_at).getTime()).toBe(new Date(exact).getTime());
+		expect(body.check_in_lead_minutes).toBe(45);
+	});
+});

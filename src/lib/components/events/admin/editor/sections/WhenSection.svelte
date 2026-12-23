@@ -43,7 +43,7 @@
 	const checkInWarnings = $derived.by(() => {
 		const warning = checkInAfterEndWarning(formData);
 		return compactWarnings([
-			warning && withFix(warning, 'check-in-starts', () => m['adminWarnings.fixCheckIn']())
+			warning && withFix(warning, 'check-in-opens', () => m['adminWarnings.fixCheckIn']())
 		]);
 	});
 
@@ -142,7 +142,7 @@
 	{#if mode === 'edit'}
 		{#if formData.requires_ticket}
 			<EditorSubGroup title={m['eventEditor.subCheckIn']()}>
-				<CheckInFields {formData} {onUpdate} />
+				<CheckInFields {formData} {onUpdate} {validationErrors} />
 			</EditorSubGroup>
 		{/if}
 
@@ -150,7 +150,7 @@
 		<AdminWarningList
 			warnings={formData.requires_ticket ? checkInWarnings : []}
 			entityId={eventId ?? undefined}
-			fallbackFocusId="check-in-starts"
+			fallbackFocusId="check-in-opens"
 			class="-mt-3"
 		/>
 

@@ -35,7 +35,8 @@
 	import EventResources from './EventResources.svelte';
 	import TicketingStep from './TicketingStep.svelte';
 	import { orgVatContextFrom } from './tier-vat';
-	import { SaveStepError } from './editor/save-errors';
+	import { SaveStepError, fieldErrorsFrom, refusalMessage } from './editor/save-errors';
+	import { scrollToFirstInvalid } from '$lib/utils/scroll';
 	import { Save } from '@lucide/svelte';
 
 	interface Props {
@@ -139,6 +140,7 @@
 		invitation_message: existingEvent?.invitation_message || '',
 		check_in_starts_at: toDateTimeLocal(existingEvent?.check_in_starts_at) || null,
 		check_in_ends_at: toDateTimeLocal(existingEvent?.check_in_ends_at) || null,
+		check_in_lead_minutes: existingEvent?.check_in_lead_minutes,
 		potluck_open: existingEvent?.potluck_open || false,
 		accept_invitation_requests: existingEvent?.accept_invitation_requests || false,
 		accept_rsvp_notes: existingEvent?.accept_rsvp_notes || false,
@@ -225,6 +227,12 @@
 	// Validation errors
 	let validationErrors = $state<Record<string, string>>({});
 
+	function showFieldErrors(error: Error): void {
+		if (!(error instanceof SaveStepError) || !error.fieldErrors) return;
+		validationErrors = error.fieldErrors;
+		scrollToFirstInvalid();
+	}
+
 	// Create event mutation
 	const createEventMutation = createMutation(() => ({
 		mutationFn: async (data: EventCreateSchema) => {
@@ -234,7 +242,10 @@
 			});
 
 			if (!response.data) {
-				throw new Error(m['eventWizard.error_failedToCreate']());
+				throw new SaveStepError(
+					refusalMessage(response.error, m['eventWizard.error_failedToCreate']()),
+					{ fieldErrors: fieldErrorsFrom(response.error) }
+				);
 			}
 
 			return response.data;
@@ -248,6 +259,7 @@
 		},
 		onError: (error: Error) => {
 			errorMessage = error.message || m['eventWizard.error_failedToCreate']();
+			showFieldErrors(error);
 		}
 	}));
 
@@ -260,7 +272,10 @@
 			});
 
 			if (!response.data) {
-				throw new Error(m['eventWizard.error_failedToUpdate']());
+				throw new SaveStepError(
+					refusalMessage(response.error, m['eventWizard.error_failedToUpdate']()),
+					{ fieldErrors: fieldErrorsFrom(response.error) }
+				);
 			}
 
 			return response.data;
@@ -273,6 +288,7 @@
 		},
 		onError: (error: Error) => {
 			errorMessage = error.message || m['eventWizard.error_failedToUpdate']();
+			showFieldErrors(error);
 		}
 	}));
 

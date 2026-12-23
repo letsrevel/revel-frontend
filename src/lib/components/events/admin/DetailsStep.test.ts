@@ -268,3 +268,31 @@ describe('DetailsStep — Taxes section', () => {
 		expect(screen.queryByText(/differs from your organization/i)).not.toBeInTheDocument();
 	});
 });
+
+// be#1996. The check-in fields live in the collapsed "Advanced" section.
+describe('DetailsStep — refused check-in field', () => {
+	function renderTicketed(validationErrors: Record<string, string> = {}) {
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient(),
+				component: DetailsStep,
+				componentProps: {
+					formData: { city_id: 1, requires_ticket: true },
+					validationErrors,
+					onUpdate: vi.fn(),
+					onUpdateImages: vi.fn()
+				}
+			}
+		});
+	}
+
+	it('keeps Advanced closed without an error', () => {
+		renderTicketed();
+		expect(document.getElementById('check-in-opens')).toBeNull();
+	});
+
+	it('opens Advanced and shows the error at the field', () => {
+		renderTicketed({ check_in_ends_at: 'Ends too early.' });
+		expect(document.getElementById('check-in-ends-error')).toHaveTextContent('Ends too early.');
+	});
+});

@@ -32,6 +32,12 @@
 		OrgVisibilityCancelled
 	} from '$lib/components/organization/org-visibility-prompt.svelte';
 	import { createRecurringSeries } from './series-requests';
+	import {
+		recurringErrorMessage,
+		recurringFieldErrors,
+		splitRecurringErrors
+	} from './recurring-wizard-errors';
+	import { tick } from 'svelte';
 	import type {
 		EventCreateSchema,
 		CitySchema,
@@ -375,11 +381,10 @@
 				prompt: orgVisibilityPrompt,
 				onOrgChanged: () => (orgChanged = true),
 				toError: (payload) => {
-					const errorPayload = payload as Record<string, unknown>;
-					const err = new Error(extractErrorMessage(errorPayload)) as Error & {
+					const err = new Error(recurringErrorMessage(payload)) as Error & {
 						fieldErrors?: Record<string, string>;
 					};
-					err.fieldErrors = extractFieldErrors(errorPayload);
+					err.fieldErrors = recurringFieldErrors(payload);
 					return err;
 				}
 			});
@@ -395,61 +400,24 @@
 				{ invalidateAll: orgChanged }
 			);
 		},
-		onError: (error: Error & { fieldErrors?: Record<string, string> }) => {
+		onError: async (error: Error & { fieldErrors?: Record<string, string> }) => {
 			// The organizer dismissed the visibility prompt: stay on the form, silently.
 			if (error instanceof OrgVisibilityCancelled) return;
-			if (error.fieldErrors && Object.keys(error.fieldErrors).length > 0) {
-				// Split field errors into step A (event) vs step B (recurrence)
-				const evErrors: Record<string, string> = {};
-				const rcErrors: Record<string, string> = {};
-				for (const [key, msg] of Object.entries(error.fieldErrors)) {
-					if (key.startsWith('event.') || key === 'name' || key === 'start' || key === 'city_id') {
-						const trimmed = key.replace(/^event\./, '');
-						evErrors[trimmed] = msg;
-					} else if (key.startsWith('recurrence.')) {
-						rcErrors[key.replace(/^recurrence\./, '')] = msg;
-					} else {
-						rcErrors[key] = msg;
-					}
-				}
-				if (Object.keys(evErrors).length > 0) {
-					validationErrors = evErrors;
-					currentStep = 'event';
-					scrollToFirstInvalid();
-				}
-				if (Object.keys(rcErrors).length > 0) {
-					recurrenceErrors = rcErrors;
-				}
+			const { event, recurrence } = splitRecurringErrors(error.fieldErrors ?? {});
+			if (Object.keys(recurrence).length > 0) {
+				recurrenceErrors = recurrence;
+			}
+			if (Object.keys(event).length > 0) {
+				validationErrors = event;
+				currentStep = 'event';
+				// The event step's fields are not mounted on the recurrence step.
+				await tick();
+				scrollToFirstInvalid();
 			}
 			errorBanner = error.message || m['recurringEvents.error.422Generic']();
 			toast.error(errorBanner);
 		}
 	}));
-
-	function extractErrorMessage(payload: Record<string, unknown>): string {
-		if (typeof payload.detail === 'string') return payload.detail;
-		if (Array.isArray(payload.errors) && payload.errors.length > 0) {
-			const first = payload.errors[0];
-			if (first && typeof first === 'object' && 'msg' in first && typeof first.msg === 'string') {
-				return first.msg;
-			}
-		}
-		return m['recurringEvents.error.422Generic']();
-	}
-
-	function extractFieldErrors(payload: Record<string, unknown>): Record<string, string> {
-		const out: Record<string, string> = {};
-		if (!Array.isArray(payload.errors)) return out;
-		for (const entry of payload.errors) {
-			if (!entry || typeof entry !== 'object') continue;
-			const loc = (entry as { loc?: unknown }).loc;
-			const msg = (entry as { msg?: unknown }).msg;
-			if (!Array.isArray(loc) || typeof msg !== 'string') continue;
-			const path = loc.filter((p) => p !== 'body').join('.');
-			if (path) out[path] = msg;
-		}
-		return out;
-	}
 
 	function submit(): void {
 		if (!validateRecurrence()) {
