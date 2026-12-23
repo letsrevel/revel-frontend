@@ -6966,7 +6966,7 @@
 		"confirm": "Stufe löschen"
 	},
 	"tierForm": {
-		"limitsSkipStaff": "Diese Einschränkungen gelten nie für dich: Inhaber*innen und Mitarbeitende können jedes Ticket bekommen, das im Verkauf ist.",
+		"limitsSkipStaff": "Diese Einschränkungen gelten nie für dich: Inhaber*innen und Team können jedes Ticket bekommen, das im Verkauf ist.",
 		"pauseSales": "Verkauf pausieren",
 		"pauseSalesHelp": "Verbirgt dieses Ticket im Revel-Checkout, bis du den Verkauf fortsetzt. Der Verkaufszeitraum bleibt unverändert. Ist das Event anderswo eingetragen, wird es dort bei der nächsten Aktualisierung ebenfalls verborgen.",
 		"descriptionOptional": "Beschreibung (optional)",
