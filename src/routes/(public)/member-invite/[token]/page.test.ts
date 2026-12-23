@@ -218,6 +218,15 @@ describe('member-invite page (#1171)', () => {
 		}
 	);
 
+	it.each<[InvitePreview['status'], ClaimResult, string]>([
+		['not_found', { outcome: 'unauthenticated' }, 'Invitation not found'],
+		['throttled', { outcome: 'error' }, 'Too many attempts']
+	])('preview %s after a native POST wins over the claim result %j', (status, claim, title) => {
+		renderPage({ preview: { status } as InvitePreview, signedIn: true, claim });
+		expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+		expect(screen.queryByTestId('member-invite-result')).not.toBeInTheDocument();
+	});
+
 	it('success falls back to the slug when the org name is unknown', () => {
 		renderPage({
 			preview: { status: 'not_found' },

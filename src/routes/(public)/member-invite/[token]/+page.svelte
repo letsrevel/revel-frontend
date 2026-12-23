@@ -64,6 +64,13 @@
 			claim?.outcome === 'not_found'
 	);
 
+	// A native POST runs the preview again. When that fails, the claim's own answer
+	// wins, but a dead invitation (404) wins over "log in again".
+	const claimWins = $derived(
+		preview.status !== 'ok' &&
+			(terminal || (claim?.outcome === 'unauthenticated' && preview.status !== 'not_found'))
+	);
+
 	// A claimed token is consumed, so on success the preview (re-run by load
 	// after a no-JS POST) is a 404: the success view reads only the claim result.
 	const successOrgName = $derived(
@@ -186,8 +193,7 @@
 				</div>
 			</CardContent>
 		</Card>
-	{:else if claim && resultCopy && preview.status !== 'ok' && (terminal || claim.outcome === 'unauthenticated')}
-		<!-- A native POST runs the preview again. When that fails, the claim's own answer still wins. -->
+	{:else if claim && resultCopy && claimWins}
 		<PageHeader
 			volume="celebration"
 			kicker={m['memberInvite.kicker']()}
