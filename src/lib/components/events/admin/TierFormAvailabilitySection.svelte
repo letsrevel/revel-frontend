@@ -91,6 +91,7 @@
 	);
 	const describedByIds = $derived(
 		[
+			purchasableBy !== 'public' ? 'purchasable-by-staff-hint' : '',
 			nonMembersVisibilityConflict ? 'purchasable-by-conflict-hint' : '',
 			grantsMembership ? 'purchasable-by-grants-hint' : ''
 		]
@@ -249,6 +250,11 @@
 			{m['tierForm.nonMembersOnly']()}
 		</option>
 	</select>
+	{#if purchasableBy !== 'public'}
+		<p id="purchasable-by-staff-hint" class="mt-1 text-xs text-muted-foreground">
+			{m['tierForm.limitsSkipStaff']()}
+		</p>
+	{/if}
 	{#if nonMembersVisibilityConflict}
 		<p
 			id="purchasable-by-conflict-hint"

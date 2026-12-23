@@ -50,6 +50,8 @@
 		quickBuyDisabled?: boolean;
 		/** Event-level shared remaining budget (BE #901); null = no cap / unknown. */
 		eventRemaining: number | null;
+		/** The viewer is owner or staff of the organization; they skip purchase limits. */
+		viewerRunsEvent: boolean;
 		onSelectTier: (tier: TierSchemaWithId) => void;
 		/** Map-first entry point (#679): opens the whole-venue seating overview. */
 		onViewSeatingMap?: () => void;
@@ -81,6 +83,7 @@
 		cart,
 		quickBuyDisabled = false,
 		eventRemaining,
+		viewerRunsEvent,
 		onSelectTier,
 		onViewSeatingMap,
 		onPickSeats,
@@ -101,6 +104,16 @@
 	const visibleTiers = $derived(tiers.filter((tier) => tier.payment_method !== 'hidden'));
 
 	const hasTiers = $derived(visibleTiers.length > 0);
+
+	// Limits an organizer skips; without a note they read them as a bug.
+	const showRunsEventNote = $derived(
+		viewerRunsEvent &&
+			visibleTiers.some(
+				(tier) =>
+					(!!tier.purchasable_by && tier.purchasable_by !== 'public') ||
+					!!tier.restricted_to_membership_tiers?.length
+			)
+	);
 
 	// Check if any tier uses online payment
 	// Demo test-card hint only when a card checkout is actually on offer (#1001).
@@ -181,6 +194,12 @@
 					{timezone}
 				/>
 			</div>
+		{/if}
+
+		{#if showRunsEventNote}
+			<p class="mb-4 text-sm text-muted-foreground">
+				{m['ticketTierList.runsEventNote']()}
+			</p>
 		{/if}
 
 		<div class="space-y-4">

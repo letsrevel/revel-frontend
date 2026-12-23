@@ -490,3 +490,30 @@ describe('event page purchase rules: seating map (18)', () => {
 		expect(mapButton()).not.toBeInTheDocument();
 	});
 });
+
+describe('event page purchase rules: note for owners and staff', () => {
+	const note = () => screen.queryByText(m['ticketTierList.runsEventNote']());
+
+	it.each<[string, Viewer, TicketTierSchema]>([
+		['owner, members tier', { ...user, role: 'owner' }, tier('Entry', membersTier)],
+		['staff, invited tier', { ...user, role: 'staff' }, tier('Entry', invitedTier)],
+		[
+			'owner, public tier restricted to Gold',
+			{ ...user, role: 'owner' },
+			tier('Entry', { restricted_to_membership_tiers: [GOLD] })
+		]
+	])('shows for %s', async (_name, viewer, offered) => {
+		await visit({ viewer, tiers: [offered] });
+		expect(note()).toBeInTheDocument();
+	});
+
+	it.each<[string, Viewer, TicketTierSchema]>([
+		['a member', member(), tier('Entry', membersTier)],
+		['a signed-out visitor', guest, no('Entry', membersTier)],
+		['an owner when no ticket is limited', { ...user, role: 'owner' }, tier('Entry')]
+	])('is absent for %s', async (_name, viewer, offered) => {
+		await visit({ viewer, tiers: [offered] });
+		expect(screen.getByText('Entry')).toBeInTheDocument();
+		expect(note()).not.toBeInTheDocument();
+	});
+});

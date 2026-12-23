@@ -6819,7 +6819,8 @@
 	},
 	"ticketTierList": {
 		"ticketOptions": "Opzioni Biglietto",
-		"signInToClaim": "Accedi per ottenere il tuo biglietto"
+		"signInToClaim": "Accedi per ottenere il tuo biglietto",
+		"runsEventNote": "Poiché gestisci questo evento, puoi ottenere anche i biglietti riservati a determinate persone. Le altre persone ottengono solo i biglietti destinati a loro."
 	},
 	"ticketingStep": {
 		"ticketingOptions": "Opzioni di biglietteria",
@@ -6965,6 +6966,7 @@
 		"confirm": "Elimina livello"
 	},
 	"tierForm": {
+		"limitsSkipStaff": "Questi limiti non valgono mai per te: proprietari e staff possono ottenere qualsiasi biglietto in vendita.",
 		"pauseSales": "Metti in pausa le vendite",
 		"pauseSalesHelp": "Nasconde questo biglietto dal checkout su Revel finché non riprendi. Il periodo di vendita non cambia. Se l'evento è pubblicato altrove, viene nascosto anche lì al prossimo aggiornamento.",
 		"descriptionOptional": "Descrizione (facoltativo)",

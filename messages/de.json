@@ -6819,7 +6819,8 @@
 	},
 	"ticketTierList": {
 		"ticketOptions": "Ticketoptionen",
-		"signInToClaim": "Melde dich an, um dein Ticket zu erhalten"
+		"signInToClaim": "Melde dich an, um dein Ticket zu erhalten",
+		"runsEventNote": "Weil du dieses Event organisierst, kannst du auch Tickets bekommen, die auf bestimmte Personen beschränkt sind. Andere bekommen nur die Tickets, die für sie bestimmt sind."
 	},
 	"ticketingStep": {
 		"ticketingOptions": "Ticketoptionen",
@@ -6965,6 +6966,7 @@
 		"confirm": "Stufe löschen"
 	},
 	"tierForm": {
+		"limitsSkipStaff": "Diese Einschränkungen gelten nie für dich: Inhaber*innen und Team können jedes Ticket bekommen, das im Verkauf ist.",
 		"pauseSales": "Verkauf pausieren",
 		"pauseSalesHelp": "Verbirgt dieses Ticket im Revel-Checkout, bis du den Verkauf fortsetzt. Der Verkaufszeitraum bleibt unverändert. Ist das Event anderswo eingetragen, wird es dort bei der nächsten Aktualisierung ebenfalls verborgen.",
 		"descriptionOptional": "Beschreibung (optional)",
