@@ -3,6 +3,7 @@ import { getApiFailure, type ApiResultLike } from '$lib/server/api-result';
 import { textField } from '$lib/server/form';
 import { transferErrorMessage } from '$lib/utils/ownership-transfer';
 import { log } from '$lib/server/logger';
+import { tokenPageHeaders } from '$lib/server/token-page-headers';
 import type { Features } from '$lib/utils/features';
 
 /** The data a link action hands back to the page. Never holds a token or a code. */
@@ -19,7 +20,8 @@ export interface LinkActionData {
 
 /**
  * Shared guard of every ownership transfer link page: the platform flag off is a
- * 404, and the page is never cached or leaked through the Referer header.
+ * 404, the page is never cached, and its URL (with the token) is never sent in
+ * a Referer header.
  */
 export async function guardTransferLinkPage(event: {
 	parent: () => Promise<{ features?: Features | null }>;
@@ -27,7 +29,7 @@ export async function guardTransferLinkPage(event: {
 }): Promise<void> {
 	const { features } = await event.parent();
 	if (features?.ownership_transfer !== true) throw error(404);
-	event.setHeaders({ 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' });
+	tokenPageHeaders(event.setHeaders);
 }
 
 type TransferResult = ApiResultLike & {

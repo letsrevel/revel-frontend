@@ -13,7 +13,8 @@ import { getApiFailure, linkTokenFailureMessage } from '$lib/server/api-result';
 import { pendingInvitationTarget } from '$lib/server/token-claim';
 import { log } from '$lib/server/logger';
 import { sessionPersistence } from '$lib/server/session';
-import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
+import { completeOtpChallenge, isOtpChallenge } from '$lib/server/otp-challenge';
+import { tokenPageHeaders } from '$lib/server/token-page-headers';
 import { textField } from '$lib/server/form';
 import { resolveReturnTarget } from '$lib/server/tenant-canonical';
 import { buildSeo } from '$lib/seo';
@@ -96,7 +97,7 @@ export const load: PageServerLoad = async ({ url, request, locals, setHeaders })
 		};
 	}
 
-	otpPageHeaders(setHeaders);
+	tokenPageHeaders(setHeaders);
 	return {
 		seo,
 		confirm: {
@@ -127,7 +128,7 @@ export const actions = {
 		// Continue would really replace.
 		const current = locals.user?.id ?? '';
 		if (textField(formData, 'expectedUser') !== current) {
-			otpPageHeaders(setHeaders);
+			tokenPageHeaders(setHeaders);
 			return {
 				confirm: {
 					token,
@@ -150,7 +151,7 @@ export const actions = {
 
 				// 2FA account: the email is verified, the session waits for the code.
 				if (isOtpChallenge(tokens)) {
-					otpPageHeaders(setHeaders);
+					tokenPageHeaders(setHeaders);
 					return {
 						success: true,
 						error: null,
@@ -238,7 +239,7 @@ export const actions = {
 		}
 
 		// throttled / invalid_code_format: the token is intact, stay on the step.
-		otpPageHeaders(setHeaders);
+		tokenPageHeaders(setHeaders);
 		return fail(result.kind === 'throttled' ? 429 : 400, {
 			success: true,
 			errors: {

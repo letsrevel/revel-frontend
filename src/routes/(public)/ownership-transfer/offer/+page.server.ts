@@ -83,9 +83,10 @@ export const load: PageServerLoad = async ({
 	return { state: 'ready', signedIn, totpActive, offer: result.data };
 };
 
+// No setHeaders in the actions: a native POST runs the load in the same response,
+// and SvelteKit throws when a header is set twice.
 export const actions: Actions = {
-	accept: async ({ request, fetch, locals, setHeaders }) => {
-		setHeaders({ 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' });
+	accept: async ({ request, fetch, locals }) => {
 		const formData = await request.formData();
 		const token = textField(formData, 'token').trim();
 		if (!token) {
@@ -132,8 +133,7 @@ export const actions: Actions = {
 	},
 
 	// Declining posts the OFFER token to the cancel endpoint. Works signed in or out.
-	decline: async ({ request, fetch, setHeaders }) => {
-		setHeaders({ 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' });
+	decline: async ({ request, fetch }) => {
 		const outcome = await runTokenAction(
 			request,
 			(token) => ownershiptransfersCancelByToken({ body: { token }, fetch }),

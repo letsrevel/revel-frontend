@@ -95,6 +95,19 @@ describe('confirm-email-change typed link-token errors (BE #1373)', () => {
 		expect(screen.getByText('Questo indirizzo non è consentito.')).toBeInTheDocument();
 	});
 
+	it('shows the "already used" copy and the CTA for a 401 (used link)', async () => {
+		confirm.mockResolvedValue({
+			data: undefined,
+			error: { detail: 'Token is blacklisted.' },
+			response: new Response(null, { status: 401 })
+		});
+		const result = (await run()) as { status: number; data: Record<string, unknown> };
+		expect(result.status).toBe(401);
+		render(Page, { props: { form: result.data as never } });
+		expect(screen.getByText(m['confirmEmailChange.error_expired']())).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: m['confirmEmailChange.error_cta']() })).toBeVisible();
+	});
+
 	it('treats the legacy code-less "Invalid token:" detail as invalid, hiding the raw text', async () => {
 		await renderAfter400({ detail: 'Invalid token: boom' });
 		expect(screen.getByText(m['confirmEmailChange.error_invalid']())).toBeInTheDocument();

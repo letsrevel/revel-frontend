@@ -19,6 +19,7 @@
 		TriangleAlert
 	} from '@lucide/svelte';
 	import { CLAIM_CONFLICT_COPY } from '$lib/member-register/claim-conflict';
+	import { TOKEN_PAGE_REFERRER_POLICY } from '$lib/utils/referrer-policy';
 	import * as m from '$lib/paraglide/messages.js';
 
 	interface Props {
@@ -61,6 +62,13 @@
 		claim?.outcome === 'conflict' ||
 			claim?.outcome === 'forbidden' ||
 			claim?.outcome === 'not_found'
+	);
+
+	// A native POST runs the preview again. When that fails, the claim's own answer
+	// wins, but a dead invitation (404) wins over "log in again".
+	const claimWins = $derived(
+		preview.status !== 'ok' &&
+			(terminal || (claim?.outcome === 'unauthenticated' && preview.status !== 'not_found'))
 	);
 
 	// A claimed token is consumed, so on success the preview (re-run by load
@@ -159,9 +167,10 @@
 
 <svelte:head>
 	<title>{m['memberInvite.title']()}</title>
-	<!-- Invitation tokens must never be indexed or leak through Referer. -->
+	<!-- Invitation tokens must never be indexed, and the path must never leak
+	     through Referer (only the origin is sent). -->
 	<meta name="robots" content="noindex,nofollow" />
-	<meta name="referrer" content="no-referrer" />
+	<meta name="referrer" content={TOKEN_PAGE_REFERRER_POLICY} />
 </svelte:head>
 
 <div class="container mx-auto max-w-2xl px-4 py-10 sm:py-14">
@@ -182,6 +191,24 @@
 						{m['memberInvite.myMemberships']()}
 					</Button>
 				</div>
+			</CardContent>
+		</Card>
+	{:else if claim && resultCopy && claimWins}
+		<PageHeader
+			volume="celebration"
+			kicker={m['memberInvite.kicker']()}
+			title={m['memberInvite.title']()}
+		/>
+		<Card class="mt-8">
+			<CardContent class="space-y-6 p-6 sm:p-8">
+				{@render resultBlock(claim, resultCopy)}
+				{#if claim.outcome === 'unauthenticated'}
+					<Button href={logInHref}>{m['memberInvite.login']()}</Button>
+				{:else}
+					<Button href={resolve('/', {})} variant="outline" class="w-full sm:w-auto">
+						{m['memberInvite.goHome']()}
+					</Button>
+				{/if}
 			</CardContent>
 		</Card>
 	{:else if preview.status === 'not_found'}

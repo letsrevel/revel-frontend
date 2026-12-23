@@ -5,13 +5,15 @@ import {
 } from '$lib/api/generated/sdk.gen';
 import { isClaimConflictCode, type ClaimConflictCode } from '$lib/member-register/claim-conflict';
 import { log } from '$lib/server/logger';
+import { tokenPageHeaders } from '$lib/server/token-page-headers';
 import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
 
 /**
  * Public member-register invite claim (FE #1171, BE #1319).
  *
  * SSR so the preview renders for guests without a spinner. The page is a
- * token page: it is noindex, sends no referrer, and the route param is named
+ * token page: it is noindex, is never cached, sends at most the origin as
+ * referrer (never the path with the token), and the route param is named
  * `token` so request logging redacts it (see `redactTokens`).
  *
  * The claim is an EXPLICIT confirm (product decision): nothing in `load`, or
@@ -52,7 +54,8 @@ export type ClaimResult =
 	| { outcome: 'forbidden'; detail: string | null }
 	| { outcome: 'not_found' | 'throttled' | 'error' | 'unauthenticated' };
 
-export const load: PageServerLoad = async ({ params, fetch, locals }) => {
+export const load: PageServerLoad = async ({ params, fetch, locals, setHeaders }) => {
+	tokenPageHeaders(setHeaders);
 	const signedIn = !!locals.user?.accessToken;
 	let preview: InvitePreview;
 

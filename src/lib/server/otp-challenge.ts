@@ -68,8 +68,3 @@ export async function completeOtpChallenge(
 		return { ok: false, kind: 'error' };
 	}
 }
-
-/** Headers for a page that renders a temp token: never cache it, never leak it by Referer. */
-export function otpPageHeaders(setHeaders: (headers: Record<string, string>) => void): void {
-	setHeaders({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
-}

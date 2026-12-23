@@ -51,7 +51,7 @@ describe('member-invite page (#1171)', () => {
 		);
 		expect(document.head.querySelector('meta[name="referrer"]')).toHaveAttribute(
 			'content',
-			'no-referrer'
+			'strict-origin'
 		);
 	});
 
@@ -197,6 +197,34 @@ describe('member-invite page (#1171)', () => {
 			'/org/verein-x'
 		);
 		expect(screen.queryByText('Invitation not found')).not.toBeInTheDocument();
+	});
+
+	it.each<[InvitePreview['status'], ClaimResult, string, string]>([
+		[
+			'throttled',
+			{ outcome: 'conflict', code: 'already_member', detail: null },
+			'You already have a membership in this organization.',
+			'Back to home'
+		],
+		['error', { outcome: 'forbidden', detail: null }, "You can't join", 'Back to home'],
+		['throttled', { outcome: 'unauthenticated' }, 'Your session has expired.', 'Log in']
+	])(
+		'preview %s after a native POST: the claim result still shows (%j)',
+		(status, claim, text, link) => {
+			renderPage({ preview: { status } as InvitePreview, signedIn: true, claim });
+			expect(screen.getByTestId('member-invite-result')).toHaveTextContent(text);
+			expect(screen.getByRole('link', { name: link })).toBeInTheDocument();
+			expect(screen.queryByRole('link', { name: 'Retry' })).not.toBeInTheDocument();
+		}
+	);
+
+	it.each<[InvitePreview['status'], ClaimResult, string]>([
+		['not_found', { outcome: 'unauthenticated' }, 'Invitation not found'],
+		['throttled', { outcome: 'error' }, 'Too many attempts']
+	])('preview %s after a native POST wins over the claim result %j', (status, claim, title) => {
+		renderPage({ preview: { status } as InvitePreview, signedIn: true, claim });
+		expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+		expect(screen.queryByTestId('member-invite-result')).not.toBeInTheDocument();
 	});
 
 	it('success falls back to the slug when the org name is unknown', () => {

@@ -5,6 +5,7 @@
 	import { enhance } from '$app/forms';
 	import OtpChallengeStep from '$lib/components/auth/OtpChallengeStep.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { TOKEN_PAGE_REFERRER_POLICY } from '$lib/utils/referrer-policy';
 	import type { ActionData, PageData } from './$types';
 
 	interface Props {
@@ -34,7 +35,8 @@
 </script>
 
 <svelte:head>
-	<meta name="referrer" content="no-referrer" />
+	<!-- The hand-off token is in the URL: send at most the origin as referrer. -->
+	<meta name="referrer" content={TOKEN_PAGE_REFERRER_POLICY} />
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

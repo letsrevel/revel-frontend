@@ -21,6 +21,7 @@ function event(signedIn: boolean): never {
 	return {
 		params: { token: 'tok' },
 		fetch: globalThis.fetch,
+		setHeaders: vi.fn(),
 		request: new Request('https://letsrevel.io/member-invite/tok'),
 		locals: { user: signedIn ? { id: 'u1', accessToken: 'jwt' } : undefined }
 	} as never;
@@ -73,6 +74,38 @@ describe('member-invite load (#1171)', () => {
 		respond(preview, 404, { detail: 'x' });
 		await load(event(true));
 		expect(claim).not.toHaveBeenCalled();
+	});
+});
+
+describe('member-invite load headers', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	const outcomes: [string, () => void][] = [
+		[
+			'200',
+			() =>
+				respond(preview, 200, {
+					organization_name: 'V',
+					organization_slug: 'v',
+					full_name: 'A'
+				})
+		],
+		['404', () => respond(preview, 404, { detail: 'x' })],
+		['429', () => respond(preview, 429, { detail: 'x' })],
+		['500', () => respond(preview, 500, { detail: 'x' })],
+		['a thrown error', () => preview.mockRejectedValue(new Error('down'))]
+	];
+
+	describe.each([true, false])('signed in: %s', (signedIn) => {
+		it.each(outcomes)('sets both headers when the preview gives %s', async (_name, arrange) => {
+			arrange();
+			const loadEvent = event(signedIn) as Parameters<typeof load>[0];
+			await load(loadEvent);
+			expect(loadEvent.setHeaders).toHaveBeenCalledExactlyOnceWith({
+				'Cache-Control': 'no-store',
+				'Referrer-Policy': 'strict-origin'
+			});
+		});
 	});
 });
 

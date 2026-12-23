@@ -16,6 +16,7 @@ vi.mock('$lib/server/logger', () => ({
 import { authOidcExchange, authObtainTokenWithOtp } from '$lib/api/client';
 import { log } from '$lib/server/logger';
 import { establishSession } from '$lib/server/session';
+import { strictSetHeaders } from '$lib/test-utils/strict-set-headers';
 import { load, actions } from './+page.server';
 
 const mockedExchange = vi.mocked(authOidcExchange);
@@ -210,7 +211,7 @@ describe('/auth/callback 2FA challenge', () => {
 		expect(await run()).toEqual({ otp: { tempToken: 'tmp-1', returnUrl: '/events' } });
 		expect(setHeaders).toHaveBeenCalledWith({
 			'Cache-Control': 'no-store',
-			'Referrer-Policy': 'no-referrer'
+			'Referrer-Policy': 'strict-origin'
 		});
 		expect(establishSession).not.toHaveBeenCalled();
 	});
@@ -369,7 +370,7 @@ describe('/auth/callback browser binding', () => {
 		});
 		expect(args.setHeaders).toHaveBeenCalledWith({
 			'Cache-Control': 'no-store',
-			'Referrer-Policy': 'no-referrer'
+			'Referrer-Policy': 'strict-origin'
 		});
 	});
 
@@ -596,5 +597,48 @@ describe('/auth/callback browser binding cookie', () => {
 			...vi.mocked(log.debug).mock.calls
 		]);
 		expect(logged).not.toContain(SECRET);
+	});
+});
+
+describe('/auth/callback native POST', () => {
+	async function postThenLoad(
+		name: 'exchange' | 'otp',
+		fields: Record<string, string>,
+		user?: { id: string }
+	) {
+		const { headers, setHeaders } = strictSetHeaders();
+		const body = new FormData();
+		for (const [k, v] of Object.entries(fields)) body.set(k, v);
+		await actions[name]({
+			request: { formData: async () => body },
+			locals: { user },
+			cookies: makeCookies(),
+			fetch: vi.fn(),
+			setHeaders
+		} as never);
+		await load({ ...loadArgs(`?/${name}`, undefined, {}, user, 'POST'), setHeaders });
+		expect(headers).toEqual({ 'cache-control': 'no-store', 'referrer-policy': 'strict-origin' });
+	}
+
+	it('does not throw after a session mismatch', async () => {
+		await postThenLoad('exchange', { token: 't', expectedUser: '' }, { id: 'u2' });
+	});
+
+	it('does not throw after a 2FA challenge', async () => {
+		mockedExchange.mockResolvedValue({
+			data: { type: 'otp', token: 'tmp-1', return_url: '/events' },
+			error: undefined,
+			response: { ok: true, status: 200 }
+		} as never);
+		await postThenLoad('exchange', { token: 't', expectedUser: '' });
+	});
+
+	it('does not throw after a throttled code', async () => {
+		vi.mocked(authObtainTokenWithOtp).mockResolvedValue({
+			data: undefined,
+			error: { detail: 'slow' },
+			response: new Response(null, { status: 429 })
+		} as never);
+		await postThenLoad('otp', { tempToken: 'tmp-1', code: '123456' });
 	});
 });

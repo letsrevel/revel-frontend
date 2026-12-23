@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The buttons on pages that open from an email link now work when scripts are off or did not load yet. Before, the page answered with an error. This applies to email verification, ownership transfer, member invitations and the last step of a sign-in with another provider. Two steps still need scripts: to enter a two-factor code, and to decline an ownership offer. (#1576)
+- When an email change is refused with scripts off, the page now shows the reason. Before, it said that the link was not valid. A link that was used before now says so, with and without scripts. (#1576)
+- The log in link in the page header returns to a clean address on the pages that confirm or cancel an ownership transfer, and on the sign-in steps. (#1576)
+
 ## [2.64.2] - 2026-12-23
 
 ### Fixed

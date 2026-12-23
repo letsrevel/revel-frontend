@@ -19,7 +19,8 @@ vi.mock('$lib/server/logger', () => ({
 
 import { accountEmailChangeConfirm, accountMe } from '$lib/api/generated/sdk.gen';
 import { authObtainTokenWithOtp } from '$lib/api/client';
-import { actions } from './+page.server';
+import { strictSetHeaders } from '$lib/test-utils/strict-set-headers';
+import { load, actions } from './+page.server';
 import { log } from '$lib/server/logger';
 
 function args(fields: Record<string, string>) {
@@ -72,10 +73,7 @@ describe('confirm-email-change 2FA challenge', () => {
 			returnHost: 'h.example'
 		});
 		expect(a.cookies.set).not.toHaveBeenCalled();
-		expect(a.setHeaders).toHaveBeenCalledWith({
-			'Cache-Control': 'no-store',
-			'Referrer-Policy': 'no-referrer'
-		});
+		expect(a.setHeaders).not.toHaveBeenCalled();
 	});
 
 	it('sets the cookies after the right code', async () => {
@@ -142,5 +140,45 @@ describe('confirm-email-change 2FA challenge', () => {
 		const a = args({ tempToken: 'tmp-1', code: '123456', new_email: 'n@e.com' });
 		const result = await actions.otp(a.event as never);
 		expect(result).toMatchObject({ status: 429, data: { otp: { tempToken: 'tmp-1' } } });
+		expect(a.setHeaders).not.toHaveBeenCalled();
+	});
+});
+
+describe('confirm-email-change headers', () => {
+	function loadEvent(search: string, setHeaders: (headers: Record<string, string>) => void) {
+		return {
+			url: new URL(`http://localhost/account/confirm-email-change${search}`),
+			setHeaders
+		} as unknown as Parameters<typeof load>[0];
+	}
+
+	it.each(['?token=tok-123', ''])('sets both headers on the load (%j)', async (search) => {
+		const setHeaders = vi.fn();
+		expect(await load(loadEvent(search, setHeaders))).toEqual({});
+		expect(setHeaders).toHaveBeenCalledExactlyOnceWith({
+			'Cache-Control': 'no-store',
+			'Referrer-Policy': 'strict-origin'
+		});
+	});
+
+	it('native POST of the confirm step (2FA challenge) then load does not throw', async () => {
+		vi.mocked(accountEmailChangeConfirm).mockResolvedValue({
+			response: { ok: true, status: 200 },
+			data: { token: { token: 'tmp-1', type: 'otp' }, user: { email: 'n@e.com' } }
+		} as never);
+		const { headers, setHeaders } = strictSetHeaders();
+		const a = args({ token: 'tok-123' });
+		await actions.confirmEmailChange({ ...a.event, setHeaders } as never);
+		await load(loadEvent('?/confirmEmailChange', setHeaders));
+		expect(headers).toEqual({ 'cache-control': 'no-store', 'referrer-policy': 'strict-origin' });
+	});
+
+	it('native POST of a throttled code then load does not throw', async () => {
+		otpReply(429, undefined, { detail: 'slow' });
+		const { headers, setHeaders } = strictSetHeaders();
+		const a = args({ tempToken: 'tmp-1', code: '123456', new_email: 'n@e.com' });
+		await actions.otp({ ...a.event, setHeaders } as never);
+		await load(loadEvent('?/otp', setHeaders));
+		expect(headers).toEqual({ 'cache-control': 'no-store', 'referrer-policy': 'strict-origin' });
 	});
 });

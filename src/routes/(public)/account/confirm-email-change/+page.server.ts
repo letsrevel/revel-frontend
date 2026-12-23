@@ -1,4 +1,5 @@
-import { fail, type Actions, type Cookies } from '@sveltejs/kit';
+import { fail, type Cookies } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
 import { accountEmailChangeConfirm, accountMe } from '$lib/api/generated/sdk.gen';
 import { emailChangeConfirmSchema } from '$lib/schemas/auth';
 import { getAccessTokenCookieOptions, getRefreshTokenCookieOptions } from '$lib/utils/cookies';
@@ -9,7 +10,8 @@ import {
 } from '$lib/utils/api-error-detail';
 import { log } from '$lib/server/logger';
 import { sessionPersistence } from '$lib/server/session';
-import { completeOtpChallenge, isOtpChallenge, otpPageHeaders } from '$lib/server/otp-challenge';
+import { completeOtpChallenge, isOtpChallenge } from '$lib/server/otp-challenge';
+import { tokenPageHeaders } from '$lib/server/token-page-headers';
 import { textField } from '$lib/server/form';
 import * as m from '$lib/paraglide/messages.js';
 import { resolveReturnTarget } from '$lib/server/tenant-canonical';
@@ -33,8 +35,17 @@ function setSessionCookies(
 	}
 }
 
+// Unconditional: after a native POST the URL carries no token, but the page may
+// still render the temp token of the 2FA step.
+export const load: PageServerLoad = async ({ setHeaders }) => {
+	tokenPageHeaders(setHeaders);
+	return {};
+};
+
+// No setHeaders in the actions: a native POST runs the load in the same response,
+// and SvelteKit throws when a header is set twice.
 export const actions: Actions = {
-	confirmEmailChange: async ({ request, cookies, fetch, locals, setHeaders }) => {
+	confirmEmailChange: async ({ request, cookies, fetch, locals }) => {
 		const formData = await request.formData();
 		const validation = emailChangeConfirmSchema.safeParse({
 			token: formData.get('token')
@@ -58,7 +69,6 @@ export const actions: Actions = {
 				// is withheld until the code is given. No cookies here; the temp token
 				// lives only in the rendered form.
 				if (isOtpChallenge(tokens)) {
-					otpPageHeaders(setHeaders);
 					return {
 						success: true,
 						otp: { tempToken: tokens.token },
@@ -88,6 +98,9 @@ export const actions: Actions = {
 			if (status === 429) {
 				return fail(429, { errors: { form: 'throttled' } });
 			}
+
+			// The link was used before: opening it again cannot help.
+			if (status === 401) return fail(401, { errors: { form: 'used' } });
 
 			if (status === 400) {
 				// BE #1375: typed email-change refusals, each with its own copy. Checked
@@ -122,7 +135,7 @@ export const actions: Actions = {
 	},
 
 	// Second step of an email change that was answered with a 2FA challenge.
-	otp: async ({ request, cookies, fetch, locals, setHeaders }) => {
+	otp: async ({ request, cookies, fetch, locals }) => {
 		const formData = await request.formData();
 		const tempToken = textField(formData, 'tempToken');
 		const newEmail = textField(formData, 'new_email');
@@ -166,7 +179,6 @@ export const actions: Actions = {
 		}
 
 		// throttled / invalid_code_format: the token is intact, stay on the step.
-		otpPageHeaders(setHeaders);
 		return fail(result.kind === 'throttled' ? 429 : 400, {
 			success: true,
 			otp: { tempToken },
