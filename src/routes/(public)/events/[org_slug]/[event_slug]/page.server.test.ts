@@ -2,13 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const getBySlugs = vi.hoisted(() => vi.fn());
 const myPermissions = vi.hoisted(() => vi.fn());
+const listTiers = vi.hoisted(() => vi.fn());
 vi.mock('$lib/api', () => ({
 	eventpublicdetailsGetEventBySlugs: getBySlugs,
 	eventpublicattendanceGetMyEventStatus: vi.fn(),
 	potluckListPotluckItems: vi.fn(),
 	permissionMyPermissions: myPermissions,
 	eventpublicdetailsListResources: vi.fn(),
-	eventpublicticketsListTiers: vi.fn(),
+	eventpublicticketsListTiers: listTiers,
 	eventpublicdiscoveryGetEventTokenDetails: vi.fn(),
 	userpreferencesGetGeneralPreferences: vi.fn()
 }));
@@ -100,5 +101,110 @@ describe('public event loader "Powered by Revel" flag', () => {
 		expect(await flag({ user, tenant: null })).toBe(true);
 		myPermissions.mockResolvedValue({ data: { organization_permissions: { x: 'owner' } } });
 		expect(await flag({ user, tenant: null })).toBe(false);
+	});
+});
+
+describe('public event loader: what decides who can buy a ticket', () => {
+	const EVENT = {
+		id: 'ev',
+		organization: { id: 'org' },
+		attendee_count: 0,
+		requires_ticket: true
+	};
+	const GOLD = { id: 'gold', name: 'Gold' };
+	const SILVER = { id: 'silver', name: 'Silver' };
+	const TIERS = [{ id: 't1', name: 'Entry', can_purchase: false }];
+
+	beforeEach(() => {
+		getBySlugs.mockReset();
+		myPermissions.mockReset();
+		listTiers.mockReset();
+		getBySlugs.mockResolvedValue({ data: EVENT, response: new Response(null, { status: 200 }) });
+		listTiers.mockResolvedValue({ data: TIERS });
+	});
+
+	async function run(
+		options: { signedIn?: boolean; query?: string; cookie?: string } = {}
+	): Promise<Record<string, unknown>> {
+		const href = `https://x.example/events/o/e${options.query ?? ''}`;
+		return (await load({
+			params: { org_slug: 'o', event_slug: 'e' },
+			locals: { user: options.signedIn ? { accessToken: 'jwt' } : null, tenant: null },
+			fetch: vi.fn(),
+			url: new URL(href),
+			request: new Request(href),
+			setHeaders: vi.fn(),
+			cookies: {
+				get: (name: string) => (name === 'pending_event_token' ? options.cookie : undefined)
+			}
+		} as unknown as Parameters<typeof load>[0])) as Record<string, unknown>;
+	}
+
+	const tierHeaders = (): unknown => listTiers.mock.calls[0][0].headers;
+
+	it('asks for the tiers of this event and hands them over unchanged', async () => {
+		const data = await run();
+		expect(listTiers).toHaveBeenCalledWith(
+			expect.objectContaining({ path: { event_id: 'ev' }, headers: {} })
+		);
+		expect(data.ticketTiers).toEqual(TIERS);
+	});
+
+	it('asks for the tiers as the signed-in person', async () => {
+		await run({ signedIn: true });
+		expect(tierHeaders()).toEqual({ Authorization: 'Bearer jwt' });
+	});
+
+	it.each([
+		['the link', { query: '?et=from-link' }, 'from-link'],
+		['the cookie', { cookie: 'from-cookie' }, 'from-cookie'],
+		['the link before the cookie', { query: '?et=from-link', cookie: 'from-cookie' }, 'from-link'],
+		['the cookie when the link is empty', { query: '?et=', cookie: 'from-cookie' }, 'from-cookie']
+	])('sends the invitation token from %s', async (_name, options, token) => {
+		await run(options);
+		expect(tierHeaders()).toEqual({ 'X-Event-Token': token });
+	});
+
+	it('takes the membership and role from the organization of the event', async () => {
+		myPermissions.mockResolvedValue({
+			data: {
+				memberships: {
+					other: { status: 'active', tier: SILVER },
+					org: { status: 'paused', tier: GOLD }
+				},
+				organization_permissions: { other: 'owner', org: { default: {} } }
+			}
+		});
+		expect(await run({ signedIn: true })).toMatchObject({
+			isAuthenticated: true,
+			isMember: true,
+			membershipTier: GOLD,
+			membershipStatus: 'paused',
+			isOwner: false,
+			isStaff: true
+		});
+	});
+
+	it('gives no standing for a membership or role in another organization', async () => {
+		myPermissions.mockResolvedValue({
+			data: {
+				memberships: { other: { status: 'active', tier: SILVER } },
+				organization_permissions: { other: 'owner' }
+			}
+		});
+		expect(await run({ signedIn: true })).toMatchObject({
+			isMember: false,
+			membershipTier: null,
+			membershipStatus: null,
+			isOwner: false,
+			isStaff: false
+		});
+	});
+
+	it('recognizes the owner', async () => {
+		myPermissions.mockResolvedValue({
+			data: { memberships: {}, organization_permissions: { org: 'owner' } }
+		});
+		expect(await run({ signedIn: true })).toMatchObject({ isOwner: true, isStaff: false });
 	});
 });
