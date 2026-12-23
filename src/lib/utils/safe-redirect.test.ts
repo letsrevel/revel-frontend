@@ -156,6 +156,22 @@ describe('navLoginHref', () => {
 		expect(at('/events/confirm-action?token=abc')).toBe('/login');
 		expect(at('/login/reset-password?token=abc')).toBe('/login');
 	});
+	it.each([
+		'/ownership-transfer/confirm',
+		'/ownership-transfer/cancel',
+		'/auth/callback',
+		'/auth/oidc/confirm',
+		'/impersonate'
+	])('returns to a clean address from %s (log in and sign up)', (path) => {
+		expect(at(`${path}?token=abc`)).toBe('/login');
+		expect(navRegisterHref(new URL(`${path}?token=abc`, 'https://x.test'))).toBe('/register');
+	});
+	it.each(['/ownership-transfer/offer?token=abc', '/member-invite/abc'])(
+		'comes back to the invitation %s after sign-in, by decision',
+		(path) => {
+			expect(at(path)).toBe(`/login?returnUrl=${encodeURIComponent(path)}`);
+		}
+	);
 	it('does not treat look-alike paths as auth flow', () => {
 		expect(at('/registered-things')).toBe('/login?returnUrl=%2Fregistered-things');
 	});
