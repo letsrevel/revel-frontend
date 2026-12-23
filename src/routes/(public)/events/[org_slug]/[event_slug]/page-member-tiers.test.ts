@@ -7,7 +7,7 @@ import Page from './+page.svelte';
 
 // The hand-over under test is page data -> TicketTierList -> TierCard. The sections
 // around the tier list are irrelevant and need much more data, so they are stubbed.
-const stub = vi.hoisted(() => () => ({ default: () => {} }));
+const stub = vi.hoisted(() => () => ({ default: () => undefined }));
 vi.mock('$app/state', () => ({
 	page: { url: new URL('https://revel.test/events/org/gig'), data: {}, params: {} }
 }));
@@ -26,7 +26,7 @@ vi.mock('$lib/components/faq/FaqSection.svelte', stub);
 vi.mock('$lib/components/announcements/EventAnnouncements.svelte', stub);
 vi.mock('$lib/components/series-passes/EventSeriesPassOffers.svelte', stub);
 vi.mock('$lib/components/events/EventPurchaseDialogs.svelte', stub);
-vi.mock('$lib/seo', () => ({ SeoHead: () => {} }));
+vi.mock('$lib/seo', () => ({ SeoHead: () => undefined }));
 
 const GOLD = { id: 'gold', name: 'Gold' };
 const SILVER = { id: 'silver', name: 'Silver' };
