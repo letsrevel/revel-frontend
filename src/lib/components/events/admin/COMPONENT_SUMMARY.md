@@ -86,7 +86,7 @@ Total test coverage: Basic rendering, interaction, validation, accessibility
 
 ✅ **Advanced** accordion:
 
-- Check-in opens at picker
+- Check-in opens select (time before the start, or an exact time)
 - Check-in closes at picker
 - Enable potluck checkbox
 - Tag input with add/remove

@@ -99,7 +99,7 @@ Step 2 of the wizard - captures additional event details.
    - Invitation Message (textarea)
 
 5. **Advanced**
-   - Check-in Opens At
+   - Check-in opens (time before the start, or an exact time)
    - Check-in Closes At
    - Enable Potluck (checkbox)
    - Tags (tag input with add/remove)

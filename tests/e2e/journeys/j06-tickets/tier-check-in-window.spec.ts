@@ -194,8 +194,8 @@ test.describe('J6 per-tier check-in window @p1', () => {
 	test('scanner admits early entry on a tier that opens before the event window', async ({
 		asOwner
 	}) => {
-		// The EVENT's check-in window defaults to its start (a week out, so it
-		// is closed), but this tier opens eight days before the start: now open.
+		// The EVENT's check-in window opens 1 hour before its start (a week out, so
+		// it is closed), but this tier opens eight days before the start: now open.
 		const { event, attendee, ticketId } = await arrangeTicketOnTier('TierEarly', {
 			tier: { check_in_opens_offset: '-P8D' }
 		});
