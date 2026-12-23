@@ -22,7 +22,13 @@ function makeTier(overrides: Partial<TierSchemaWithId> = {}): TierSchemaWithId {
 
 function renderCard(tier: TierSchemaWithId, capacityDisclosed?: boolean) {
 	render(TierCard, {
-		props: { tier, isAuthenticated: true, capacityDisclosed, onSelectTier: vi.fn() }
+		props: {
+			tier,
+			isAuthenticated: true,
+			membershipTier: null,
+			capacityDisclosed,
+			onSelectTier: vi.fn()
+		}
 	});
 }
 
@@ -169,7 +175,7 @@ describe('TierCard — country rules', () => {
 		rules: { onlineBlocked?: boolean; reservationOnly?: boolean }
 	) {
 		render(TierCard, {
-			props: { tier, isAuthenticated: true, onSelectTier: vi.fn(), ...rules }
+			props: { tier, isAuthenticated: true, membershipTier: null, onSelectTier: vi.fn(), ...rules }
 		});
 	}
 

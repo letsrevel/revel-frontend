@@ -429,6 +429,7 @@
 		timezone={event.timezone}
 		capacityDisclosed={viewerVisibility.show_capacity}
 		onSelectTier={handleSelectTier}
+		membershipTier={data.membershipTier}
 		onViewSeatingMap={hasSeatingMap ? openVenueOverview : undefined}
 		cart={canUseCart ? cart : undefined}
 		quickBuyDisabled={purchaseFlow.isProcessing}
