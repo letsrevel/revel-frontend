@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The community-first event platform and club membership pages now give the right fee for online membership payments, in all six languages: 1.5% with no fixed fee. Paid tickets stay at 1.5% + €0.25 per transaction, and Stripe's processing fee comes on top of both. What Revel charges does not change.
+
 ## [2.64.1] - 2026-12-23
 
 ### Fixed
