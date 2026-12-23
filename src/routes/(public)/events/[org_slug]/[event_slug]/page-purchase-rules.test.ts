@@ -5,7 +5,8 @@
  * (get_eligible_tiers / anonymous_can_purchase). The backend leaves out tiers the viewer
  * cannot see; only E2E can prove that (j04 member-only-purchase, j12 invited-purchase).
  */
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { render, screen } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import { QueryClient } from '@tanstack/svelte-query';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
@@ -191,7 +192,7 @@ const mapButton = () => button(m['venueOverview.viewMap']());
 
 async function expectCanBuy(tierName: string): Promise<void> {
 	expect(addButton(tierName)).toBeEnabled();
-	await fireEvent.click(screen.getByRole('button', { name: m['cart.addOne']({ tierName }) }));
+	await userEvent.click(screen.getByRole('button', { name: m['cart.addOne']({ tierName }) }));
 	expect(button(m['cart.removeOne']({ tierName }))).toBeEnabled();
 }
 
