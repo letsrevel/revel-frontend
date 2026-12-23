@@ -357,6 +357,17 @@ describe('event page purchase rules: may not buy', () => {
 		expectRefused('Entry', label(), texts());
 	});
 
+	it('event refuses the viewer (questionnaire missing) although the tier is open', async () => {
+		const status = {
+			allowed: false,
+			event_id: 'event-1',
+			reason: 'Questionnaire has not been filled.',
+			next_step: 'complete_questionnaire'
+		} as EventUserEligibility;
+		await visit({ viewer: { ...user, status }, tiers: [tier('Entry')] });
+		expectRefused('Entry', notEligible());
+	});
+
 	it.each([true, false])(
 		'7 Gold-only tier, signed-out visitor: the reason links to sign-in (guest checkout %s)',
 		async (guestCheckout) => {
