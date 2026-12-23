@@ -457,10 +457,6 @@
 							{/if}
 						{/if}
 					</section>
-
-					{#if data.showPoweredBy}
-						<PoweredByLine />
-					{/if}
 				</div>
 
 				<!-- Right Column: Admin Sidebar (Desktop only, sticky) -->
@@ -488,6 +484,10 @@
 					</aside>
 				{/if}
 			</div>
+
+			{#if data.showPoweredBy}
+				<PoweredByLine />
+			{/if}
 		</div>
 	</div>
 </div>

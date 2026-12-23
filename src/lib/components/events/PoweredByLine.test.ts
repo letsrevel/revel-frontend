@@ -1,7 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
-import { readAttributionFromUrl, withUtmParams } from '$lib/utils/attribution';
+import { readAttributionFromUrl } from '$lib/utils/attribution';
 import PoweredByLine from './PoweredByLine.svelte';
+
+// The event page was reached from an organizer campaign.
+vi.mock('$app/state', () => ({
+	page: { url: new URL('https://letsrevel.io/events/o/e?utm_source=newsletter') }
+}));
 
 describe('PoweredByLine', () => {
 	it('links to the home page without any campaign tag', () => {
@@ -12,10 +17,8 @@ describe('PoweredByLine', () => {
 		const url = new URL(link.getAttribute('href') ?? '', 'https://letsrevel.io');
 		expect(url.pathname).toBe('/');
 		expect(url.search).toBe('?from=powered-by');
-		// Ticket attribution reads `utm_*` only: the link must add nothing to it,
-		// also when the event page itself was reached from an organizer campaign.
+		// Ticket attribution reads `utm_*` only: the link must add nothing to it, and
+		// must not carry the page's campaign tags to the home page.
 		expect(readAttributionFromUrl(url)).toBeNull();
-		const current = new URL('https://letsrevel.io/events/o/e');
-		expect(readAttributionFromUrl(new URL(withUtmParams(url.search, current), current))).toBeNull();
 	});
 });

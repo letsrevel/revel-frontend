@@ -28,6 +28,7 @@ import {
 	eventpublicdetailsListResources,
 	eventpublicticketsListTiers,
 	eventpublicdiscoveryGetEventTokenDetails,
+	permissionMyPermissions,
 	eventseriesGetEventSeries,
 	organizationGetOrganization
 } from '$lib/api';
@@ -274,5 +275,18 @@ describe('event [id] loader — "Powered by Revel" flag', () => {
 		const result = (await load(loadEvent())) as { showPoweredBy: boolean };
 
 		expect(result.showPoweredBy).toBe(true);
+	});
+
+	it('is off for a signed-in organizer', async () => {
+		getEvent.mockResolvedValue(ok(EVENT) as never);
+		vi.mocked(permissionMyPermissions).mockResolvedValue(
+			ok({ organization_permissions: { x: 'owner' } }) as never
+		);
+		const event = loadEvent();
+		event.locals.user = { accessToken: 'jwt' } as never;
+
+		const result = (await load(event)) as { showPoweredBy: boolean };
+
+		expect(result.showPoweredBy).toBe(false);
 	});
 });

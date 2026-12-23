@@ -52,6 +52,11 @@ describe('public series loader "Powered by Revel" flag', () => {
 		expect(await flag({ user: null, tenant: { id: 'org' } })).toBe(false);
 	});
 
+	it('is on for a signed-in person who organizes nothing', async () => {
+		myPermissions.mockResolvedValue({ data: { organization_permissions: {} } });
+		expect(await flag({ user, tenant: null })).toBe(true);
+	});
+
 	it('is off for an organizer and when permissions fail to load', async () => {
 		myPermissions.mockResolvedValue({ data: { organization_permissions: { x: 'owner' } } });
 		expect(await flag({ user, tenant: null })).toBe(false);
