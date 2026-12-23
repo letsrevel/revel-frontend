@@ -1,7 +1,8 @@
-import { test } from '../../support/fixtures';
+import { test, expect } from '../../support/fixtures';
 import {
 	addStaff,
 	approveMembershipRequest,
+	createMembershipTier,
 	createOrganization,
 	createTicketedEvent,
 	createTicketTier,
@@ -14,17 +15,11 @@ import { pageAs } from '../../support/session';
 import { expectCanAddTicket, expectTicketRefused, openEventAs } from '../../support/tier-list';
 
 // J9 — the owner and staff are exempt from a tier's "who can buy" rule. Neither
-// is invited, and the staff member's membership is cancelled, so each tier below
+// is invited or holds the Gold tier, and the staff member's membership is cancelled, so each tier below
 // is open to them only because of their role. An outsider proves the tiers do
 // refuse.
 //
 // Self-arranged (throwaway org, users and event), so it is re-runnable.
-
-/** One entry per rule the owner and staff are exempt from. */
-const GATED_TIERS = [
-	{ name: 'Members Entry', rule: { purchasable_by: 'members' } },
-	{ name: 'Invitees Entry', rule: { purchasable_by: 'invited' } }
-];
 
 test.describe('J9 owner and staff purchase exemption @p2', () => {
 	test('the owner and a staff member can add gated tickets, an outsider cannot', async ({
@@ -43,7 +38,17 @@ test.describe('J9 owner and staff purchase exemption @p2', () => {
 			event: { max_tickets_per_user: 10 }
 		});
 		await deleteDefaultTier(event.id, org.owner);
-		for (const { name, rule } of GATED_TIERS) {
+		const gold = await createMembershipTier(org.owner, org.slug, 'Gold');
+		// One entry per rule the owner and staff are exempt from.
+		const gatedTiers = [
+			{ name: 'Members Entry', rule: { purchasable_by: 'members' } },
+			{ name: 'Invitees Entry', rule: { purchasable_by: 'invited' } },
+			{
+				name: 'Gold Entry',
+				rule: { purchasable_by: 'members', restricted_to_membership_tiers_ids: [gold.id] }
+			}
+		];
+		for (const { name, rule } of gatedTiers) {
 			await createTicketTier(
 				event.id,
 				{ name, payment_method: 'free', price: '0.00', ...rule },
@@ -63,7 +68,7 @@ test.describe('J9 owner and staff purchase exemption @p2', () => {
 			const page = await pageAs(browser, buyer);
 			try {
 				await openEventAs(page, event.path);
-				for (const { name } of GATED_TIERS) {
+				for (const { name } of gatedTiers) {
 					await expectCanAddTicket(page, name);
 				}
 			} finally {
@@ -74,9 +79,10 @@ test.describe('J9 owner and staff purchase exemption @p2', () => {
 		const outsiderPage = await pageAs(browser, outsider);
 		try {
 			await openEventAs(outsiderPage, event.path);
-			for (const { name } of GATED_TIERS) {
+			for (const { name } of gatedTiers) {
 				await expectTicketRefused(outsiderPage, name);
 			}
+			await expect(outsiderPage.getByText('Requires membership: Gold').first()).toBeVisible();
 		} finally {
 			await outsiderPage.context().close();
 		}

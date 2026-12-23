@@ -258,7 +258,12 @@ describe('event page purchase rules: may buy', () => {
 		['17 owner, members tier', { ...user, role: 'owner' }, tier('Entry', membersTier)],
 		['17 owner, invited tier', { ...user, role: 'owner' }, tier('Entry', invitedTier)],
 		['17 staff, members tier', { ...user, role: 'staff' }, tier('Entry', membersTier)],
-		['17 staff, invited tier', { ...user, role: 'staff' }, tier('Entry', invitedTier)]
+		['17 staff, invited tier', { ...user, role: 'staff' }, tier('Entry', invitedTier)],
+		['17 owner, Gold-only tier', { ...user, role: 'owner' }, tier('Entry', goldOnly)],
+		['17 staff, Gold-only tier', { ...user, role: 'staff' }, tier('Entry', goldOnly)],
+		// The permissions answer is cached, so it can lag behind the tier listing.
+		['7 Gold just granted, no tier in the permissions yet', user, tier('Entry', goldOnly)],
+		['7 Gold just granted, old tier still there', member(SILVER), tier('Entry', goldOnly)]
 	])('%s', async (_name, viewer, offered, guestCheckout) => {
 		await visit({ viewer, tiers: [offered], guestCheckout });
 		await expectCanBuy('Entry');
@@ -296,6 +301,14 @@ describe('event page purchase rules: may not buy', () => {
 		[
 			'7 Gold-only tier, non-member',
 			{ viewer: user, tier: no('Entry', goldOnly), texts: requiresGold }
+		],
+		[
+			'7 Gold-only tier, listing does not say can_purchase',
+			{
+				viewer: member(SILVER),
+				tier: tier('Entry', { ...goldOnly, can_purchase: undefined }),
+				texts: requiresGold
+			}
 		],
 		[
 			'8 linked invitations only, unlinked invitee',

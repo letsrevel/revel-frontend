@@ -313,9 +313,13 @@
 			(tier.payment_method === 'offline' || tier.payment_method === 'at_the_door')
 	);
 
-	// Check if user has required membership tier for restricted tickets
+	// Explains a refusal; it never overrules the server. `can_purchase: true` already
+	// covers the membership tier AND who is exempt from it (owner, staff), while
+	// `membershipTier` can lag behind. Without that answer, refuse.
 	function checkMembershipTierRestriction(): { allowed: boolean; reason?: string } {
 		const restrictedTiers = tier.restricted_to_membership_tiers;
+
+		if (tier.can_purchase === true) return { allowed: true };
 
 		// If no restrictions, everyone can access
 		if (!restrictedTiers || restrictedTiers.length === 0) {
