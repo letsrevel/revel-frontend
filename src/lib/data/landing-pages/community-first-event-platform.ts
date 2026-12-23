@@ -329,7 +329,7 @@ export const communityFirstEventPlatformIT: LandingPageContent = {
 		{
 			question: 'Revel è davvero gratuito?',
 			answer:
-				"Eventi gratuiti e RSVP sono gratis sulla nostra versione hosted. I biglietti a pagamento hanno una commissione di 1,5% + €0,25 per transazione, i pagamenti online delle membership una commissione dell'1,5% senza quota fissa. In entrambi i casi si aggiunge la commissione di Stripe. Il self-hosting è gratuito con licenza MIT."
+				"Eventi gratuiti e RSVP sono gratis sulla nostra versione hosted. I biglietti a pagamento hanno una commissione dell\'1,5% + €0,25 per transazione, i pagamenti online delle membership una commissione dell'1,5% senza quota fissa. In entrambi i casi si aggiunge la commissione di Stripe. Il self-hosting è gratuito con licenza MIT."
 		},
 		{
 			question: 'Che tipo di community usano Revel?',
@@ -446,7 +446,7 @@ export const communityFirstEventPlatformES: LandingPageContent = {
 		{
 			question: '¿Revel es realmente gratis?',
 			answer:
-				'Los eventos gratuitos y las confirmaciones de asistencia son gratis en nuestra versión alojada. Las entradas de pago tienen una comisión de 1,5 % + 0,25 € por transacción, y los pagos de membresías en línea una comisión del 1,5 % sin importe fijo. En ambos casos se suma la comisión de procesamiento de Stripe. Alojarlo tú es gratis bajo la licencia MIT.'
+				'Los eventos gratuitos y las confirmaciones de asistencia son gratis en nuestra versión alojada. Las entradas de pago tienen una comisión del 1,5 % + 0,25 € por transacción, y los pagos de membresías en línea una comisión del 1,5 % sin importe fijo. En ambos casos se suma la comisión de procesamiento de Stripe. Alojarlo tú es gratis bajo la licencia MIT.'
 		},
 		{
 			question: '¿Qué tipo de comunidades usan Revel?',
