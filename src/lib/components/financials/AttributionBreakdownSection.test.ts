@@ -100,16 +100,11 @@ async function revealOpenPopover(selector: string) {
 }
 
 beforeAll(() => {
-	// bits-ui 2's Select captures the pointer and scrolls the highlighted
-	// option into view; jsdom implements neither API.
+	// bits-ui 2's Select scrolls the highlighted option into view; jsdom does
+	// not implement that.
 	const noop = (): void => {
-		// no-op: jsdom has no layout and no pointer capture
+		// no-op: jsdom has no layout
 	};
-	if (typeof Element.prototype.hasPointerCapture !== 'function') {
-		Element.prototype.hasPointerCapture = (): boolean => false;
-		Element.prototype.setPointerCapture = noop;
-		Element.prototype.releasePointerCapture = noop;
-	}
 	if (typeof Element.prototype.scrollIntoView !== 'function') {
 		Element.prototype.scrollIntoView = noop;
 	}

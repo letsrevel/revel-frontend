@@ -412,12 +412,7 @@ describe('NotificationList', () => {
 	});
 
 	it('shows human type labels in the type filter, not raw enum values', async () => {
-		// bits-ui's Select captures the pointer on open; jsdom has no pointer capture.
-		if (typeof Element.prototype.hasPointerCapture !== 'function') {
-			Element.prototype.hasPointerCapture = (): boolean => false;
-			Element.prototype.setPointerCapture = (): void => undefined;
-			Element.prototype.releasePointerCapture = (): void => undefined;
-		}
+		// bits-ui's Select scrolls to the highlighted option; jsdom has no scrollIntoView.
 		if (typeof Element.prototype.scrollIntoView !== 'function') {
 			Element.prototype.scrollIntoView = (): void => undefined;
 		}

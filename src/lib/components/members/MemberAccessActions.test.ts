@@ -186,17 +186,12 @@ function seedMembers(row: OrganizationMemberSchema) {
 }
 
 beforeAll(() => {
-	// bits-ui 2's Select is written for a real browser: the trigger captures the
-	// pointer and the open listbox scrolls its highlighted option into view. jsdom
-	// implements neither API, so opening the status dropdown throws without these.
+	// bits-ui 2's Select is written for a real browser: the open listbox scrolls its
+	// highlighted option into view. jsdom lacks that API, so opening the status
+	// dropdown throws without this.
 	const noop = (): void => {
-		// no-op: jsdom has no layout and no pointer capture
+		// no-op: jsdom has no layout
 	};
-	if (typeof Element.prototype.hasPointerCapture !== 'function') {
-		Element.prototype.hasPointerCapture = (): boolean => false;
-		Element.prototype.setPointerCapture = noop;
-		Element.prototype.releasePointerCapture = noop;
-	}
 	if (typeof Element.prototype.scrollIntoView !== 'function') {
 		Element.prototype.scrollIntoView = noop;
 	}
