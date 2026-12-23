@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.64.1] - 2026-12-23
+
 ### Fixed
 - A member who holds the required membership tier can get a ticket that is limited to that tier. Before, the event page showed "Not Eligible" to everyone.
 
