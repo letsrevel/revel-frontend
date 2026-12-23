@@ -104,7 +104,7 @@ export const clubMembershipManagementEN: LandingPageContent = {
 		{
 			question: 'What does it cost?',
 			answer:
-				'Nothing for free events, RSVPs and memberships paid offline. When Revel processes an online payment for you, a small fee applies (1.5% + €0.25 per transaction). Self-hosting is free under the MIT license.'
+				"Nothing for free events, RSVPs and memberships paid offline. When Revel processes an online payment for you, a small fee applies: 1.5% + €0.25 per transaction on tickets, and 1.5% with no fixed fee on membership payments. Stripe's own processing fee comes on top of both. Self-hosting is free under the MIT license."
 		},
 		{
 			question: 'Is Revel only for sports clubs?',
@@ -220,7 +220,7 @@ export const clubMembershipManagementDE: LandingPageContent = {
 		{
 			question: 'Was kostet das?',
 			answer:
-				'Nichts für kostenlose Events, Zusagen und offline bezahlte Mitgliedschaften. Wenn Revel eine Online-Zahlung für dich abwickelt, fällt eine kleine Gebühr an (1,5% + 0,25€ pro Transaktion). Selbst hosten ist unter der MIT-Lizenz kostenlos.'
+				'Nichts für kostenlose Events, Zusagen und offline bezahlte Mitgliedschaften. Wenn Revel eine Online-Zahlung für dich abwickelt, fällt eine kleine Gebühr an: 1,5% + 0,25€ pro Transaktion bei Tickets und 1,5% ohne Fixbetrag bei Mitgliedschaftszahlungen. Die Bearbeitungsgebühr von Stripe kommt in beiden Fällen hinzu. Selbst hosten ist unter der MIT-Lizenz kostenlos.'
 		},
 		{
 			question: 'Ist Revel nur für Sportvereine?',
@@ -336,7 +336,7 @@ export const clubMembershipManagementIT: LandingPageContent = {
 		{
 			question: 'Quanto costa?',
 			answer:
-				'Nulla per eventi gratuiti, RSVP e abbonamenti pagati offline. Quando Revel elabora un pagamento online per te, si applica una piccola commissione (1,5% + €0,25 per transazione). Il self-hosting è gratuito con licenza MIT.'
+				'Nulla per eventi gratuiti, RSVP e abbonamenti pagati offline. Quando Revel elabora un pagamento online per te, si applica una piccola commissione: 1,5% + €0,25 per transazione sui biglietti e 1,5% senza quota fissa sui pagamenti delle membership. In entrambi i casi si aggiunge la commissione di Stripe. Il self-hosting è gratuito con licenza MIT.'
 		},
 		{
 			question: 'Revel è solo per i club sportivi?',
@@ -452,7 +452,7 @@ export const clubMembershipManagementFR: LandingPageContent = {
 		{
 			question: 'Combien ça coûte ?',
 			answer:
-				"Rien pour les événements gratuits, les RSVP et les adhésions payées hors ligne. Quand Revel traite un paiement en ligne pour toi, une petite commission s'applique (1,5 % + 0,25 € par transaction). L'auto-hébergement est gratuit sous licence MIT."
+				"Rien pour les événements gratuits, les RSVP et les adhésions payées hors ligne. Quand Revel traite un paiement en ligne pour toi, une petite commission s'applique : 1,5 % + 0,25 € par transaction sur les billets, et 1,5 % sans montant fixe sur les paiements d'adhésion. Les frais de traitement de Stripe s'ajoutent dans les deux cas. L'auto-hébergement est gratuit sous licence MIT."
 		},
 		{
 			question: 'Revel est-il réservé aux clubs sportifs ?',
@@ -568,7 +568,7 @@ export const clubMembershipManagementES: LandingPageContent = {
 		{
 			question: '¿Cuánto cuesta?',
 			answer:
-				'Nada para eventos gratuitos, RSVP y membresías pagadas offline. Cuando Revel procesa un pago en línea por ti, se aplica una pequeña comisión (1,5 % + 0,25 € por transacción). Autoalojarlo es gratis bajo la licencia MIT.'
+				'Nada para eventos gratuitos, RSVP y membresías pagadas offline. Cuando Revel procesa un pago en línea por ti, se aplica una pequeña comisión: 1,5 % + 0,25 € por transacción en las entradas y 1,5 % sin importe fijo en los pagos de membresías. En ambos casos se suma la comisión de procesamiento de Stripe. Autoalojarlo es gratis bajo la licencia MIT.'
 		},
 		{
 			question: '¿Revel es solo para clubes deportivos?',
@@ -688,7 +688,7 @@ export const clubMembershipManagementPT: LandingPageContent = {
 		{
 			question: 'Quanto custa?',
 			answer:
-				'Nada para eventos gratuitos, RSVP e adesões pagas offline. Quando o Revel processa um pagamento online por ti, aplica-se uma pequena comissão (1,5 % + 0,25 € por transação). O alojamento próprio é gratuito ao abrigo da licença MIT.'
+				'Nada para eventos gratuitos, RSVP e adesões pagas offline. Quando o Revel processa um pagamento online por ti, aplica-se uma pequena comissão: 1,5 % + 0,25 € por transação nos bilhetes e 1,5 % sem valor fixo nos pagamentos de adesões. Em ambos os casos acresce a taxa de processamento da Stripe. O alojamento próprio é gratuito ao abrigo da licença MIT.'
 		},
 		{
 			question: 'O Revel é só para clubes desportivos?',

@@ -88,7 +88,7 @@ export const privacyFocusedEventsEN: LandingPageContent = {
 		{
 			question: 'Do you sell attendee data?',
 			answer:
-				'No. On the hosted version we earn a fee on paid online transactions (1.5% + €0.25). There is no ad business and there are no data deals.'
+				'No. On the hosted version we earn a fee on paid online transactions (1.5% + €0.25 on ticket orders, 1.5% with no fixed fee on membership payments). There is no ad business and there are no data deals.'
 		},
 		{
 			question: 'What data does Revel collect?',
@@ -202,7 +202,7 @@ export const privacyFocusedEventsDE: LandingPageContent = {
 		{
 			question: 'Verkauft ihr Teilnehmer*innendaten?',
 			answer:
-				'Nein. Bei der gehosteten Version verdienen wir an einer Gebühr auf bezahlte Online-Transaktionen (1,5% + 0,25€). Es gibt kein Werbegeschäft und keine Datendeals.'
+				'Nein. Bei der gehosteten Version verdienen wir an einer Gebühr auf bezahlte Online-Transaktionen (1,5% + 0,25€ bei Ticketbestellungen, 1,5% ohne Fixbetrag bei Mitgliedschaftszahlungen). Es gibt kein Werbegeschäft und keine Datendeals.'
 		},
 		{
 			question: 'Welche Daten erhebt Revel?',
@@ -312,7 +312,7 @@ export const privacyFocusedEventsIT: LandingPageContent = {
 		{
 			question: 'Vendete i dati delle persone partecipanti?',
 			answer:
-				'No. Sulla versione hosted guadagniamo con una commissione sulle transazioni online a pagamento (1,5% + €0,25). Non c’è nessun business pubblicitario e nessun accordo sui dati.'
+				'No. Sulla versione hosted guadagniamo con una commissione sulle transazioni online a pagamento (1,5% + €0,25 sugli ordini di biglietti, 1,5% senza quota fissa sui pagamenti delle membership). Non c’è nessun business pubblicitario e nessun accordo sui dati.'
 		},
 		{
 			question: 'Quali dati raccoglie Revel?',
@@ -426,7 +426,7 @@ export const privacyFocusedEventsFR: LandingPageContent = {
 		{
 			question: 'Vendez-vous les données des participant·es ?',
 			answer:
-				"Non. Sur la version hébergée, on touche une commission sur les transactions en ligne payantes (1,5 % + 0,25 €). Il n'y a aucune activité publicitaire et aucun accord de revente de données."
+				"Non. Sur la version hébergée, on touche une commission sur les transactions en ligne payantes (1,5 % + 0,25 € sur les commandes de billets, 1,5 % sans montant fixe sur les paiements d’adhésion). Il n'y a aucune activité publicitaire et aucun accord de revente de données."
 		},
 		{
 			question: 'Quelles données Revel collecte-t-il ?',
@@ -536,7 +536,7 @@ export const privacyFocusedEventsES: LandingPageContent = {
 		{
 			question: '¿Vendéis los datos de las personas asistentes?',
 			answer:
-				'No. En la versión alojada cobramos una comisión sobre las transacciones online de pago (1,5 % + 0,25 €). No hay negocio publicitario ni acuerdos con datos.'
+				'No. En la versión alojada cobramos una comisión sobre las transacciones online de pago (1,5 % + 0,25 € en los pedidos de entradas, 1,5 % sin importe fijo en los pagos de membresías). No hay negocio publicitario ni acuerdos con datos.'
 		},
 		{
 			question: '¿Qué datos recopila Revel?',
@@ -650,7 +650,7 @@ export const privacyFocusedEventsPT: LandingPageContent = {
 		{
 			question: 'Vendem os dados das pessoas participantes?',
 			answer:
-				'Não. Na versão alojada cobramos uma comissão sobre transações online pagas (1,5 % + 0,25 €). Não há negócio de publicidade nem acordos com dados.'
+				'Não. Na versão alojada cobramos uma comissão sobre transações online pagas (1,5 % + 0,25 € nas encomendas de bilhetes, 1,5 % sem valor fixo nos pagamentos de adesões). Não há negócio de publicidade nem acordos com dados.'
 		},
 		{
 			question: 'Que dados recolhe a Revel?',

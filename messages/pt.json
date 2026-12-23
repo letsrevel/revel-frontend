@@ -3163,7 +3163,7 @@
 			"creditCardFeesDescription": "1,5% + 0,25 € por transação (cartões do EEE) ou 2,5% + 0,25 € (cartões do Reino Unido). Estas taxas vão para o Stripe - não temos qualquer controlo sobre elas.",
 			"viewStripePricing": "Ver os preços do Stripe",
 			"platformFee": "Taxa da plataforma",
-			"platformFeeDescription": "1,5% + 0,25 € por transação. Esta taxa vai para o Revel, para manter o serviço a funcionar.",
+			"platformFeeDescription": "1,5% + 0,25 € por encomenda de bilhetes. Esta taxa vai para o Revel, para manter o serviço a funcionar.",
 			"vatCheckboxLabel": "Pago IVA sobre a taxa da plataforma (+{rate}%)",
 			"vatCheckboxHelp": "Aplica-se a organizações austríacas e organizações da UE sem um número de IVA validado. Nos restantes casos aplica-se a autoliquidação — sem IVA adicionado.",
 			"vatOnPlatformFee": "IVA sobre a taxa da plataforma ({rate}%)",
