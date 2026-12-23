@@ -1129,7 +1129,6 @@
 		"invitationMessageHint": "Message par défaut envoyé lorsque des personnes sont directement invitées à cet événement. Peut être remplacé sur chaque invitation.",
 		"advanced": "Avancé",
 		"admissionScreening": "Admission et sélection",
-		"checkinOpensAt": "Ouverture de l'enregistrement",
 		"checkinOpensAtHint": "Quand l'enregistrement des billets devient disponible (fuseau horaire : {timezone})",
 		"checkinClosesAt": "Fermeture de l'enregistrement",
 		"checkinClosesAtHint": "Quand l'enregistrement des billets n'est plus disponible (fuseau horaire : {timezone})",
@@ -10883,6 +10882,14 @@
 		"emptyWindow": "Avec ces horaires, l'enregistrement fermerait avant d'ouvrir : les billets de ce tarif ne pourraient jamais être validés. Ajuste les horaires ou le créneau d'enregistrement de l'événement.",
 		"relativeNote": "Enregistré par rapport au début de l'événement : le créneau suit l'événement si tu le reprogrammes ou le dupliques.",
 		"entryWindow": "Entrée : {window}"
+	},
+	"checkInLead": {
+		"defaultOption": "{label} (par défaut)",
+		"exactOption": "À une heure précise",
+		"exactLabel": "Heure d'ouverture précise",
+		"resolved": "Ouverture de l'enregistrement : {value}",
+		"templateHint": "Calculé à partir du début de chaque date.",
+		"templateExact": "L'enregistrement de cette série ouvre à une heure précise. Un délai avant le début ne s'applique donc pas."
 	},
 	"announcementMute": {
 		"mute": "Mettre les annonces en sourdine",

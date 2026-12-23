@@ -1336,7 +1336,6 @@
 		"invitationMessageHint": "Mensaje predeterminado que se envía cuando se invita directamente a este evento. Se puede sustituir en cada invitación concreta.",
 		"advanced": "Avanzado",
 		"admissionScreening": "Admisión y selección",
-		"checkinOpensAt": "Apertura del check-in",
 		"checkinOpensAtHint": "Cuándo estará disponible el check-in de entradas (zona horaria: {timezone})",
 		"checkinClosesAt": "Cierre del check-in",
 		"checkinClosesAtHint": "Cuándo dejará de estar disponible el check-in de entradas (zona horaria: {timezone})",
@@ -10883,6 +10882,14 @@
 		"emptyWindow": "Con estos horarios, el check-in cerraría antes de abrir, así que las entradas de este tipo nunca podrían validarse. Ajusta los horarios o la ventana de check-in del evento.",
 		"relativeNote": "Se guarda en relación con el inicio del evento, así que la ventana se mueve con él si lo reprogramas o lo duplicas.",
 		"entryWindow": "Acceso: {window}"
+	},
+	"checkInLead": {
+		"defaultOption": "{label} (predeterminado)",
+		"exactOption": "A una hora exacta",
+		"exactLabel": "Hora exacta de apertura",
+		"resolved": "Apertura del check-in: {value}",
+		"templateHint": "Se calcula desde el inicio de cada fecha.",
+		"templateExact": "El check-in de esta serie se abre a una hora exacta, así que una antelación respecto al inicio no se aplica."
 	},
 	"announcementMute": {
 		"mute": "Silenciar anuncios",

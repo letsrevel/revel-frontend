@@ -1336,7 +1336,6 @@
 		"invitationMessageHint": "Default message sent when users are directly invited to this event. Can be overridden on individual invitations.",
 		"advanced": "Advanced",
 		"admissionScreening": "Admission & Screening",
-		"checkinOpensAt": "Check-in Opens At",
 		"checkinOpensAtHint": "When ticket check-in becomes available (timezone: {timezone})",
 		"checkinClosesAt": "Check-in Closes At",
 		"checkinClosesAtHint": "When ticket check-in is no longer available (timezone: {timezone})",
@@ -10883,6 +10882,14 @@
 		"emptyWindow": "With these times, check-in would close before it opens, so this tier's tickets could never be checked in. Adjust the times or the event's check-in window.",
 		"relativeNote": "Stored relative to the event start, so the window moves with the event if you reschedule or duplicate it.",
 		"entryWindow": "Entry: {window}"
+	},
+	"checkInLead": {
+		"defaultOption": "{label} (default)",
+		"exactOption": "At an exact time",
+		"exactLabel": "Exact opening time",
+		"resolved": "Check-in opens: {value}",
+		"templateHint": "Counted from the start of each date.",
+		"templateExact": "Check-in for this series opens at an exact time, so a time before the start does not apply."
 	},
 	"announcementMute": {
 		"mute": "Mute announcements",

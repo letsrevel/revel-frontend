@@ -1336,7 +1336,6 @@
 		"invitationMessageHint": "Standardnachricht, die gesendet wird, wenn Nutzer*innen direkt zu dieser Veranstaltung eingeladen werden. Kann pro Einladung überschrieben werden.",
 		"advanced": "Erweitert",
 		"admissionScreening": "Zulassung & Prüfung",
-		"checkinOpensAt": "Check-in öffnet um",
 		"checkinOpensAtHint": "Wann der Ticket-Check-in verfügbar wird (Zeitzone: {timezone})",
 		"checkinClosesAt": "Check-in schließt um",
 		"checkinClosesAtHint": "Wann der Ticket-Check-in nicht mehr verfügbar ist (Zeitzone: {timezone})",
@@ -10883,6 +10882,14 @@
 		"emptyWindow": "Mit diesen Zeiten würde der Check-in schließen, bevor er öffnet. Tickets dieser Kategorie könnten dann nie eingecheckt werden. Passe die Zeiten oder den Check-in-Zeitraum des Events an.",
 		"relativeNote": "Wird relativ zum Eventbeginn gespeichert und verschiebt sich mit, wenn du das Event verlegst oder duplizierst.",
 		"entryWindow": "Einlass: {window}"
+	},
+	"checkInLead": {
+		"defaultOption": "{label} (Standard)",
+		"exactOption": "Zu einer genauen Uhrzeit",
+		"exactLabel": "Genaue Öffnungszeit",
+		"resolved": "Check-in öffnet: {value}",
+		"templateHint": "Gerechnet ab dem Beginn jedes Termins.",
+		"templateExact": "Der Check-in dieser Serie öffnet zu einer genauen Uhrzeit. Eine Zeit vor dem Beginn gilt deshalb nicht."
 	},
 	"announcementMute": {
 		"mute": "Ankündigungen stummschalten",
