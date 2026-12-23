@@ -1,4 +1,5 @@
 import * as m from '$lib/paraglide/messages.js';
+import { showPoweredBy } from '$lib/utils/powered-by';
 import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import { serverLinkContext } from '$lib/server/tenant-canonical';
 import { buildSeo } from '$lib/seo';
@@ -284,6 +285,11 @@ export const load: PageServerLoad = async ({
 			userStatus,
 			potluckItems,
 			userPermissions,
+			showPoweredBy: showPoweredBy({
+				onTenantDomain: !!locals.tenant,
+				isSignedIn: !!locals.user,
+				permissions: userPermissions
+			}),
 			resources,
 			ticketTiers,
 			isMember,

@@ -7,6 +7,7 @@
 	import EventDetails from '$lib/components/events/EventDetails.svelte';
 	import EventActionSidebar from '$lib/components/events/EventActionSidebar.svelte';
 	import EventTagsSection from '$lib/components/events/EventTagsSection.svelte';
+	import PoweredByLine from '$lib/components/events/PoweredByLine.svelte';
 	import ActiveOfferBanner from '$lib/components/events/waitlist/ActiveOfferBanner.svelte';
 	import PotluckSection from '$lib/components/events/PotluckSection.svelte';
 	import DietarySummary from '$lib/components/events/DietarySummary.svelte';
@@ -600,6 +601,10 @@
 
 			<!-- Tags Section (bottom of page) -->
 			<EventTagsSection tags={event.tags} />
+
+			{#if data.showPoweredBy}
+				<PoweredByLine />
+			{/if}
 		</div>
 	</div>
 </div>

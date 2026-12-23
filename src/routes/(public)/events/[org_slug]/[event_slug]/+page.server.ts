@@ -1,3 +1,4 @@
+import { showPoweredBy } from '$lib/utils/powered-by';
 import * as m from '$lib/paraglide/messages.js';
 import { error, isHttpError, isRedirect } from '@sveltejs/kit';
 import { canonicalTenantRedirect, serverLinkContext } from '$lib/server/tenant-canonical';
@@ -289,6 +290,11 @@ export const load: PageServerLoad = async ({
 			userStatus,
 			potluckItems,
 			userPermissions,
+			showPoweredBy: showPoweredBy({
+				onTenantDomain: !!locals.tenant,
+				isSignedIn: !!locals.user,
+				permissions: userPermissions
+			}),
 			resources,
 			ticketTiers,
 			isMember,

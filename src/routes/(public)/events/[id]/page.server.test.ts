@@ -266,3 +266,13 @@ describe('event [id] loader — Turnstile site key', () => {
 		expect(authed).toMatchObject({ turnstileSiteKey: 'site-key' });
 	});
 });
+
+describe('event [id] loader — "Powered by Revel" flag', () => {
+	it('is on for a guest (this route renders the same event page)', async () => {
+		getEvent.mockResolvedValue(ok(EVENT) as never);
+
+		const result = (await load(loadEvent())) as { showPoweredBy: boolean };
+
+		expect(result.showPoweredBy).toBe(true);
+	});
+});

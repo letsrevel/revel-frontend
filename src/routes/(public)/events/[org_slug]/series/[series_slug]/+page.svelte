@@ -18,6 +18,7 @@
 	import LogoChip from '$lib/components/brand/LogoChip.svelte';
 	import { getPosterFallbackGradient } from '$lib/utils/fallback-gradient';
 	import { withUtmParams } from '$lib/utils/attribution';
+	import PoweredByLine from '$lib/components/events/PoweredByLine.svelte';
 
 	const { data }: { data: PageData } = $props();
 
@@ -456,6 +457,10 @@
 							{/if}
 						{/if}
 					</section>
+
+					{#if data.showPoweredBy}
+						<PoweredByLine />
+					{/if}
 				</div>
 
 				<!-- Right Column: Admin Sidebar (Desktop only, sticky) -->

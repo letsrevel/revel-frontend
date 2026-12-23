@@ -59,6 +59,9 @@ export function withUtmParams(href: string, currentUrl: URL): string {
 	return url.pathname + url.search + url.hash;
 }
 
+/** `?from=` value of the "Powered by Revel" line on event and series pages. */
+export const POWERED_BY_FROM = 'powered-by';
+
 /**
  * Campaign query for one of our OWN landing CTAs (#1002), tagged so organic/SEO
  * sign-ups can be told apart from "direct" ones: `revel / landing / <campaign> /
@@ -69,6 +72,10 @@ export function withUtmParams(href: string, currentUrl: URL): string {
  * carries a valid `utm_source` (someone arrived from an external campaign), its
  * tags are carried verbatim instead, so the org is credited to that campaign
  * rather than to our own landing page.
+ *
+ * A visitor who came from the "Powered by Revel" line (`?from=powered-by`) gets
+ * `medium` = `powered-by`. That link carries no `utm_*` itself, so it cannot
+ * overwrite the organizer's ticket attribution.
  */
 export function landingAttributionQuery(
 	campaign: string,
@@ -86,7 +93,8 @@ export function landingAttributionQuery(
 	}
 	return new URLSearchParams({
 		utm_source: 'revel',
-		utm_medium: 'landing',
+		utm_medium:
+			currentUrl?.searchParams.get('from') === POWERED_BY_FROM ? POWERED_BY_FROM : 'landing',
 		utm_campaign: campaign,
 		utm_content: placement
 	}).toString();
