@@ -68,6 +68,7 @@
 		if (!key) return null;
 		if (key === 'invalid') return m['confirmEmailChange.error_invalid']();
 		if (key === 'expired') return m['confirmEmailChange.error_tokenExpired']();
+		if (key === 'used') return m['confirmEmailChange.error_expired']();
 		if (key === 'detail') return errors.detail || m['confirmEmailChange.error_generic']();
 		if (key === 'emailTaken') return m['confirmEmailChange.error_emailTaken']();
 		if (key === 'superseded') return m['confirmEmailChange.error_superseded']();
@@ -249,7 +250,7 @@
 		{#if formErrorMessage}
 			<div role="alert" class="rounded-md border border-destructive bg-destructive/10 p-4">
 				<p class="text-sm font-medium text-destructive">{formErrorMessage}</p>
-				{#if errors.form === 'expired' || errors.form === 'invalid' || errors.form === 'detail' || errors.form === 'emailTaken' || errors.form === 'superseded'}
+				{#if errors.form === 'expired' || errors.form === 'used' || errors.form === 'invalid' || errors.form === 'detail' || errors.form === 'emailTaken' || errors.form === 'superseded'}
 					<div class="mt-3">
 						<a
 							href={resolve('/(auth)/account/security', {})}

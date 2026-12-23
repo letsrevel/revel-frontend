@@ -99,6 +99,9 @@ export const actions: Actions = {
 				return fail(429, { errors: { form: 'throttled' } });
 			}
 
+			// The link was used before: opening it again cannot help.
+			if (status === 401) return fail(401, { errors: { form: 'used' } });
+
 			if (status === 400) {
 				// BE #1375: typed email-change refusals, each with its own copy. Checked
 				// FIRST: a typed code always wins over linkTokenRejection's legacy

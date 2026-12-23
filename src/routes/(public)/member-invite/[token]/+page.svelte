@@ -186,6 +186,25 @@
 				</div>
 			</CardContent>
 		</Card>
+	{:else if claim && resultCopy && preview.status !== 'ok' && (terminal || claim.outcome === 'unauthenticated')}
+		<!-- A native POST runs the preview again. When that fails, the claim's own answer still wins. -->
+		<PageHeader
+			volume="celebration"
+			kicker={m['memberInvite.kicker']()}
+			title={m['memberInvite.title']()}
+		/>
+		<Card class="mt-8">
+			<CardContent class="space-y-6 p-6 sm:p-8">
+				{@render resultBlock(claim, resultCopy)}
+				{#if claim.outcome === 'unauthenticated'}
+					<Button href={logInHref}>{m['memberInvite.login']()}</Button>
+				{:else}
+					<Button href={resolve('/', {})} variant="outline" class="w-full sm:w-auto">
+						{m['memberInvite.goHome']()}
+					</Button>
+				{/if}
+			</CardContent>
+		</Card>
 	{:else if preview.status === 'not_found'}
 		<EmptyState
 			level={1}
