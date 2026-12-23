@@ -40,10 +40,7 @@ const statusTrigger = () =>
 
 describe('ManageMemberModal status sync', () => {
 	beforeAll(() => {
-		// jsdom lacks these; bits-ui's select needs them to open.
-		Element.prototype.hasPointerCapture ??= () => false;
-		Element.prototype.setPointerCapture ??= vi.fn();
-		Element.prototype.releasePointerCapture ??= vi.fn();
+		// jsdom lacks this; bits-ui's select needs it to open.
 		Element.prototype.scrollIntoView ??= vi.fn();
 	});
 

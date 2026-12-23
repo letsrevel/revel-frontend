@@ -552,11 +552,10 @@ describe('MembershipRequestsTab force approve', () => {
 		await user.click(await screen.findByRole('button', { name: /approve request from/i }));
 		await screen.findByRole('dialog');
 
-		// The tier picker is a bits-ui Select, and jsdom fights it three ways.
+		// The tier picker is a bits-ui Select, and jsdom fights it two ways.
 		// Fire ArrowDown straight at the trigger: `user.keyboard` targets whatever
 		// has focus, and the dialog's rAF focus-scope can steal it back after
-		// mount; `user.click` is no good either, because the trigger's pointerdown
-		// calls `hasPointerCapture`, which jsdom lacks. Then pick the option by
+		// mount. Then pick the option by
 		// text rather than by role/name — jsdom never lays out, so floating-ui
 		// leaves the popover `visibility: hidden`, which erases the options from
 		// the accessibility tree that role queries read.

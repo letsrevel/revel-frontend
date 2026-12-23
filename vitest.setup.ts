@@ -41,15 +41,14 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
 	globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
 }
 
-// jsdom implements no `matchMedia`, but components query it for user
-// preferences — e.g. RotatingNoun asks for `prefers-reduced-motion` on mount,
-// so rendering it (or any parent of it) would throw "matchMedia is not a
-// function". Default to "query does not match": the animated, non-reduced
-// path is the one worth exercising by default, and a test that cares about a
-// specific query stubs it explicitly (vi.stubGlobal overrides this, and
-// vi.unstubAllGlobals restores it). Installed only when absent, so a real
-// implementation always wins.
-if (typeof globalThis.matchMedia === 'undefined') {
+// Components query `matchMedia` for user preferences and breakpoints. jsdom has
+// no matchMedia before 31.1.0, and from then on evaluates queries against a fixed
+// 1024px-wide window, so every `md:` check would say "desktop" (MobileNav would
+// close its drawer on open). Always replace it with "query does not match": the
+// mobile-first, non-reduced-motion path is the one worth exercising by default,
+// and a test that cares about a specific query stubs it explicitly
+// (vi.stubGlobal overrides this, and vi.unstubAllGlobals restores it).
+if (typeof window !== 'undefined') {
 	const noop = (): void => {
 		// no-op: the stub's result never changes, so listeners never fire
 	};

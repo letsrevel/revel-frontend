@@ -73,13 +73,8 @@ function renderActions(member: OrganizationMemberSchema, withManage = true) {
 
 beforeAll(() => {
 	const noop = (): void => {
-		// no-op: jsdom has no layout and no pointer capture
+		// no-op: jsdom has no layout
 	};
-	if (typeof Element.prototype.hasPointerCapture !== 'function') {
-		Element.prototype.hasPointerCapture = (): boolean => false;
-		Element.prototype.setPointerCapture = noop;
-		Element.prototype.releasePointerCapture = noop;
-	}
 	if (typeof Element.prototype.scrollIntoView !== 'function') {
 		Element.prototype.scrollIntoView = noop;
 	}
