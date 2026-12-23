@@ -6820,7 +6820,7 @@
 	"ticketTierList": {
 		"ticketOptions": "Ticketoptionen",
 		"signInToClaim": "Melde dich an, um dein Ticket zu erhalten",
-		"runsEventNote": "Du kannst jedes Ticket bekommen, das im Verkauf ist, weil du dieses Event organisierst. Andere bekommen nur die Tickets, die für sie bestimmt sind."
+		"runsEventNote": "Weil du dieses Event organisierst, kannst du auch Tickets bekommen, die auf bestimmte Personen beschränkt sind. Andere bekommen nur die Tickets, die für sie bestimmt sind."
 	},
 	"ticketingStep": {
 		"ticketingOptions": "Ticketoptionen",

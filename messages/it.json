@@ -6820,7 +6820,7 @@
 	"ticketTierList": {
 		"ticketOptions": "Opzioni Biglietto",
 		"signInToClaim": "Accedi per ottenere il tuo biglietto",
-		"runsEventNote": "Puoi ottenere tutti i biglietti in vendita perché gestisci questo evento. Le altre persone ottengono solo i biglietti destinati a loro."
+		"runsEventNote": "Poiché gestisci questo evento, puoi ottenere anche i biglietti riservati a determinate persone. Le altre persone ottengono solo i biglietti destinati a loro."
 	},
 	"ticketingStep": {
 		"ticketingOptions": "Opzioni di biglietteria",

@@ -6820,7 +6820,7 @@
 	"ticketTierList": {
 		"ticketOptions": "Ticket Options",
 		"signInToClaim": "Sign in to claim your ticket",
-		"runsEventNote": "You can get every ticket on sale because you run this event. Others only get the tickets meant for them."
+		"runsEventNote": "Because you run this event, you can also get tickets that are limited to certain people. Others only get the tickets meant for them."
 	},
 	"ticketingStep": {
 		"ticketingOptions": "Ticketing Options",

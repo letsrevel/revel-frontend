@@ -6790,7 +6790,7 @@
 	"ticketTierList": {
 		"ticketOptions": "Options de billet",
 		"signInToClaim": "Connecte-toi pour obtenir ton billet",
-		"runsEventNote": "Tu peux obtenir tous les billets en vente parce que tu organises cet événement. Les autres n'obtiennent que les billets qui leur sont destinés."
+		"runsEventNote": "Comme tu organises cet événement, tu peux aussi obtenir des billets réservés à certaines personnes. Les autres n'obtiennent que les billets qui leur sont destinés."
 	},
 	"ticketingStep": {
 		"ticketingOptions": "Options de billetterie",

@@ -6820,7 +6820,7 @@
 	"ticketTierList": {
 		"ticketOptions": "Opciones de entrada",
 		"signInToClaim": "Inicia sesión para obtener tu entrada",
-		"runsEventNote": "Puedes obtener todas las entradas a la venta porque organizas este evento. Las demás personas solo obtienen las entradas destinadas a ellas."
+		"runsEventNote": "Como organizas este evento, también puedes obtener entradas limitadas a determinadas personas. Las demás personas solo obtienen las entradas destinadas a ellas."
 	},
 	"ticketingStep": {
 		"ticketingOptions": "Opciones de entrada",
