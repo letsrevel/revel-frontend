@@ -81,6 +81,17 @@ test.describe('J31 non-members-only tier @p2', () => {
 			await expect(
 				outsiderPage.getByRole('button', { name: 'Not available to members' })
 			).toHaveCount(0);
+			const add = outsiderPage
+				.getByRole('button', { name: `Add one ${tier.name}` })
+				.filter({ visible: true });
+			await expect(add).toBeEnabled();
+			await add.click();
+			await expect(
+				outsiderPage
+					.getByRole('group', { name: `Quantity for ${tier.name}` })
+					.filter({ visible: true })
+					.locator('[aria-live="polite"]')
+			).toHaveText('1');
 		} finally {
 			await outsiderPage.context().close();
 		}

@@ -38,11 +38,11 @@
 		eventId: string;
 		tiers: TierSchemaWithId[];
 		isAuthenticated: boolean;
-		canAttendWithoutLogin?: boolean;
+		canAttendWithoutLogin: boolean;
 		/** Per-tier remaining tickets info (my-status endpoint), when known. */
-		tierRemainingTickets?: TierRemainingTicketsSchema[];
+		tierRemainingTickets: TierRemainingTicketsSchema[] | undefined;
 		/** Event-level max tickets per user (seat-selection cap fallback). */
-		eventMaxTicketsPerUser?: number | null;
+		eventMaxTicketsPerUser: number | null | undefined;
 		/** Seat ids already owned by the cart — threaded straight through to
 		 * `VenueOverviewMap` (see its prop doc; #853 final-review fix 1). */
 		protectedSeatIds?: ReadonlySet<string>;
@@ -63,9 +63,9 @@
 		eventId,
 		tiers,
 		isAuthenticated,
-		canAttendWithoutLogin = false,
+		canAttendWithoutLogin,
 		tierRemainingTickets,
-		eventMaxTicketsPerUser = null,
+		eventMaxTicketsPerUser,
 		protectedSeatIds = new Set(),
 		onSelectTier
 	}: Props = $props();

@@ -25,6 +25,7 @@ function renderCard(tier: TierSchemaWithId, capacityDisclosed?: boolean) {
 		props: {
 			tier,
 			isAuthenticated: true,
+			isEligible: true,
 			membershipTier: null,
 			capacityDisclosed,
 			onSelectTier: vi.fn()
@@ -175,7 +176,14 @@ describe('TierCard — country rules', () => {
 		rules: { onlineBlocked?: boolean; reservationOnly?: boolean }
 	) {
 		render(TierCard, {
-			props: { tier, isAuthenticated: true, membershipTier: null, onSelectTier: vi.fn(), ...rules }
+			props: {
+				tier,
+				isAuthenticated: true,
+				isEligible: true,
+				membershipTier: null,
+				onSelectTier: vi.fn(),
+				...rules
+			}
 		});
 	}
 

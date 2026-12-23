@@ -25,13 +25,14 @@
 	interface Props {
 		tier: TierSchemaWithId;
 		isAuthenticated: boolean;
-		hasTicket?: boolean;
-		isEligible?: boolean;
-		/** The viewer's membership tier. Required: an omitted value refuses every restricted tier. */
+		hasTicket: boolean;
+		isEligible: boolean;
+		/** The viewer's membership tier. It explains a refusal on a restricted tier, and refuses
+		 * by itself only when the listing does not say `can_purchase: true`. */
 		membershipTier: MembershipTierSchema | null;
-		canAttendWithoutLogin?: boolean;
+		canAttendWithoutLogin: boolean;
 		/** Per-tier remaining tickets info (from my-status endpoint) */
-		tierRemainingInfo?: TierRemainingTicketsSchema;
+		tierRemainingInfo: TierRemainingTicketsSchema | undefined;
 		/** The event's IANA timezone, so sales windows render event-local (#474). */
 		timezone?: string | null;
 		/**
@@ -70,26 +71,26 @@
 		onSelectTier: (tier: TierSchemaWithId) => void;
 		/** `event.compliance.online_payment === 'blocked'` (#1001): card checkout
 		 * would be refused, so an online tier can't be bought here. */
-		onlineBlocked?: boolean;
+		onlineBlocked: boolean;
 		/** Priced tickets are reservations (events held in Italy, #1069). */
-		reservationOnly?: boolean;
+		reservationOnly: boolean;
 	}
 
 	const {
 		tier,
 		isAuthenticated,
-		hasTicket = false,
-		isEligible = true,
+		hasTicket,
+		isEligible,
 		membershipTier,
-		canAttendWithoutLogin = false,
+		canAttendWithoutLogin,
 		tierRemainingInfo,
 		timezone,
 		capacityDisclosed = true,
 		quickBuy,
 		pickSeats,
 		onSelectTier,
-		onlineBlocked = false,
-		reservationOnly = false
+		onlineBlocked,
+		reservationOnly
 	}: Props = $props();
 
 	const loginHref = $derived(loginHrefFor(page.url));
@@ -313,9 +314,13 @@
 			(tier.payment_method === 'offline' || tier.payment_method === 'at_the_door')
 	);
 
-	// Check if user has required membership tier for restricted tickets
+	// Explains a refusal; it never overrules the server. `can_purchase: true` already
+	// covers the membership tier AND who is exempt from it (owner, staff), while
+	// `membershipTier` can lag behind. Without that answer, refuse.
 	function checkMembershipTierRestriction(): { allowed: boolean; reason?: string } {
 		const restrictedTiers = tier.restricted_to_membership_tiers;
+
+		if (tier.can_purchase === true) return { allowed: true };
 
 		// If no restrictions, everyone can access
 		if (!restrictedTiers || restrictedTiers.length === 0) {
@@ -351,6 +356,14 @@
 	}
 
 	const membershipRestriction = $derived(checkMembershipTierRestriction());
+
+	// The sign-in link must stay readable, so a card that shows it is not dimmed.
+	const showsSignInHint = $derived(
+		!isAuthenticated &&
+			!membershipRestriction.allowed &&
+			salesStatus.active &&
+			availabilityStatus.available
+	);
 
 	// A `non_members` tier stays listed for members but reports `can_purchase:
 	// false` (BE #1316); the list exposes no per-tier reason, so the purchasable_by
@@ -409,7 +422,14 @@
 		</Button>
 		{#if membershipRestriction.reason}
 			<p class="max-w-[250px] text-xs text-muted-foreground sm:text-right">
-				{membershipRestriction.reason}
+				{#if isAuthenticated}
+					{membershipRestriction.reason}
+				{:else}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- loginHrefFor() wraps resolve(); it only appends the query -->
+					<a href={loginHref} class="font-bold text-primary hover:underline">
+						{membershipRestriction.reason}
+					</a>
+				{/if}
 			</p>
 		{/if}
 		<!-- Country rules (#1001): after paused/sold-out/membership, but BEFORE
@@ -554,7 +574,7 @@
 	icon={Ticket}
 	price={priceDisplay}
 	{priceNote}
-	muted={tier.can_purchase === false}
+	muted={tier.can_purchase === false && !showsSignInHint}
 	{badges}
 	{meta}
 	{actions}

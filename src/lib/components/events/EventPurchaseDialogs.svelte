@@ -24,7 +24,7 @@
 	interface Props {
 		event: EventDetailSchema;
 		ticketTiers: TierSchemaWithId[];
-		tierRemainingTickets?: TierRemainingTicketsSchema[];
+		tierRemainingTickets: TierRemainingTicketsSchema[] | undefined;
 		isAuthenticated: boolean;
 		hasSeatingMap: boolean;
 		/** Seat ids already owned by the cart — passed to VenueOverviewDialog so
@@ -46,7 +46,7 @@
 		onGuestAttendanceSuccess: () => void | Promise<void>;
 		/** Invitation-link token id (`?et=`) — forwarded to GuestRsvpDialog as
 		 * `X-Event-Token` (backend #923). */
-		eventToken?: string | null;
+		eventToken: string | null | undefined;
 		/** Cloudflare Turnstile site key (null/omitted = bot protection off). */
 		turnstileSiteKey?: string | null;
 		showMyTicketModal: boolean;
@@ -70,7 +70,7 @@
 		onSelectTier,
 		onGuestRsvpClose,
 		onGuestAttendanceSuccess,
-		eventToken = null,
+		eventToken,
 		turnstileSiteKey = null,
 		showMyTicketModal = $bindable(),
 		showGuestRsvpDialog = $bindable(),

@@ -58,7 +58,7 @@
 		isAuthenticated: boolean;
 		authToken: string | null;
 		/** The viewer holds an invitation that waives the purchase (display only). */
-		waivesPurchase?: boolean;
+		waivesPurchase: boolean;
 		organizationSlug: string;
 		initialDiscountCode?: string;
 		isProcessing: boolean;
@@ -104,7 +104,7 @@
 		requireTicketNames,
 		isAuthenticated,
 		authToken,
-		waivesPurchase = false,
+		waivesPurchase,
 		organizationSlug,
 		initialDiscountCode = '',
 		isProcessing,
