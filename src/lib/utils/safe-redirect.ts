@@ -104,11 +104,14 @@ export function navLoginHref(url: Pick<URL, 'pathname' | 'search' | 'searchParam
 }
 
 /**
- * The header/nav "Sign up" link (#1489). Same rules as `navLoginHref`, so a
+ * The header/nav "Sign up" link (#1489). Rules as in `navLoginHref`, so a
  * logged-out buyer on a tagged event link keeps the page and its query (the
  * `utm_*` tags, "URL only, no storage") through registration and the
  * verification email. A return target the backend would refuse (see
  * `registrationReturnUrl`) is dropped, so the link never breaks sign-up.
+ *
+ * One difference: `/?from=powered-by` is not treated as the bare home page here.
+ * The new account returns to it, so that the sign-up is still counted.
  */
 export function navRegisterHref(url: Pick<URL, 'pathname' | 'search' | 'searchParams'>): string {
 	const base = resolve('/(public)/register', {});

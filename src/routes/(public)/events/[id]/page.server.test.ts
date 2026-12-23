@@ -277,16 +277,19 @@ describe('event [id] loader — "Powered by Revel" flag', () => {
 		expect(result.showPoweredBy).toBe(true);
 	});
 
-	it('is off for a signed-in organizer', async () => {
+	it.each([
+		['on for a signed-in person who organizes nothing', {}, true],
+		['off for a signed-in organizer', { x: 'owner' }, false]
+	])('is %s', async (_case, organizations, expected) => {
 		getEvent.mockResolvedValue(ok(EVENT) as never);
 		vi.mocked(permissionMyPermissions).mockResolvedValue(
-			ok({ organization_permissions: { x: 'owner' } }) as never
+			ok({ organization_permissions: organizations }) as never
 		);
 		const event = loadEvent();
 		event.locals.user = { accessToken: 'jwt' } as never;
 
 		const result = (await load(event)) as { showPoweredBy: boolean };
 
-		expect(result.showPoweredBy).toBe(false);
+		expect(result.showPoweredBy).toBe(expected);
 	});
 });
