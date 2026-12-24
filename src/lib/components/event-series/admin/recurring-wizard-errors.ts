@@ -1,6 +1,6 @@
 import * as m from '$lib/paraglide/messages.js';
 import { extractValidationErrors, isErrorDetail } from '$lib/utils/api-error-detail';
-import { fieldErrorsFrom } from '$lib/components/events/admin/editor/save-errors';
+import { fieldErrorTexts } from '$lib/components/events/admin/editor/save-errors';
 
 /** The fields of the recurrence step: the series settings and the recurrence rule. */
 const RECURRENCE_STEP_FIELDS: readonly string[] = [
@@ -49,7 +49,7 @@ export function recurringErrorMessage(payload: unknown): string {
 /** The refusal per field, from either `errors` shape: a `{loc, msg}` list or a field map. */
 export function recurringFieldErrors(payload: unknown): Record<string, string> {
 	const list = errorList(payload);
-	if (!list) return fieldErrorsFrom(payload);
+	if (!list) return fieldErrorTexts(payload);
 	const out: Record<string, string> = {};
 	for (const item of list) {
 		const entry = listEntry(item);

@@ -35,7 +35,7 @@
 	import EventResources from './EventResources.svelte';
 	import TicketingStep from './TicketingStep.svelte';
 	import { orgVatContextFrom } from './tier-vat';
-	import { SaveStepError, fieldErrorsFrom, refusalMessage } from './editor/save-errors';
+	import { SaveStepError, fieldErrorTexts, refusalMessage } from './editor/save-errors';
 	import { scrollToFirstInvalid } from '$lib/utils/scroll';
 	import { Save } from '@lucide/svelte';
 
@@ -244,7 +244,7 @@
 			if (!response.data) {
 				throw new SaveStepError(
 					refusalMessage(response.error, m['eventWizard.error_failedToCreate']()),
-					{ fieldErrors: fieldErrorsFrom(response.error) }
+					{ fieldErrors: fieldErrorTexts(response.error) }
 				);
 			}
 
@@ -274,7 +274,7 @@
 			if (!response.data) {
 				throw new SaveStepError(
 					refusalMessage(response.error, m['eventWizard.error_failedToUpdate']()),
-					{ fieldErrors: fieldErrorsFrom(response.error) }
+					{ fieldErrors: fieldErrorTexts(response.error) }
 				);
 			}
 

@@ -12207,7 +12207,7 @@
 		"eventC1Title": "No se puede entrar en la lista de espera",
 		"eventC1Message": "La lista de espera está abierta, pero el evento no tiene límite de aforo. Los asistentes no pueden entrar en la lista de espera. Define un número máximo de asistentes o cierra la lista de espera.",
 		"eventC2CheckinTitle": "El check-in abre después de cerrar",
-		"eventC2CheckinMessage": "El inicio del check-in es posterior al fin del check-in o al fin del evento. Nadie puede hacer el check-in. Adelanta el inicio del check-in.",
+		"eventC2CheckinMessage": "El check-in cerraría antes de abrir, o a la misma hora. Nadie puede hacer el check-in. Adelanta la apertura del check-in o pon un fin más tarde.",
 		"eventC2RsvpTitle": "El plazo de asistencia termina después del evento",
 		"eventC2RsvpMessage": "El plazo de asistencia es posterior al fin del evento, así que no tiene efecto. Mueve el plazo antes del fin del evento.",
 		"eventC2ApplyTitle": "El plazo de solicitud termina después del evento",

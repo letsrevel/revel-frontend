@@ -16,15 +16,28 @@ export const DEFAULT_CHECK_IN_LEAD_MINUTES = 60;
 /** The times the select offers, in minutes before the start. */
 export const CHECK_IN_LEAD_PRESETS: readonly number[] = [0, 15, 30, 60, 120, 180, 360, 720, 1440];
 
-/** "2 hours 30 minutes before event start". Leads stay in hours: "24 hours", not "1 day". */
-export function checkInLeadLabel(leadMinutes: number): string {
-	if (leadMinutes === 0) return m['tierCheckIn.atStart']();
-	const { days, hours, minutes } = splitMinutes(leadMinutes);
-	const totalHours = days * 24 + hours;
+/**
+ * "1 day 2 hours before event start" for signed minutes from the start. `inHours`
+ * keeps whole days in hours: "24 hours", not "1 day".
+ */
+export function relativeToStartLabel(offsetMinutes: number, inHours = false): string {
+	if (offsetMinutes === 0) return m['tierCheckIn.atStart']();
+	const split = splitMinutes(offsetMinutes);
+	const days = inHours ? 0 : split.days;
+	const hours = inHours ? split.days * 24 + split.hours : split.hours;
 	const parts: string[] = [];
-	if (totalHours) parts.push(m['tierCheckIn.hours']({ count: totalHours }));
-	if (minutes) parts.push(m['tierCheckIn.minutes']({ count: minutes }));
-	return m['tierCheckIn.before']({ duration: parts.join(' ') });
+	if (days) parts.push(m['tierCheckIn.days']({ count: days }));
+	if (hours) parts.push(m['tierCheckIn.hours']({ count: hours }));
+	if (split.minutes) parts.push(m['tierCheckIn.minutes']({ count: split.minutes }));
+	const duration = parts.join(' ');
+	return offsetMinutes < 0
+		? m['tierCheckIn.before']({ duration })
+		: m['tierCheckIn.after']({ duration });
+}
+
+/** "1 hour 30 minutes before event start" for a lead of 90. */
+export function checkInLeadLabel(leadMinutes: number): string {
+	return relativeToStartLabel(-leadMinutes, true);
 }
 
 /** The select options, with a stored value outside the presets added in its place. */

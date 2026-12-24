@@ -12207,7 +12207,7 @@
 		"eventC1Title": "Impossible de rejoindre la liste d'attente",
 		"eventC1Message": "La liste d'attente est ouverte, mais l'événement n'a pas de limite de capacité. Les personnes participantes ne peuvent pas rejoindre la liste d'attente. Définis un nombre maximum de personnes participantes ou ferme la liste d'attente.",
 		"eventC2CheckinTitle": "L'enregistrement ouvre après sa fermeture",
-		"eventC2CheckinMessage": "Le début de l'enregistrement est après la fin de l'enregistrement ou la fin de l'événement. Personne ne peut s'enregistrer. Avance le début de l'enregistrement.",
+		"eventC2CheckinMessage": "L'enregistrement fermerait avant d'ouvrir, ou au même moment. Personne ne peut s'enregistrer. Avance l'ouverture de l'enregistrement ou choisis une fin plus tardive.",
 		"eventC2RsvpTitle": "La date limite de participation est après la fin de l'événement",
 		"eventC2RsvpMessage": "La date limite de participation est après la fin de l'événement, donc elle n'a aucun effet. Place la date limite avant la fin de l'événement.",
 		"eventC2ApplyTitle": "La date limite de candidature est après la fin de l'événement",

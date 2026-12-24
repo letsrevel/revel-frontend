@@ -12206,7 +12206,7 @@
 		"eventC1Title": "The waitlist cannot be joined",
 		"eventC1Message": "The waitlist is open, but the event has no capacity limit. Attendees cannot join the waitlist. Set a maximum number of attendees or close the waitlist.",
 		"eventC2CheckinTitle": "Check-in opens after it closes",
-		"eventC2CheckinMessage": "The check-in start is later than the check-in end or the event end. Nobody can check in. Move the check-in start earlier.",
+		"eventC2CheckinMessage": "Check-in would close before it opens, or at the same time. Nobody can check in. Open check-in earlier, or set a later end.",
 		"eventC2RsvpTitle": "RSVP deadline is after the event ends",
 		"eventC2RsvpMessage": "The RSVP deadline is later than the event end, so it has no effect. Move the deadline before the event end.",
 		"eventC2ApplyTitle": "Application deadline is after the event ends",

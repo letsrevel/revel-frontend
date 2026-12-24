@@ -33,7 +33,7 @@ import { saveResourceAssociations, saveTagAssociations } from '../event-associat
 import { createEventImageMutations } from '../event-image-mutations.svelte';
 import { buildEventCreateData, buildEditorUpdateData } from '../event-payload';
 import type { EditorFormData } from './types';
-import { SaveStepError, fieldErrorsFrom, refusalMessage } from './save-errors';
+import { SaveStepError, fieldErrorTexts, refusalMessage } from './save-errors';
 import { StaleEventError, ifMatchHeaders, isPreconditionFailed, readEtag } from './etag';
 
 export type ImageStep = 'deleteLogo' | 'deleteCoverArt' | 'logo' | 'coverArt';
@@ -142,7 +142,7 @@ function createUpdateEventMutation(ctx: EventSaveContext, onOrgChanged: () => vo
 						throwIfOrgVisibilityRequired(response.error);
 						throw new SaveStepError(
 							refusalMessage(response.error, m['eventWizard.error_failedToUpdate']()),
-							{ fieldErrors: fieldErrorsFrom(response.error) }
+							{ fieldErrors: fieldErrorTexts(response.error) }
 						);
 					}
 					ctx.etag = readEtag(response);

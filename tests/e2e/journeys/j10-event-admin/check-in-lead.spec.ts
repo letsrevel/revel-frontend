@@ -67,6 +67,7 @@ test.describe('J10 check-in lead time @p1', () => {
 		await opensSelect(page).selectOption('exact');
 		const threeHoursBefore = await page.getByLabel('Exact opening time').inputValue();
 		await opensSelect(page).selectOption('60');
+		await expect(page.getByLabel('Exact opening time')).toHaveCount(0);
 		const closes = page.getByLabel('Check-in Closes At');
 		await closes.fill(threeHoursBefore);
 		await save(page);

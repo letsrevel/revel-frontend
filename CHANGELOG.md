@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The check-in warnings in the event editor and the ticket editor now use this opening time. (letsrevel/revel-backend#1996)
 
 ### Fixed
-- When a recurring series cannot be created because of a value in the form, the wizard now shows the reason at the field. Before, it showed only a general message.
+- When a recurring series cannot be created because of a value in the form, the wizard now shows the reason, at the field where possible. Before, most reasons were replaced by a general message.
 
 ## [2.64.3] - 2026-12-23
 

@@ -3,6 +3,7 @@ import {
 	extractValidationErrors,
 	isValidationErrorResponse
 } from '$lib/utils/api-error-detail';
+import { extractFieldErrors } from '$lib/utils/errors';
 
 /**
  * A save step refused by the backend. Its message is already the text to show:
@@ -37,11 +38,15 @@ export function refusalMessage(error: unknown, fallback: string): string {
 	return extractValidationErrors(error) ?? backendMessage(error) ?? fallback;
 }
 
-/** The text of each field of a 400 `{"errors": {field: [...]}}`; empty for any other body. */
-export function fieldErrorsFrom(error: unknown): Record<string, string> {
+/**
+ * The text of each field of a 400 `{"errors": {field: [...]}}`; empty for any other body.
+ * The guard keeps out the 422 `detail` list, whose paths are not form fields.
+ */
+export function fieldErrorTexts(error: unknown): Record<string, string> {
 	if (!isValidationErrorResponse(error)) return {};
-	const entries = Object.entries(error.errors)
-		.map(([field, value]) => [field, [value].flat().join(' ').trim()])
-		.filter(([, text]) => text !== '');
-	return Object.fromEntries(entries);
+	return Object.fromEntries(
+		extractFieldErrors(error)
+			.map(({ field, messages }) => [field, messages.join(' ').trim()])
+			.filter(([, text]) => text !== '')
+	);
 }

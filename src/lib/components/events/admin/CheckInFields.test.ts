@@ -54,6 +54,14 @@ describe('CheckInFields', () => {
 		expect(screen.getByText(opens('2026-08-01T16:00'))).toBeInTheDocument();
 	});
 
+	it('a lead chosen right after "At an exact time" hides the exact field again', async () => {
+		setup();
+		await userEvent.selectOptions(select(), 'At an exact time');
+		await userEvent.selectOptions(select(), '2 hours before event start');
+		expect(select()).toHaveDisplayValue('2 hours before event start');
+		expect(exactField()).toBeNull();
+	});
+
 	it('at the event start sends 0, not the default', async () => {
 		const { onUpdate } = setup();
 		await userEvent.selectOptions(select(), 'At event start');
