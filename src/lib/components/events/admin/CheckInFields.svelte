@@ -38,7 +38,8 @@
 
 	function chooseExact(): void {
 		exactChosen = true;
-		// Start from the time that applies now, so the choice alone changes nothing.
+		// Start from the time that applies now. Like each date field here, it is a local time:
+		// in the repeated hour of the autumn clock change, it means the first occurrence.
 		onUpdate({ check_in_starts_at: resolveCheckInOpeningLocal(formData) || null });
 	}
 
