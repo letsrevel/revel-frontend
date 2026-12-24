@@ -1336,7 +1336,6 @@
 		"invitationMessageHint": "Default message sent when users are directly invited to this event. Can be overridden on individual invitations.",
 		"advanced": "Advanced",
 		"admissionScreening": "Admission & Screening",
-		"checkinOpensAt": "Check-in Opens At",
 		"checkinOpensAtHint": "When ticket check-in becomes available (timezone: {timezone})",
 		"checkinClosesAt": "Check-in Closes At",
 		"checkinClosesAtHint": "When ticket check-in is no longer available (timezone: {timezone})",
@@ -10884,6 +10883,14 @@
 		"relativeNote": "Stored relative to the event start, so the window moves with the event if you reschedule or duplicate it.",
 		"entryWindow": "Entry: {window}"
 	},
+	"checkInLead": {
+		"defaultOption": "{label} (default)",
+		"exactOption": "At an exact time",
+		"exactLabel": "Exact opening time",
+		"resolved": "Check-in opens: {value}",
+		"templateHint": "Counted from the start of each date. Dates with their own exact time keep it.",
+		"templateExact": "Check-in for this series opens at an exact time, so a time before the start does not apply."
+	},
 	"announcementMute": {
 		"mute": "Mute announcements",
 		"unmute": "Unmute announcements",
@@ -12199,7 +12206,7 @@
 		"eventC1Title": "The waitlist cannot be joined",
 		"eventC1Message": "The waitlist is open, but the event has no capacity limit. Attendees cannot join the waitlist. Set a maximum number of attendees or close the waitlist.",
 		"eventC2CheckinTitle": "Check-in opens after it closes",
-		"eventC2CheckinMessage": "The check-in start is later than the check-in end or the event end. Nobody can check in. Move the check-in start earlier.",
+		"eventC2CheckinMessage": "Check-in would close before it opens, or at the same time. Nobody can check in. Open check-in earlier, or set a later end.",
 		"eventC2RsvpTitle": "RSVP deadline is after the event ends",
 		"eventC2RsvpMessage": "The RSVP deadline is later than the event end, so it has no effect. Move the deadline before the event end.",
 		"eventC2ApplyTitle": "Application deadline is after the event ends",

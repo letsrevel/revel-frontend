@@ -181,7 +181,7 @@ test.describe('J6 group tickets @p2', () => {
 	}) => {
 		test.setTimeout(180_000);
 
-		// Check-in opens at check_in_starts_at (default: event start); open it now.
+		// Check-in opens at check_in_starts_at (default: 1 hour before the start); open it now.
 		const [event, buyer] = await Promise.all([
 			createTicketedEvent({
 				freeTier: false,

@@ -1,4 +1,5 @@
 import * as m from '$lib/paraglide/messages.js';
+import { resolveCheckInOpening } from '$lib/components/events/admin/check-in-lead';
 import type { AdminWarning } from './types';
 
 /** Parses a form or API date. Empty, null or invalid values mean "unset" and return null. */
@@ -18,8 +19,10 @@ export function parseWarningDate(value: string | Date | null | undefined): numbe
  */
 export interface EventDeadlinesInput {
 	is_open_ended?: boolean | null;
+	start?: string | null;
 	end?: string | null;
 	check_in_starts_at?: string | null;
+	check_in_lead_minutes?: number | null;
 	check_in_ends_at?: string | null;
 	rsvp_before?: string | null;
 	apply_before?: string | null;
@@ -36,13 +39,29 @@ function after(value: string | null | undefined, limit: number | null): boolean 
 	return time !== null && limit !== null && time > limit;
 }
 
-/** Check-in starts after it ends (or after the event end when there is no check-in end). */
+function checkInWindowInverted(input: EventDeadlinesInput): boolean {
+	const checkInEnd = parseWarningDate(input.check_in_ends_at);
+	if (parseWarningDate(input.check_in_starts_at) !== null) {
+		// An explicit check-in end governs check-in, also for open-ended events; the
+		// event end is only the fallback (and is skipped for open-ended events).
+		return after(input.check_in_starts_at, checkInEnd ?? endOf(input));
+	}
+	// Without an exact opening, check-in opens the lead time (elapsed) before the start.
+	const opening = resolveCheckInOpening({
+		start: input.start,
+		check_in_lead_minutes: input.check_in_lead_minutes
+	});
+	// The backend refuses an empty window, so equality counts.
+	return checkInEnd !== null && opening !== null && checkInEnd <= opening.getTime();
+}
+
+/**
+ * Check-in opens after it closes. An exact opening is compared with the check-in
+ * end, else the event end. A lead-time opening is compared with an explicit
+ * check-in end only, and fires on equality too.
+ */
 export function checkInAfterEndWarning(input: EventDeadlinesInput): AdminWarning | null {
-	// An explicit check-in end governs check-in, also for open-ended events; the
-	// event end is only the fallback (and is skipped for open-ended events).
-	const limit = parseWarningDate(input.check_in_ends_at) ?? endOf(input);
-	if (limit === null) return null;
-	if (!after(input.check_in_starts_at, limit)) return null;
+	if (!checkInWindowInverted(input)) return null;
 	return {
 		id: 'C2-checkin',
 		level: 'info',

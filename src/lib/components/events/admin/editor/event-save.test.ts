@@ -8,6 +8,7 @@ import { toast } from 'svelte-sonner';
 import { goto, invalidate } from '$app/navigation';
 import { refusalMessage, type EventSave, type EventSaveContext } from './event-save.svelte';
 import type { EditorFormData } from './types';
+import { buildEditorSections } from './sections';
 import { FaqDraft } from '$lib/components/faq/faq-draft.svelte';
 
 const sdk = vi.hoisted(() => ({
@@ -656,5 +657,40 @@ describe('event save: organization visibility prompt (#1470)', () => {
 		expect(sdk.eventadmincoreUpdateEventFaq).not.toHaveBeenCalled();
 		expect(toast.success).not.toHaveBeenCalled();
 		expect(invalidate).not.toHaveBeenCalled();
+	});
+});
+
+describe('event save: refused fields are shown at their inputs (be#1996)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		associations.saveResourceAssociations.mockResolvedValue(undefined);
+		associations.saveTagAssociations.mockResolvedValue([]);
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue({ data: {}, error: undefined });
+	});
+
+	const whenSection = (errors: Record<string, string>) =>
+		buildEditorSections(errors).find((section) => section.id === 'section-when');
+
+	for (const field of ['check_in_ends_at', 'check_in_lead_minutes', 'end']) {
+		it(`${field}: sets the field error, keeps the banner and shows the Details tab`, async () => {
+			sdk.eventadmincoreUpdateEvent.mockResolvedValue(refused({ [field]: ['Refused text.'] }));
+			const ctx = { ...makeCtx(), showTabs: true };
+			await mountSave(ctx).handleSave(false);
+
+			expect(ctx.validationErrors).toEqual({ [field]: 'Refused text.' });
+			expect(ctx.errorMessage).toBe('Refused text.');
+			expect(ctx.handleTabChange).toHaveBeenCalledWith('details');
+			expect(whenSection(ctx.validationErrors)?.hasError).toBe(true);
+		});
+	}
+
+	it('keeps a field with no input in the section to the banner only', async () => {
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(refused({ event_type: ['Too strict.'] }));
+		const ctx = { ...makeCtx(), showTabs: true };
+		await mountSave(ctx).handleSave(false);
+
+		expect(ctx.validationErrors).toEqual({});
+		expect(ctx.errorMessage).toBe('Too strict.');
+		expect(ctx.handleTabChange).not.toHaveBeenCalled();
 	});
 });

@@ -1336,7 +1336,6 @@
 		"invitationMessageHint": "Messaggio predefinito inviato alle persone invitate direttamente a questo evento. Può essere sovrascritto sui singoli inviti.",
 		"advanced": "Avanzate",
 		"admissionScreening": "Ammissione e selezione",
-		"checkinOpensAt": "Apertura check-in",
 		"checkinOpensAtHint": "Quando il check-in dei biglietti diventa disponibile (fuso orario: {timezone})",
 		"checkinClosesAt": "Chiusura check-in",
 		"checkinClosesAtHint": "Quando il check-in dei biglietti non è più disponibile (fuso orario: {timezone})",
@@ -10884,6 +10883,14 @@
 		"relativeNote": "Salvata in relazione all'inizio dell'evento: se lo riprogrammi o lo duplichi, la finestra si sposta con lui.",
 		"entryWindow": "Ingresso: {window}"
 	},
+	"checkInLead": {
+		"defaultOption": "{label} (predefinito)",
+		"exactOption": "A un orario esatto",
+		"exactLabel": "Orario esatto di apertura",
+		"resolved": "Apertura check-in: {value}",
+		"templateHint": "Calcolato dall'inizio di ogni data. Le date con un proprio orario esatto lo mantengono.",
+		"templateExact": "Il check-in di questa serie apre a un orario esatto, quindi un anticipo rispetto all'inizio non si applica."
+	},
 	"announcementMute": {
 		"mute": "Silenzia gli annunci",
 		"unmute": "Riattiva gli annunci",
@@ -12200,7 +12207,7 @@
 		"eventC1Title": "Non è possibile unirsi alla lista d'attesa",
 		"eventC1Message": "La lista d'attesa è aperta, ma l'evento non ha un limite di capienza. I partecipanti non possono unirsi alla lista d'attesa. Imposta un numero massimo di partecipanti o chiudi la lista d'attesa.",
 		"eventC2CheckinTitle": "Il check-in si apre dopo la chiusura",
-		"eventC2CheckinMessage": "L'inizio del check-in è successivo alla fine del check-in o alla fine dell'evento. Nessuno può fare il check-in. Anticipa l'inizio del check-in.",
+		"eventC2CheckinMessage": "Il check-in chiuderebbe prima di aprire, o nello stesso momento. Nessuno può fare il check-in. Anticipa l'apertura del check-in o imposta una fine più tardi.",
 		"eventC2RsvpTitle": "La scadenza RSVP è dopo la fine dell'evento",
 		"eventC2RsvpMessage": "La scadenza RSVP è successiva alla fine dell'evento, quindi non ha effetto. Sposta la scadenza prima della fine dell'evento.",
 		"eventC2ApplyTitle": "La scadenza delle candidature è dopo la fine dell'evento",

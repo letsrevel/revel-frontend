@@ -71,7 +71,7 @@
 
 ### Advanced Accordion
 
-- [x] Check-in Opens At picker
+- [x] Check-in opens select (time before the start, or an exact time)
 - [x] Check-in Closes At picker
 - [x] Enable Potluck checkbox
 - [x] Tag input with add/remove functionality

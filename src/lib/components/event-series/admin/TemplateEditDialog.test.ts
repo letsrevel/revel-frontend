@@ -62,6 +62,8 @@ function makeTemplateEvent(overrides: Partial<EventDetailSchema> = {}): EventDet
 		accept_rsvp_notes: false,
 		can_attend_without_login: false,
 		require_ticket_names: true,
+		requires_ticket: false,
+		check_in_lead_minutes: 60,
 		visibility_settings: { ...VISIBILITY_DEFAULTS },
 		...overrides
 	};
@@ -439,4 +441,87 @@ describe('TemplateEditDialog', () => {
 		expect(screen.queryByTestId('template-edit-apply')).toBeNull();
 		expect(organizationadminrecurringeventsUpdateTemplate).not.toHaveBeenCalled();
 	});
+
+	// --- 6. Check-in lead time (be#1996) ---------------------------------------
+
+	function leadSelect() {
+		return screen.getByLabelText(m['tierCheckIn.opensLabel']()) as HTMLSelectElement;
+	}
+
+	function ticketed(overrides: Partial<EventDetailSchema> = {}): EventDetailSchema {
+		return makeTemplateEvent({ requires_ticket: true, ...overrides });
+	}
+
+	it('sends exactly the new lead with the chosen propagate scope', async () => {
+		const user = userEvent.setup();
+		renderDialog(ticketed());
+		await waitForLoaded();
+
+		expect(leadSelect()).toBe(screen.getByTestId('template-edit-check-in-lead'));
+		expect(leadSelect()).toHaveAccessibleDescription(m['checkInLead.templateHint']());
+
+		const body = await applyEdits(async () => {
+			await user.selectOptions(leadSelect(), '120');
+		});
+		expect(body).toEqual({ check_in_lead_minutes: 120 });
+		expect(organizationadminrecurringeventsUpdateTemplate).toHaveBeenCalledWith(
+			expect.objectContaining({ query: { propagate: 'future_unmodified' } })
+		);
+	});
+
+	it('keeps a stored lead outside the presets selected and out of the diff', async () => {
+		const user = userEvent.setup();
+		renderDialog(ticketed({ check_in_lead_minutes: 45 }));
+		await waitForLoaded();
+
+		expect(leadSelect().value).toBe('45');
+		const body = await applyEdits(async () => {
+			await user.type(screen.getByTestId('template-edit-name'), ' x');
+		});
+		expect(body).toEqual({ name: 'Weekly Run x' });
+	});
+
+	it('replaces the select with a note when the template has an exact opening time', async () => {
+		renderDialog(ticketed({ check_in_starts_at: '2026-08-01T17:00:00Z' }));
+		await waitForLoaded();
+
+		const note = screen.getByTestId('template-edit-check-in-exact');
+		expect(note).toHaveTextContent(m['checkInLead.templateExact']());
+		expect(screen.getByText(m['tierCheckIn.opensLabel']()).tagName).not.toBe('LABEL');
+		expect(screen.queryByTestId('template-edit-check-in-lead')).toBeNull();
+		expect(note.parentElement?.querySelector('button, select')).toBeNull();
+	});
+
+	it('shows no check-in control for a template without tickets', async () => {
+		renderDialog(makeTemplateEvent({ requires_ticket: false }));
+		await waitForLoaded();
+
+		expect(screen.queryByText(m['tierCheckIn.opensLabel']())).toBeNull();
+		expect(screen.queryByTestId('template-edit-check-in-lead')).toBeNull();
+	});
+
+	it.each(['check_in_ends_at', 'check_in_lead_minutes'])(
+		'shows the backend text for a 400 on %s, on both steps',
+		async (field) => {
+			const user = userEvent.setup();
+			const text = 'Check-in must close after it opens.';
+			vi.mocked(organizationadminrecurringeventsUpdateTemplate).mockResolvedValue({
+				error: { errors: { [field]: [text] } },
+				request: new Request('http://test'),
+				response: new Response(null, { status: 400 })
+			} as never);
+			renderDialog(ticketed());
+			await waitForLoaded();
+
+			await user.selectOptions(leadSelect(), '0');
+			await user.click(screen.getByTestId('template-edit-continue'));
+			await user.click(screen.getByTestId('template-edit-apply'));
+
+			await waitFor(() =>
+				expect(screen.getByTestId('template-edit-error').textContent?.trim()).toBe(text)
+			);
+			await user.click(screen.getByTestId('template-edit-back'));
+			expect(screen.getByTestId('template-edit-error').textContent?.trim()).toBe(text);
+		}
+	);
 });

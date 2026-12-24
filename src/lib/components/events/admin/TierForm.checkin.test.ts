@@ -37,7 +37,11 @@ const eventContext: TierCheckInEventContext = {
 	checkInEnd: null
 };
 
-function renderForm(tier: Partial<TicketTierDetailSchema> = {}, onClose = vi.fn()) {
+function renderForm(
+	tier: Partial<TicketTierDetailSchema> = {},
+	onClose = vi.fn(),
+	context: Partial<TierCheckInEventContext> = {}
+) {
 	const client = new QueryClient({
 		defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
 	});
@@ -50,7 +54,7 @@ function renderForm(tier: Partial<TicketTierDetailSchema> = {}, onClose = vi.fn(
 				eventId: 'evt-1',
 				organizationSlug: 'acme',
 				organizationStripeConnected: false,
-				eventContext,
+				eventContext: { ...eventContext, ...context },
 				onClose
 			}
 		}
@@ -185,5 +189,47 @@ describe('TierForm per-tier check-in window (#945)', () => {
 		expect(screen.getByText('Must be within 364 days of the event start.')).toBeInTheDocument();
 		expect(screen.getByLabelText('Check-in closes')).toHaveAttribute('aria-invalid', 'true');
 		expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+	});
+
+	/** Picks a closing time only, so the opening side is the event's. */
+	async function emptyWindowAfterClosingAt(
+		closes: string,
+		context: Partial<TierCheckInEventContext>
+	): Promise<boolean> {
+		renderForm({}, vi.fn(), context);
+		await fireEvent.input(screen.getByLabelText('Check-in closes'), {
+			target: { value: closes }
+		});
+		return screen.queryByText(/close before it opens/) !== null;
+	}
+
+	// The event starts at 20:00.
+	it.each([
+		['between the lead time and the start', 120, '2026-10-10T19:00', false],
+		['at the lead time', 120, '2026-10-10T18:00', true],
+		['before the lead time', 120, '2026-10-10T17:00', true],
+		['before the start with a lead of 0', 0, '2026-10-10T19:30', true],
+		['after the start with a lead of 0', 0, '2026-10-10T20:30', false],
+		['after the default hour when the lead is unknown', undefined, '2026-10-10T19:30', false],
+		['at the default hour when the lead is unknown', undefined, '2026-10-10T19:00', true]
+	])('checks a tier that closes %s', async (_, checkInLeadMinutes, closes, empty) => {
+		expect(await emptyWindowAfterClosingAt(closes, { checkInLeadMinutes })).toBe(empty);
+	});
+
+	it('prefers the exact event opening over the lead time', async () => {
+		const context = { checkInStart: '2026-10-10T17:00', checkInLeadMinutes: 60 };
+		expect(await emptyWindowAfterClosingAt('2026-10-10T18:00', context)).toBe(false);
+	});
+
+	it('counts the lead as elapsed time across a clock change', async () => {
+		const previousTz = process.env.TZ;
+		process.env.TZ = 'Europe/Vienna';
+		onTestFinished(() => {
+			if (previousTz === undefined) delete process.env.TZ;
+			else process.env.TZ = previousTz;
+		});
+		// Clocks jump 02:00 → 03:00: two elapsed hours before 04:00 is 01:00.
+		const context = { start: '2026-03-29T04:00', end: '2026-03-29T08:00', checkInLeadMinutes: 120 };
+		expect(await emptyWindowAfterClosingAt('2026-03-29T01:30', context)).toBe(false);
 	});
 });

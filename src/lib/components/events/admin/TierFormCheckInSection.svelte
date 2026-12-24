@@ -11,9 +11,9 @@
 		isResolvedWindowEmpty,
 		offsetFromPicked,
 		offsetPickerBounds,
-		splitMinutes,
 		type TierCheckInEventContext
 	} from './check-in-offset';
+	import { relativeToStartLabel, resolveCheckInOpeningLocal } from './check-in-lead';
 
 	interface Props {
 		/** Picked `datetime-local` values; '' = inherit the event's check-in window. */
@@ -29,26 +29,12 @@
 	const eventStart = $derived(eventContext.start);
 	const bounds = $derived(offsetPickerBounds(eventStart));
 
-	/** "1 day 2 hours before event start" for a signed offset in minutes. */
-	function relativeLabel(offset: number): string {
-		if (offset === 0) return m['tierCheckIn.atStart']();
-		const { days, hours, minutes } = splitMinutes(offset);
-		const parts: string[] = [];
-		if (days) parts.push(m['tierCheckIn.days']({ count: days }));
-		if (hours) parts.push(m['tierCheckIn.hours']({ count: hours }));
-		if (minutes) parts.push(m['tierCheckIn.minutes']({ count: minutes }));
-		const duration = parts.join(' ');
-		return offset < 0
-			? m['tierCheckIn.before']({ duration })
-			: m['tierCheckIn.after']({ duration });
-	}
-
 	function describe(picked: string) {
 		const offset = offsetFromPicked(eventStart, picked);
 		const error = checkInPickError(eventStart, picked);
 		return {
 			readback: formatDateTimeReadback(picked),
-			relative: offset !== null && !error ? relativeLabel(offset) : '',
+			relative: offset !== null && !error ? relativeToStartLabel(offset) : '',
 			error: error ? m[`tierCheckIn.${error}`]() : ''
 		};
 	}
@@ -72,7 +58,11 @@
 			isResolvedWindowEmpty({
 				eventStart,
 				eventEnd: eventContext.end,
-				eventCheckInStart: eventContext.checkInStart,
+				eventOpens: resolveCheckInOpeningLocal({
+					start: eventStart,
+					check_in_starts_at: eventContext.checkInStart,
+					check_in_lead_minutes: eventContext.checkInLeadMinutes
+				}),
 				eventCheckInEnd: eventContext.checkInEnd,
 				opensOffset: opensAt ? offsetFromPicked(eventStart, opensAt) : null,
 				closesOffset: closesAt ? offsetFromPicked(eventStart, closesAt) : null

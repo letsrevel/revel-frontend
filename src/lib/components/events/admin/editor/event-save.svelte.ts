@@ -33,7 +33,7 @@ import { saveResourceAssociations, saveTagAssociations } from '../event-associat
 import { createEventImageMutations } from '../event-image-mutations.svelte';
 import { buildEventCreateData, buildEditorUpdateData } from '../event-payload';
 import type { EditorFormData } from './types';
-import { SaveStepError, refusalMessage } from './save-errors';
+import { SaveStepError, fieldErrorTexts, refusalMessage } from './save-errors';
 import { StaleEventError, ifMatchHeaders, isPreconditionFailed, readEtag } from './etag';
 
 export type ImageStep = 'deleteLogo' | 'deleteCoverArt' | 'logo' | 'coverArt';
@@ -92,6 +92,15 @@ export interface EventSaveContext {
 
 export { SaveStepError, refusalMessage };
 
+/** Refused fields that the Date & time section shows next to their input. */
+const WHEN_SECTION_FIELDS = [
+	'start',
+	'end',
+	'check_in_starts_at',
+	'check_in_lead_minutes',
+	'check_in_ends_at'
+];
+
 export interface EventSave {
 	handleSave: (andExit: boolean) => Promise<void>;
 	handleCreateEvent: () => Promise<void>;
@@ -132,7 +141,8 @@ function createUpdateEventMutation(ctx: EventSaveContext, onOrgChanged: () => vo
 					if (!response.data) {
 						throwIfOrgVisibilityRequired(response.error);
 						throw new SaveStepError(
-							refusalMessage(response.error, m['eventWizard.error_failedToUpdate']())
+							refusalMessage(response.error, m['eventWizard.error_failedToUpdate']()),
+							{ fieldErrors: fieldErrorTexts(response.error) }
 						);
 					}
 					ctx.etag = readEtag(response);
@@ -292,6 +302,16 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 		queryClient.invalidateQueries({ queryKey: ['dashboard-calendar'] });
 	}
 
+	/** Show the refused fields next to their inputs, in addition to the banner. */
+	async function showFieldErrors(fieldErrors: Record<string, string>): Promise<void> {
+		const shown = Object.entries(fieldErrors).filter(([key]) => WHEN_SECTION_FIELDS.includes(key));
+		if (shown.length === 0) return;
+		ctx.validationErrors = Object.fromEntries(shown);
+		if (ctx.showTabs) ctx.handleTabChange('details');
+		await tick();
+		scrollToFirstInvalid();
+	}
+
 	// --- Unified save function ---
 
 	async function handleSave(andExit: boolean): Promise<void> {
@@ -439,6 +459,7 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 				error instanceof SaveStepError
 					? error.message
 					: m['eventWizard.error_failedToSaveDetails']();
+			if (error instanceof SaveStepError) await showFieldErrors(error.fieldErrors ?? {});
 		} finally {
 			ctx.isSaving = false;
 			if (orgChanged) {

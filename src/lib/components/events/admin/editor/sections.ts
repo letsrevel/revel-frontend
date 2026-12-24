@@ -20,7 +20,10 @@ export function buildEditorSections(
 		{
 			id: 'section-when',
 			label: m['eventEditor.sectionWhen'](),
-			hasError: !!(validationErrors.start || validationErrors.end) || scheduleInvalid
+			hasError:
+				!!(validationErrors.start || validationErrors.end) ||
+				Object.keys(validationErrors).some((key) => key.startsWith('check_in_')) ||
+				scheduleInvalid
 		},
 		{
 			id: 'section-where',

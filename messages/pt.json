@@ -1336,7 +1336,6 @@
 		"invitationMessageHint": "Mensagem predefinida enviada às pessoas convidadas diretamente para este evento. Pode ser substituída em convites individuais.",
 		"advanced": "Avançado",
 		"admissionScreening": "Admissão e seleção",
-		"checkinOpensAt": "Abertura do check-in",
 		"checkinOpensAtHint": "Quando o check-in dos bilhetes fica disponível (fuso horário: {timezone})",
 		"checkinClosesAt": "Fecho do check-in",
 		"checkinClosesAtHint": "Quando o check-in dos bilhetes deixa de estar disponível (fuso horário: {timezone})",
@@ -10884,6 +10883,14 @@
 		"relativeNote": "Guardada em relação ao início do evento, por isso a janela acompanha o evento se o reagendares ou duplicares.",
 		"entryWindow": "Entrada: {window}"
 	},
+	"checkInLead": {
+		"defaultOption": "{label} (predefinição)",
+		"exactOption": "A uma hora exata",
+		"exactLabel": "Hora exata de abertura",
+		"resolved": "Abertura do check-in: {value}",
+		"templateHint": "Calculado a partir do início de cada data. As datas com a sua própria hora exata mantêm-na.",
+		"templateExact": "O check-in desta série abre a uma hora exata, por isso uma antecedência em relação ao início não se aplica."
+	},
 	"announcementMute": {
 		"mute": "Silenciar anúncios",
 		"unmute": "Reativar anúncios",
@@ -12200,7 +12207,7 @@
 		"eventC1Title": "Não é possível entrar na lista de espera",
 		"eventC1Message": "A lista de espera está aberta, mas o evento não tem limite de capacidade. Os participantes não podem entrar na lista de espera. Define um número máximo de participantes ou fecha a lista de espera.",
 		"eventC2CheckinTitle": "O check-in abre depois de fechar",
-		"eventC2CheckinMessage": "O início do check-in é posterior ao fim do check-in ou ao fim do evento. Ninguém pode fazer check-in. Antecipa o início do check-in.",
+		"eventC2CheckinMessage": "O check-in fecharia antes de abrir, ou à mesma hora. Ninguém pode fazer check-in. Antecipa a abertura do check-in ou define um fim mais tarde.",
 		"eventC2RsvpTitle": "O prazo de presença termina depois do evento",
 		"eventC2RsvpMessage": "O prazo de presença é posterior ao fim do evento, por isso não tem efeito. Move o prazo para antes do fim do evento.",
 		"eventC2ApplyTitle": "O prazo de candidatura termina depois do evento",

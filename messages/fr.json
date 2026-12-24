@@ -1129,7 +1129,6 @@
 		"invitationMessageHint": "Message par défaut envoyé lorsque des personnes sont directement invitées à cet événement. Peut être remplacé sur chaque invitation.",
 		"advanced": "Avancé",
 		"admissionScreening": "Admission et sélection",
-		"checkinOpensAt": "Ouverture de l'enregistrement",
 		"checkinOpensAtHint": "Quand l'enregistrement des billets devient disponible (fuseau horaire : {timezone})",
 		"checkinClosesAt": "Fermeture de l'enregistrement",
 		"checkinClosesAtHint": "Quand l'enregistrement des billets n'est plus disponible (fuseau horaire : {timezone})",
@@ -10884,6 +10883,14 @@
 		"relativeNote": "Enregistré par rapport au début de l'événement : le créneau suit l'événement si tu le reprogrammes ou le dupliques.",
 		"entryWindow": "Entrée : {window}"
 	},
+	"checkInLead": {
+		"defaultOption": "{label} (par défaut)",
+		"exactOption": "À une heure précise",
+		"exactLabel": "Heure d'ouverture précise",
+		"resolved": "Ouverture de l'enregistrement : {value}",
+		"templateHint": "Calculé à partir du début de chaque date. Les dates qui ont leur propre heure précise la gardent.",
+		"templateExact": "L'enregistrement de cette série ouvre à une heure précise. Un délai avant le début ne s'applique donc pas."
+	},
 	"announcementMute": {
 		"mute": "Mettre les annonces en sourdine",
 		"unmute": "Réactiver les annonces",
@@ -12200,7 +12207,7 @@
 		"eventC1Title": "Impossible de rejoindre la liste d'attente",
 		"eventC1Message": "La liste d'attente est ouverte, mais l'événement n'a pas de limite de capacité. Les personnes participantes ne peuvent pas rejoindre la liste d'attente. Définis un nombre maximum de personnes participantes ou ferme la liste d'attente.",
 		"eventC2CheckinTitle": "L'enregistrement ouvre après sa fermeture",
-		"eventC2CheckinMessage": "Le début de l'enregistrement est après la fin de l'enregistrement ou la fin de l'événement. Personne ne peut s'enregistrer. Avance le début de l'enregistrement.",
+		"eventC2CheckinMessage": "L'enregistrement fermerait avant d'ouvrir, ou au même moment. Personne ne peut s'enregistrer. Avance l'ouverture de l'enregistrement ou choisis une fin plus tardive.",
 		"eventC2RsvpTitle": "La date limite de participation est après la fin de l'événement",
 		"eventC2RsvpMessage": "La date limite de participation est après la fin de l'événement, donc elle n'a aucun effet. Place la date limite avant la fin de l'événement.",
 		"eventC2ApplyTitle": "La date limite de candidature est après la fin de l'événement",

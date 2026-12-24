@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Owners and staff now see that the "Who Can Purchase" and membership tier limits do not apply to them: under "Who Can Purchase" in the ticket editor, and above the tickets on the event page when a ticket has one of these limits. (#1582)
+- Organizers can now choose how long before the event check-in opens: from the event start up to 24 hours before, or at an exact time. The default is 1 hour before the start. The event editor and the recurring series wizard show the opening time that applies, and a series template edit can apply the choice to future dates. (letsrevel/revel-backend#1996)
+
+### Changed
+- An event without an exact check-in opening time now opens check-in 1 hour before its start. Before, it opened at the start. This also applies to existing events. (letsrevel/revel-backend#1996)
+- The check-in warnings in the event editor and the ticket editor now use this opening time. (letsrevel/revel-backend#1996)
+
+### Fixed
+- When a recurring series cannot be created because of a value in the form, the wizard now shows the reason, at the field where possible. Before, most reasons were replaced by a general message.
 
 ## [2.64.3] - 2026-12-23
 

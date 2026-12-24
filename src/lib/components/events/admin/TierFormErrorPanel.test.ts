@@ -51,3 +51,18 @@ describe('TierFormErrorPanel inline fields', () => {
 		expect(screen.queryByRole('list')).not.toBeInTheDocument();
 	});
 });
+
+describe('TierFormErrorPanel field labels', () => {
+	it('names the check-in closing field on a 400 for it', () => {
+		render(TierFormErrorPanel, {
+			props: {
+				...base,
+				saveStatus: 400,
+				error: { errors: { check_in_closes_offset: ['Check-in closes before it opens.'] } }
+			}
+		});
+		expect(screen.getByRole('listitem')).toHaveTextContent(
+			`${m['tierForm.field.check_in_closes_offset']()}: Check-in closes before it opens.`
+		);
+	});
+});

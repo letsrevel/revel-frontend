@@ -1336,7 +1336,6 @@
 		"invitationMessageHint": "Standardnachricht, die gesendet wird, wenn Nutzer*innen direkt zu dieser Veranstaltung eingeladen werden. Kann pro Einladung überschrieben werden.",
 		"advanced": "Erweitert",
 		"admissionScreening": "Zulassung & Prüfung",
-		"checkinOpensAt": "Check-in öffnet um",
 		"checkinOpensAtHint": "Wann der Ticket-Check-in verfügbar wird (Zeitzone: {timezone})",
 		"checkinClosesAt": "Check-in schließt um",
 		"checkinClosesAtHint": "Wann der Ticket-Check-in nicht mehr verfügbar ist (Zeitzone: {timezone})",
@@ -10884,6 +10883,14 @@
 		"relativeNote": "Wird relativ zum Eventbeginn gespeichert und verschiebt sich mit, wenn du das Event verlegst oder duplizierst.",
 		"entryWindow": "Einlass: {window}"
 	},
+	"checkInLead": {
+		"defaultOption": "{label} (Standard)",
+		"exactOption": "Zu einer genauen Uhrzeit",
+		"exactLabel": "Genaue Öffnungszeit",
+		"resolved": "Check-in öffnet: {value}",
+		"templateHint": "Gerechnet ab dem Beginn jedes Termins. Termine mit einer eigenen genauen Uhrzeit behalten sie.",
+		"templateExact": "Der Check-in dieser Serie öffnet zu einer genauen Uhrzeit. Eine Zeit vor dem Beginn gilt deshalb nicht."
+	},
 	"announcementMute": {
 		"mute": "Ankündigungen stummschalten",
 		"unmute": "Ankündigungen wieder aktivieren",
@@ -12200,7 +12207,7 @@
 		"eventC1Title": "Die Warteliste ist nicht nutzbar",
 		"eventC1Message": "Die Warteliste ist offen, aber das Event hat keine Kapazitätsgrenze. Teilnehmer*innen können der Warteliste nicht beitreten. Lege eine maximale Teilnehmerzahl fest oder schließe die Warteliste.",
 		"eventC2CheckinTitle": "Check-in öffnet erst nach seinem Ende",
-		"eventC2CheckinMessage": "Der Check-in-Beginn liegt nach dem Check-in-Ende oder dem Eventende. Niemand kann einchecken. Verschiebe den Check-in-Beginn nach vorn.",
+		"eventC2CheckinMessage": "Der Check-in würde schließen, bevor er öffnet, oder zur gleichen Zeit. Niemand kann einchecken. Öffne den Check-in früher oder lege ein späteres Ende fest.",
 		"eventC2RsvpTitle": "Antwortfrist liegt nach dem Eventende",
 		"eventC2RsvpMessage": "Die Antwortfrist liegt nach dem Eventende und hat daher keine Wirkung. Verschiebe die Frist vor das Eventende.",
 		"eventC2ApplyTitle": "Bewerbungsfrist liegt nach dem Eventende",

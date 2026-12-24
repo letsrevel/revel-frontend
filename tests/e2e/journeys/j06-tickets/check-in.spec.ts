@@ -17,8 +17,8 @@ import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 
 test.describe('J6 check-in @p1', () => {
 	test('manual-entry check-in flips the ticket to Checked In', async ({ asOwner }) => {
-		// Check-in is only open between check_in_starts_at (default: event
-		// start) and check_in_ends_at — open the window explicitly, since the
+		// Check-in is only open between check_in_starts_at (default: 1 hour
+		// before the start) and check_in_ends_at — open the window explicitly, since the
 		// arranged event itself starts days in the future.
 		const [event, attendee] = await Promise.all([
 			createTicketedEvent({
