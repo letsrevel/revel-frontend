@@ -27,9 +27,11 @@
 	} from '$lib/components/organization/org-visibility-prompt.svelte';
 	import { updateSeriesTemplate } from './series-requests';
 	import TemplateLockedFields from './TemplateLockedFields.svelte';
+	import TemplateCheckInField from './TemplateCheckInField.svelte';
+	import { buildTemplateEditDiff } from './template-edit-diff';
+	import { DEFAULT_CHECK_IN_LEAD_MINUTES } from '$lib/components/events/admin/check-in-lead';
 	import EventVisibilityFields from '$lib/components/events/admin/EventVisibilityFields.svelte';
 	import {
-		diffVisibilitySettings,
 		resolveVisibilitySettings,
 		VISIBILITY_DEFAULTS,
 		type ResolvedVisibilitySettings
@@ -40,7 +42,6 @@
 		buildCapacityToggles,
 		buildPropagateOptions,
 		isInvalidLimitEdit,
-		toWholePositiveOrNull,
 		type PropagateOption,
 		type TemplateFlagKey,
 		type TemplateToggleConfig
@@ -76,6 +77,7 @@
 	let maxAttendees = $state<number | null>(null);
 	let maxTicketsPerUser = $state<number | null>(null);
 	let ticketsBadInput = $state(false); // typed text (e.g. "-") that binds as null
+	let checkInLeadMinutes = $state(DEFAULT_CHECK_IN_LEAD_MINUTES);
 	// Grouped boolean flags, driven off the config array below.
 	const flags = $state<Record<TemplateFlagKey, boolean>>({
 		waitlist_open: false,
@@ -138,6 +140,7 @@
 		address = t.address ?? '';
 		maxAttendees = t.max_attendees ?? null;
 		maxTicketsPerUser = t.max_tickets_per_user ?? null;
+		checkInLeadMinutes = t.check_in_lead_minutes;
 		flags.waitlist_open = !!t.waitlist_open;
 		flags.require_ticket_names = !!t.require_ticket_names;
 		flags.requires_full_profile = !!t.requires_full_profile;
@@ -165,58 +168,22 @@
 		ticketsBadInput || isInvalidLimitEdit(maxTicketsPerUser, original?.max_tickets_per_user ?? null)
 	);
 
-	// Derived dirty-tracking. Only changed fields are included in the payload —
-	// respects `additionalProperties=false` and keeps propagation traffic
-	// scoped to what actually changed.
+	// Only changed fields are sent (rules in ./template-edit-diff.ts).
 	const diff = $derived.by<TemplateEditSchema>(() => {
-		const d: TemplateEditSchema = {};
-		if (!original) return d;
-		const descriptionVal = description.trim() || null;
-		const invitationVal = invitationMessage.trim() || null;
-		const addressVal = address.trim() || null;
-		const maxAttendeesNum = maxAttendees;
-		const maxTicketsNum = toWholePositiveOrNull(maxTicketsPerUser);
-
-		if (name.trim() !== original.name) d.name = name.trim();
-		if (descriptionVal !== (original.description ?? null)) d.description = descriptionVal;
-		if (invitationVal !== (original.invitation_message ?? null))
-			d.invitation_message = invitationVal;
-		if (eventType !== original.event_type) d.event_type = eventType;
-		if (visibility !== original.visibility) d.visibility = visibility;
-		if (addressVal !== (original.address ?? null)) d.address = addressVal;
-
-		const origMax = typeof original.max_attendees === 'number' ? original.max_attendees : null;
-		if (maxAttendeesNum !== origMax) d.max_attendees = maxAttendeesNum;
-		// Compare the raw value: an untouched stored 0 stays out of the patch, a cleared 0 sends null.
-		if (maxTicketsPerUser !== (original.max_tickets_per_user ?? null))
-			d.max_tickets_per_user = maxTicketsNum;
-
-		if (flags.waitlist_open !== !!original.waitlist_open) d.waitlist_open = flags.waitlist_open;
-		if (flags.require_ticket_names !== !!original.require_ticket_names)
-			d.require_ticket_names = flags.require_ticket_names;
-		if (flags.requires_full_profile !== !!original.requires_full_profile)
-			d.requires_full_profile = flags.requires_full_profile;
-		if (flags.potluck_open !== !!original.potluck_open) d.potluck_open = flags.potluck_open;
-		if (flags.accept_invitation_requests !== !!original.accept_invitation_requests)
-			d.accept_invitation_requests = flags.accept_invitation_requests;
-		if (flags.accept_rsvp_notes !== !!original.accept_rsvp_notes)
-			d.accept_rsvp_notes = flags.accept_rsvp_notes;
-		if (flags.can_attend_without_login !== !!original.can_attend_without_login)
-			d.can_attend_without_login = flags.can_attend_without_login;
-		if (flags.is_open_ended !== !!original.is_open_ended) d.is_open_ended = flags.is_open_ended;
-
-		// Sub-key patch only. The backend merges `visibility_settings` toggle by
-		// toggle, so an unchanged toggle is best left out entirely; an empty patch
-		// omits the field rather than sending `{}` or `null`. (`TemplateEditSchema`
-		// would accept `null` as "no change", but `EventEditSchema` 422s on it —
-		// never emitting one keeps both paths honest.)
-		const visibilityPatch = diffVisibilitySettings(
-			original.visibility_settings,
+		if (!original) return {};
+		return buildTemplateEditDiff(original, {
+			name,
+			description,
+			invitationMessage,
+			eventType,
+			visibility,
+			address,
+			maxAttendees,
+			maxTicketsPerUser,
+			checkInLeadMinutes,
+			flags,
 			visibilitySettings
-		);
-		if (Object.keys(visibilityPatch).length > 0) d.visibility_settings = visibilityPatch;
-
-		return d;
+		});
 	});
 
 	// Config-driven toggle rows (configs live in ./template-edit-fields.ts).
@@ -625,6 +592,14 @@
 						{#each capacityToggles as t (t.key)}
 							{@render toggleRow(t)}
 						{/each}
+						{#if original.requires_ticket}
+							<TemplateCheckInField
+								leadMinutes={checkInLeadMinutes}
+								hasExactTime={!!original.check_in_starts_at}
+								onLead={(minutes) => (checkInLeadMinutes = minutes)}
+								disabled={updateMutation.isPending}
+							/>
+						{/if}
 					</section>
 
 					<!-- Attendance -->
