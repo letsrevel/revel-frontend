@@ -10888,7 +10888,7 @@
 		"exactOption": "A uma hora exata",
 		"exactLabel": "Hora exata de abertura",
 		"resolved": "Abertura do check-in: {value}",
-		"templateHint": "Calculado a partir do início de cada data.",
+		"templateHint": "Calculado a partir do início de cada data. As datas com a sua própria hora exata mantêm-na.",
 		"templateExact": "O check-in desta série abre a uma hora exata, por isso uma antecedência em relação ao início não se aplica."
 	},
 	"announcementMute": {

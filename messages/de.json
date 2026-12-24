@@ -10888,7 +10888,7 @@
 		"exactOption": "Zu einer genauen Uhrzeit",
 		"exactLabel": "Genaue Öffnungszeit",
 		"resolved": "Check-in öffnet: {value}",
-		"templateHint": "Gerechnet ab dem Beginn jedes Termins.",
+		"templateHint": "Gerechnet ab dem Beginn jedes Termins. Termine mit einer eigenen genauen Uhrzeit behalten sie.",
 		"templateExact": "Der Check-in dieser Serie öffnet zu einer genauen Uhrzeit. Eine Zeit vor dem Beginn gilt deshalb nicht."
 	},
 	"announcementMute": {

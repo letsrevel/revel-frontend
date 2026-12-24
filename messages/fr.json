@@ -10888,7 +10888,7 @@
 		"exactOption": "À une heure précise",
 		"exactLabel": "Heure d'ouverture précise",
 		"resolved": "Ouverture de l'enregistrement : {value}",
-		"templateHint": "Calculé à partir du début de chaque date.",
+		"templateHint": "Calculé à partir du début de chaque date. Les dates qui ont leur propre heure précise la gardent.",
 		"templateExact": "L'enregistrement de cette série ouvre à une heure précise. Un délai avant le début ne s'applique donc pas."
 	},
 	"announcementMute": {

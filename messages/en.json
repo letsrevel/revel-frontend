@@ -10888,7 +10888,7 @@
 		"exactOption": "At an exact time",
 		"exactLabel": "Exact opening time",
 		"resolved": "Check-in opens: {value}",
-		"templateHint": "Counted from the start of each date.",
+		"templateHint": "Counted from the start of each date. Dates with their own exact time keep it.",
 		"templateExact": "Check-in for this series opens at an exact time, so a time before the start does not apply."
 	},
 	"announcementMute": {
