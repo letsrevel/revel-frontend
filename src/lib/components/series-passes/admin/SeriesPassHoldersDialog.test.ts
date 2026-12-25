@@ -102,7 +102,7 @@ describe('SeriesPassHoldersDialog: banned holder warning', () => {
 	});
 
 	it('warns in a lasting toast when the dialog is closed during the request', async () => {
-		let respond: (value: never) => void = () => {};
+		let respond!: (value: never) => void;
 		vi.mocked(seriespassadminConfirmSeriesPassPayment).mockImplementation(
 			() => new Promise<never>((resolve) => (respond = resolve)) as never
 		);
@@ -121,7 +121,7 @@ describe('SeriesPassHoldersDialog: banned holder warning', () => {
 	});
 
 	it('removes the warning when that pass is cancelled', async () => {
-		let respond: (value: never) => void = () => {};
+		let respond!: (value: never) => void;
 		vi.mocked(seriespassadminCancelSeriesPass).mockImplementation(
 			() => new Promise<never>((resolve) => (respond = resolve)) as never
 		);
