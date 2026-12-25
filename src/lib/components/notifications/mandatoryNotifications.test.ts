@@ -49,7 +49,12 @@ describe('disablesStaffAlerts', () => {
 		expect(disablesStaffAlerts({})).toBe(false);
 	});
 
-	it.each(['staff_ticket_created', 'staff_series_pass_purchased', 'refund_failed'])(
+	it.each([
+		'staff_ticket_created',
+		'staff_banned_buyer_paid',
+		'staff_series_pass_purchased',
+		'refund_failed'
+	])(
 		'is true when %s is disabled',
 		(type) => {
 			expect(disablesStaffAlerts({ [type]: { enabled: false, channels: ['in_app'] } })).toBe(true);

@@ -19,7 +19,7 @@ vi.mock('svelte-sonner', () => ({
 const ticket = {
 	id: 'ticket-1',
 	status: 'pending',
-	guest_name: 'Alex Doe',
+	guest_name: 'Sam Guest',
 	created_at: '2026-12-01T10:00:00Z',
 	tier: {
 		id: 'tier-1',
@@ -83,7 +83,7 @@ describe('admin tickets page: banned holder warning', () => {
 		await waitFor(() => expect(toast.warning).toHaveBeenCalledOnce());
 		expect(toast.warning).toHaveBeenCalledWith(
 			expect.stringMatching(/this person is banned from your organization: keep the ticket/i),
-			{ description: 'Alex Doe', duration: Number.POSITIVE_INFINITY, closeButton: true }
+			{ description: 'Alex Doe · Sam Guest', duration: Number.POSITIVE_INFINITY, closeButton: true }
 		);
 	});
 

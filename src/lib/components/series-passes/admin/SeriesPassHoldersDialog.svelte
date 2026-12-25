@@ -8,6 +8,8 @@
 	} from '$lib/api';
 	import { seriesPassQueryKeys, invalidateAdminPasses } from '$lib/queries/series-passes';
 	import { createQuery, createMutation, useQueryClient } from '@tanstack/svelte-query';
+	import { onDestroy, tick } from 'svelte';
+	import { warnBannedHolder } from '$lib/components/tickets/banned-holder-warning';
 	import {
 		Dialog,
 		DialogContent,
@@ -82,8 +84,20 @@
 	// Confirm offline payment
 	let holderToConfirm = $state<HeldSeriesPassAdminSchema | null>(null);
 
-	// Passes confirmed here whose holder is banned: each warning stays until the dialog closes.
+	// Passes confirmed here whose holder is banned: each warning stays until the dialog
+	// closes or staff cancel that pass.
 	let bannedHolders = $state<{ id: string; name: string }[]>([]);
+	let closed = false;
+	onDestroy(() => (closed = true));
+
+	async function showBannedHolder(id: string, name: string): Promise<void> {
+		// Close the confirm dialog first: an alert raised behind a modal may not be announced.
+		holderToConfirm = null;
+		await tick();
+		// Staff can close this dialog while the request runs; a toast outlives it.
+		if (closed) warnBannedHolder(m['bannedBuyer.passWarning'](), name);
+		else bannedHolders.push({ id, name });
+	}
 
 	const confirmPaymentMutation = createMutation(() => ({
 		mutationFn: async (heldPassId: string) => {
@@ -102,7 +116,7 @@
 			// Before the refetch, so a failed refetch cannot hide the warning. It
 			// replaces the success toast: its text already says the payment is confirmed.
 			if (held?.holder_banned) {
-				bannedHolders.push({ id: heldPassId, name: holderDisplay(held).name });
+				await showBannedHolder(heldPassId, holderDisplay(held).name);
 			}
 			await invalidateAdminPasses(queryClient, seriesId);
 			if (!held?.holder_banned) toast.success(m['seriesPassAdmin.confirmPaymentSuccess']());
@@ -134,10 +148,10 @@
 			}
 			return response.data;
 		},
-		onSuccess: async () => {
+		onSuccess: async (_, { heldPassId }) => {
+			bannedHolders = bannedHolders.filter((b) => b.id !== heldPassId);
 			await invalidateAdminPasses(queryClient, seriesId);
 			toast.success(m['seriesPassAdmin.cancelHolderSuccess']());
-			bannedHolders = bannedHolders.filter((b) => b.id !== holderToCancel?.id);
 			holderToCancel = null;
 			cancelReason = '';
 		},

@@ -143,7 +143,7 @@
 				fallbackMessage: m['eventTicketsAdmin.confirmPaymentError']()
 			}),
 		onSuccess: (ticket, { holderName }) => {
-			if (ticket?.holder_banned) warnBannedHolder(holderName);
+			if (ticket?.holder_banned) warnBannedHolder(m['bannedBuyer.ticketWarning'](), holderName);
 			showConfirmPaymentDialog = false;
 			ticketToConfirm = null;
 			pwycPricePaid = '';
@@ -315,7 +315,10 @@
 	function submitConfirmPayment() {
 		if (ticketToConfirm?.id) {
 			const pricePaid = isPwycTicket(ticketToConfirm) ? pwycPricePaid : undefined;
-			const holderName = staffViewDisplayName(ticketToConfirm.user);
+			const account = staffViewDisplayName(ticketToConfirm.user);
+			const guest = ticketToConfirm.guest_name?.trim();
+			// One buyer can hold several tickets: the name on the ticket tells them apart.
+			const holderName = guest && guest !== account ? `${account} · ${guest}` : account;
 			confirmPaymentMutation.mutate({ ticketId: ticketToConfirm.id, pricePaid, holderName });
 		}
 	}
