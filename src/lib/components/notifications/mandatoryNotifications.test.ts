@@ -54,12 +54,9 @@ describe('disablesStaffAlerts', () => {
 		'staff_banned_buyer_paid',
 		'staff_series_pass_purchased',
 		'refund_failed'
-	])(
-		'is true when %s is disabled',
-		(type) => {
-			expect(disablesStaffAlerts({ [type]: { enabled: false, channels: ['in_app'] } })).toBe(true);
-		}
-	);
+	])('is true when %s is disabled', (type) => {
+		expect(disablesStaffAlerts({ [type]: { enabled: false, channels: ['in_app'] } })).toBe(true);
+	});
 
 	it('is true when a staff type has no channels', () => {
 		expect(disablesStaffAlerts({ staff_ticket_refunded: { enabled: true, channels: [] } })).toBe(

@@ -8,7 +8,7 @@
 	} from '$lib/api';
 	import { seriesPassQueryKeys, invalidateAdminPasses } from '$lib/queries/series-passes';
 	import { createQuery, createMutation, useQueryClient } from '@tanstack/svelte-query';
-	import { onDestroy, tick } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import { warnBannedHolder } from '$lib/components/tickets/banned-holder-warning';
 	import {
 		Dialog,
@@ -87,13 +87,15 @@
 	// Passes confirmed here whose holder is banned: each warning stays until the dialog
 	// closes or staff cancel that pass.
 	let bannedHolders = $state<{ id: string; name: string }[]>([]);
+	const DIALOG_EXIT_MS = 200;
 	let closed = false;
 	onDestroy(() => (closed = true));
 
 	async function showBannedHolder(id: string, name: string): Promise<void> {
-		// Close the confirm dialog first: an alert raised behind a modal may not be announced.
+		// Close the confirm dialog first, and let its exit animation end: an alert raised
+		// behind a modal may not be announced.
 		holderToConfirm = null;
-		await tick();
+		await new Promise((resolve) => setTimeout(resolve, DIALOG_EXIT_MS));
 		// Staff can close this dialog while the request runs; a toast outlives it.
 		if (closed) warnBannedHolder(m['bannedBuyer.passWarning'](), name);
 		else bannedHolders.push({ id, name });
