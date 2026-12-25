@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.66.0] - 2026-12-25
+
 ### Added
 - Confirming an offline payment from the event's ticket list or a series pass's holder list now warns staff when the holder is banned from the organization, and notification settings list the new staff alert for payments received from a banned person.
 
