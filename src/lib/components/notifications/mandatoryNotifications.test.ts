@@ -36,6 +36,7 @@ describe('isMandatoryType', () => {
 		'staff_ticket_created',
 		'staff_ticket_cancelled',
 		'staff_ticket_refunded',
+		'staff_banned_buyer_paid',
 		'staff_series_pass_purchased',
 		'staff_series_pass_cancelled'
 	])('never treats %s as mandatory', (type) => {

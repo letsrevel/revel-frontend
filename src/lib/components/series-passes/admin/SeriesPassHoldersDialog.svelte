@@ -19,6 +19,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import TicketStatusBadge from '$lib/components/tickets/TicketStatusBadge.svelte';
+	import ToneTile from '$lib/components/common/ToneTile.svelte';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 	import SearchInput from '$lib/components/events/filters/SearchInput.svelte';
 	import { formatPrice } from '$lib/utils/format';
@@ -26,7 +27,7 @@
 	import { extractErrorMessage } from '$lib/utils/errors';
 	import { heldPassHolderDisplay, isErasedHolder } from '$lib/utils/user-display';
 	import ErasedHolderBadge from '$lib/components/common/ErasedHolderBadge.svelte';
-	import { Loader2 } from '@lucide/svelte';
+	import { Loader2, TriangleAlert } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 
 	interface Props {
@@ -81,6 +82,9 @@
 	// Confirm offline payment
 	let holderToConfirm = $state<HeldSeriesPassAdminSchema | null>(null);
 
+	// Passes confirmed here whose holder is banned: each warning stays until the dialog closes.
+	let bannedHolders = $state<{ id: string; name: string }[]>([]);
+
 	const confirmPaymentMutation = createMutation(() => ({
 		mutationFn: async (heldPassId: string) => {
 			const response = await seriespassadminConfirmSeriesPassPayment({
@@ -94,9 +98,14 @@
 			}
 			return response.data;
 		},
-		onSuccess: async () => {
+		onSuccess: async (held, heldPassId) => {
+			// Before the refetch, so a failed refetch cannot hide the warning. It
+			// replaces the success toast: its text already says the payment is confirmed.
+			if (held?.holder_banned) {
+				bannedHolders.push({ id: heldPassId, name: holderDisplay(held).name });
+			}
 			await invalidateAdminPasses(queryClient, seriesId);
-			toast.success(m['seriesPassAdmin.confirmPaymentSuccess']());
+			if (!held?.holder_banned) toast.success(m['seriesPassAdmin.confirmPaymentSuccess']());
 			holderToConfirm = null;
 		},
 		onError: (error) => {
@@ -128,6 +137,7 @@
 		onSuccess: async () => {
 			await invalidateAdminPasses(queryClient, seriesId);
 			toast.success(m['seriesPassAdmin.cancelHolderSuccess']());
+			bannedHolders = bannedHolders.filter((b) => b.id !== holderToCancel?.id);
 			holderToCancel = null;
 			cancelReason = '';
 		},
@@ -153,6 +163,20 @@
 				{m['seriesPassAdmin.holdersDescription']({ count: totalCount })}
 			</DialogDescription>
 		</DialogHeader>
+
+		{#each bannedHolders as banned (banned.id)}
+			<div
+				role="alert"
+				class="flex items-start gap-3 rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground"
+				{@attach (node: HTMLElement) => node.scrollIntoView?.({ block: 'nearest' })}
+			>
+				<ToneTile tone="warning" size="sm" icon={TriangleAlert} />
+				<div>
+					<p class="font-medium">{m['bannedBuyer.passWarning']()}</p>
+					<p class="text-muted-foreground">{banned.name}</p>
+				</div>
+			</div>
+		{/each}
 
 		<!-- Search (SearchInput debounces internally) -->
 		<SearchInput

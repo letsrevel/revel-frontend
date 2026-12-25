@@ -410,6 +410,8 @@
 		"typeRefundFailed": "Erstattung fehlgeschlagen",
 		"typeTicketRefundFailed": "Deine Erstattung ist fehlgeschlagen",
 		"typeStaffPaymentDisputed": "Zahlung angefochten",
+		"typeStaffBannedBuyerPaid": "Zahlung von einer gesperrten Person",
+		"typeStaffBannedBuyerPaidDescription": "Eine Zahlung ist von einer Person eingegangen, die für deine Organisation gesperrt ist. Das Ticket bzw. der Pass ist gültig: Du kannst die Buchung behalten oder stornieren und erstatten.",
 		"typeEventOpen": "Veranstaltung geöffnet",
 		"typeEventUpdated": "Veranstaltung aktualisiert",
 		"typeEventCancelled": "Veranstaltung abgesagt",
@@ -12996,5 +12998,9 @@
 	"mcp.launchpad.body": "Verbinde Claude, ChatGPT oder Gemini und richte deine Events im Chat ein. Der Assistent erhält keine Daten über deine Teilnehmenden oder Mitglieder.",
 	"mcp.launchpad.cta": "So verbindest du ihn",
 	"poweredByLine.text": "Bereitgestellt von Revel. Organisierst du selbst etwas?",
-	"poweredByLine.link": "So funktioniert es"
+	"poweredByLine.link": "So funktioniert es",
+	"bannedBuyer": {
+		"ticketWarning": "Zahlung bestätigt. Diese Person ist für deine Organisation gesperrt: Behalte das Ticket, oder storniere und erstatte es.",
+		"passWarning": "Zahlung bestätigt. Diese Person ist für deine Organisation gesperrt: Behalte den Pass, oder storniere und erstatte ihn."
+	}
 }

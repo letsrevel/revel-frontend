@@ -410,6 +410,8 @@
 		"typeRefundFailed": "Reembolso fallido",
 		"typeTicketRefundFailed": "Tu reembolso ha fallado",
 		"typeStaffPaymentDisputed": "Pago disputado",
+		"typeStaffBannedBuyerPaid": "Pago de una persona baneada",
+		"typeStaffBannedBuyerPaidDescription": "Ha llegado un pago de una persona baneada de tu organización. La entrada o el pase es válido: consérvalo, o cancélalo y reembólsalo.",
 		"typeEventOpen": "Evento abierto",
 		"typeEventUpdated": "Evento actualizado",
 		"typeEventCancelled": "Evento cancelado",
@@ -12996,5 +12998,9 @@
 	"mcp.launchpad.body": "Conecta Claude, ChatGPT o Gemini y configura tus eventos conversando. El asistente nunca recibe datos de tus asistentes ni de tus miembros.",
 	"mcp.launchpad.cta": "Mira cómo conectarlo",
 	"poweredByLine.text": "Con la tecnología de Revel. ¿Organizas algo tú también?",
-	"poweredByLine.link": "Descubre cómo funciona"
+	"poweredByLine.link": "Descubre cómo funciona",
+	"bannedBuyer": {
+		"ticketWarning": "Pago confirmado. Esta persona está baneada de tu organización: conserva la entrada, o cancélala y reembólsala.",
+		"passWarning": "Pago confirmado. Esta persona está baneada de tu organización: conserva el pase, o cancélalo y reembólsalo."
+	}
 }

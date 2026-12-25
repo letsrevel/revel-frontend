@@ -1693,8 +1693,9 @@ export const organizationGetOrganizationTokenDetails = <ThrowOnError extends boo
  *
  * Creates an OrganizationMember record, granting you member status. Members may have
  * access to members-only events and resources. Returns the organization on success,
- * or 400 if the token is invalid/expired. A 400 with the eligibility body means the
- * organization requires a complete profile and yours is not complete.
+ * or 400 if the token is invalid/expired. A 400 with the eligibility body means you
+ * cannot join yet: your name needs verification by the organization, or it requires a complete profile
+ * and yours is not complete. `next_step` says what to do.
  */
 export const organizationClaimInvitation = <ThrowOnError extends boolean = false>(options: Options<OrganizationClaimInvitationData, ThrowOnError>): RequestResult<OrganizationClaimInvitationResponses, OrganizationClaimInvitationErrors, ThrowOnError> => (options.client ?? client).post<OrganizationClaimInvitationResponses, OrganizationClaimInvitationErrors, ThrowOnError>({
     security: [{
@@ -2860,6 +2861,9 @@ export const organizationadminmembersGetMember = <ThrowOnError extends boolean =
  * The tier must belong to the same organization as the membership. While the member
  * has a live subscription the tier follows its plan: a tier change (or clearing) that
  * differs from the plan's tier is refused with 409 ``tier_follows_subscription``.
+ *
+ * Only the organization owner can ban a staff member (403 for anybody else). The ban removes the
+ * staff role, and lifting the ban does not give it back. The owner cannot be banned (403).
  */
 export const organizationadminmembersUpdateMember = <ThrowOnError extends boolean = false>(options: Options<OrganizationadminmembersUpdateMemberData, ThrowOnError>): RequestResult<OrganizationadminmembersUpdateMemberResponses, OrganizationadminmembersUpdateMemberErrors, ThrowOnError> => (options.client ?? client).put<OrganizationadminmembersUpdateMemberResponses, OrganizationadminmembersUpdateMemberErrors, ThrowOnError>({
     security: [{
@@ -8962,8 +8966,9 @@ export const seriespassadminListSeriesPassHolders = <ThrowOnError extends boolea
  *
  * Flips the held pass PENDING -> ACTIVE and its materialized PENDING tickets ->
  * ACTIVE, then notifies the holder and org staff/owners (dispatched after commit).
- * 400 if the pass isn't paid OFFLINE or the held pass isn't PENDING. Requires
- * 'edit_event_series' permission.
+ * A ticket of a cancelled event is cancelled, and its share comes off the price.
+ * 400 if the pass isn't paid OFFLINE, the held pass isn't PENDING or all its events
+ * are cancelled. Requires 'edit_event_series' permission.
  */
 export const seriespassadminConfirmSeriesPassPayment = <ThrowOnError extends boolean = false>(options: Options<SeriespassadminConfirmSeriesPassPaymentData, ThrowOnError>): RequestResult<SeriespassadminConfirmSeriesPassPaymentResponses, SeriespassadminConfirmSeriesPassPaymentErrors, ThrowOnError> => (options.client ?? client).post<SeriespassadminConfirmSeriesPassPaymentResponses, SeriespassadminConfirmSeriesPassPaymentErrors, ThrowOnError>({
     security: [{

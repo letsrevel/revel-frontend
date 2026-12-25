@@ -65,6 +65,11 @@ const NOTIFICATION_TYPE_COPY: Record<NotificationType, NotificationTypeCopy> = {
 	staff_payment_disputed: {
 		label: (locale) => m['notificationPreferences.typeStaffPaymentDisputed']({}, { locale })
 	},
+	staff_banned_buyer_paid: {
+		label: (locale) => m['notificationPreferences.typeStaffBannedBuyerPaid']({}, { locale }),
+		description: (locale) =>
+			m['notificationPreferences.typeStaffBannedBuyerPaidDescription']({}, { locale })
+	},
 	event_open: {
 		label: (locale) => m['notificationPreferences.typeEventOpen']({}, { locale })
 	},

@@ -39,6 +39,7 @@
 	import RenameTicketHolderDialog from '$lib/components/tickets/RenameTicketHolderDialog.svelte';
 	import RefundTicketDialog from '$lib/components/tickets/RefundTicketDialog.svelte';
 	import AdminCancelTicketDialog from '$lib/components/tickets/AdminCancelTicketDialog.svelte';
+	import { warnBannedHolder } from '$lib/components/tickets/banned-holder-warning';
 	import { groupSizeOf, pwycPrefill } from '$lib/components/tickets/ticket-group';
 	import MakeMemberModal from '$lib/components/members/MakeMemberModal.svelte';
 	import MemberScanResultDialog from '$lib/components/members/MemberScanResultDialog.svelte';
@@ -127,11 +128,13 @@
 		return { total, pending, active, checkedIn, cancelled };
 	});
 
+	type ConfirmPaymentVariables = { ticketId: string; pricePaid?: string; holderName: string };
+
 	/**
 	 * Confirm payment mutation
 	 */
 	const confirmPaymentMutation = createMutation(() => ({
-		mutationFn: ({ ticketId, pricePaid }: { ticketId: string; pricePaid?: string }) =>
+		mutationFn: ({ ticketId, pricePaid }: ConfirmPaymentVariables) =>
 			requestConfirmTicketPayment({
 				eventId: data.event.id,
 				ticketId,
@@ -139,7 +142,8 @@
 				accessToken: authStore.accessToken,
 				fallbackMessage: m['eventTicketsAdmin.confirmPaymentError']()
 			}),
-		onSuccess: () => {
+		onSuccess: (ticket, { holderName }) => {
+			if (ticket?.holder_banned) warnBannedHolder(holderName);
 			showConfirmPaymentDialog = false;
 			ticketToConfirm = null;
 			pwycPricePaid = '';
@@ -311,7 +315,8 @@
 	function submitConfirmPayment() {
 		if (ticketToConfirm?.id) {
 			const pricePaid = isPwycTicket(ticketToConfirm) ? pwycPricePaid : undefined;
-			confirmPaymentMutation.mutate({ ticketId: ticketToConfirm.id, pricePaid });
+			const holderName = staffViewDisplayName(ticketToConfirm.user);
+			confirmPaymentMutation.mutate({ ticketId: ticketToConfirm.id, pricePaid, holderName });
 		}
 	}
 

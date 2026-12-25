@@ -22,6 +22,7 @@ const EXHAUSTIVE: Record<NotificationType, true> = {
 	staff_ticket_cancelled: true,
 	staff_ticket_refunded: true,
 	staff_payment_disputed: true,
+	staff_banned_buyer_paid: true,
 	event_open: true,
 	event_updated: true,
 	event_cancelled: true,
@@ -113,6 +114,7 @@ describe('notificationTypeLabels (#996)', () => {
 		['staff_ticket_created', 'Ticket sold'],
 		['staff_ticket_cancelled', 'Ticket cancelled'],
 		['staff_ticket_refunded', 'Ticket refunded'],
+		['staff_banned_buyer_paid', 'Payment from a banned person'],
 		['staff_series_pass_purchased', 'Series pass sold'],
 		['staff_series_pass_cancelled', 'Series pass cancelled']
 	] as const)('translates %s (BE #1130)', (type, label) => {
@@ -142,7 +144,7 @@ describe('notificationTypeLabels (#996)', () => {
 	});
 
 	it('covers every NotificationType with a label', () => {
-		expect(ALL_TYPES.length).toBe(74);
+		expect(ALL_TYPES.length).toBe(75);
 		for (const type of ALL_TYPES) {
 			expect(hasNotificationTypeLabel(type), type).toBe(true);
 			expect(getNotificationTypeLabel(type, 'en').length, type).toBeGreaterThan(0);
