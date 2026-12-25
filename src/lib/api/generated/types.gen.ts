@@ -16125,6 +16125,76 @@ export type AdminTicketDetailSchema = {
 };
 
 /**
+ * ConfirmedTicketSchema
+ *
+ * The staff answer to a payment confirmation. Never used for the attendee's own views.
+ */
+export type ConfirmedTicketSchema = {
+    event: MinimalEventSchema;
+    tier: TicketTierSchema;
+    status: TicketStatus;
+    /**
+     * Apple Pass Available
+     */
+    apple_pass_available: boolean;
+    /**
+     * Google Pass Available
+     */
+    google_pass_available: boolean;
+    /**
+     * Guest Name
+     */
+    guest_name: string;
+    payment?: MinimalPaymentSchema | null;
+    seat?: MinimalSeatSchema | null;
+    /**
+     * Price Paid
+     */
+    price_paid?: string | null;
+    /**
+     * Discount Amount
+     */
+    discount_amount?: string | null;
+    /**
+     * Pdf Url
+     */
+    pdf_url?: string | null;
+    /**
+     * Pkpass Url
+     */
+    pkpass_url?: string | null;
+    series_pass?: TicketSeriesPassSchema | null;
+    /**
+     * Compliance Lines
+     */
+    compliance_lines: Array<TicketComplianceLineSchema>;
+    /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Checked In At
+     */
+    checked_in_at?: string | null;
+    /**
+     * Holder Banned
+     */
+    holder_banned: boolean;
+};
+
+/**
  * ConfirmPaymentSchema
  *
  * Optional payload for confirming offline/at-the-door ticket payment.
@@ -17844,6 +17914,44 @@ export type PaginatedResponseSchemaHeldSeriesPassAdminSchema = {
      * Results
      */
     results: Array<HeldSeriesPassAdminSchema>;
+};
+
+/**
+ * ConfirmedHeldSeriesPassSchema
+ *
+ * The staff answer to a series-pass payment confirmation.
+ */
+export type ConfirmedHeldSeriesPassSchema = {
+    status: HeldSeriesPassStatus;
+    user: MemberUserSchema;
+    /**
+     * Erased
+     */
+    erased: boolean;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Price Paid
+     */
+    price_paid: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Holder Name
+     */
+    holder_name?: string | null;
+    /**
+     * Holder Email
+     */
+    holder_email?: string | null;
+    /**
+     * Holder Banned
+     */
+    holder_banned: boolean;
 };
 
 /**
@@ -20319,7 +20427,7 @@ export type NotificationFilterSchema = {
  * Note: Account-specific transactional emails (signup, password reset, etc.)
  * are handled separately in the accounts app and are NOT part of this system.
  */
-export type NotificationType = 'ticket_created' | 'ticket_updated' | 'ticket_cancelled' | 'ticket_refunded' | 'ticket_checked_in' | 'payment_confirmation' | 'refund_unmatched' | 'refund_failed' | 'ticket_refund_failed' | 'staff_ticket_created' | 'staff_ticket_cancelled' | 'staff_ticket_refunded' | 'staff_payment_disputed' | 'event_open' | 'event_updated' | 'event_cancelled' | 'event_reminder' | 'event_refund_summary' | 'rsvp_confirmation' | 'rsvp_updated' | 'rsvp_cancelled' | 'potluck_item_created' | 'potluck_item_created_and_claimed' | 'potluck_item_updated' | 'potluck_item_claimed' | 'potluck_item_unclaimed' | 'potluck_item_deleted' | 'questionnaire_submitted' | 'questionnaire_evaluation_result' | 'invitation_received' | 'invitation_request_created' | 'membership_granted' | 'membership_promoted' | 'membership_removed' | 'membership_card_updated' | 'membership_request_created' | 'membership_request_approved' | 'membership_request_rejected' | 'membership_payment_requested' | 'membership_invitation_received' | 'member_record_linked' | 'membership_offline_joined' | 'membership_joined' | 'staff_member_record_auto_linked' | 'org_announcement' | 'org_contact_message_received' | 'org_setup_nudge' | 'org_custom_domain_active' | 'org_custom_domain_failed' | 'webhook_destination_changed' | 'webhook_destination_disabled' | 'fiscal_document_skipped' | 'waitlist_spot_available' | 'whitelist_request_created' | 'whitelist_request_approved' | 'whitelist_request_rejected' | 'account_banned' | 'system_announcement' | 'organization_followed' | 'event_series_followed' | 'new_event_from_followed_org' | 'new_event_from_followed_series' | 'series_events_generated' | 'series_pass_purchased' | 'series_pass_extended' | 'series_pass_cancelled' | 'staff_series_pass_purchased' | 'staff_series_pass_cancelled' | 'subscription_renewal_succeeded' | 'subscription_payment_failed' | 'subscription_expired' | 'subscription_cancellation_confirmed' | 'subscription_renewal_reminder' | 'subscription_price_migration_notice' | 'subscription_revival_checkout';
+export type NotificationType = 'ticket_created' | 'ticket_updated' | 'ticket_cancelled' | 'ticket_refunded' | 'ticket_checked_in' | 'payment_confirmation' | 'refund_unmatched' | 'refund_failed' | 'ticket_refund_failed' | 'staff_ticket_created' | 'staff_ticket_cancelled' | 'staff_ticket_refunded' | 'staff_payment_disputed' | 'staff_banned_buyer_paid' | 'event_open' | 'event_updated' | 'event_cancelled' | 'event_reminder' | 'event_refund_summary' | 'rsvp_confirmation' | 'rsvp_updated' | 'rsvp_cancelled' | 'potluck_item_created' | 'potluck_item_created_and_claimed' | 'potluck_item_updated' | 'potluck_item_claimed' | 'potluck_item_unclaimed' | 'potluck_item_deleted' | 'questionnaire_submitted' | 'questionnaire_evaluation_result' | 'invitation_received' | 'invitation_request_created' | 'membership_granted' | 'membership_promoted' | 'membership_removed' | 'membership_card_updated' | 'membership_request_created' | 'membership_request_approved' | 'membership_request_rejected' | 'membership_payment_requested' | 'membership_invitation_received' | 'member_record_linked' | 'membership_offline_joined' | 'membership_joined' | 'staff_member_record_auto_linked' | 'org_announcement' | 'org_contact_message_received' | 'org_setup_nudge' | 'org_custom_domain_active' | 'org_custom_domain_failed' | 'webhook_destination_changed' | 'webhook_destination_disabled' | 'fiscal_document_skipped' | 'waitlist_spot_available' | 'whitelist_request_created' | 'whitelist_request_approved' | 'whitelist_request_rejected' | 'account_banned' | 'system_announcement' | 'organization_followed' | 'event_series_followed' | 'new_event_from_followed_org' | 'new_event_from_followed_series' | 'series_events_generated' | 'series_pass_purchased' | 'series_pass_extended' | 'series_pass_cancelled' | 'staff_series_pass_purchased' | 'staff_series_pass_cancelled' | 'subscription_renewal_succeeded' | 'subscription_payment_failed' | 'subscription_expired' | 'subscription_cancellation_confirmed' | 'subscription_renewal_reminder' | 'subscription_price_migration_notice' | 'subscription_revival_checkout';
 
 /**
  * NotificationSchema
@@ -37494,7 +37602,7 @@ export type EventadminticketsConfirmTicketPaymentResponses = {
     /**
      * OK
      */
-    200: UserTicketSchema;
+    200: ConfirmedTicketSchema;
 };
 
 export type EventadminticketsConfirmTicketPaymentResponse = EventadminticketsConfirmTicketPaymentResponses[keyof EventadminticketsConfirmTicketPaymentResponses];
@@ -40285,7 +40393,7 @@ export type SeriespassadminConfirmSeriesPassPaymentResponses = {
     /**
      * OK
      */
-    200: HeldSeriesPassAdminSchema;
+    200: ConfirmedHeldSeriesPassSchema;
 };
 
 export type SeriespassadminConfirmSeriesPassPaymentResponse = SeriespassadminConfirmSeriesPassPaymentResponses[keyof SeriespassadminConfirmSeriesPassPaymentResponses];

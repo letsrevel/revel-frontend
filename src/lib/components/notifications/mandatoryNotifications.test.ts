@@ -36,6 +36,7 @@ describe('isMandatoryType', () => {
 		'staff_ticket_created',
 		'staff_ticket_cancelled',
 		'staff_ticket_refunded',
+		'staff_banned_buyer_paid',
 		'staff_series_pass_purchased',
 		'staff_series_pass_cancelled'
 	])('never treats %s as mandatory', (type) => {
@@ -48,12 +49,14 @@ describe('disablesStaffAlerts', () => {
 		expect(disablesStaffAlerts({})).toBe(false);
 	});
 
-	it.each(['staff_ticket_created', 'staff_series_pass_purchased', 'refund_failed'])(
-		'is true when %s is disabled',
-		(type) => {
-			expect(disablesStaffAlerts({ [type]: { enabled: false, channels: ['in_app'] } })).toBe(true);
-		}
-	);
+	it.each([
+		'staff_ticket_created',
+		'staff_banned_buyer_paid',
+		'staff_series_pass_purchased',
+		'refund_failed'
+	])('is true when %s is disabled', (type) => {
+		expect(disablesStaffAlerts({ [type]: { enabled: false, channels: ['in_app'] } })).toBe(true);
+	});
 
 	it('is true when a staff type has no channels', () => {
 		expect(disablesStaffAlerts({ staff_ticket_refunded: { enabled: true, channels: [] } })).toBe(

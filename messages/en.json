@@ -410,6 +410,8 @@
 		"typeRefundFailed": "Refund failed",
 		"typeTicketRefundFailed": "Your refund failed",
 		"typeStaffPaymentDisputed": "Payment disputed",
+		"typeStaffBannedBuyerPaid": "Payment from a banned person",
+		"typeStaffBannedBuyerPaidDescription": "A payment arrived from a person who is banned from your organization. The ticket or pass is valid: keep it, or cancel and refund it.",
 		"typeEventOpen": "Event open",
 		"typeEventUpdated": "Event updated",
 		"typeEventCancelled": "Event cancelled",
@@ -12996,5 +12998,9 @@
 	"mcp.launchpad.body": "Connect Claude, ChatGPT or Gemini and set up your events by chatting. The assistant never gets data about your attendees or members.",
 	"mcp.launchpad.cta": "See how to connect",
 	"poweredByLine.text": "Powered by Revel. Organizing something yourself?",
-	"poweredByLine.link": "See how it works"
+	"poweredByLine.link": "See how it works",
+	"bannedBuyer": {
+		"ticketWarning": "Payment confirmed. This person is banned from your organization: keep the ticket, or cancel and refund it.",
+		"passWarning": "Payment confirmed. This person is banned from your organization: keep the pass, or cancel and refund it."
+	}
 }

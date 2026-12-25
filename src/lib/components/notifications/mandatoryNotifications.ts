@@ -30,6 +30,7 @@ const STAFF_TRANSACTIONAL_TYPES: readonly NotificationType[] = [
 	'staff_ticket_created',
 	'staff_ticket_cancelled',
 	'staff_ticket_refunded',
+	'staff_banned_buyer_paid',
 	'refund_failed',
 	'rsvp_confirmation',
 	'rsvp_updated',

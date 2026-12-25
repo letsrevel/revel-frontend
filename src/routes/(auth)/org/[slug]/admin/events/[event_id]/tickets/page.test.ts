@@ -1,0 +1,97 @@
+import { render, screen, waitFor, within } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { QueryClient } from '@tanstack/svelte-query';
+import { toast } from 'svelte-sonner';
+import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
+import TicketsPage from './+page.svelte';
+import { eventadminticketsConfirmTicketPayment } from '$lib/api/generated/sdk.gen';
+
+vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
+	eventadminticketsConfirmTicketPayment: vi.fn()
+}));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
+vi.mock('svelte-sonner', () => ({
+	toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() }
+}));
+
+const ticket = {
+	id: 'ticket-1',
+	status: 'pending',
+	guest_name: 'Sam Guest',
+	created_at: '2026-12-01T10:00:00Z',
+	tier: {
+		id: 'tier-1',
+		name: 'Door',
+		payment_method: 'offline',
+		price_type: 'fixed',
+		price: '10.00',
+		currency: 'EUR'
+	},
+	user: { id: 'u1', first_name: 'Alex', last_name: 'Doe', display_name: 'Alex Doe' }
+};
+
+const data = {
+	event: {
+		id: 'evt-1',
+		name: 'Party',
+		start: '2027-01-17T18:00:00Z',
+		waitlist_open: false,
+		organization: { slug: 'org' }
+	},
+	organization: { id: 'org-1', name: 'Org', slug: 'org' },
+	tickets: [ticket],
+	filters: {},
+	totalCount: 1,
+	nextPage: null,
+	previousPage: null,
+	currentPage: 1,
+	pageSize: 100,
+	revenue: null,
+	attributionBreakdown: null
+};
+
+async function confirmPayment(holderBanned: boolean): Promise<void> {
+	vi.mocked(eventadminticketsConfirmTicketPayment).mockResolvedValue({
+		data: { id: ticket.id, holder_banned: holderBanned }
+	} as never);
+	render(QueryClientTestWrapper, {
+		props: {
+			client: new QueryClient({
+				defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
+			}),
+			component: TicketsPage,
+			componentProps: { data }
+		}
+	});
+	const user = userEvent.setup();
+	const [open] = await screen.findAllByRole('button', { name: /confirm payment/i });
+	await user.click(open);
+	await user.click(
+		within(await screen.findByRole('dialog')).getByRole('button', { name: /confirm/i })
+	);
+	await waitFor(() => expect(eventadminticketsConfirmTicketPayment).toHaveBeenCalledOnce());
+}
+
+describe('admin tickets page: banned holder warning', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	it('shows a warning that stays until closed when the holder is banned', async () => {
+		await confirmPayment(true);
+
+		await waitFor(() => expect(toast.warning).toHaveBeenCalledOnce());
+		expect(toast.warning).toHaveBeenCalledWith(
+			expect.stringMatching(/this person is banned from your organization: keep the ticket/i),
+			{ description: 'Alex Doe · Sam Guest', duration: Number.POSITIVE_INFINITY, closeButton: true }
+		);
+	});
+
+	it('shows no warning when the holder is not banned', async () => {
+		await confirmPayment(false);
+
+		// The dialog closes in the same success handler that would raise the warning.
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+		expect(toast.warning).not.toHaveBeenCalled();
+	});
+});
