@@ -319,6 +319,7 @@
 				class="group flex cursor-pointer items-center gap-3 rounded-md border border-input p-3 transition-colors hover:bg-accent"
 			>
 				<input
+					id="event-type-private"
 					type="radio"
 					name="event_type"
 					value="private"

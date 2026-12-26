@@ -19,6 +19,7 @@
 	import RsvpFields from './RsvpFields.svelte';
 	import CapacityFields from './CapacityFields.svelte';
 	import CheckInFields from './CheckInFields.svelte';
+	import DetailsStepWarnings from './DetailsStepWarnings.svelte';
 	import AdmissionScreeningSection from './AdmissionScreeningSection.svelte';
 	import DetailsStepTagsInput from './DetailsStepTagsInput.svelte';
 	import DetailsStepMediaSection from './DetailsStepMediaSection.svelte';
@@ -375,6 +376,7 @@
 					class="flex cursor-pointer items-center gap-3 rounded-md border border-input p-3 transition-colors hover:bg-accent"
 				>
 					<input
+						id="can-attend-without-login"
 						type="checkbox"
 						checked={formData.can_attend_without_login || false}
 						onchange={(e) => onUpdate({ can_attend_without_login: e.currentTarget.checked })}
@@ -436,6 +438,8 @@
 			</div>
 		{/if}
 	</div>
+
+	<DetailsStepWarnings {formData} {onUpdate} onOpenSection={(s) => openSections.add(s)} />
 
 	<!-- Media Section -->
 	<DetailsStepMediaSection

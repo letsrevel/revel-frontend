@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
@@ -277,5 +277,108 @@ describe('DetailsStep — refused check-in field', () => {
 	it('opens Advanced and shows the error at the field', () => {
 		renderTicketed({ check_in_ends_at: 'Ends too early.' });
 		expect(document.getElementById('check-in-ends-error')).toHaveTextContent('Ends too early.');
+	});
+});
+
+describe('DetailsStep — setting warnings', () => {
+	// Every rule of this step at once, except B2 (it needs a non-private event type).
+	const bad = {
+		name: 'Test Event',
+		city_id: 1,
+		start: '2025-12-01T18:00',
+		end: '2025-12-01T20:00',
+		check_in_ends_at: '2025-12-01T16:00',
+		rsvp_before: '2025-11-30T18:00',
+		visibility: 'public' as const,
+		event_type: 'private' as const,
+		requires_ticket: true,
+		requires_full_profile: true,
+		can_attend_without_login: true
+	};
+
+	const shown = () =>
+		Array.from(document.querySelectorAll('[data-warning-id]'), (el) =>
+			el.getAttribute('data-warning-id')
+		);
+
+	function renderWith(formData: object, onUpdate = vi.fn()) {
+		return render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient(),
+				component: DetailsStep,
+				componentProps: { formData, onUpdate, onUpdateImages: vi.fn() }
+			}
+		});
+	}
+
+	it('shows each rule that applies, none of them dismissible', () => {
+		renderWith(bad);
+
+		expect(shown()).toEqual(['B1', 'B5a', 'B5b', 'C2-checkin', 'C2-rsvp-ticketed']);
+		expect(screen.queryByRole('button', { name: /dismiss/i })).toBeNull();
+	});
+
+	it('links B2 to the event type radio of the essentials step', () => {
+		renderWith({
+			...bad,
+			event_type: 'public',
+			requires_ticket: false,
+			rsvp_before: null,
+			requires_full_profile: false,
+			can_attend_without_login: false,
+			accept_invitation_requests: true
+		});
+
+		expect(shown()).toEqual(['B2']);
+		expect(screen.getByRole('link', { name: 'Change event type' })).toHaveAttribute(
+			'href',
+			'#event-type-private'
+		);
+	});
+
+	it('shows nothing for good settings, with the list still mounted', () => {
+		renderWith({
+			...bad,
+			event_type: 'public',
+			check_in_ends_at: '2025-12-01T21:00',
+			rsvp_before: null,
+			requires_full_profile: false
+		});
+
+		expect(screen.getByTestId('admin-warning-list-announcer')).toBeInTheDocument();
+		expect(shown()).toEqual([]);
+	});
+
+	it('shows no check-in warning for an event without tickets', () => {
+		renderWith({ ...bad, requires_ticket: false });
+
+		expect(shown()).toEqual(['B1', 'B5a', 'B5b']);
+	});
+
+	it.each([
+		['Allow invitation requests', 'accept-invitation-requests'],
+		['Change full profile setting', 'requires-full-profile'],
+		['Change guest attendance', 'can-attend-without-login'],
+		['Change check-in time', 'check-in-opens']
+	])('"%s" opens the section and focuses the control', async (label, id) => {
+		// `requires_full_profile` would auto-open the screening section; B5a needs it.
+		renderWith(id === 'requires-full-profile' ? bad : { ...bad, requires_full_profile: false });
+		if (id === 'requires-full-profile') {
+			await fireEvent.click(screen.getByRole('button', { name: /Admission/i }));
+		}
+		expect(document.getElementById(id)).toBeNull();
+
+		await fireEvent.click(screen.getByRole('button', { name: label }));
+
+		await waitFor(() => expect(document.activeElement?.id).toBe(id));
+	});
+
+	it('clears an RSVP deadline that does not apply', async () => {
+		const onUpdate = vi.fn();
+		renderWith(bad, onUpdate);
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Clear deadline' }));
+
+		expect(onUpdate).toHaveBeenCalledWith({ rsvp_before: '' });
 	});
 });

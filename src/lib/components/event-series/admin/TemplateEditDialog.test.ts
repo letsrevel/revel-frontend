@@ -524,4 +524,82 @@ describe('TemplateEditDialog', () => {
 			expect(screen.getByTestId('template-edit-error').textContent?.trim()).toBe(text);
 		}
 	);
+
+	// --- 7. Setting warnings (#1327) -------------------------------------------
+
+	const shownWarnings = () =>
+		Array.from(document.querySelectorAll('[data-warning-id]'), (el) =>
+			el.getAttribute('data-warning-id')
+		);
+
+	const linkTargets = () =>
+		Array.from(document.querySelectorAll('a[data-admin-warning-control]'), (el) =>
+			(el.getAttribute('href') ?? '').slice(1)
+		);
+
+	const badSettings: Partial<EventDetailSchema> = {
+		event_type: 'private',
+		requires_full_profile: true,
+		can_attend_without_login: true,
+		requires_ticket: true,
+		check_in_ends_at: '2026-08-01T16:00:00Z',
+		rsvp_before: '2026-07-31T18:00:00Z'
+	};
+
+	it('shows each rule with fix links to fields that exist, none dismissible', async () => {
+		renderDialog(makeTemplateEvent(badSettings));
+		await waitForLoaded();
+
+		expect(shownWarnings()).toEqual(['B1', 'B5a', 'B5b', 'C2-checkin', 'C2-rsvp-ticketed']);
+		expect(linkTargets()).toEqual([
+			'template-flag-accept_invitation_requests',
+			'template-flag-requires_full_profile',
+			'template-flag-can_attend_without_login',
+			'template-check-in-lead'
+		]);
+		for (const id of linkTargets()) expect(document.getElementById(id)).not.toBeNull();
+		expect(screen.queryByRole('button', { name: /dismiss|clear deadline/i })).toBeNull();
+	});
+
+	it('follows the live form values', async () => {
+		const user = userEvent.setup();
+		renderDialog(makeTemplateEvent({ accept_invitation_requests: true }));
+		await waitForLoaded();
+
+		expect(shownWarnings()).toEqual(['B2']);
+		expect(linkTargets()).toEqual(['template-event-type']);
+		expect(document.getElementById('template-event-type')).not.toBeNull();
+
+		await user.selectOptions(screen.getByTestId('template-edit-event-type'), 'private');
+		expect(shownWarnings()).toEqual([]);
+	});
+
+	it('offers no check-in link when the template has an exact opening time', async () => {
+		renderDialog(
+			makeTemplateEvent({
+				requires_ticket: true,
+				check_in_starts_at: '2026-08-01T19:00:00Z',
+				check_in_ends_at: '2026-08-01T18:00:00Z'
+			})
+		);
+		await waitForLoaded();
+
+		expect(shownWarnings()).toEqual(['C2-checkin']);
+		expect(linkTargets()).toEqual([]);
+	});
+
+	it('shows no warning for good settings, with the list still mounted', async () => {
+		renderDialog(makeTemplateEvent());
+		await waitForLoaded();
+
+		expect(screen.getByTestId('admin-warning-list-announcer')).toBeInTheDocument();
+		expect(shownWarnings()).toEqual([]);
+	});
+
+	it('shows no check-in warning for a template without tickets', async () => {
+		renderDialog(makeTemplateEvent({ ...badSettings, requires_ticket: false }));
+		await waitForLoaded();
+
+		expect(shownWarnings()).toEqual(['B1', 'B5a', 'B5b']);
+	});
 });

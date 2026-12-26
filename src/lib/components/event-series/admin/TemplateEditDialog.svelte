@@ -28,6 +28,7 @@
 	import { updateSeriesTemplate } from './series-requests';
 	import TemplateLockedFields from './TemplateLockedFields.svelte';
 	import TemplateCheckInField from './TemplateCheckInField.svelte';
+	import TemplateSettingWarnings from './TemplateSettingWarnings.svelte';
 	import { buildTemplateEditDiff } from './template-edit-diff';
 	import { DEFAULT_CHECK_IN_LEAD_MINUTES } from '$lib/components/events/admin/check-in-lead';
 	import EventVisibilityFields from '$lib/components/events/admin/EventVisibilityFields.svelte';
@@ -292,6 +293,7 @@
 		class="flex cursor-pointer items-center gap-3 rounded-md border border-input p-3 transition-colors hover:bg-accent"
 	>
 		<input
+			id="template-flag-{t.key}"
 			type="checkbox"
 			bind:checked={flags[t.key]}
 			disabled={updateMutation.isPending}
@@ -647,6 +649,15 @@
 						{applyBeforeDisplay}
 					/>
 				</div>
+
+				<TemplateSettingWarnings
+					{original}
+					{visibility}
+					{eventType}
+					{flags}
+					leadMinutes={checkInLeadMinutes}
+					class="mt-6"
+				/>
 
 				{@render errorBox()}
 
