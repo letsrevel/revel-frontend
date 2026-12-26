@@ -99,22 +99,22 @@
 		}
 	}));
 
-	// True when the last tiers fetch skipped an event (failed request or a second page),
-	// so the scope reported to the parent is incomplete and its warnings must stay silent.
+	// The events whose tiers did not load in full (failed request or a second page). When
+	// there is one, the scope reported to the parent is incomplete and its warnings must stay silent.
 	// The list itself keeps its existing behaviour (it shows what did load), and the
 	// selection is not pruned: a selected tier can be one that did not load.
-	// The flag travels with the data, so a cached key cannot report a partial list as complete.
+	// The ids travel with the data, so a cached key cannot report a partial list as complete.
 
 	// Fetch tiers for selected events
-	type TiersResult = { tiers: TicketTierDetailSchema[]; incomplete: boolean };
+	type TiersResult = { tiers: TicketTierDetailSchema[]; incompleteEventIds: string[] };
 	const tiersQuery = createQuery<TiersResult>(() => ({
 		queryKey: ['tiers-for-scope', ...Array.from(eventsSet).sort()],
 		queryFn: async () => {
 			const eventIds = Array.from(eventsSet);
-			if (eventIds.length === 0) return { tiers: [], incomplete: false };
+			if (eventIds.length === 0) return { tiers: [], incompleteEventIds: [] };
 
 			const allTiers: TicketTierDetailSchema[] = [];
-			let incomplete = false;
+			const incompleteEventIds: string[] = [];
 			for (const eventId of eventIds) {
 				const response = await eventadminticketsListTicketTiers({
 					path: { event_id: eventId },
@@ -124,9 +124,9 @@
 				if (response.data?.results) {
 					allTiers.push(...response.data.results);
 				}
-				if (!response.data?.results || response.data.next) incomplete = true;
+				if (!response.data?.results || response.data.next) incompleteEventIds.push(eventId);
 			}
-			return { tiers: allTiers, incomplete };
+			return { tiers: allTiers, incompleteEventIds };
 		},
 		enabled: eventsSet.size > 0
 	}));
@@ -174,15 +174,16 @@
 	function toggleEvent(id: string) {
 		if (disabled) return;
 		if (eventsSet.has(id)) {
+			const loaded = tiersQuery.data; // before the delete, which changes the query key
 			eventsSet.delete(id);
-			// Remove tiers belonging to this event
-			const eventTiers = tiersQuery.data?.tiers.filter((t) => t.event_id === id) || [];
-			for (const tier of eventTiers) {
-				if (tier.id) tiersSet.delete(tier.id);
+			// Remove the tiers of this event. When they did not all load, a selected tier that
+			// is not in the list can be one of them, and nothing would show it any more: remove
+			// those too. That is safe for the other events: a selected event covers its tiers.
+			const allLoaded = !!loaded && !loaded.incompleteEventIds.includes(id);
+			for (const tierId of [...tiersSet]) {
+				const tier = loaded?.tiers.find((t) => t.id === tierId);
+				if (tier ? tier.event_id === id : !allLoaded) tiersSet.delete(tierId);
 			}
-			// Without an event the tier list is hidden and not loaded: a tier that did not
-			// load would stay in the scope with no way to see or remove it.
-			if (eventsSet.size === 0) tiersSet.clear();
 			onTiersChange?.(Array.from(tiersSet));
 		} else {
 			eventsSet.add(id);
@@ -211,7 +212,7 @@
 	// Prune orphan tier IDs when available tiers change (e.g. after event deselected and tiers re-fetched)
 	$effect(() => {
 		// A partial list cannot prove that a selected tier is an orphan.
-		if (!tiersQuery.data || tiersQuery.data.incomplete) return;
+		if (!tiersQuery.data || tiersQuery.data.incompleteEventIds.length > 0) return;
 		const validTierIds = new Set(tiersQuery.data.tiers.map((t) => t.id).filter(Boolean));
 		const staleIds = [...tiersSet].filter((id) => !validTierIds.has(id));
 		if (staleIds.length > 0) {
@@ -224,7 +225,9 @@
 	$effect(() => {
 		// No event selected: there is nothing to load, so the (empty) scope is final.
 		const tiersLoaded =
-			eventsSet.size === 0 ? true : tiersQuery.isSuccess && !tiersQuery.data.incomplete;
+			eventsSet.size === 0
+				? true
+				: tiersQuery.isSuccess && tiersQuery.data.incompleteEventIds.length === 0;
 		const eventTiers = tiersLoaded ? (tiersQuery.data?.tiers ?? []) : [];
 		const selectedTiers = eventTiers.filter((t) => !!t.id && tiersSet.has(t.id));
 		onScopeDataChange?.({ eventTiers, selectedTiers, tiersLoaded });

@@ -219,24 +219,55 @@ describe('DiscountCodeForm tier scope pruning (#1340)', () => {
 		expect(ids).toEqual(['t-free', 't-ev-2']);
 	});
 
-	it('drops a tier that did not load when its event, the last one, is deselected', async () => {
-		listEvents.mockResolvedValue({
-			data: { results: [{ id: 'ev-1', name: 'Summer Party', start: '2099-01-01T10:00:00Z' }] },
-			error: undefined
+	describe('when an event is deselected after a partial load', () => {
+		const partial = { data: { results: [], next: 'http://x/?page=2' }, error: undefined };
+
+		/** Deselects "Summer Party" (ev-1) once the tiers loaded, saves, returns the sent scope. */
+		async function savedAfterDeselect(code: DiscountCodeSchema) {
+			listEvents.mockResolvedValue({
+				data: {
+					results: [
+						{ id: 'ev-1', name: 'Summer Party', start: '2099-01-01T10:00:00Z' },
+						{ id: 'ev-2', name: 'Winter Party', start: '2099-12-01T10:00:00Z' }
+					]
+				},
+				error: undefined
+			});
+			const onSubmit = vi.fn();
+			renderForm(code, { onSubmit });
+			await waitFor(() => expect(listTiers).toHaveBeenCalledTimes(code.event_ids?.length ?? 0));
+			await new Promise((r) => setTimeout(r, 50));
+			// The event comes first; a tier below it can also name its event.
+			await fireEvent.click(screen.getAllByRole('checkbox', { name: /Summer Party/ })[0]);
+			await fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+			await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+			const { event_ids, tier_ids } = onSubmit.mock.calls[0][0];
+			return { event_ids, tier_ids };
+		}
+
+		it('drops its tiers that did not load, for the last event', async () => {
+			listTiers.mockResolvedValue({ ...partial, data: { ...partial.data, results: [freeTier] } });
+			const saved = await savedAfterDeselect(existing({ tier_ids: ['t-free', 't-page-2'] }));
+			expect(saved.tier_ids).toEqual([]);
 		});
-		listTiers.mockResolvedValue({
-			data: { results: [freeTier], next: 'http://x/?page=2' },
-			error: undefined
+
+		it('drops its tiers that did not load, also while another event is partial', async () => {
+			listTiers.mockResolvedValue(partial);
+			const saved = await savedAfterDeselect(
+				existing({ event_ids: ['ev-1', 'ev-2'], tier_ids: ['t-page-2'] })
+			);
+			expect(saved).toEqual({ event_ids: ['ev-2'], tier_ids: [] });
 		});
-		const onSubmit = vi.fn();
-		renderForm(existing({ tier_ids: ['t-free', 't-page-2'] }), { onSubmit });
-		await screen.findByRole('checkbox', { name: /Free/ });
-		// The event comes first; the tier below it also names its event.
-		const [eventBox] = await screen.findAllByRole('checkbox', { name: /Summer Party/ });
-		await fireEvent.click(eventBox);
-		await fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
-		await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-		expect(onSubmit.mock.calls[0][0].tier_ids).toEqual([]);
+
+		it('keeps the unloaded tier of another event when its own tiers all loaded', async () => {
+			listTiers
+				.mockResolvedValueOnce({ data: { results: [freeTier] }, error: undefined })
+				.mockResolvedValue(partial);
+			const saved = await savedAfterDeselect(
+				existing({ event_ids: ['ev-1', 'ev-2'], tier_ids: ['t-free', 't-ev-2'] })
+			);
+			expect(saved).toEqual({ event_ids: ['ev-2'], tier_ids: ['t-ev-2'] });
+		});
 	});
 
 	it('prunes an orphan tier after a complete load', async () => {
