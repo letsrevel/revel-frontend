@@ -40,7 +40,7 @@ type UpdateResponse = Awaited<ReturnType<typeof organizationadminmembersUpdateSt
 
 /** The row as the update returns it: `manage_members` granted. */
 function savedRow(): UpdateResponse {
-	return { data: staffList(true).data!.results[0], error: undefined } as unknown as UpdateResponse;
+	return { data: staffList(true).data?.results[0], error: undefined } as unknown as UpdateResponse;
 }
 
 /** The update waits for `answer`. */
@@ -60,7 +60,7 @@ function arrangeSilentRefetch() {
 	vi.mocked(organizationadminmembersListStaff)
 		.mockResolvedValueOnce(staffList(false))
 		.mockReturnValue(
-			new Promise(() => {}) as unknown as ReturnType<typeof organizationadminmembersListStaff>
+			new Promise(vi.fn()) as unknown as ReturnType<typeof organizationadminmembersListStaff>
 		);
 }
 
