@@ -180,6 +180,9 @@
 			for (const tier of eventTiers) {
 				if (tier.id) tiersSet.delete(tier.id);
 			}
+			// Without an event the tier list is hidden and not loaded: a tier that did not
+			// load would stay in the scope with no way to see or remove it.
+			if (eventsSet.size === 0) tiersSet.clear();
 			onTiersChange?.(Array.from(tiersSet));
 		} else {
 			eventsSet.add(id);

@@ -219,6 +219,26 @@ describe('DiscountCodeForm tier scope pruning (#1340)', () => {
 		expect(ids).toEqual(['t-free', 't-ev-2']);
 	});
 
+	it('drops a tier that did not load when its event, the last one, is deselected', async () => {
+		listEvents.mockResolvedValue({
+			data: { results: [{ id: 'ev-1', name: 'Summer Party', start: '2099-01-01T10:00:00Z' }] },
+			error: undefined
+		});
+		listTiers.mockResolvedValue({
+			data: { results: [freeTier], next: 'http://x/?page=2' },
+			error: undefined
+		});
+		const onSubmit = vi.fn();
+		renderForm(existing({ tier_ids: ['t-free', 't-page-2'] }), { onSubmit });
+		await screen.findByRole('checkbox', { name: /Free/ });
+		// The event comes first; the tier below it also names its event.
+		const [eventBox] = await screen.findAllByRole('checkbox', { name: /Summer Party/ });
+		await fireEvent.click(eventBox);
+		await fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+		expect(onSubmit.mock.calls[0][0].tier_ids).toEqual([]);
+	});
+
 	it('prunes an orphan tier after a complete load', async () => {
 		listTiers.mockResolvedValue({ data: { results: [freeTier] }, error: undefined });
 		const ids = await savedTierIds(existing({ tier_ids: ['t-free', 't-gone'] }));
