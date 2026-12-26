@@ -195,10 +195,7 @@
 
 	{#if (passesQuery.isError || retrying) && !passesQuery.data}
 		<div class="space-y-2">
-			<!-- Two nodes, so that the load and a second failure are both announced. -->
-			{#if retrying}
-				<p role="status" class="text-sm text-muted-foreground">{m['seriesPass.loading']()}</p>
-			{:else}
+			{#if !retrying}
 				<p role="alert" class="text-sm text-destructive">{m['seriesPassAdmin.loadFailed']()}</p>
 			{/if}
 			<Button
@@ -210,6 +207,11 @@
 			>
 				{m['seriesPass.retry']()}
 			</Button>
+			<!-- The status region is always mounted, so that its text is announced. A second
+			     failure inserts a new alert. -->
+			<p role="status" class="text-sm text-muted-foreground">
+				{retrying ? m['seriesPass.loading']() : ''}
+			</p>
 		</div>
 	{:else if passesQuery.isLoading}
 		<div class="flex items-center justify-center py-10" role="status">

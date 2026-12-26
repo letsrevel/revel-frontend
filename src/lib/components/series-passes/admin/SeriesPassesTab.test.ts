@@ -228,6 +228,8 @@ describe('SeriesPassesTab load failure (#1345)', () => {
 		renderTab();
 		await screen.findByRole('alert');
 		const button = screen.getByRole('button', { name: 'Retry' });
+		const status = screen.getByRole('status');
+		expect(status.textContent?.trim()).toBe('');
 
 		let settle: (value: never) => void = () => undefined;
 		vi.mocked(seriespassadminListSeriesPasses).mockReturnValue(
@@ -237,7 +239,8 @@ describe('SeriesPassesTab load failure (#1345)', () => {
 		expect(button).toHaveAttribute('aria-disabled', 'true');
 		expect(button).toHaveFocus();
 		// The load is announced, and the alert is a new one after the second failure.
-		expect(screen.getByRole('status')).toHaveTextContent(/loading/i);
+		expect(screen.getByRole('status')).toBe(status); // the same region: only its text changes
+		expect(status).toHaveTextContent(/loading/i);
 		expect(screen.queryByRole('alert')).toBeNull();
 		await userEvent.click(button);
 		expect(seriespassadminListSeriesPasses).toHaveBeenCalledTimes(2);
