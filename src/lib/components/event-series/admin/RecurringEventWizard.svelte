@@ -3,7 +3,6 @@
 	import { validateDetailsFields } from '$lib/components/events/admin/details-validation';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { authStore } from '$lib/stores/auth.svelte';
 	import { toast } from 'svelte-sonner';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { Loader2, Save, ChevronDown } from '@lucide/svelte';
@@ -488,16 +487,7 @@
 	{#if currentStep === 'event'}
 		<!-- Step A: template event -->
 		<div class="space-y-6">
-			<EssentialsStep
-				{formData}
-				{validationErrors}
-				isEditMode={false}
-				standalone={false}
-				onUpdate={updateFormData}
-				onSubmit={goToRecurrenceStep}
-				isSaving={isSubmitting}
-				organizationSlug={organization.slug}
-			/>
+			<EssentialsStep {formData} {validationErrors} onUpdate={updateFormData} />
 
 			{#if hasStart}
 				<p class="text-sm text-muted-foreground">
@@ -509,13 +499,10 @@
 				{formData}
 				savedMapsEmbed={null}
 				{questionnaires}
-				organizationId={organization.id}
 				organizationSlug={organization.slug}
-				accessToken={authStore.accessToken ?? undefined}
 				{selectedCity}
 				{selectedVenue}
 				{validationErrors}
-				isEditMode={false}
 				onCitySelect={handleCitySelect}
 				onVenueSelect={handleVenueSelect}
 				onUpdate={updateFormData}

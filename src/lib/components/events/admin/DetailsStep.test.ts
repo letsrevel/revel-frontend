@@ -14,7 +14,6 @@ describe('DetailsStep', () => {
 			event_type: 'public' as const,
 			requires_ticket: false
 		},
-		eventSeries: [],
 		questionnaires: [],
 		onUpdate: vi.fn(),
 		onUpdateImages: vi.fn()
@@ -183,7 +182,7 @@ describe('DetailsStep', () => {
 
 // #830 (BE #869): place-of-supply fields — virtual toggle + VAT-country
 // override — live in the Taxes section; the mismatch warning is server-computed
-// (EventDetailSchema.vat_country_mismatch) and passed down as a prop.
+// (EventDetailSchema.vat_country_mismatch) and covered in EventTaxSection.test.ts.
 describe('DetailsStep — Taxes section', () => {
 	let queryClient: QueryClient;
 
@@ -202,7 +201,6 @@ describe('DetailsStep — Taxes section', () => {
 			event_type: 'public' as const,
 			requires_ticket: false
 		},
-		eventSeries: [],
 		questionnaires: [],
 		onUpdate: vi.fn(),
 		onUpdateImages: vi.fn()
@@ -251,21 +249,6 @@ describe('DetailsStep — Taxes section', () => {
 		const input = screen.getByLabelText(/VAT country override/i);
 		await fireEvent.input(input, { target: { value: 'de' } });
 		expect(onUpdate).toHaveBeenCalledWith({ vat_country_code: 'DE' });
-	});
-
-	it('shows the server-computed mismatch warning with the effective country', () => {
-		renderStep({ effectiveVatCountry: 'DE', vatCountryMismatch: true });
-		// Auto-opened: an active warning must not hide behind a collapsed section.
-		expect(screen.getByTestId('tax-section-toggle')).toHaveAttribute('aria-expanded', 'true');
-		expect(screen.getByText("VAT country differs from your organization's")).toBeInTheDocument();
-		expect(screen.getByText(/taxed in DE/i)).toBeInTheDocument();
-	});
-
-	it('shows no warning when the flag is false', async () => {
-		renderStep({ effectiveVatCountry: 'AT', vatCountryMismatch: false });
-		await fireEvent.click(screen.getByTestId('tax-section-toggle'));
-		expect(screen.getByText(/Effective VAT country: AT/i)).toBeInTheDocument();
-		expect(screen.queryByText(/differs from your organization/i)).not.toBeInTheDocument();
 	});
 });
 
