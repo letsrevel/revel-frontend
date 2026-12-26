@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { EventInListSchema, SeriesPassAdminSchema } from '$lib/api/generated/types.gen';
 	import { seriespassadminListSeriesPasses, seriespassadminDeleteSeriesPass } from '$lib/api';
@@ -80,16 +81,18 @@
 
 	const passes = $derived(passesQuery.data ?? []);
 
-	// A refetch without data goes back to "loading". The flag keeps the error block, and so
-	// the focused retry button, on the page; after a success the focus goes to the heading.
+	// A refetch without data goes back to "loading". The flag keeps the focused retry button
+	// on the page. After a success the button is gone: the heading gets the focus, unless
+	// the user moved it elsewhere in the meantime.
 	let retrying = $state(false);
 	let headingEl = $state<HTMLHeadingElement | null>(null);
 	async function retryLoad(): Promise<void> {
 		if (retrying) return;
 		retrying = true;
-		const result = await passesQuery.refetch();
+		await passesQuery.refetch();
 		retrying = false;
-		if (result.isSuccess) headingEl?.focus();
+		await tick();
+		if (passesQuery.data && document.activeElement === document.body) headingEl?.focus();
 	}
 
 	// undefined = form closed, null = create mode, object = edit mode.
@@ -191,8 +194,13 @@
 	</div>
 
 	{#if (passesQuery.isError || retrying) && !passesQuery.data}
-		<div role="alert" class="space-y-2">
-			<p class="text-sm text-destructive">{m['seriesPassAdmin.loadFailed']()}</p>
+		<div class="space-y-2">
+			<!-- Two nodes, so that the load and a second failure are both announced. -->
+			{#if retrying}
+				<p role="status" class="text-sm text-muted-foreground">{m['seriesPass.loading']()}</p>
+			{:else}
+				<p role="alert" class="text-sm text-destructive">{m['seriesPassAdmin.loadFailed']()}</p>
+			{/if}
 			<Button
 				variant="outline"
 				size="sm"

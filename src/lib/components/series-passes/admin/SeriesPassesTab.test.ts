@@ -218,7 +218,7 @@ describe('SeriesPassesTab load failure (#1345)', () => {
 		expect(screen.queryByText('No passes yet')).toBeNull();
 
 		mockPasses([makePass()]);
-		await userEvent.click(within(alert).getByRole('button'));
+		await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
 		expect(await screen.findByText('Season')).toBeInTheDocument();
 		expect(screen.queryByRole('alert')).toBeNull();
 	});
@@ -226,7 +226,8 @@ describe('SeriesPassesTab load failure (#1345)', () => {
 	it('keeps the focus on retry while it runs and after a failure, then moves it to the heading', async () => {
 		vi.mocked(seriespassadminListSeriesPasses).mockResolvedValue(failure);
 		renderTab();
-		const button = within(await screen.findByRole('alert')).getByRole('button');
+		await screen.findByRole('alert');
+		const button = screen.getByRole('button', { name: 'Retry' });
 
 		let settle: (value: never) => void = () => undefined;
 		vi.mocked(seriespassadminListSeriesPasses).mockReturnValue(
@@ -235,17 +236,38 @@ describe('SeriesPassesTab load failure (#1345)', () => {
 		await userEvent.click(button);
 		expect(button).toHaveAttribute('aria-disabled', 'true');
 		expect(button).toHaveFocus();
+		// The load is announced, and the alert is a new one after the second failure.
+		expect(screen.getByRole('status')).toHaveTextContent(/loading/i);
+		expect(screen.queryByRole('alert')).toBeNull();
 		await userEvent.click(button);
 		expect(seriespassadminListSeriesPasses).toHaveBeenCalledTimes(2);
 
 		settle(failure as never);
 		await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'false'));
 		expect(button).toHaveFocus();
+		expect(screen.getByRole('alert')).toBeInTheDocument();
 
 		mockPasses([makePass()]);
 		await userEvent.click(button);
 		await screen.findByText('Season');
 		await waitFor(() => expect(screen.getByRole('heading', { level: 2 })).toHaveFocus());
+	});
+
+	it('does not take the focus when the user moved it during the retry', async () => {
+		vi.mocked(seriespassadminListSeriesPasses).mockResolvedValue(failure);
+		renderTab();
+		await screen.findByRole('alert');
+		let settle: (value: never) => void = () => undefined;
+		vi.mocked(seriespassadminListSeriesPasses).mockReturnValue(
+			new Promise((resolve) => (settle = resolve)) as never
+		);
+		await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+		const newPass = screen.getByRole('button', { name: /new pass/i });
+		newPass.focus();
+		settle({ data: [makePass()], error: undefined, response: { ok: true } } as never);
+		await screen.findByText('Season');
+		await new Promise((r) => setTimeout(r, 20));
+		expect(newPass).toHaveFocus();
 	});
 
 	it('keeps the list when a background refetch fails', async () => {
