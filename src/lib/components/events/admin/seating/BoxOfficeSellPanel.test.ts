@@ -136,6 +136,7 @@ describe('BoxOfficeSellPanel sale result', () => {
 		);
 		expect(screen.queryByRole('status')).not.toBeInTheDocument();
 		expect(toast.success).not.toHaveBeenCalled();
+		await waitFor(() => expect(eventpublicseatingGetAvailability).toHaveBeenCalledTimes(2));
 	});
 
 	it.each([

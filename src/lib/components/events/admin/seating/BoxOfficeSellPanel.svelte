@@ -232,7 +232,9 @@
 		onError: (err: unknown) => {
 			// Clear any prior success box so a failed sale can't read as issued.
 			lastResult = null;
-			toastStaffSaveError(err, m['orgAdmin.seating.boxOffice.sellFailedToast']());
+			if (toastStaffSaveError(err, m['orgAdmin.seating.boxOffice.sellFailedToast']())) {
+				queryClient.invalidateQueries({ queryKey: ['seating-availability', eventId] });
+			}
 		}
 	}));
 

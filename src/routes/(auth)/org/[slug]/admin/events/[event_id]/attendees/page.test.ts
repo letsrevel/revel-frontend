@@ -169,7 +169,7 @@ describe.each([
 			})
 		);
 		expect(screen.getByRole('dialog')).toBeInTheDocument();
-		expect(invalidateAll).not.toHaveBeenCalled();
+		expect(invalidateAll).toHaveBeenCalledOnce();
 		expect(alertSpy).not.toHaveBeenCalled();
 	});
 
@@ -222,7 +222,7 @@ describe('admin attendees page: delete an RSVP', () => {
 				description: 'This event is cancelled.'
 			})
 		);
-		expect(invalidateAll).not.toHaveBeenCalled();
+		expect(invalidateAll).toHaveBeenCalledOnce();
 		expect(alertSpy).not.toHaveBeenCalled();
 	});
 

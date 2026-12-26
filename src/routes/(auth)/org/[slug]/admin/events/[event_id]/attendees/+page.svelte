@@ -148,7 +148,7 @@
 			invalidateAll();
 		},
 		onError: (error: Error) => {
-			toastStaffSaveError(error, m['attendeesAdmin.error_failedToUpdate']());
+			if (toastStaffSaveError(error, m['attendeesAdmin.error_failedToUpdate']())) invalidateAll();
 		}
 	}));
 
@@ -173,7 +173,7 @@
 			invalidateAll();
 		},
 		onError: (error: Error) => {
-			toastStaffSaveError(error, m['attendeesAdmin.error_failedToDelete']());
+			if (toastStaffSaveError(error, m['attendeesAdmin.error_failedToDelete']())) invalidateAll();
 		}
 	}));
 
@@ -247,7 +247,7 @@
 			invalidateAll();
 		},
 		onError: (error: Error) => {
-			toastStaffSaveError(error, m['attendeesAdmin.createError']());
+			if (toastStaffSaveError(error, m['attendeesAdmin.createError']())) invalidateAll();
 		}
 	}));
 
