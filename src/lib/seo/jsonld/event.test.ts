@@ -111,12 +111,16 @@ describe('generateEventJsonLd', () => {
 describe('generateEventJsonLd location (#1552)', () => {
 	const url = 'https://letsrevel.io/x';
 	const withVenue = (city: { name: string; country: string } | null): EventDetailSchema =>
-		({ ...baseEvent, venue: { name: 'Hall', city } }) as unknown as EventDetailSchema;
+		({
+			...baseEvent,
+			venue: { name: 'Hall', address: '1 Venue Rd', city }
+		}) as unknown as EventDetailSchema;
 
 	it("takes the city and country from the venue before the event's", () => {
 		const ld = generateEventJsonLd(withVenue({ name: 'Zurich', country: 'CH' }), url);
 
 		expect(ld.location.name).toBe('Hall');
+		expect(ld.location.address?.streetAddress).toBe('1 Venue Rd');
 		expect(ld.location.address?.addressLocality).toBe('Zurich');
 		expect(ld.location.address?.addressCountry).toBe('CH');
 	});
@@ -136,5 +140,14 @@ describe('generateEventJsonLd location (#1552)', () => {
 		} as EventDetailSchema;
 
 		expect(generateEventJsonLd(e, url).location.address?.addressLocality).toBe('Zurich');
+	});
+
+	it("does not mix the event's street into a venue without one", () => {
+		const e = {
+			...baseEvent,
+			venue: { name: 'Hall', city: { name: 'Zurich', country: 'CH' } }
+		} as unknown as EventDetailSchema;
+
+		expect(generateEventJsonLd(e, url).location.address?.streetAddress).toBeUndefined();
 	});
 });

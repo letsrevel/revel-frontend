@@ -4,9 +4,14 @@ import { pollGetPoll } from '$lib/api/generated/sdk.gen';
 import { extractErrorMessage } from '$lib/utils/errors';
 import { log } from '$lib/server/logger';
 import { throwIfTransientUpstream } from '$lib/server/upstream';
+import { isMissingParam } from '$lib/server/missing-slug';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals, fetch }) => {
+	if (isMissingParam(params.slug) || isMissingParam(params.id)) {
+		throw error(404, m['serverErrors.common.pollNotFound']());
+	}
+
 	const accessToken = locals.user?.accessToken;
 
 	const headers: Record<string, string> = {};

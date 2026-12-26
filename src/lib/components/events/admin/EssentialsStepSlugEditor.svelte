@@ -19,7 +19,7 @@
 		/**
 		 * The ETag the editor holds. When set, the slug change first checks that the event still has
 		 * this ETag: the slug endpoint has no `If-Match`, so its response ETag could hide a change
-		 * made elsewhere (#1400). Unset (the wizard): no check.
+		 * made elsewhere (#1400). Unset: no check.
 		 */
 		heldEtag?: string | null;
 		/** The event changed elsewhere (its ETag differs from `heldEtag`): the slug was not changed. */
