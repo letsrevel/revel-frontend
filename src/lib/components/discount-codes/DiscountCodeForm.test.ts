@@ -270,6 +270,38 @@ describe('DiscountCodeForm tier scope pruning (#1340)', () => {
 		});
 	});
 
+	it('keeps the tiers and the currency of event A when B is deselected while its tiers load', async () => {
+		listEvents.mockResolvedValue({
+			data: {
+				results: [
+					{ id: 'ev-1', name: 'Summer Party', start: '2099-01-01T10:00:00Z' },
+					{ id: 'ev-2', name: 'Winter Party', start: '2099-12-01T10:00:00Z' }
+				]
+			},
+			error: undefined
+		});
+		const usdTier = { ...paidTier, id: 't-usd', name: 'Dollar tier', currency: 'USD' };
+		listTiers.mockResolvedValueOnce({ data: { results: [usdTier] }, error: undefined });
+		const onSubmit = vi.fn();
+		renderForm(existing({ discount_type: 'fixed_amount', currency: 'USD', tier_ids: ['t-usd'] }), {
+			onSubmit
+		});
+		await screen.findByRole('checkbox', { name: /Dollar tier/ });
+		expect(document.getElementById('currency')).toBeNull();
+
+		listTiers.mockReturnValue(new Promise(() => undefined)); // the next load never ends
+		const winter = screen.getByRole('checkbox', { name: /Winter Party/ });
+		await fireEvent.click(winter);
+		await waitFor(() => expect(listTiers).toHaveBeenCalledTimes(2));
+		await fireEvent.click(winter);
+
+		// The currency still comes from the tier: no separate field.
+		expect(document.getElementById('currency')).toBeNull();
+		await fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+		expect(onSubmit.mock.calls[0][0]).toMatchObject({ event_ids: ['ev-1'], tier_ids: ['t-usd'] });
+	});
+
 	it('prunes an orphan tier after a complete load', async () => {
 		listTiers.mockResolvedValue({ data: { results: [freeTier] }, error: undefined });
 		const ids = await savedTierIds(existing({ tier_ids: ['t-free', 't-gone'] }));

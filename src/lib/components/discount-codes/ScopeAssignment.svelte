@@ -131,6 +131,14 @@
 		enabled: eventsSet.size > 0
 	}));
 
+	// The event of every tier seen so far: a new selection empties `tiersQuery.data` until it loads.
+	const tierEventIds: Record<string, string> = {};
+	$effect(() => {
+		for (const tier of tiersQuery.data?.tiers ?? []) {
+			if (tier.id && tier.event_id) tierEventIds[tier.id] = tier.event_id;
+		}
+	});
+
 	// Filtered lists
 	const filteredSeries = $derived.by(() => {
 		const items = seriesQuery.data || [];
@@ -174,15 +182,15 @@
 	function toggleEvent(id: string) {
 		if (disabled) return;
 		if (eventsSet.has(id)) {
-			const loaded = tiersQuery.data; // before the delete, which changes the query key
+			const partial = tiersQuery.data?.incompleteEventIds.includes(id); // read before the key changes
 			eventsSet.delete(id);
-			// Remove the tiers of this event. When they did not all load, a selected tier that
-			// is not in the list can be one of them, and nothing would show it any more: remove
-			// those too. That is safe for the other events: a selected event covers its tiers.
-			const allLoaded = !!loaded && !loaded.incompleteEventIds.includes(id);
+			// Remove the tiers of this event. A selected tier of an unknown event can be one that
+			// did not load, and nothing would show it any more: remove it when this event loaded in
+			// part, or when no event is left. During a load, keep it: the prune below decides.
+			const dropUnknown = partial || eventsSet.size === 0;
 			for (const tierId of [...tiersSet]) {
-				const tier = loaded?.tiers.find((t) => t.id === tierId);
-				if (tier ? tier.event_id === id : !allLoaded) tiersSet.delete(tierId);
+				const owner = tierEventIds[tierId];
+				if (owner ? owner === id : dropUnknown) tiersSet.delete(tierId);
 			}
 			onTiersChange?.(Array.from(tiersSet));
 		} else {
