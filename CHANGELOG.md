@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Staff now see a warning when they check in a banned person, sell them a ticket at the door, or create or change an RSVP for them.
   - The action goes through, and staff decide what to do.
   - The warning stays on screen until staff close it or the session ends.
+- The recurring-event wizard and the template dialog now show the setting warnings about access, check-in time and RSVP deadline that the event editor shows.
+- The membership tier form now warns when the chosen questionnaire is not published.
+- The season pass form now warns when a saved pass has fewer than two upcoming events.
 
 ### Changed
 - The warning about a banned person now names the organization, also when staff confirm a payment.
@@ -33,11 +36,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Notification settings now also warn owners and staff when the alert for disputed payments is off.
 - Poll results show "Name not available" for a voter without a visible name, instead of a short user id.
 - After a guest answers an RSVP with "no" or "maybe", the confirmation now says that an email follows if the answer can be saved.
+- The season pass forms now pre-select open events only. Other events stay in the list, and organizers can still select them.
+- The warning about a public ticket tier that few people can buy now links to the visibility of the tier.
+- The overview now shows "+" after the number of affected events when there can be more.
 
 ### Fixed
 - Referrers who return from the Stripe payout setup now arrive on their referral settings page.
   - Before, the page was not found.
   - The browser's Back button also works there after the return.
+- A discount code keeps its selected ticket tiers when the tier list loads only in part.
+  - Before, the next save removed the tiers that did not load.
+- The warning about an unused discount currency no longer counts free and pay-what-you-can tiers, because a code does not apply to them.
+- The event editor now also warns that guests need an invitation link when the questionnaire comes from the event series.
+- The season passes tab now shows an error with a retry button when the passes do not load, instead of "No passes yet".
+- Errors about the sales dates of a season pass now show next to the date field.
+- A setting hint that is dismissed in one browser tab stays dismissed when another tab dismisses a different hint.
 
 ## [2.66.0] - 2026-12-25
 
