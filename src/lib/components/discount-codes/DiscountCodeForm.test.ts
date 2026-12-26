@@ -40,15 +40,25 @@ function existing(overrides: Partial<DiscountCodeSchema> = {}): DiscountCodeSche
 	} as DiscountCodeSchema;
 }
 
-function renderForm(existingCode: DiscountCodeSchema | null) {
+function renderForm(
+	existingCode: DiscountCodeSchema | null,
+	{
+		client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+		onSubmit = vi.fn()
+	} = {}
+) {
 	return render(QueryClientTestWrapper, {
 		props: {
-			client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+			client,
 			component: DiscountCodeForm,
-			componentProps: { organizationId: 'org-1', existingCode, onSubmit: vi.fn() }
+			componentProps: { organizationId: 'org-1', existingCode, onSubmit }
 		}
 	});
 }
+
+/** A client that serves a remount from the cache, without a refetch. */
+const cachingClient = () =>
+	new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
 
 const list = () => screen.queryByTestId('discount-warning-list');
 
@@ -112,21 +122,8 @@ describe('DiscountCodeForm admin warnings (#1314)', () => {
 	});
 
 	it('stays silent on a cache hit of an incomplete tier scope (remount, no refetch)', async () => {
-		const client = new QueryClient({
-			defaultOptions: { queries: { retry: false, staleTime: Infinity } }
-		});
-		const mount = () =>
-			render(QueryClientTestWrapper, {
-				props: {
-					client,
-					component: DiscountCodeForm,
-					componentProps: {
-						organizationId: 'org-1',
-						existingCode: existing(),
-						onSubmit: vi.fn()
-					}
-				}
-			});
+		const client = cachingClient();
+		const mount = () => renderForm(existing(), { client });
 		listTiers.mockResolvedValue({
 			data: { results: [freeTier], next: 'http://x/?page=2' },
 			error: undefined
@@ -141,6 +138,17 @@ describe('DiscountCodeForm admin warnings (#1314)', () => {
 		await new Promise((r) => setTimeout(r, 50));
 		expect(listTiers).toHaveBeenCalledTimes(1);
 		expect(list()?.querySelectorAll('li') ?? []).toHaveLength(0);
+	});
+
+	it('warns on a cache hit of a complete free-only tier scope (remount, no refetch)', async () => {
+		const client = cachingClient();
+		listTiers.mockResolvedValue({ data: { results: [freeTier] }, error: undefined });
+		const first = renderForm(existing(), { client });
+		await waitFor(() => expect(list()?.querySelectorAll('li')).toHaveLength(1));
+		first.unmount();
+		renderForm(existing(), { client });
+		await waitFor(() => expect(list()?.querySelectorAll('li')).toHaveLength(1));
+		expect(listTiers).toHaveBeenCalledTimes(1);
 	});
 
 	it('stays silent when a series is selected', async () => {
@@ -171,5 +179,49 @@ describe('DiscountCodeForm admin warnings (#1314)', () => {
 		await waitFor(() => expect(list()?.querySelectorAll('li')).toHaveLength(1));
 		// Create mode: a Warn has no dismiss button.
 		expect(screen.queryByRole('button', { name: /^Dismiss:/ })).toBeNull();
+	});
+});
+
+describe('DiscountCodeForm tier scope pruning (#1340)', () => {
+	beforeEach(() => {
+		localStorage.clear();
+		listEvents.mockReset().mockResolvedValue({ data: { results: [] }, error: undefined });
+		listSeries.mockReset().mockResolvedValue({ data: { results: [] }, error: undefined });
+		listTiers.mockReset();
+	});
+
+	/** Waits for the tiers to load, saves without touching the scope, returns the sent tier ids. */
+	async function savedTierIds(code: DiscountCodeSchema): Promise<string[]> {
+		const onSubmit = vi.fn();
+		renderForm(code, { onSubmit });
+		await screen.findByRole('checkbox', { name: /Free/ });
+		await fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+		return onSubmit.mock.calls[0][0].tier_ids;
+	}
+
+	it('keeps a selected tier that is on a page that did not load', async () => {
+		listTiers.mockResolvedValue({
+			data: { results: [freeTier], next: 'http://x/?page=2' },
+			error: undefined
+		});
+		const ids = await savedTierIds(existing({ tier_ids: ['t-free', 't-page-2'] }));
+		expect(ids).toEqual(['t-free', 't-page-2']);
+	});
+
+	it('keeps a selected tier of an event whose tiers failed to load', async () => {
+		listTiers
+			.mockResolvedValueOnce({ data: { results: [freeTier] }, error: undefined })
+			.mockResolvedValueOnce({ data: undefined, error: { detail: 'boom' } });
+		const ids = await savedTierIds(
+			existing({ event_ids: ['ev-1', 'ev-2'], tier_ids: ['t-free', 't-ev-2'] })
+		);
+		expect(ids).toEqual(['t-free', 't-ev-2']);
+	});
+
+	it('prunes an orphan tier after a complete load', async () => {
+		listTiers.mockResolvedValue({ data: { results: [freeTier] }, error: undefined });
+		const ids = await savedTierIds(existing({ tier_ids: ['t-free', 't-gone'] }));
+		expect(ids).toEqual(['t-free']);
 	});
 });

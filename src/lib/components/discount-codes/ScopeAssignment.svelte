@@ -101,7 +101,8 @@
 
 	// True when the last tiers fetch skipped an event (failed request or a second page),
 	// so the scope reported to the parent is incomplete and its warnings must stay silent.
-	// The list itself keeps its existing behaviour (it shows what did load).
+	// The list itself keeps its existing behaviour (it shows what did load), and the
+	// selection is not pruned: a selected tier can be one that did not load.
 	// The flag travels with the data, so a cached key cannot report a partial list as complete.
 
 	// Fetch tiers for selected events
@@ -206,7 +207,8 @@
 
 	// Prune orphan tier IDs when available tiers change (e.g. after event deselected and tiers re-fetched)
 	$effect(() => {
-		if (!tiersQuery.data) return;
+		// A partial list cannot prove that a selected tier is an orphan.
+		if (!tiersQuery.data || tiersQuery.data.incomplete) return;
 		const validTierIds = new Set(tiersQuery.data.tiers.map((t) => t.id).filter(Boolean));
 		const staleIds = [...tiersSet].filter((id) => !validTierIds.has(id));
 		if (staleIds.length > 0) {
