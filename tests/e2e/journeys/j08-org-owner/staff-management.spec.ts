@@ -97,6 +97,7 @@ test.describe('J8 staff management @p1', () => {
 		const initialState = await firstPermission.isChecked();
 		await firstPermission.setChecked(!initialState);
 		await permissionsDialog.getByRole('button', { name: 'Save Changes' }).click();
+		// The dialog closes only after the staff list has the saved permissions (#744).
 		await expect(permissionsDialog).not.toBeVisible({ timeout: 15_000 });
 
 		await expect(async () => {

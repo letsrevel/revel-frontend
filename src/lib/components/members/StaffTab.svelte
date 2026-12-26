@@ -57,9 +57,11 @@
 	// Search state
 	let staffSearch = $state('');
 
-	// Permissions editor state
-	let selectedStaff = $state<OrganizationStaffSchema | null>(null);
-	let permissionsEditorOpen = $state(false);
+	// Permissions editor state. Only the id is kept: the person is read from the
+	// staff query, so a refetch reaches the open editor.
+	let selectedStaffId = $state<string | null>(null);
+	// Counts openings, so that a save only closes the editor that sent it.
+	let editorSession = $state(0);
 
 	// Fetch staff
 	const staffQuery = createQuery(() => ({
@@ -117,6 +119,7 @@
 		}: {
 			staff: OrganizationStaffSchema;
 			permissions: PermissionMap;
+			session: number;
 		}) => {
 			const userId = staff.user.id;
 			if (!userId) {
@@ -135,12 +138,14 @@
 
 			return response.data;
 		},
-		onSuccess: () => {
-			queryClient.invalidateQueries({
+		onSuccess: async (_data, { session }) => {
+			// Stay in "Saving..." until the list is fresh, so that a reopened editor
+			// cannot show (and save back) the old permissions. A failed refetch
+			// resolves too: the save itself succeeded.
+			await queryClient.invalidateQueries({
 				queryKey: ['organization', organization.slug, 'staff']
 			});
-			permissionsEditorOpen = false;
-			selectedStaff = null;
+			if (session === editorSession) selectedStaffId = null;
 		},
 		onError: (error: Error) => {
 			alert(m['orgAdmin.members.staffPermissionsFailed']({ error: error.message }));
@@ -149,22 +154,28 @@
 
 	// Derived data
 	const staff = $derived(staffQuery.data?.results || []);
+	const selectedStaff = $derived(
+		(selectedStaffId && staff.find((s) => s.user.id === selectedStaffId)) || null
+	);
 
 	// Handlers
 	function handleEditPermissions(s: OrganizationStaffSchema) {
-		selectedStaff = s;
-		permissionsEditorOpen = true;
+		editorSession += 1;
+		selectedStaffId = s.user.id ?? null;
 	}
 
 	function handleSavePermissions(permissions: PermissionMap) {
 		if (selectedStaff) {
-			updatePermissionsMutation.mutate({ staff: selectedStaff, permissions });
+			updatePermissionsMutation.mutate({
+				staff: selectedStaff,
+				permissions,
+				session: editorSession
+			});
 		}
 	}
 
 	function handleClosePermissionsEditor() {
-		permissionsEditorOpen = false;
-		selectedStaff = null;
+		selectedStaffId = null;
 	}
 </script>
 
@@ -224,10 +235,11 @@
 <!-- Permissions Editor Dialog -->
 <PermissionsEditor
 	staff={selectedStaff}
-	open={permissionsEditorOpen}
+	open={selectedStaff !== null}
 	onClose={handleClosePermissionsEditor}
 	onSave={handleSavePermissions}
-	isSaving={updatePermissionsMutation.isPending}
+	isSaving={updatePermissionsMutation.isPending &&
+		updatePermissionsMutation.variables?.session === editorSession}
 	{webhooksEnabled}
 />
 

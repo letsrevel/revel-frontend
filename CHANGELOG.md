@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Referrers who return from the Stripe payout setup now arrive on their referral settings page.
   - Before, the page was not found.
   - The browser's Back button also works there after the return.
+- The staff permissions editor no longer shows the old permissions when you reopen it right after a save. It stays in "Saving..." until the staff list is up to date. (#744)
 
 ## [2.66.0] - 2026-12-25
 

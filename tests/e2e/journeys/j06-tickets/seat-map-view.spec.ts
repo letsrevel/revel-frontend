@@ -178,8 +178,8 @@ test.describe('J6 seat map view @p2', () => {
 
 			// The viewport <g> is the svg's only direct group child.
 			const surface = seatMap.locator('> g');
-			const initial = await surface.getAttribute('transform');
-			expect(initial).toBe('translate(0 0) scale(1)');
+			const initial = 'translate(0 0) scale(1)';
+			await expect(surface).toHaveAttribute('transform', initial);
 
 			// Fit-all regression guard: the svg must FILL its fixed-height frame
 			// (h-full chain) so `meet` letterboxes the whole chart into view —

@@ -22,6 +22,8 @@ import { isBackendUp, BACKEND_DOWN_MESSAGE } from './skip';
  * to that context. (Multiple token pairs per user coexist happily.)
  */
 
+export type { Page };
+
 interface PersonaFixtures {
 	asOwner: Page;
 	asStaff: Page;
