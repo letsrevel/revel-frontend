@@ -13,45 +13,47 @@ vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
 	eventadmincoreEditSlug: vi.fn()
 }));
 
-function renderSections(acceptRequests: boolean, extra: Record<string, unknown> = {}): void {
-	render(QueryClientTestWrapper, {
-		props: {
-			client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-			component: DetailsSections,
-			componentProps: {
-				formData: {
-					name: 'Members night',
-					visibility: 'public',
-					event_type: 'members-only',
-					start: '2099-01-01T10:00:00Z'
-				},
-				validationErrors: {},
-				mode: 'edit',
-				isEditMode: true,
-				ticketingLocked: true,
-				onUpdate: vi.fn(),
-				onUpdateImages: vi.fn(),
-				eventId: 'evt-1',
-				organization: {
-					id: 'org-1',
-					slug: 'acme',
-					accept_membership_requests: acceptRequests
-				} as unknown as OrganizationRetrieveSchema,
-				eventSeries: [],
-				questionnaires: [],
-				selectedCity: null,
-				selectedVenue: null,
-				onCitySelect: vi.fn(),
-				onVenueSelect: vi.fn(),
-				selectedResourceIds: [],
-				onResourcesChange: vi.fn(),
-				scheduleRows: [],
-				faq: new FaqDraft([]),
-				disabled: false,
-				...extra
-			}
-		}
-	});
+function renderSections(
+	acceptRequests: boolean,
+	extra: Record<string, unknown> = {}
+): (patch: Record<string, unknown>) => Promise<void> {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	const componentProps = {
+		formData: {
+			name: 'Members night',
+			visibility: 'public',
+			event_type: 'members-only',
+			start: '2099-01-01T10:00:00Z'
+		},
+		validationErrors: {},
+		mode: 'edit',
+		isEditMode: true,
+		ticketingLocked: true,
+		onUpdate: vi.fn(),
+		onUpdateImages: vi.fn(),
+		eventId: 'evt-1',
+		organization: {
+			id: 'org-1',
+			slug: 'acme',
+			accept_membership_requests: acceptRequests
+		} as unknown as OrganizationRetrieveSchema,
+		eventSeries: [],
+		questionnaires: [],
+		selectedCity: null,
+		selectedVenue: null,
+		onCitySelect: vi.fn(),
+		onVenueSelect: vi.fn(),
+		selectedResourceIds: [],
+		onResourcesChange: vi.fn(),
+		scheduleRows: [],
+		faq: new FaqDraft([]),
+		disabled: false,
+		...extra
+	};
+	const component = DetailsSections;
+	const view = render(QueryClientTestWrapper, { props: { client, component, componentProps } });
+	return (patch) =>
+		view.rerender({ client, component, componentProps: { ...componentProps, ...patch } });
 }
 
 describe('DetailsSections organization threading (#1314 B3)', () => {
@@ -67,6 +69,45 @@ describe('DetailsSections organization threading (#1314 B3)', () => {
 	it('shows no B3 when the organization accepts requests', () => {
 		renderSections(true);
 		expect(b3()).toBeNull();
+	});
+});
+
+describe('DetailsSections series questionnaires threading (#1330)', () => {
+	const b5b = () => document.querySelector('[data-warning-id="B5b"]');
+	const formData = {
+		visibility: 'public',
+		event_type: 'public',
+		start: '2099-01-01T10:00:00Z',
+		can_attend_without_login: true
+	};
+	const seriesQuestionnaires = [
+		{
+			id: 'oq-1',
+			questionnaire_type: 'admission',
+			questionnaire: { id: 'q-1', name: 'Screening', status: 'published' }
+		}
+	];
+	const announced = () =>
+		screen.getAllByTestId('admin-warning-list-announcer').map((el) => el.textContent);
+
+	it('warns that guests need an invitation because of the series questionnaire', () => {
+		renderSections(true, { formData, seriesQuestionnaires });
+		expect(b5b()).not.toBeNull();
+	});
+
+	it.each([
+		[false, false],
+		[true, true]
+	])('ready=%s: a warning that arrives later is announced=%s', async (ready, expected) => {
+		const props = { seriesQuestionnaires, questionnairesReady: ready };
+		const update = renderSections(true, {
+			...props,
+			formData: { ...formData, can_attend_without_login: false }
+		});
+		await update({ formData });
+		await waitFor(() => expect(b5b()).not.toBeNull());
+		await new Promise((r) => setTimeout(r, 700));
+		expect(announced().some((text) => text !== '')).toBe(expected);
 	});
 });
 
