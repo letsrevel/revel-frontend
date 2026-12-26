@@ -20,8 +20,8 @@
 <!--
 	Voter-attribution pill. Backend ships user_display_name / user_email /
 	user_id when staff_anonymous=false (all null when staff_anonymous=true).
-	Prefer display_name → email → truncated UUID; email/full-id in `title` for
-	hover disambiguation. Used for both MC per-option voters and free-text
+	Prefer display_name → email → a neutral text (never the user id); the email
+	is in `title` for hover disambiguation. Used for both MC per-option voters and free-text
 	answers, which share the same user_* shape.
 -->
 {#snippet voterPill(
@@ -29,13 +29,13 @@
 	email: string | null | undefined,
 	userId: string | null | undefined
 )}
-	<span class="rounded bg-muted px-1.5 py-0.5 text-[11px]" title={email ?? userId ?? undefined}>
+	<span class="rounded bg-muted px-1.5 py-0.5 text-[11px]" title={email ?? undefined}>
 		{#if displayName}
 			{displayName}
 		{:else if email}
 			{email}
 		{:else if userId}
-			<span class="font-mono">{userId.slice(0, 8)}…</span>
+			{m['pollResults.voterNameUnavailable']()}
 		{/if}
 	</span>
 {/snippet}

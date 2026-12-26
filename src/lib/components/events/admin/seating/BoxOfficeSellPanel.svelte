@@ -10,9 +10,9 @@
 		eventpublicseatingGetChart
 	} from '$lib/api';
 	import type {
-		AdminTicketSchema,
 		BoxOfficeSellRequest,
 		SeatingAvailabilitySchema,
+		StaffIssuedTicketSchema,
 		TicketTierDetailSchema,
 		VenueChartSchema
 	} from '$lib/api/generated/types.gen';
@@ -21,7 +21,12 @@
 	import { AlertCircle, LoaderCircle } from '@lucide/svelte';
 	import { staffViewDisplayName } from '$lib/utils/user-display';
 	import { formatMoney } from '$lib/utils/format';
+	import { StaffSaveError, toastStaffSaveError } from '$lib/utils/staff-save-error';
 	import { extractPurchaseErrorMessage } from '$lib/components/tickets/purchase-error';
+	import {
+		bannedHolderMessage,
+		warnBannedHolder
+	} from '$lib/components/tickets/banned-holder-warning';
 	import type { SeatView } from '$lib/components/tickets/seating-view';
 	import { seatViewsFrom, sectorGroupsFrom } from './seat-override-model';
 	import BoxOfficeSeatPicker from './BoxOfficeSeatPicker.svelte';
@@ -41,9 +46,11 @@
 	interface Props {
 		eventId: string;
 		accessToken: string | null;
+		/** Named in the banned warning. */
+		organizationName?: string | null;
 	}
 
-	const { eventId, accessToken }: Props = $props();
+	const { eventId, accessToken, organizationName }: Props = $props();
 
 	const queryClient = useQueryClient();
 	const CHART_STALE_TIME_MS = 5 * 60 * 1000;
@@ -173,7 +180,7 @@
 	}
 
 	// Result reporting
-	let lastResult = $state<AdminTicketSchema | null>(null);
+	let lastResult = $state<StaffIssuedTicketSchema | null>(null);
 	let resultEl = $state<HTMLDivElement | null>(null);
 
 	/** The amount the backend recorded for the last sale (#958). */
@@ -184,26 +191,34 @@
 	});
 
 	const sellMutation = createMutation(() => ({
-		mutationFn: async (body: BoxOfficeSellRequest): Promise<AdminTicketSchema> => {
+		mutationFn: async (body: BoxOfficeSellRequest): Promise<StaffIssuedTicketSchema> => {
 			const response = await eventadminseatingBoxOfficeSell({
 				path: { event_id: eventId },
 				body,
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
 			if (response.error !== undefined || !response.data) {
-				throw response.error ?? new Error(m['orgAdmin.seating.boxOffice.sellFailedToast']());
+				throw new StaffSaveError(
+					extractPurchaseErrorMessage(response.error, ''),
+					response.response
+				);
 			}
 			return response.data;
 		},
-		onSuccess: async (ticket: AdminTicketSchema) => {
+		// Read at the start: staff can leave the page before the answer.
+		onMutate: () => organizationName,
+		onSuccess: async (ticket: StaffIssuedTicketSchema, _body, soldIn) => {
 			lastResult = ticket;
 			const seatLabel = ticket.seat?.label ?? selectedSeat?.label ?? '';
-			toast.success(
-				m['orgAdmin.seating.boxOffice.sellSuccessToast']({
-					seat: seatLabel,
-					recipient: staffViewDisplayName(ticket.user)
-				})
-			);
+			const recipient = staffViewDisplayName(ticket.user);
+			if (ticket.holder_banned) {
+				// Replaces the success toast: its text already says the ticket is sold.
+				warnBannedHolder(bannedHolderMessage('sale', soldIn), recipient);
+			} else {
+				toast.success(
+					m['orgAdmin.seating.boxOffice.sellSuccessToast']({ seat: seatLabel, recipient })
+				);
+			}
 			// Reset for the next sale (keep the payment method for repeated door sales).
 			selectedSeatId = null;
 			selectedTierId = null;
@@ -217,9 +232,9 @@
 		onError: (err: unknown) => {
 			// Clear any prior success box so a failed sale can't read as issued.
 			lastResult = null;
-			toast.error(
-				extractPurchaseErrorMessage(err, m['orgAdmin.seating.boxOffice.sellFailedToast']())
-			);
+			if (toastStaffSaveError(err, m['orgAdmin.seating.boxOffice.sellFailedToast']())) {
+				queryClient.invalidateQueries({ queryKey: ['seating-availability', eventId] });
+			}
 		}
 	}));
 
