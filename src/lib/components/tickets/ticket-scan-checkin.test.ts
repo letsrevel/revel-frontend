@@ -652,6 +652,36 @@ describe('createTicketScanCheckIn banned holder', () => {
 		expect(toastWarning).toHaveBeenCalledExactlyOnceWith(WARNING, lasting);
 	});
 
+	it('holds a replaced warning until the note that replaced it closes', async () => {
+		payloadMock.mockReturnValueOnce(banned({ private_note: 'First' }));
+		const flow = makeNamed();
+		await flow.handleQRScan(SERIES_SCAN);
+		payloadMock.mockReturnValueOnce(checkedIn({ private_note: 'Second' }));
+		await flow.handleQRScan(SERIES_SCAN);
+		await settle();
+		expect(flow.scanNote?.body).toBe('Second');
+		expect(toastWarning).not.toHaveBeenCalled();
+
+		flow.dismissScanNote();
+		await settle();
+		expect(toastWarning).toHaveBeenCalledExactlyOnceWith(WARNING, lasting);
+	});
+
+	it.each(['before', 'after'])(
+		'warns when staff leave the page %s the answer with a note',
+		async (moment) => {
+			payloadMock.mockReturnValue(banned({ private_note: 'Watch out' }));
+			const flow = makeNamed();
+			if (moment === 'before') flow.release();
+			await flow.handleQRScan(SERIES_SCAN);
+			if (moment === 'after') flow.release();
+			await settle();
+
+			expect(flow.scanNote).toBeNull();
+			expect(toastWarning).toHaveBeenCalledExactlyOnceWith(WARNING, lasting);
+		}
+	);
+
 	it('names the organization in which the check-in started', async () => {
 		let current = 'Night Club';
 		payloadMock.mockImplementation(() => {

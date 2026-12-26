@@ -10,13 +10,12 @@ import { needsPaymentConfirmation } from '$lib/utils/ticket-helpers';
 import { isSeriesPassCode } from '$lib/utils/series-pass-qr';
 import { isMemberCode, normalizeMemberCode } from '$lib/utils/member-qr';
 import { classifyCheckInResponse } from '$lib/utils/check-in-scan';
-import type { ScanNote } from '$lib/components/checkin/scan-note';
 import {
 	checkInMembershipLine,
 	noteOrBannedWarning,
-	scanNoteFrom,
-	warnFromNote
+	scanNoteFrom
 } from '$lib/components/checkin/scan-note';
+import { createScanNoteState } from '$lib/components/checkin/scan-note-state.svelte';
 import { groupSizeOf } from './ticket-group';
 import { ScanError } from './scan-error';
 import { CheckInWindowError, checkInWindowTitle } from './check-in-window';
@@ -86,7 +85,7 @@ export function createTicketScanCheckIn(opts: Options) {
 	let ticketToCheckIn = $state<CheckInDialogTicket | null>(null);
 	let checkInDialogError = $state<string | null>(null);
 	/** Staff note and/or membership standing of the person just checked in (read-only, may be null). */
-	let scanNote = $state<ScanNote | null>(null);
+	const scanNotes = createScanNoteState();
 
 	/** Window refusal on the confirm-dialog path: the dialog shows it and offers "check in anyway". */
 	let checkInWindowWarning = $state<CheckInWindowError | null>(null);
@@ -169,12 +168,12 @@ export function createTicketScanCheckIn(opts: Options) {
 			// A membership alone goes into the check-in toast instead.
 			const outcome = classifyCheckInResponse(data);
 			const viaDialog = !!ticketToCheckIn;
-			warnFromNote(scanNote);
-			scanNote = noteOrBannedWarning(outcome, {
+			const note = noteOrBannedWarning(outcome, {
 				previewedNote: ticketToCheckIn?.private_note,
 				organizationName
 			});
-			if (viaDialog && outcome.kind === 'checked_in' && !scanNote) {
+			scanNotes.show(note);
+			if (viaDialog && outcome.kind === 'checked_in' && !note) {
 				// Scan-initiated check-ins toast through routeScanOutcome; the confirm
 				// dialog path has no toast of its own, so only add one when it has news.
 				const line = checkInMembershipLine(outcome.result);
@@ -476,12 +475,11 @@ export function createTicketScanCheckIn(opts: Options) {
 		confirmWindowOverride,
 		cancelWindowOverride,
 		get scanNote() {
-			return scanNote;
+			return scanNotes.current;
 		},
-		dismissScanNote(): void {
-			warnFromNote(scanNote);
-			scanNote = null;
-		},
+		dismissScanNote: scanNotes.dismiss,
+		/** Call when the page is destroyed. */
+		release: scanNotes.release,
 		get memberReport() {
 			return memberReport;
 		},

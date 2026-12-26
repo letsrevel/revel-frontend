@@ -76,7 +76,7 @@ export function noteOrBannedWarning(
 	return note;
 }
 
-/** The banned warning of a note dialog that closes, or that a new result replaces. */
+/** The banned warning of a note that is no longer on screen. */
 export function warnFromNote(note: ScanNote | null): void {
 	if (note?.bannedWarning) warnBannedHolder(note.bannedWarning, note.name);
 }

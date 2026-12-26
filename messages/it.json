@@ -2619,6 +2619,7 @@
 		"or_login": "Hai già un account? <a>Accedi</a>",
 		"rsvp_email_sent_title": "Controlla la tua email!",
 		"rsvp_email_sent_body": "Abbiamo inviato un link di conferma a {email}. Controlla la tua casella di posta e clicca sul link per completare il tuo RSVP.",
+		"rsvp_answer_received_body": "Se la tua risposta può essere salvata, riceverai un'email a {email}. Clicca sul link che contiene per completare il tuo RSVP.",
 		"ticket_email_sent_title": "Controlla la tua email!",
 		"ticket_email_sent_body": "Abbiamo inviato un link di conferma a {email}. Controlla la tua casella di posta e clicca sul link per confermare il tuo biglietto.",
 		"confirmation_processing": "Conferma della tua azione in corso...",

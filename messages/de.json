@@ -2619,6 +2619,7 @@
 		"or_login": "Hast du bereits ein Konto? <a>Anmelden</a>",
 		"rsvp_email_sent_title": "Überprüfe deine E-Mails!",
 		"rsvp_email_sent_body": "Wir haben einen Bestätigungslink an {email} gesendet. Bitte überprüfe deinen Posteingang und klicke auf den Link, um deine RSVP abzuschließen.",
+		"rsvp_answer_received_body": "Wenn deine Antwort gespeichert werden kann, bekommst du eine E-Mail an {email}. Klicke auf den Link darin, um deine RSVP abzuschließen.",
 		"ticket_email_sent_title": "Überprüfe deine E-Mails!",
 		"ticket_email_sent_body": "Wir haben einen Bestätigungslink an {email} gesendet. Bitte überprüfe deinen Posteingang und klicke auf den Link, um dein Ticket zu bestätigen.",
 		"confirmation_processing": "Bestätigung deiner Aktion...",

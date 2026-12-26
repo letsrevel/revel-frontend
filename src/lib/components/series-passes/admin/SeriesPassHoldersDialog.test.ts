@@ -91,6 +91,25 @@ describe('SeriesPassHoldersDialog: banned holder warning', () => {
 		expect(toast.success).not.toHaveBeenCalled();
 	});
 
+	it('keeps the organization of the payment when the page moves to another one', async () => {
+		const view = await confirmPayment(true);
+		const before = (await screen.findByRole('alert')).textContent;
+		await view.rerender({
+			componentProps: {
+				seriesId: 'series-1',
+				pass,
+				accessToken: 'tok',
+				organizationName: 'Other',
+				onClose: vi.fn()
+			}
+		});
+
+		expect(before).toMatch(WARNING);
+		expect(screen.getByRole('alert')).toHaveTextContent(before ?? '', {
+			normalizeWhitespace: false
+		});
+	});
+
 	it('raises the alert only after the confirm dialog is closed', async () => {
 		let dialogsAtInsert = 0;
 		const observer = new MutationObserver(() => {

@@ -2410,6 +2410,7 @@
 		"or_login": "Tu as déjà un compte ? <a>Connecte-toi</a>",
 		"rsvp_email_sent_title": "Consulte ta boîte mail !",
 		"rsvp_email_sent_body": "Nous avons envoyé un lien de confirmation à {email}. Consulte ta boîte de réception et clique sur le lien pour finaliser ton inscription.",
+		"rsvp_answer_received_body": "Si ta réponse peut être enregistrée, tu recevras un e-mail à {email}. Clique sur le lien qu'il contient pour finaliser ta réponse.",
 		"ticket_email_sent_title": "Consulte ta boîte mail !",
 		"ticket_email_sent_body": "Nous avons envoyé un lien de confirmation à {email}. Consulte ta boîte de réception et clique sur le lien pour confirmer ton billet.",
 		"confirmation_processing": "Confirmation de ton action...",

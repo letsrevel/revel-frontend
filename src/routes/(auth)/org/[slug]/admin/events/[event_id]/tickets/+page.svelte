@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
+	import { onDestroy } from 'svelte';
 	import { page } from '$app/stores';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -98,6 +99,7 @@
 		getTimeZone: () => data.event.timezone,
 		getOrganizationName: () => data.organization.name
 	});
+	onDestroy(scanCheckIn.release);
 
 	// Cancel + refund admin actions (organizer refunds, FE #831): routes
 	// online tickets to the refund-aware cancel dialog, keeps the plain
@@ -197,7 +199,6 @@
 		}
 	}));
 
-	// Open unconfirm payment dialog
 	function openUnconfirmPaymentDialog(ticket: AdminTicketSchema) {
 		ticketToUnconfirm = ticket;
 		showUnconfirmPaymentDialog = true;
@@ -223,7 +224,6 @@
 		applyFilters();
 	}
 
-	// Apply filters to URL
 	function applyFilters() {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- not reactive state: local URL builder, mutated synchronously then discarded via goto()
 		const params = new URLSearchParams();

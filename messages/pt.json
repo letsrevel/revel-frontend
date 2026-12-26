@@ -2619,6 +2619,7 @@
 		"or_login": "Já tens conta? <a>Inicia sessão</a>",
 		"rsvp_email_sent_title": "Verifica o teu e-mail!",
 		"rsvp_email_sent_body": "Enviámos um link de confirmação para {email}. Verifica a tua caixa de entrada e clica no link para concluíres a tua confirmação de presença.",
+		"rsvp_answer_received_body": "Se a tua resposta puder ser guardada, vais receber um e-mail em {email}. Clica no link que ele contém para concluíres a tua resposta.",
 		"ticket_email_sent_title": "Verifica o teu e-mail!",
 		"ticket_email_sent_body": "Enviámos um link de confirmação para {email}. Verifica a tua caixa de entrada e clica no link para confirmares o teu bilhete.",
 		"confirmation_processing": "A confirmar a tua ação...",

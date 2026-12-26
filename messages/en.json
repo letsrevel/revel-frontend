@@ -2619,6 +2619,7 @@
 		"or_login": "Already have an account? <a>Log in</a>",
 		"rsvp_email_sent_title": "Check your email!",
 		"rsvp_email_sent_body": "We've sent a confirmation link to {email}. Please check your inbox and click the link to complete your RSVP.",
+		"rsvp_answer_received_body": "If your answer can be saved, you'll get an email at {email}. Click the link in it to complete your RSVP.",
 		"ticket_email_sent_title": "Check your email!",
 		"ticket_email_sent_body": "We've sent a confirmation link to {email}. Please check your inbox and click the link to confirm your ticket.",
 		"confirmation_processing": "Confirming your action...",

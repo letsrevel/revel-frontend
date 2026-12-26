@@ -7,6 +7,10 @@ export type BannedHolderAction = 'ticketPayment' | 'passPayment' | 'checkIn' | '
 /** A toast raised behind a modal that is still closing may not be announced. */
 const DIALOG_EXIT_MS = 200;
 
+// The warnings of this session, waiting and on screen.
+const timers = new Set<ReturnType<typeof setTimeout>>();
+const shown = new Set<string | number>();
+
 /**
  * The warning text. It names the organization, because the toast stays on screen
  * when staff open another one; without a name it says "your organization".
@@ -38,11 +42,23 @@ export function bannedHolderMessage(
  * staff close it. `name` tells them which row it was about.
  */
 export function warnBannedHolder(message: string, name: string | undefined): void {
-	setTimeout(() => {
-		toast.warning(message, {
-			description: name,
-			duration: Number.POSITIVE_INFINITY,
-			closeButton: true
-		});
+	const timer = setTimeout(() => {
+		timers.delete(timer);
+		shown.add(
+			toast.warning(message, {
+				description: name,
+				duration: Number.POSITIVE_INFINITY,
+				closeButton: true
+			})
+		);
 	}, DIALOG_EXIT_MS);
+	timers.add(timer);
+}
+
+/** Remove every warning when the session ends: the next person must not see them. */
+export function dismissBannedWarnings(): void {
+	timers.forEach(clearTimeout);
+	timers.clear();
+	shown.forEach((id) => toast.dismiss(id));
+	shown.clear();
 }

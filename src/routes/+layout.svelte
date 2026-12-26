@@ -10,6 +10,7 @@
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { appStore } from '$lib/stores/app.svelte';
 	import { Toaster } from 'svelte-sonner';
+	import { dismissBannedWarnings } from '$lib/components/tickets/banned-holder-warning';
 	import { createMutationOnError } from '$lib/api/mutation-error-handler';
 	import { hasAnonymousHolds, releaseAnonymousHolds } from '$lib/utils/seat-holds';
 	import { isFetchBlocked } from '$lib/stores/auth-refresh-retry';
@@ -237,6 +238,12 @@
 		if (authStore.sessionRecoveries === 0) return;
 		void queryClient.invalidateQueries();
 		void invalidateAll(); // server-loaded page data ran without the session too
+	});
+
+	// The token leaves memory only when the session ends or is swapped, never for a
+	// renewal. A lasting staff warning names a person, so it ends with the session.
+	$effect(() => {
+		if (!authStore.accessToken) dismissBannedWarnings();
 	});
 
 	// Set once this document belongs to an identity that is no longer this tab's.

@@ -2,11 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { toast } from 'svelte-sonner';
 import {
 	bannedHolderMessage,
+	dismissBannedWarnings,
 	warnBannedHolder,
 	type BannedHolderAction
 } from './banned-holder-warning';
 
-vi.mock('svelte-sonner', () => ({ toast: { warning: vi.fn() } }));
+vi.mock('svelte-sonner', () => ({ toast: { warning: vi.fn(), dismiss: vi.fn() } }));
 
 const TEXTS: [BannedHolderAction, (from: string) => string][] = [
 	[
@@ -42,6 +43,8 @@ describe('bannedHolderMessage', () => {
 describe('warnBannedHolder', () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
+		dismissBannedWarnings();
+		vi.mocked(toast.dismiss).mockReset();
 		vi.mocked(toast.warning).mockReset();
 	});
 	afterEach(() => vi.useRealTimers());
@@ -56,5 +59,17 @@ describe('warnBannedHolder', () => {
 			duration: Number.POSITIVE_INFINITY,
 			closeButton: true
 		});
+	});
+
+	it('removes shown warnings and cancels waiting ones when the session ends', () => {
+		vi.mocked(toast.warning).mockReturnValue('toast-1');
+		warnBannedHolder('Banned!', 'Ada');
+		vi.advanceTimersByTime(200);
+		warnBannedHolder('Banned!', 'Bo');
+		dismissBannedWarnings();
+		vi.advanceTimersByTime(1000);
+
+		expect(toast.dismiss).toHaveBeenCalledExactlyOnceWith('toast-1');
+		expect(toast.warning).toHaveBeenCalledOnce();
 	});
 });
