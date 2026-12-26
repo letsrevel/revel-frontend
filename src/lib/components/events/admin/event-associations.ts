@@ -13,7 +13,7 @@ import { diffTags, keepStoredCasing } from '$lib/utils/tags';
  *
  * Diffs the currently-selected resource ids against the initial set and
  * updates each affected resource so its `event_ids` array gains/loses this
- * event. Shared verbatim between EventWizard and EventEditor (identical logic).
+ * event.
  */
 export async function saveResourceAssociations(params: {
 	organizationSlug: string;
@@ -70,8 +70,7 @@ export async function saveResourceAssociations(params: {
  * endpoints. Returns the new "initial tags" snapshot: `currentTags`, with the
  * stored casing kept for a tag whose key did not change. The caller assigns it
  * back to its tracking state for future comparisons. This keeps the
- * reassignment side effect in the component while sharing the diff logic
- * verbatim between EventWizard and EventEditor.
+ * reassignment side effect in the caller while the diff logic lives here.
  */
 export async function saveTagAssociations(params: {
 	eventId: string;

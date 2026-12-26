@@ -14,9 +14,8 @@ import {
  *
  * These mutations are pure with respect to component state — their
  * `mutationFn`s take their arguments explicitly and touch no reactive
- * component state — so the identical copies previously duplicated in
- * EventWizard and EventEditor are hoisted here verbatim. Call this once at
- * component init (it uses runes) and destructure the returned mutations.
+ * component state. Call this once at component init (it uses runes) and
+ * destructure the returned mutations.
  */
 export function createEventImageMutations() {
 	const uploadLogoMutation = createMutation(() => ({

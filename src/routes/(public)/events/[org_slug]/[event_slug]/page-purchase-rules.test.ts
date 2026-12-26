@@ -63,7 +63,8 @@ vi.mock('$lib/components/events/EventActionSidebar.svelte', stub);
 vi.mock('./EventSideCards.svelte', stub);
 vi.mock('$lib/components/events/EventPageNav.svelte', stub);
 vi.mock('$lib/components/events/EventResources.svelte', stub);
-vi.mock('$lib/components/events/EventSchedule.svelte', stub);
+const eventSchedule = vi.hoisted(() => vi.fn());
+vi.mock('$lib/components/events/EventSchedule.svelte', () => ({ default: eventSchedule }));
 vi.mock('$lib/components/events/EventTagsSection.svelte', stub);
 vi.mock('$lib/components/events/PotluckSection.svelte', stub);
 vi.mock('$lib/components/events/DietarySummary.svelte', stub);
@@ -112,6 +113,8 @@ const member = (
 	status: 'active' | 'paused' | 'cancelled' = 'active'
 ): Viewer => ({ signedIn: true, member: { status, tier: tierOf } });
 
+let eventExtra: Record<string, unknown> = {};
+
 interface Scene {
 	viewer: Viewer;
 	tiers: TicketTierSchema[];
@@ -149,7 +152,8 @@ function mockApi({ viewer, tiers, guestCheckout = false }: Scene): void {
 			can_attend_without_login: guestCheckout,
 			potluck_open: false,
 			timezone: 'UTC',
-			faq: []
+			faq: [],
+			...eventExtra
 		},
 		response: new Response(null, { status: 200 })
 	});
@@ -515,5 +519,25 @@ describe('event page purchase rules: note for owners and staff', () => {
 		await visit({ viewer, tiers: [offered] });
 		expect(screen.getByText('Entry')).toBeInTheDocument();
 		expect(note()).not.toBeInTheDocument();
+	});
+});
+
+describe('event page schedule place (#1552)', () => {
+	beforeEach(() => eventSchedule.mockClear());
+	afterEach(() => {
+		eventExtra = {};
+	});
+
+	const vienna = { name: 'Vienna', country: 'Austria' };
+
+	it.each<[string, Record<string, unknown>, string]>([
+		["the venue's city before the event's", { venue: { city: { name: 'Graz' } } }, 'Graz'],
+		["the event's city when the venue has none", { venue: { city: null } }, 'Vienna']
+	])('passes %s', async (_name, extra, place) => {
+		eventExtra = { city: vienna, ...extra };
+		await visit({ viewer: guest, tiers: [] });
+
+		const props = eventSchedule.mock.calls[0][1] as { place?: string };
+		expect(props.place).toBe(place);
 	});
 });

@@ -1,3 +1,4 @@
+import { isMissingParam } from '$lib/server/missing-slug';
 import * as m from '$lib/paraglide/messages.js';
 import type { PageServerLoad } from './$types';
 import { error, redirect } from '@sveltejs/kit';
@@ -15,6 +16,10 @@ import { getTurnstileSiteKey } from '$lib/server/features';
 
 export const load: PageServerLoad = async ({ params, locals, fetch, url }) => {
 	const { slug, id: questionnaireId } = params;
+
+	if (isMissingParam(slug)) {
+		throw error(404, m['serverErrors.common.organizationNotFound']());
+	}
 
 	// Public, cached `/version` lookup; fail-safe (null on error), never rejects.
 	const turnstileSiteKeyPromise = getTurnstileSiteKey(fetch);

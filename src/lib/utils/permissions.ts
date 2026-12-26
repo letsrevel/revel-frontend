@@ -71,7 +71,7 @@ export function canPerformAction(
 
 /**
  * Check if user can perform a specific action on a specific event
- * Checks both default permissions and event-specific overrides
+ * A non-empty event override wins over the default permissions
  */
 export function canPerformActionOnEvent(
 	permissions: OrganizationPermissionsSchema | null,
@@ -94,12 +94,11 @@ export function canPerformActionOnEvent(
 		return false;
 	}
 
-	// Check event-specific override first
-	if (orgPerms.event_overrides?.[eventId]) {
-		const eventPermission = orgPerms.event_overrides[eventId][action];
-		if (eventPermission !== undefined) {
-			return eventPermission === true;
-		}
+	// A non-empty override replaces the defaults for this event, as in the backend
+	// (`OrganizationStaff.has_permission`): a key missing from it is denied.
+	const override = orgPerms.event_overrides?.[eventId];
+	if (override && Object.keys(override).length > 0) {
+		return override[action] === true;
 	}
 
 	// Fall back to default permissions

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- A staff permission override for one event now replaces the default permissions for that event, as the server does. An action that the override does not list is no longer offered. (#1512)
+
+### Fixed
+- Event structured data and the timezone note on the event page now name the venue's city, as the rest of the page does. (#1552)
+- The static sitemap no longer lists the login and register pages, which search engines are told not to index. (#1559)
+- Organization and event pages with the address `null` or `undefined` now answer "not found" without a request to the server. (#1479)
+
+### Removed
+- Unused event creation wizard code. (#1459)
+- An event count on the organization's event series list that could never show. (#1361)
+
 ## [2.66.0] - 2026-12-25
 
 ### Added
