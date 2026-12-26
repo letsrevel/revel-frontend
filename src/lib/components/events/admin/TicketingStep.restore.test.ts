@@ -46,9 +46,7 @@ function renderStep() {
 				organizationStripeConnected: false,
 				isOwner: true,
 				formData: {},
-				onUpdate: vi.fn(),
-				onBack: vi.fn(),
-				onNext: vi.fn()
+				onUpdate: vi.fn()
 			}
 		}
 	});
