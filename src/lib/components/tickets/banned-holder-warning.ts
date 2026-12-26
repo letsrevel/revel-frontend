@@ -10,6 +10,7 @@ const DIALOG_EXIT_MS = 200;
 // The warnings of this session, waiting and on screen.
 const timers = new Set<ReturnType<typeof setTimeout>>();
 const shown = new Set<string | number>();
+let signedIn = true;
 
 /**
  * The warning text. It names the organization, because the toast stays on screen
@@ -42,6 +43,7 @@ export function bannedHolderMessage(
  * staff close it. `name` tells them which row it was about.
  */
 export function warnBannedHolder(message: string, name: string | undefined): void {
+	if (!signedIn) return;
 	const timer = setTimeout(() => {
 		timers.delete(timer);
 		shown.add(
@@ -55,8 +57,13 @@ export function warnBannedHolder(message: string, name: string | undefined): voi
 	timers.add(timer);
 }
 
-/** Remove every warning when the session ends: the next person must not see them. */
-export function dismissBannedWarnings(): void {
+/**
+ * The root layout reports the session here. At its end every warning goes, and a late
+ * answer raises no new one: the next person at this device must not see them.
+ */
+export function setBannedWarningSession(active: boolean): void {
+	signedIn = active;
+	if (active) return;
 	timers.forEach(clearTimeout);
 	timers.clear();
 	shown.forEach((id) => toast.dismiss(id));

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { toast } from 'svelte-sonner';
 import {
 	bannedHolderMessage,
-	dismissBannedWarnings,
+	setBannedWarningSession,
 	warnBannedHolder,
 	type BannedHolderAction
 } from './banned-holder-warning';
@@ -43,7 +43,8 @@ describe('bannedHolderMessage', () => {
 describe('warnBannedHolder', () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
-		dismissBannedWarnings();
+		setBannedWarningSession(false);
+		setBannedWarningSession(true);
 		vi.mocked(toast.dismiss).mockReset();
 		vi.mocked(toast.warning).mockReset();
 	});
@@ -66,10 +67,22 @@ describe('warnBannedHolder', () => {
 		warnBannedHolder('Banned!', 'Ada');
 		vi.advanceTimersByTime(200);
 		warnBannedHolder('Banned!', 'Bo');
-		dismissBannedWarnings();
+		setBannedWarningSession(false);
 		vi.advanceTimersByTime(1000);
 
 		expect(toast.dismiss).toHaveBeenCalledExactlyOnceWith('toast-1');
+		expect(toast.warning).toHaveBeenCalledOnce();
+	});
+
+	it('raises nothing for a late answer after the session ended, until the next sign-in', () => {
+		setBannedWarningSession(false);
+		warnBannedHolder('Banned!', 'Ada');
+		vi.advanceTimersByTime(1000);
+		expect(toast.warning).not.toHaveBeenCalled();
+
+		setBannedWarningSession(true);
+		warnBannedHolder('Banned!', 'Bo');
+		vi.advanceTimersByTime(1000);
 		expect(toast.warning).toHaveBeenCalledOnce();
 	});
 });

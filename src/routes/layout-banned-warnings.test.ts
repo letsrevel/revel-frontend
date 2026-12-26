@@ -4,10 +4,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import Layout from './+layout.svelte';
 import type { LayoutData } from './$types';
 import { authStore } from '$lib/stores/auth.svelte';
-import { dismissBannedWarnings } from '$lib/components/tickets/banned-holder-warning';
+import { setBannedWarningSession } from '$lib/components/tickets/banned-holder-warning';
 
 vi.mock('$lib/components/tickets/banned-holder-warning', () => ({
-	dismissBannedWarnings: vi.fn()
+	setBannedWarningSession: vi.fn()
 }));
 vi.mock('$app/navigation', () => ({
 	afterNavigate: vi.fn(),
@@ -50,7 +50,7 @@ describe('root layout: lasting staff warnings and the session', () => {
 		render(Layout, { props: { data: { embed: false, auth } as unknown as LayoutData, children } });
 		authStore.setAccessToken(token('a'));
 		flushSync();
-		vi.mocked(dismissBannedWarnings).mockClear();
+		vi.mocked(setBannedWarningSession).mockClear();
 	});
 	afterEach(async () => {
 		await authStore.logout();
@@ -60,7 +60,7 @@ describe('root layout: lasting staff warnings and the session', () => {
 	it('keeps them when the token is renewed', () => {
 		authStore.setAccessToken(token('a2'));
 		flushSync();
-		expect(dismissBannedWarnings).not.toHaveBeenCalled();
+		expect(setBannedWarningSession).not.toHaveBeenCalledWith(false);
 	});
 
 	it.each([
@@ -69,6 +69,6 @@ describe('root layout: lasting staff warnings and the session', () => {
 	])('removes them when %s', (_case, end) => {
 		end();
 		flushSync();
-		expect(dismissBannedWarnings).toHaveBeenCalledOnce();
+		expect(setBannedWarningSession).toHaveBeenLastCalledWith(false);
 	});
 });
