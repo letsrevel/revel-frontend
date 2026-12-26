@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Staff now see a warning when they check in a banned person, sell them a ticket at the door, or create or change an RSVP for them.
   - The action goes through, and staff decide what to do.
   - The warning stays on screen until staff close it or the session ends.
-- The recurring-event wizard and the template dialog now show the setting warnings about access, check-in time and RSVP deadline that the event editor shows.
+- The recurring-event wizard and the template dialog now show more of the setting warnings of the event editor: invitation requests, guest attendance, check-in time, and an RSVP deadline on a ticketed event.
 - The membership tier form now warns when the chosen questionnaire is not published.
 - The season pass form now warns when a saved pass has fewer than two upcoming events.
 
