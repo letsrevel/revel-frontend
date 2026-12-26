@@ -4,7 +4,8 @@ import {
 	orgHiddenWithPublicEvents,
 	orgRequestsWhileRestricted,
 	orgCustomDomainWhileRestricted,
-	orgSettingsWarnings
+	orgSettingsWarnings,
+	chosenMembershipQuestionnaireWarnings
 } from './org';
 
 describe('isOrgRestricted', () => {
@@ -154,5 +155,27 @@ describe('orgSettingsWarnings', () => {
 		expect(orgSettingsWarnings({ ...base, defaultQuestionnaireId: 'zz' }).questionnaire).toEqual(
 			[]
 		);
+	});
+});
+
+describe('chosenMembershipQuestionnaireWarnings', () => {
+	const draft = { id: 'q1', questionnaire_type: 'membership', questionnaire: { status: 'draft' } };
+	const tierUse = { is_organization_default: false, tierCount: 1 };
+
+	it('warns for an unpublished questionnaire in use by a tier', () => {
+		const [w] = chosenMembershipQuestionnaireWarnings(draft, tierUse, '/q');
+		expect(w.id).toBe('F2-q1');
+		expect(w.fixHref).toBe('/q');
+	});
+
+	it('is empty without a choice or without a use', () => {
+		expect(chosenMembershipQuestionnaireWarnings(undefined, tierUse, '/q')).toEqual([]);
+		expect(
+			chosenMembershipQuestionnaireWarnings(
+				draft,
+				{ is_organization_default: false, tierCount: 0 },
+				'/q'
+			)
+		).toEqual([]);
 	});
 });

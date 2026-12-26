@@ -31,6 +31,8 @@
 	import { Input } from '$lib/components/ui/input';
 	import MarkdownEditor from '$lib/components/forms/MarkdownEditor.svelte';
 	import MembershipFlowSummary from '$lib/components/org-admin/MembershipFlowSummary.svelte';
+	import AdminWarningList from '$lib/components/admin-warnings/AdminWarningList.svelte';
+	import { chosenMembershipQuestionnaireWarnings } from '$lib/utils/admin-warnings/org';
 	import { Loader2 } from '@lucide/svelte';
 
 	interface Props {
@@ -43,6 +45,8 @@
 		orgDefaultRequiresApproval: boolean;
 		orgAcceptsRequests: boolean;
 		orgDefaultQuestionnaireId: string | null;
+		/** Link target for the unpublished-questionnaire warning. */
+		questionnairesHref: string;
 	}
 
 	const {
@@ -54,7 +58,8 @@
 		membershipQuestionnaires,
 		orgDefaultRequiresApproval,
 		orgAcceptsRequests,
-		orgDefaultQuestionnaireId
+		orgDefaultQuestionnaireId,
+		questionnairesHref
 	}: Props = $props();
 
 	// Form state
@@ -72,6 +77,14 @@
 	);
 	const effectiveRequiresApproval = $derived(
 		approvalMode === 'inherit' ? orgDefaultRequiresApproval : approvalMode === 'require'
+	);
+	// F2 (#1338) for the tier's own choice only; the inherited default warns on the settings page.
+	const questionnaireWarnings = $derived(
+		chosenMembershipQuestionnaireWarnings(
+			membershipQuestionnaires.find((oq) => oq.id === questionnaireId),
+			{ is_organization_default: false, tierCount: 1 },
+			questionnairesHref
+		)
 	);
 	// Create only; an existing tier's kind is immutable and read from the tier.
 	let kindChoice = $state<MembershipTierKind>('standard');
@@ -280,6 +293,15 @@
 						{/each}
 					</select>
 					<p class="text-xs text-muted-foreground">{m['tierForm.questionnaireHint']()}</p>
+					<AdminWarningList
+						warnings={questionnaireWarnings}
+						entityId={tier?.id ?? undefined}
+						fallbackFocusId="tier-questionnaire"
+						label={m['adminWarnings.listLabelNamed']({
+							name: m['tierForm.questionnaireLabel']()
+						})}
+						testId="tier-questionnaire-warnings"
+					/>
 				</div>
 
 				<!-- Manual-approval override (tri-state: inherit / require / don't require) -->

@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from 'vitest';
 import type { ComponentProps } from 'svelte';
 import TierFormModal from './TierFormModal.svelte';
 import * as m from '$lib/paraglide/messages.js';
+import { DISMISSED_STORAGE_KEY } from '$lib/utils/admin-warnings/dismissed.svelte';
 import { focusSettled } from '$lib/test-utils/focus';
 import type {
 	MembershipTierAdminSchema,
@@ -41,6 +42,7 @@ async function renderModal(props: Partial<ComponentProps<typeof TierFormModal>> 
 			orgDefaultRequiresApproval: false,
 			orgAcceptsRequests: true,
 			orgDefaultQuestionnaireId: null,
+			questionnairesHref: '/org/club/admin/questionnaires',
 			...props
 		}
 	});
@@ -280,5 +282,65 @@ describe('TierFormModal join-flow summary', () => {
 		expect(summary()).toHaveTextContent(
 			m['membershipFlow.summaryQuestionnaireInstant']({ questionnaire: 'Vibe check' })
 		);
+	});
+});
+
+describe('TierFormModal unpublished questionnaire warning (#1338)', () => {
+	const draft = {
+		...vibeCheck,
+		id: 'oq-2',
+		questionnaire: { id: 'q-2', name: 'Draft check', status: 'draft' }
+	} as unknown as OrganizationQuestionnaireInListSchema;
+	const both = [vibeCheck, draft];
+	const list = () => screen.getByTestId('tier-questionnaire-warnings');
+	const items = () => list().querySelectorAll('li');
+
+	it('follows the chosen questionnaire and links to the questionnaires page', async () => {
+		const user = userEvent.setup();
+		await renderModal({ membershipQuestionnaires: both });
+		const select = screen.getByLabelText(/membership questionnaire/i);
+		expect(items()).toHaveLength(0);
+
+		await user.selectOptions(select, 'oq-2');
+		expect(items()).toHaveLength(1);
+		expect(list()).toHaveTextContent(m['adminWarnings.questionnaireF2Title']());
+		expect(
+			within(list()).getByRole('link', { name: m['adminWarnings.fixOpenQuestionnaires']() })
+		).toHaveAttribute('href', '/org/club/admin/questionnaires');
+		// A new tier has no id yet, so the hint cannot be dismissed.
+		expect(within(list()).queryByRole('button')).not.toBeInTheDocument();
+
+		await user.selectOptions(select, 'oq-1');
+		expect(items()).toHaveLength(0);
+	});
+
+	it('can be dismissed on a saved tier', async () => {
+		const user = userEvent.setup();
+		await renderModal({
+			tier: { ...goldTier, membership_questionnaire_id: 'oq-2' },
+			membershipQuestionnaires: both
+		});
+		await user.click(within(list()).getByRole('button'));
+		expect(items()).toHaveLength(0);
+		expect(localStorage.getItem(DISMISSED_STORAGE_KEY)).toContain('t1:F2-oq-2');
+	});
+
+	it('does not warn about the inherited default', async () => {
+		const user = userEvent.setup();
+		await renderModal({ membershipQuestionnaires: both, orgDefaultQuestionnaireId: 'oq-2' });
+		expect(items()).toHaveLength(0);
+		// Positive control: the same questionnaire warns once it is chosen.
+		await user.selectOptions(screen.getByLabelText(/membership questionnaire/i), 'oq-2');
+		expect(items()).toHaveLength(1);
+	});
+
+	it('is hidden for a temporary tier', async () => {
+		const user = userEvent.setup();
+		await renderModal({ membershipQuestionnaires: both });
+		await user.selectOptions(screen.getByLabelText(/membership questionnaire/i), 'oq-2');
+		expect(items()).toHaveLength(1);
+
+		await user.click(screen.getByRole('radio', { name: /day membership/i }));
+		expect(screen.queryByTestId('tier-questionnaire-warnings')).not.toBeInTheDocument();
 	});
 });

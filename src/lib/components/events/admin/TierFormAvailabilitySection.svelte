@@ -99,12 +99,12 @@
 			.join(' ')
 	);
 
-	// Admin setting warning (#1314, D3); the fix link points at the audience select.
+	// Admin setting warning (#1314, D3). The text says to hide the tier: link the visibility select.
 	const audienceWarnings = $derived(
 		compactWarnings([
 			(() => {
 				const d3 = tierPublicButRestricted({ visibility, purchasable_by: purchasableBy });
-				return d3 && withFix(d3, 'purchasable-by', () => m['adminWarnings.fixWhoCanBuy']());
+				return d3 && withFix(d3, 'visibility', () => m['adminWarnings.fixVisibility']());
 			})()
 		])
 	);
@@ -296,7 +296,7 @@
 <AdminWarningList
 	warnings={audienceWarnings}
 	entityId={tierId}
-	fallbackFocusId="purchasable-by"
+	fallbackFocusId="visibility"
 	testId="tier-audience-warnings"
 />
 
