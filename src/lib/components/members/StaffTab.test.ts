@@ -101,14 +101,18 @@ describe('StaffTab permissions save', () => {
 		const client = new QueryClient({
 			defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
 		});
-		render(QueryClientTestWrapper, {
+		renderView(client);
+		return client;
+	}
+
+	function renderView(client: QueryClient) {
+		return render(QueryClientTestWrapper, {
 			props: {
 				client,
 				component: StaffTab,
 				componentProps: { organization, isOwner: true }
 			}
 		});
-		return client;
 	}
 
 	it('cannot be closed while the save is pending', async () => {
@@ -173,5 +177,34 @@ describe('StaffTab permissions save', () => {
 		await closed();
 
 		expect(alert).not.toHaveBeenCalled();
+	});
+
+	it('writes a save that ends after an organization switch into the list it was made for', async () => {
+		arrangeSilentRefetch();
+		const answer = arrangeSlowSave();
+		const client = new QueryClient({
+			defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
+		});
+		const view = renderView(client);
+		const otherList = ['organization', 'other-org', 'staff', ''];
+		client.setQueryData(otherList, staffList(false).data);
+		const user = userEvent.setup();
+		await grantAndSave(user);
+
+		await view.rerender({
+			client,
+			component: StaffTab,
+			componentProps: {
+				organization: { slug: 'other-org' } as unknown as OrganizationAdminDetailSchema,
+				isOwner: true
+			}
+		});
+		answer();
+		await closed();
+
+		expect(client.getQueryData(otherList)).toEqual(staffList(false).data);
+		expect(client.getQueryData(['organization', 'test-org', 'staff', ''])).toEqual(
+			staffList(true).data
+		);
 	});
 });
