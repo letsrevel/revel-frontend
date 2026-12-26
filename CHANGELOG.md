@@ -8,16 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- The recurring-event wizard and the template dialog now show more of the setting warnings of the event editor: invitation requests, guest attendance, check-in time, and an RSVP deadline on a ticketed event.
-- The membership tier form now warns when the chosen questionnaire is not published.
-- The season pass form now warns when a saved pass has fewer than two upcoming events.
+- The recurring-event wizard and the template dialog now show more of the setting warnings of the event editor: invitation requests, guest attendance, check-in time, and an RSVP deadline on a ticketed event. (#1327)
+- The membership tier form now warns when the chosen questionnaire is not published. (#1338)
+- The season pass form now warns when a saved pass has fewer than two upcoming events. (#1345)
 
 ### Changed
 - The potluck controls and the seating page now read a staff permission override for one event as the server does: the override replaces the default permissions, so an action that it does not list is not allowed. (#1512)
-- The season pass forms now pre-select open events only.
+- The season pass forms now pre-select open events only. (#1345)
   - Other events stay in the list, and organizers can still select them.
-- The warning about a public ticket tier that few people can buy now links to the visibility of the tier.
-- The overview now shows "+" after the number of affected events when there can be more.
+- The warning about a public ticket tier that few people can buy now links to the visibility of the tier. (#1338)
+- The overview now shows "+" after the number of affected events when there can be more. (#1345)
 
 ### Fixed
 - Event structured data and the timezone notes on the event page now name the venue's city, as the rest of the page does, and structured data also gives the venue's street address. (#1552)
@@ -25,13 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Organization pages, poll pages and `/events/{id}` pages with `null` or `undefined` in the address now answer "not found" without a request to the backend. (#1479)
 - The staff permissions editor no longer shows the old permissions when you reopen it right after a save. (#744)
   - The editor also stays open until the save ends.
-- A discount code keeps its selected ticket tiers when the tier list loads only in part.
+- A discount code keeps its selected ticket tiers when the tier list loads only in part. (#1340)
   - Before, the next save removed the tiers that did not load.
-- The warning about an unused discount currency no longer counts free and pay-what-you-can tiers, because a code does not apply to them.
-- The event editor now also warns that guests need an invitation link when the questionnaire comes from the event series.
-- The season passes tab now shows an error with a retry button when the passes do not load, instead of "No passes yet".
-- Errors about the sales dates of a season pass now show next to the date field.
-- A setting hint that is dismissed in one browser tab stays dismissed when another tab dismisses a different hint.
+- The warning about an unused discount currency no longer counts free and pay-what-you-can tiers, because a code does not apply to them. (#1345)
+- The event editor now also warns that guests need an invitation link when the questionnaire comes from the event series. (#1330)
+- The season passes tab now shows an error with a retry button when the passes do not load, instead of "No passes yet". (#1345)
+- Errors about the sales dates of a season pass now show next to the date field. (#1345)
+- A setting hint that is dismissed in one browser tab stays dismissed when another tab dismisses a different hint. (#1338)
 
 ## [2.67.0] - 2026-12-26
 
