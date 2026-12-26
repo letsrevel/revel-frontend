@@ -36,13 +36,14 @@ export interface EventJsonLd {
 }
 
 function buildLocation(event: EventDetailSchema): PlaceLD {
-	// Same precedence as the event page: the venue's city wins.
+	// Same sources as the event page: with a venue, its street and city win.
 	const city = event.venue?.city ?? event.city;
+	const street = event.venue ? event.venue.address : event.address;
 	const place: PlaceLD = { '@type': 'Place', name: event.venue?.name || city?.name };
-	if (event.address || city) {
+	if (street || city) {
 		place.address = {
 			'@type': 'PostalAddress',
-			streetAddress: event.address || undefined,
+			streetAddress: street || undefined,
 			addressLocality: city?.name,
 			addressCountry: city?.country
 		};

@@ -5,7 +5,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const api = vi.hoisted(() => ({
 	organizationGetOrganization: vi.fn(),
-	eventpublicdetailsGetEvent: vi.fn()
+	eventpublicdetailsGetEvent: vi.fn(),
+	pollGetPoll: vi.fn()
 }));
 vi.mock('$lib/api', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api')>()),
@@ -23,6 +24,7 @@ vi.mock('$lib/server/logger', () => ({
 
 import { isMissingParam } from './missing-slug';
 import { loadOrgPage } from './org-page';
+import { load as pollLoad } from '../../routes/(public)/org/[slug]/polls/[id]/+page.server';
 import { load as eventLoad } from '../../routes/(public)/events/[id]/+page.server';
 import { load as resourcesLoad } from '../../routes/(public)/org/[slug]/resources/+page.server';
 import { load as membershipLoad } from '../../routes/(public)/org/[slug]/membership/+page.server';
@@ -44,6 +46,7 @@ function loadEvent(value: string): never {
 
 const loaders: [string, (value: string) => unknown][] = [
 	['/org/[slug]', (value) => loadOrgPage(loadEvent(value), value)],
+	['/org/[slug]/polls/[id]', (value) => pollLoad(loadEvent(value))],
 	['/events/[id]', (value) => eventLoad(loadEvent(value))],
 	['/org/[slug]/resources', (value) => resourcesLoad(loadEvent(value))],
 	['/org/[slug]/membership', (value) => membershipLoad(loadEvent(value))],
@@ -70,5 +73,6 @@ describe.each(loaders)('%s with a missing param', (_route, load) => {
 		await expect(async () => await load(value)).rejects.toMatchObject({ status: 404 });
 		expect(api.organizationGetOrganization).not.toHaveBeenCalled();
 		expect(api.eventpublicdetailsGetEvent).not.toHaveBeenCalled();
+		expect(api.pollGetPoll).not.toHaveBeenCalled();
 	});
 });

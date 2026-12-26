@@ -441,3 +441,16 @@ describe('EventQuickInfo — end time and held seats', () => {
 		expect(screen.queryByText(m['eventDetails.eventType_freeRsvp']())).toBeNull();
 	});
 });
+
+describe('EventQuickInfo timezone note place (#1552)', () => {
+	it("names the venue's city before the event's", () => {
+		const event = {
+			...mockEvent,
+			timezone: 'Europe/Berlin',
+			venue: { name: 'Hall', city: { id: 2, name: 'Graz', country: 'Austria' } }
+		} as EventDetailSchema;
+		render(EventQuickInfo, { props: { event, showTimezoneNote: true } });
+
+		expect(screen.getByText(/shown in Graz/i)).toBeInTheDocument();
+	});
+});
