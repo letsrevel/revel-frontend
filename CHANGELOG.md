@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The potluck controls and the seating page now read a staff permission override for one event as the server does: the override replaces the default permissions, so an action that it does not list is not allowed. (#1512)
+
+### Fixed
+- Event structured data and the timezone notes on the event page now name the venue's city, as the rest of the page does, and structured data also gives the venue's street address. (#1552)
+- The static sitemap no longer lists the login and register pages, which search engines are told not to index. (#1559)
+- Organization pages, poll pages and `/events/{id}` pages with `null` or `undefined` in the address now answer "not found" without a request to the backend. (#1479)
+
 ## [2.67.0] - 2026-12-26
 
 ### Added
@@ -23,15 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Notification settings now also warn owners and staff when the alert for disputed payments is off.
 - Poll results show "Name not available" for a voter without a visible name, instead of a short user id.
 - After a guest answers an RSVP with "no" or "maybe", the confirmation now says that an email follows if the answer can be saved.
-- The potluck controls and the seating page now read a staff permission override for one event as the server does: the override replaces the default permissions, so an action that it does not list is not allowed. (#1512)
 
 ### Fixed
 - Referrers who return from the Stripe payout setup now arrive on their referral settings page.
   - Before, the page was not found.
   - The browser's Back button also works there after the return.
-- Event structured data and the timezone notes on the event page now name the venue's city, as the rest of the page does, and structured data also gives the venue's street address. (#1552)
-- The static sitemap no longer lists the login and register pages, which search engines are told not to index. (#1559)
-- Organization pages, poll pages and `/events/{id}` pages with `null` or `undefined` in the address now answer "not found" without a request to the backend. (#1479)
 
 ## [2.66.0] - 2026-12-25
 
