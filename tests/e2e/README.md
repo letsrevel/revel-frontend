@@ -35,6 +35,10 @@ pnpm test:e2e --project=chromium   # desktop journeys only
 pnpm test:e2e tests/e2e/regression # CSP/FOUC/failed-chunk guards (no backend needed)
 ```
 
+The suite is type-checked against its own `tests/e2e/tsconfig.json`, because the app's
+config does not cover it: `make types-e2e` (part of `make check`, and a CI step). Playwright
+itself does not type-check.
+
 ## Layout
 
 - `journeys/jNN-*/` — one directory per USER_JOURNEYS.md journey; specs import

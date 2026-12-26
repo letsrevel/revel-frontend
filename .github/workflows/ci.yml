@@ -2,9 +2,11 @@ name: CI
 
 on:
   push:
-    branches: [main, develop, feature/*]
+    # An integration branch needs the `integration/` name to get push runs.
+    # Feature branches are checked through their pull request only.
+    branches: [main, develop, 'integration/**']
+  # No base filter: a pull request into any branch is checked (#731).
   pull_request:
-    branches: [main, develop]
 
 # Least-privilege default for every job in this workflow (it only reads the repo).
 permissions:
@@ -52,6 +54,13 @@ jobs:
       # look identical either way.
       - name: Assert the type gate is armed
         run: ./scripts/check-type-gate-armed.sh
+
+      # The app's tsconfig does not cover tests/e2e (#976).
+      - name: Type check the E2E suite
+        run: pnpm exec tsc -p tests/e2e/tsconfig.json
+
+      - name: Assert the E2E type gate is armed
+        run: ./scripts/check-e2e-type-gate-armed.sh
 
       # The three make-check gates below previously ran only locally — anything
       # committed without `make check` (web edits, external PRs) escaped them.

@@ -90,7 +90,8 @@ test.describe('J31 private staff note @p1', () => {
 		// Body reads are collected and awaited before asserting (a handler that is
 		// not awaited can finish after the assertion and leak silently).
 		const reads: Promise<void>[] = [];
-		const inspect = (response: Response): Promise<void> =>
+		// Page responses and `page.request` responses alike.
+		const inspect = (response: Pick<Response, 'text' | 'url'>): Promise<void> =>
 			response.text().then(
 				(body) => {
 					if (body.includes(note)) leaked.push(response.url());

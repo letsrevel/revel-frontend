@@ -232,7 +232,13 @@
 </script>
 
 <Dialog {open} onOpenChange={onClose}>
-	<DialogContent class="max-h-[80vh] max-w-2xl overflow-y-auto">
+	<!-- While saving, the dialog stays: a reopened one would show the old permissions. -->
+	<DialogContent
+		class="max-h-[80vh] max-w-2xl overflow-y-auto"
+		showCloseButton={!isSaving}
+		escapeKeydownBehavior={isSaving ? 'ignore' : 'close'}
+		interactOutsideBehavior={isSaving ? 'ignore' : 'close'}
+	>
 		<DialogHeader>
 			<DialogTitle>{m['permissionsEditor.editPermissionsFor']()} {displayName}</DialogTitle>
 			<DialogDescription>

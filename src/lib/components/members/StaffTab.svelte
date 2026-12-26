@@ -135,10 +135,21 @@
 
 			return response.data;
 		},
-		onSuccess: () => {
-			queryClient.invalidateQueries({
-				queryKey: ['organization', organization.slug, 'staff']
-			});
+		onSuccess: async (saved) => {
+			const queryKey = ['organization', organization.slug, 'staff'];
+			// Write the saved row into every cached list (one per search term), so
+			// that the editor cannot open on the old permissions and save them back.
+			// An older request still in flight must not overwrite it.
+			await queryClient.cancelQueries({ queryKey });
+			queryClient.setQueriesData<{ results: OrganizationStaffSchema[] }>(
+				{ queryKey },
+				(list) =>
+					list && {
+						...list,
+						results: list.results.map((s) => (s.user.id === saved.user.id ? saved : s))
+					}
+			);
+			queryClient.invalidateQueries({ queryKey });
 			permissionsEditorOpen = false;
 			selectedStaff = null;
 		},
