@@ -570,8 +570,10 @@ describe('SeriesPassForm — inline field errors (#1345)', () => {
 		expect(error).toHaveAttribute('role', 'alert');
 		expect(control).toHaveAttribute('aria-invalid', 'true');
 		expect(control).toHaveAccessibleDescription(expect.stringContaining(msg));
-		// The form-level alert does not repeat it.
-		expect(screen.getAllByText(msg)).toHaveLength(1);
+		// The form-level alert (which would show it with a raw key prefix) does not repeat it.
+		await waitFor(() => expect(screen.getByRole('button', { name: /^Save/ })).toBeEnabled());
+		expect(screen.getAllByText(msg, { exact: false })).toHaveLength(1);
+		expect(screen.getAllByRole('alert')).toHaveLength(1);
 	});
 
 	it('keeps the existing hints in the accessible description', () => {

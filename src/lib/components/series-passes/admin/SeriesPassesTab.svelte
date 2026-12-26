@@ -80,6 +80,18 @@
 
 	const passes = $derived(passesQuery.data ?? []);
 
+	// A refetch without data goes back to "loading". The flag keeps the error block, and so
+	// the focused retry button, on the page; after a success the focus goes to the heading.
+	let retrying = $state(false);
+	let headingEl = $state<HTMLHeadingElement | null>(null);
+	async function retryLoad(): Promise<void> {
+		if (retrying) return;
+		retrying = true;
+		const result = await passesQuery.refetch();
+		retrying = false;
+		if (result.isSuccess) headingEl?.focus();
+	}
+
 	// undefined = form closed, null = create mode, object = edit mode.
 	let formPass = $state<SeriesPassAdminSchema | null | undefined>(undefined);
 	let passForHolders = $state<SeriesPassAdminSchema | null>(null);
@@ -160,7 +172,12 @@
 <section aria-labelledby="passes-heading" class="space-y-4">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div>
-			<h2 id="passes-heading" class="text-lg font-semibold">
+			<h2
+				id="passes-heading"
+				bind:this={headingEl}
+				tabindex="-1"
+				class="text-lg font-semibold focus:outline-none"
+			>
 				{m['seriesPassAdmin.tabHeading']()}
 			</h2>
 			<p class="text-sm text-muted-foreground">{m['seriesPassAdmin.tabDescription']()}</p>
@@ -173,22 +190,23 @@
 		{/if}
 	</div>
 
-	{#if passesQuery.isLoading}
-		<div class="flex items-center justify-center py-10" role="status">
-			<Loader2 class="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
-			<span class="sr-only">{m['seriesPass.loading']()}</span>
-		</div>
-	{:else if passesQuery.isError && !passesQuery.data}
+	{#if (passesQuery.isError || retrying) && !passesQuery.data}
 		<div role="alert" class="space-y-2">
 			<p class="text-sm text-destructive">{m['seriesPassAdmin.loadFailed']()}</p>
 			<Button
 				variant="outline"
 				size="sm"
-				onclick={() => passesQuery.refetch()}
-				disabled={passesQuery.isFetching}
+				onclick={retryLoad}
+				aria-disabled={retrying}
+				class={retrying ? 'cursor-not-allowed opacity-50' : ''}
 			>
 				{m['seriesPass.retry']()}
 			</Button>
+		</div>
+	{:else if passesQuery.isLoading}
+		<div class="flex items-center justify-center py-10" role="status">
+			<Loader2 class="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
+			<span class="sr-only">{m['seriesPass.loading']()}</span>
 		</div>
 	{:else if passes.length === 0}
 		<div class="rounded-md border border-dashed p-8 text-center">
