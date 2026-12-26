@@ -52,6 +52,24 @@ describe('AttentionList setting warnings (A1, A4)', () => {
 		expect(link.getAttribute('href')).toBe('/org/club/admin/settings#visibility');
 	});
 
+	it.each([
+		[true, '4+'],
+		[false, '4']
+	])('shows the A1 badge for partial=%s as %s, and no other badge changes', (partial, badge) => {
+		render(AttentionList, {
+			props: {
+				...base,
+				pendingRequestCount: 2,
+				orgVisibility: 'private',
+				warningCounts: { ...counts, partial }
+			}
+		});
+		const badges = screen
+			.getAllByRole('listitem')
+			.map((li) => li.querySelector('span[aria-hidden="true"]')?.textContent?.trim());
+		expect(badges).toEqual(['2', badge]);
+	});
+
 	it('mentions the series case when an affected event is in a series', () => {
 		render(AttentionList, {
 			props: {

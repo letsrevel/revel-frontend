@@ -19,6 +19,8 @@ export interface AdmissionQuestionnaireInput {
 /**
  * F1: an admission questionnaire is linked to an upcoming event or to a series,
  * but it is not published. The backend screens only with published ones.
+ * "Upcoming" means "not started", on purpose (#1345), as for A1, whose events
+ * list has no end-based filter: an event that runs now is not counted.
  */
 export function admissionQuestionnaireNotPublished(
 	input: AdmissionQuestionnaireInput
