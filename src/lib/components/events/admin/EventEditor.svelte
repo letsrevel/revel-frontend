@@ -1,10 +1,8 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import { useIsMutating, useQueryClient } from '@tanstack/svelte-query';
-	import {
-		eventpublicdetailsListResources,
-		questionnaireListOrgQuestionnaires
-	} from '$lib/api/generated/sdk.gen';
+	import { eventpublicdetailsListResources } from '$lib/api/generated/sdk.gen';
+	import { createEventQuestionnaires } from './event-questionnaires.svelte';
 	import { toDateTimeLocal } from '$lib/utils/datetime';
 	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
 	import { createOrgVisibilityPrompt } from '$lib/components/organization/org-visibility-prompt.svelte';
@@ -15,7 +13,6 @@
 		CitySchema,
 		VenueDetailSchema,
 		OrganizationRetrieveSchema,
-		OrganizationQuestionnaireInListSchema,
 		EventSeriesRetrieveSchema
 	} from '$lib/api/generated/types.gen';
 	import { goto } from '$app/navigation';
@@ -107,7 +104,6 @@
 	let slugSaving = $state(false);
 	let selectedResourceIds = $state<string[]>([]);
 	let initialResourceIds = $state<string[]>([]);
-	let assignedQuestionnaires = $state<OrganizationQuestionnaireInListSchema[]>([]);
 	let initialTags = $state<string[]>(existingEvent?.tags || []);
 
 	// Form data (declared before the derived state that reads it)
@@ -186,15 +182,10 @@
 		});
 		return () => (superseded = true);
 	});
-	$effect(() => {
-		if (!existingEvent?.id || !hasToken) return;
-		let superseded = false; // a newer reload started: drop this reply
-		questionnaireListOrgQuestionnaires({
-			query: { organization_id: organization.id, event_id: existingEvent.id }
-		}).then((response) => {
-			if (!superseded && response.data?.results) assignedQuestionnaires = response.data.results;
-		});
-		return () => (superseded = true);
+	const linked = createEventQuestionnaires({
+		organizationId: () => organization.id,
+		event: () => existingEvent,
+		seriesId: () => formData.event_series_id
 	});
 
 	// Location selection state
@@ -484,7 +475,9 @@
 		{organization}
 		accessToken={authStore.accessToken ?? undefined}
 		{eventSeries}
-		questionnaires={assignedQuestionnaires}
+		questionnaires={linked.questionnaires}
+		seriesQuestionnaires={linked.seriesQuestionnaires}
+		questionnairesReady={linked.ready}
 		{selectedCity}
 		{selectedVenue}
 		onCitySelect={handleCitySelect}

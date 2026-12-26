@@ -37,6 +37,9 @@
 		accessToken?: string;
 		eventSeries: EventSeriesRetrieveSchema[];
 		questionnaires: OrganizationQuestionnaireInListSchema[];
+		seriesQuestionnaires?: OrganizationQuestionnaireInListSchema[];
+		/** False while the questionnaires load (see AccessSection). */
+		questionnairesReady?: boolean;
 		selectedCity: CitySchema | null;
 		selectedVenue: VenueDetailSchema | null;
 		onCitySelect: (city: CitySchema | null) => void;
@@ -78,6 +81,8 @@
 		accessToken,
 		eventSeries,
 		questionnaires,
+		seriesQuestionnaires,
+		questionnairesReady,
 		selectedCity,
 		selectedVenue,
 		onCitySelect,
@@ -153,6 +158,8 @@
 		{ticketingLocked}
 		{onUpdate}
 		{questionnaires}
+		{seriesQuestionnaires}
+		{questionnairesReady}
 		{eventId}
 		{organizationId}
 		{organizationSlug}
