@@ -52,6 +52,7 @@ describe('disablesStaffAlerts', () => {
 	it.each([
 		'staff_ticket_created',
 		'staff_banned_buyer_paid',
+		'staff_payment_disputed',
 		'staff_series_pass_purchased',
 		'refund_failed'
 	])('is true when %s is disabled', (type) => {

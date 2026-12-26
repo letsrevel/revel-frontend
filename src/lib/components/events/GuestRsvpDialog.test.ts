@@ -81,6 +81,33 @@ describe('GuestRsvpDialog — invitation-link token header', () => {
 	});
 });
 
+describe('GuestRsvpDialog — confirmation text', () => {
+	beforeEach(async () => {
+		vi.clearAllMocks();
+		eventpublicguestGuestRsvp.mockResolvedValue({
+			data: { message: 'ok' },
+			error: undefined,
+			response: { ok: true, status: 200 }
+		});
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		document.body.style.pointerEvents = '';
+	});
+
+	it.each([
+		['yes', /we've sent a confirmation link to guest@example\.com/i],
+		['no', /if your answer can be saved, you'll get an email at guest@example\.com/i],
+		['maybe', /if your answer can be saved, you'll get an email at guest@example\.com/i]
+	])('after "%s"', async (answer, text) => {
+		renderDialog();
+		await fireEvent.click(document.getElementById(`rsvp-${answer}`) as HTMLElement);
+		await fillAndSubmit();
+
+		expect(await screen.findByText(text)).toBeInTheDocument();
+		expect(eventpublicguestGuestRsvp.mock.calls[0][0].path.answer).toBe(answer);
+		if (answer !== 'yes') expect(screen.queryByText(/we've sent/i)).not.toBeInTheDocument();
+	});
+});
+
 // Backend #952 / issue #912: the guest_account_exists 400 carries a
 // machine-readable `code`; the dialog must offer the sign-in affordance (the
 // same one the next_step path renders) instead of a bare error line.

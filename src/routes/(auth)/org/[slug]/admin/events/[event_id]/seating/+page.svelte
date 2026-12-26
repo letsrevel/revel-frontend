@@ -45,7 +45,11 @@
 			<SeatOverridesPanel eventId={data.eventId} {accessToken} />
 		</TabsContent>
 		<TabsContent value="box-office" class="mt-6">
-			<BoxOfficeSellPanel eventId={data.eventId} {accessToken} />
+			<BoxOfficeSellPanel
+				eventId={data.eventId}
+				{accessToken}
+				organizationName={organization.name}
+			/>
 		</TabsContent>
 	</Tabs>
 </div>

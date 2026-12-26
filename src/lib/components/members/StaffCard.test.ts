@@ -62,3 +62,27 @@ describe('StaffCard locale', () => {
 		expect(screen.getByText(/^vor .+ dem Team beigetreten$/)).toBeInTheDocument();
 	});
 });
+
+describe('StaffCard phone number', () => {
+	function renderWith(phone: string | null) {
+		return render(StaffCard, {
+			props: {
+				staff: { ...staff, user: { ...staff.user, phone_number: phone } },
+				canRemove: false,
+				canEditPermissions: false,
+				onRemove: vi.fn(),
+				onEditPermissions: vi.fn()
+			}
+		});
+	}
+
+	it('shows the number when there is one', () => {
+		renderWith('+436601234567');
+		expect(screen.getByText(/📞 \+436601234567/)).toBeInTheDocument();
+	});
+
+	it('shows no phone icon when the number is null', () => {
+		const { container } = renderWith(null);
+		expect(container).not.toHaveTextContent('📞');
+	});
+});

@@ -2,27 +2,32 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const toastSuccess = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
+const toastWarning = vi.hoisted(() => vi.fn());
 
 vi.mock('$lib/api', () => ({
 	eventadminticketsCheckInTicket: vi.fn(),
 	eventadminticketsGetTicket: vi.fn()
 }));
-vi.mock('svelte-sonner', () => ({ toast: { success: toastSuccess, error: toastError } }));
+vi.mock('svelte-sonner', () => ({
+	toast: { success: toastSuccess, error: toastError, warning: toastWarning }
+}));
 vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn() }));
 // Runs the REAL mutationFn and the mutation-level callbacks, like TanStack.
 vi.mock('@tanstack/svelte-query', () => ({
 	createMutation: (
 		build: () => {
 			mutationFn: (v: unknown) => Promise<unknown>;
-			onSuccess: (d: unknown) => void;
+			onMutate?: () => unknown;
+			onSuccess: (d: unknown, v: unknown, context: unknown) => void;
 			onError: (e: unknown, v: unknown) => void;
 		}
 	) => {
 		const run = async (vars: unknown) => {
 			const opts = build();
+			const context = opts.onMutate?.();
 			try {
 				const data = await opts.mutationFn(vars);
-				opts.onSuccess(data);
+				opts.onSuccess(data, vars, context);
 				return data;
 			} catch (e) {
 				opts.onError(e, vars);
@@ -393,5 +398,50 @@ describe('check-in window refusal (#1526)', () => {
 			expect(toastError).toHaveBeenCalledWith('Boom');
 			expect(flow.windowOverride).toBeNull();
 		});
+	});
+});
+
+describe('check-in window override of a banned holder', () => {
+	const bannedOk = {
+		...checkedInOk,
+		data: { ...checkedInOk.data, holder_banned: true }
+	};
+	/** Longer than the 200 ms delay of the warning. */
+	const settle = () => new Promise((r) => setTimeout(r, 300));
+
+	beforeEach(() => {
+		vi.mocked(eventadminticketsCheckInTicket).mockReset();
+		toastWarning.mockReset();
+		vi.mocked(eventadminticketsCheckInTicket)
+			.mockResolvedValueOnce(windowFailure as never)
+			.mockResolvedValueOnce(bannedOk as never);
+	});
+
+	it('warns after "check in anyway" for a pass scan', async () => {
+		const flow = createTicketScanCheckIn({
+			getEventId: () => 'evt',
+			getAccessToken: () => 'tok',
+			getOrganizationName: () => 'Night Club'
+		});
+		flow.showQRScanner = true;
+		await flow.handleQRScan(SERIES_SCAN);
+		await flow.confirmWindowOverride();
+		await settle();
+
+		expect(toastWarning).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining('banned from Night Club.'),
+			expect.objectContaining({ description: 'Ada L' })
+		);
+	});
+
+	it('warns after "check in anyway" in the confirm dialog', async () => {
+		const flow = make();
+		flow.openCheckIn(TICKET as never);
+		flow.submitCheckIn();
+		await flush();
+		flow.submitCheckIn(undefined, { force: true });
+		await settle();
+
+		expect(toastWarning).toHaveBeenCalledOnce();
 	});
 });

@@ -2805,6 +2805,7 @@ export const organizationadminresourcesUpdateResource = <ThrowOnError extends bo
  * Each row inlines the member's non-terminal subscription in this organization (if
  * any) so the ban/remove confirmation dialogs can warn that the action cancels it
  * and stops billing. Prefetched (subscription + annotated plan) to keep it O(1).
+ * ``user.phone_number`` and ``private_note`` are null without ``manage_members``.
  */
 export const organizationadminmembersListMembers = <ThrowOnError extends boolean = false>(options: Options<OrganizationadminmembersListMembersData, ThrowOnError>): RequestResult<OrganizationadminmembersListMembersResponses, OrganizationadminmembersListMembersErrors, ThrowOnError> => (options.client ?? client).get<OrganizationadminmembersListMembersResponses, OrganizationadminmembersListMembersErrors, ThrowOnError>({
     security: [{
@@ -2836,7 +2837,7 @@ export const organizationadminmembersRemoveMember = <ThrowOnError extends boolea
  *
  * Get one member's access row in this organization, whatever its status.
  *
- * Same shape, permissions and ``private_note`` gating as a row of the members list.
+ * Same shape, permissions and ``phone_number`` / ``private_note`` gating as a row of the members list.
  */
 export const organizationadminmembersGetMember = <ThrowOnError extends boolean = false>(options: Options<OrganizationadminmembersGetMemberData, ThrowOnError>): RequestResult<OrganizationadminmembersGetMemberResponses, OrganizationadminmembersGetMemberErrors, ThrowOnError> => (options.client ?? client).get<OrganizationadminmembersGetMemberResponses, OrganizationadminmembersGetMemberErrors, ThrowOnError>({
     security: [{
@@ -6189,8 +6190,9 @@ export const eventpublicdetailsListResources = <ThrowOnError extends boolean = f
  * Get aggregated dietary restrictions and preferences for event attendees.
  *
  * Returns de-identified, aggregated dietary information to help with meal planning for events
- * and potlucks. Event organizers/staff see all dietary data (public + private). Regular attendees
- * only see data marked as public by other attendees. Data includes counts of restrictions/preferences
+ * and potlucks. Event organizers/staff see all dietary data (public + private). People who attend
+ * (an active or checked-in ticket, or a YES RSVP) see the data marked as public by attendees.
+ * Other callers get empty lists. Data includes counts of restrictions/preferences
  * and non-empty notes/comments, but no user associations for privacy.
  */
 export const eventpublicdetailsGetDietarySummary = <ThrowOnError extends boolean = false>(options: Options<EventpublicdetailsGetDietarySummaryData, ThrowOnError>): RequestResult<EventpublicdetailsGetDietarySummaryResponses, EventpublicdetailsGetDietarySummaryErrors, ThrowOnError> => (options.client ?? client).get<EventpublicdetailsGetDietarySummaryResponses, EventpublicdetailsGetDietarySummaryErrors, ThrowOnError>({
@@ -7942,6 +7944,9 @@ export const eventadminrsvpsListRsvps = <ThrowOnError extends boolean = false>(o
  * organization through its own acts (member, staff, applicant, own ticket, RSVP,
  * pass, waitlist entry...; box-office tickets and staff RSVPs do not count);
  * otherwise 400 ``invitation_required``.
+ *
+ * A cancelled or finished event answers 400; a draft or closed event is allowed. When the
+ * person is banned from the organization the RSVP is saved, and ``holder_banned`` is true.
  */
 export const eventadminrsvpsCreateRsvp = <ThrowOnError extends boolean = false>(options: Options<EventadminrsvpsCreateRsvpData, ThrowOnError>): RequestResult<EventadminrsvpsCreateRsvpResponses, EventadminrsvpsCreateRsvpErrors, ThrowOnError> => (options.client ?? client).post<EventadminrsvpsCreateRsvpResponses, EventadminrsvpsCreateRsvpErrors, ThrowOnError>({
     security: [{
@@ -7996,6 +8001,8 @@ export const eventadminrsvpsGetRsvp = <ThrowOnError extends boolean = false>(opt
  * Update an existing RSVP.
  *
  * Use this to change a user's RSVP status when they contact you to update their response.
+ * On a cancelled or finished event a change to "yes" answers 400; other changes are saved.
+ * ``holder_banned`` is true when the person is banned from the organization.
  */
 export const eventadminrsvpsUpdateRsvp = <ThrowOnError extends boolean = false>(options: Options<EventadminrsvpsUpdateRsvpData, ThrowOnError>): RequestResult<EventadminrsvpsUpdateRsvpResponses, EventadminrsvpsUpdateRsvpErrors, ThrowOnError> => (options.client ?? client).put<EventadminrsvpsUpdateRsvpResponses, EventadminrsvpsUpdateRsvpErrors, ThrowOnError>({
     security: [{
@@ -8212,6 +8219,9 @@ export const eventadminseatingApplyOverrides = <ThrowOnError extends boolean = f
  * them (email and typed name) unless the account acted toward the organization
  * itself. A box-office HELD override on the seat is released as
  * part of the sale; a KILLED seat is rejected.
+ *
+ * A cancelled or finished event answers 400; a draft or closed event is allowed. When the
+ * recipient is banned from the organization the sale stands, and ``holder_banned`` is true.
  */
 export const eventadminseatingBoxOfficeSell = <ThrowOnError extends boolean = false>(options: Options<EventadminseatingBoxOfficeSellData, ThrowOnError>): RequestResult<EventadminseatingBoxOfficeSellResponses, EventadminseatingBoxOfficeSellErrors, ThrowOnError> => (options.client ?? client).post<EventadminseatingBoxOfficeSellResponses, EventadminseatingBoxOfficeSellErrors, ThrowOnError>({
     security: [{

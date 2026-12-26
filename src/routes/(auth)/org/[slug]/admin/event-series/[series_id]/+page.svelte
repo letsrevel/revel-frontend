@@ -358,6 +358,7 @@
 			upcomingEvents={upcomingOccurrences}
 			organizationVisibility={organization.visibility}
 			organizationStripeConnected={organization.is_stripe_connected}
+			organizationName={organization.name}
 		/>
 	{:else if activeTab === 'upcoming'}
 		<section id="upcoming-occurrences" aria-labelledby="upcoming-heading">

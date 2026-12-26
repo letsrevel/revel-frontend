@@ -41,6 +41,7 @@
 		organizationVisibility?: string | null;
 		/** Unset = assume connected (no payment warning). */
 		organizationStripeConnected?: boolean;
+		organizationName?: string | null;
 		/** Injected clock (epoch ms) for the warning rules. */
 		now?: number;
 	}
@@ -52,6 +53,7 @@
 		upcomingEvents,
 		organizationVisibility,
 		organizationStripeConnected = true,
+		organizationName,
 		now
 	}: Props = $props();
 
@@ -294,6 +296,7 @@
 		{seriesId}
 		pass={passForHolders}
 		{accessToken}
+		{organizationName}
 		onClose={() => (passForHolders = null)}
 	/>
 {/if}

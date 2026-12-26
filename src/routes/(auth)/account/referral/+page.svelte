@@ -50,11 +50,11 @@
 		const params = new URLSearchParams(window.location.search);
 		if (params.get('stripe_success') === 'true') {
 			justReturnedFromStripe = true;
-			window.history.replaceState({}, '', window.location.pathname);
+			window.history.replaceState(window.history.state, '', window.location.pathname);
 			setTimeout(() => stripeStatusQuery.refetch(), 1000);
 		}
 		if (params.get('stripe_refresh') === 'true') {
-			window.history.replaceState({}, '', window.location.pathname);
+			window.history.replaceState(window.history.state, '', window.location.pathname);
 			handleStripeConnect();
 		}
 	});

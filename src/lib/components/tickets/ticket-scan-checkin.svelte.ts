@@ -10,8 +10,12 @@ import { needsPaymentConfirmation } from '$lib/utils/ticket-helpers';
 import { isSeriesPassCode } from '$lib/utils/series-pass-qr';
 import { isMemberCode, normalizeMemberCode } from '$lib/utils/member-qr';
 import { classifyCheckInResponse } from '$lib/utils/check-in-scan';
-import type { ScanNote } from '$lib/components/checkin/scan-note';
-import { checkInMembershipLine, scanNoteFrom } from '$lib/components/checkin/scan-note';
+import {
+	checkInMembershipLine,
+	noteOrBannedWarning,
+	scanNoteFrom
+} from '$lib/components/checkin/scan-note';
+import { createScanNoteState } from '$lib/components/checkin/scan-note-state.svelte';
 import { groupSizeOf } from './ticket-group';
 import { ScanError } from './scan-error';
 import { CheckInWindowError, checkInWindowTitle } from './check-in-window';
@@ -31,6 +35,7 @@ interface Options {
 	getAccessToken: () => string | null | undefined;
 	/** The event's IANA timezone, for the check-in window times. */
 	getTimeZone?: () => string | null | undefined;
+	getOrganizationName?: () => string | null | undefined;
 }
 
 /**
@@ -80,7 +85,7 @@ export function createTicketScanCheckIn(opts: Options) {
 	let ticketToCheckIn = $state<CheckInDialogTicket | null>(null);
 	let checkInDialogError = $state<string | null>(null);
 	/** Staff note and/or membership standing of the person just checked in (read-only, may be null). */
-	let scanNote = $state<ScanNote | null>(null);
+	const scanNotes = createScanNoteState();
 
 	/** Window refusal on the confirm-dialog path: the dialog shows it and offers "check in anyway". */
 	let checkInWindowWarning = $state<CheckInWindowError | null>(null);
@@ -155,17 +160,20 @@ export function createTicketScanCheckIn(opts: Options) {
 
 			return response.data;
 		},
-		onSuccess: (data) => {
+		// Read at the start: staff can leave the page before the answer.
+		onMutate: () => opts.getOrganizationName?.(),
+		onSuccess: (data, _variables, organizationName) => {
 			// A blocking dialog only for a staff note not yet read (the confirm dialog's
 			// preview already showed it otherwise), carrying the membership with it.
 			// A membership alone goes into the check-in toast instead.
 			const outcome = classifyCheckInResponse(data);
 			const viaDialog = !!ticketToCheckIn;
-			scanNote =
-				outcome.kind === 'checked_in'
-					? scanNoteFrom(outcome.result, { previewedNote: ticketToCheckIn?.private_note })
-					: null;
-			if (viaDialog && outcome.kind === 'checked_in' && !scanNote) {
+			const note = noteOrBannedWarning(outcome, {
+				previewedNote: ticketToCheckIn?.private_note,
+				organizationName
+			});
+			scanNotes.show(note);
+			if (viaDialog && outcome.kind === 'checked_in' && !note) {
 				// Scan-initiated check-ins toast through routeScanOutcome; the confirm
 				// dialog path has no toast of its own, so only add one when it has news.
 				const line = checkInMembershipLine(outcome.result);
@@ -467,11 +475,11 @@ export function createTicketScanCheckIn(opts: Options) {
 		confirmWindowOverride,
 		cancelWindowOverride,
 		get scanNote() {
-			return scanNote;
+			return scanNotes.current;
 		},
-		dismissScanNote(): void {
-			scanNote = null;
-		},
+		dismissScanNote: scanNotes.dismiss,
+		/** Call when the page is destroyed. */
+		release: scanNotes.release,
 		get memberReport() {
 			return memberReport;
 		},

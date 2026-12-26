@@ -7,7 +7,8 @@
  *
  * Backend contract (POST /event-admin/{event_id}/seating/sell):
  * - `BoxOfficeSellRequest {seat_id*, tier_id*, payment_method*, email? | user_id?,
- *   guest_name?, first_name?, last_name?}` → `AdminTicketSchema`.
+ *   guest_name?, first_name?, last_name?}` → `StaffIssuedTicketSchema` (`holder_banned`: the
+ *   sale stands, staff decide). A cancelled or finished event is refused (400).
  * - `payment_method` is restricted to 'at_the_door' | 'free' AT THE BOX OFFICE
  *   (online/offline are not door-sale methods) — enforced here, not just by copy.
  * - The recipient is a get-or-create guest keyed by `email` (existing accounts

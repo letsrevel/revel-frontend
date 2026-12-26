@@ -2,7 +2,12 @@ import { render, screen } from '@testing-library/svelte';
 import { describe, it, expect, vi } from 'vitest';
 import CheckedInNoteDialog from './CheckedInNoteDialog.svelte';
 
-const note = { name: 'Ada Lovelace', body: 'Needs step-free access', membership: null };
+const note = {
+	name: 'Ada Lovelace',
+	body: 'Needs step-free access',
+	membership: null,
+	bannedWarning: null
+};
 
 describe('CheckedInNoteDialog', () => {
 	it('shows the name and the note when given one', () => {
@@ -38,6 +43,21 @@ describe('CheckedInNoteDialog', () => {
 			}
 		});
 		expect(screen.getByText(/Only staff can see the note\./)).toBeInTheDocument();
+	});
+
+	it('shows the banned callout first when the person is banned', () => {
+		const bannedWarning = 'Checked in. This person is banned from Org.';
+		render(CheckedInNoteDialog, { props: { note: { ...note, bannedWarning }, onClose: vi.fn() } });
+		const callouts = screen.getAllByTestId('scan-callout');
+		expect(callouts).toHaveLength(2);
+		expect(callouts[0]).toHaveTextContent('Banned');
+		expect(callouts[0]).toHaveTextContent(bannedWarning);
+	});
+
+	it('shows no banned callout for a person who is not banned', () => {
+		render(CheckedInNoteDialog, { props: { note, onClose: vi.fn() } });
+		expect(screen.getAllByTestId('scan-callout')).toHaveLength(1);
+		expect(screen.queryByText('Banned')).not.toBeInTheDocument();
 	});
 
 	it('renders nothing without a note', () => {

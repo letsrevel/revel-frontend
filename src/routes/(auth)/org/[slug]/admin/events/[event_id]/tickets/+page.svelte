@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
+	import { onDestroy } from 'svelte';
 	import { page } from '$app/stores';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -39,7 +40,10 @@
 	import RenameTicketHolderDialog from '$lib/components/tickets/RenameTicketHolderDialog.svelte';
 	import RefundTicketDialog from '$lib/components/tickets/RefundTicketDialog.svelte';
 	import AdminCancelTicketDialog from '$lib/components/tickets/AdminCancelTicketDialog.svelte';
-	import { warnBannedHolder } from '$lib/components/tickets/banned-holder-warning';
+	import {
+		bannedHolderMessage,
+		warnBannedHolder
+	} from '$lib/components/tickets/banned-holder-warning';
 	import { groupSizeOf, pwycPrefill } from '$lib/components/tickets/ticket-group';
 	import MakeMemberModal from '$lib/components/members/MakeMemberModal.svelte';
 	import MemberScanResultDialog from '$lib/components/members/MemberScanResultDialog.svelte';
@@ -92,8 +96,10 @@
 	const scanCheckIn = createTicketScanCheckIn({
 		getEventId: () => data.event.id,
 		getAccessToken: () => authStore.accessToken,
-		getTimeZone: () => data.event.timezone
+		getTimeZone: () => data.event.timezone,
+		getOrganizationName: () => data.organization.name
 	});
+	onDestroy(scanCheckIn.release);
 
 	// Cancel + refund admin actions (organizer refunds, FE #831): routes
 	// online tickets to the refund-aware cancel dialog, keeps the plain
@@ -128,11 +134,11 @@
 		return { total, pending, active, checkedIn, cancelled };
 	});
 
-	type ConfirmPaymentVariables = { ticketId: string; pricePaid?: string; holderName: string };
+	type ConfirmPaymentVariables = { pricePaid?: string } & Record<
+		'ticketId' | 'holderName' | 'organizationName',
+		string
+	>;
 
-	/**
-	 * Confirm payment mutation
-	 */
 	const confirmPaymentMutation = createMutation(() => ({
 		mutationFn: ({ ticketId, pricePaid }: ConfirmPaymentVariables) =>
 			requestConfirmTicketPayment({
@@ -142,8 +148,10 @@
 				accessToken: authStore.accessToken,
 				fallbackMessage: m['eventTicketsAdmin.confirmPaymentError']()
 			}),
-		onSuccess: (ticket, { holderName }) => {
-			if (ticket?.holder_banned) warnBannedHolder(m['bannedBuyer.ticketWarning'](), holderName);
+		onSuccess: (ticket, { holderName, organizationName }) => {
+			if (ticket?.holder_banned) {
+				warnBannedHolder(bannedHolderMessage('ticketPayment', organizationName), holderName);
+			}
 			showConfirmPaymentDialog = false;
 			ticketToConfirm = null;
 			pwycPricePaid = '';
@@ -191,20 +199,17 @@
 		}
 	}));
 
-	// Open unconfirm payment dialog
 	function openUnconfirmPaymentDialog(ticket: AdminTicketSchema) {
 		ticketToUnconfirm = ticket;
 		showUnconfirmPaymentDialog = true;
 	}
 
-	// Confirm unconfirm payment
 	function confirmUnconfirmPayment() {
 		if (ticketToUnconfirm?.id) {
 			unconfirmPaymentMutation.mutate(ticketToUnconfirm.id);
 		}
 	}
 
-	// Cancel unconfirm payment
 	function cancelUnconfirmPayment() {
 		showUnconfirmPaymentDialog = false;
 		ticketToUnconfirm = null;
@@ -219,7 +224,6 @@
 		applyFilters();
 	}
 
-	// Apply filters to URL
 	function applyFilters() {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- not reactive state: local URL builder, mutated synchronously then discarded via goto()
 		const params = new URLSearchParams();
@@ -304,7 +308,6 @@
 		showConfirmPaymentDialog = true;
 	}
 
-	// Close confirm payment dialog
 	function closeConfirmPaymentDialog() {
 		showConfirmPaymentDialog = false;
 		ticketToConfirm = null;
@@ -319,7 +322,12 @@
 			const guest = ticketToConfirm.guest_name?.trim();
 			// One buyer can hold several tickets: the name on the ticket tells them apart.
 			const holderName = guest && guest !== account ? `${account} · ${guest}` : account;
-			confirmPaymentMutation.mutate({ ticketId: ticketToConfirm.id, pricePaid, holderName });
+			confirmPaymentMutation.mutate({
+				ticketId: ticketToConfirm.id,
+				pricePaid,
+				holderName,
+				organizationName: data.organization.name
+			});
 		}
 	}
 

@@ -288,7 +288,9 @@
 					<div class="space-y-1">
 						<h3 class="text-lg font-semibold">{m['guest_attendance.rsvp_email_sent_title']()}</h3>
 						<p class="text-sm text-muted-foreground">
-							{m['guest_attendance.rsvp_email_sent_body']({ email: formData.email })}
+							{formData.answer === 'yes'
+								? m['guest_attendance.rsvp_email_sent_body']({ email: formData.email })
+								: m['guest_attendance.rsvp_answer_received_body']({ email: formData.email })}
 						</p>
 					</div>
 				</div>

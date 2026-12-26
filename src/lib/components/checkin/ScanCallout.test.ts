@@ -47,7 +47,12 @@ describe('scanNoteFrom', () => {
 
 	it('uses the localized fallback when the person has no name', () => {
 		const result = scanNoteFrom({ user: {}, private_note: ' VIP ' } as never);
-		expect(result).toEqual({ name: 'Unknown member', body: 'VIP', membership: null });
+		expect(result).toEqual({
+			name: 'Unknown member',
+			body: 'VIP',
+			membership: null,
+			bannedWarning: null
+		});
 	});
 
 	it('names the person and carries the body', () => {
@@ -55,7 +60,7 @@ describe('scanNoteFrom', () => {
 			user: { first_name: 'Ada', last_name: 'L' },
 			private_note: 'VIP'
 		} as never);
-		expect(result).toEqual({ name: 'Ada L', body: 'VIP', membership: null });
+		expect(result).toEqual({ name: 'Ada L', body: 'VIP', membership: null, bannedWarning: null });
 	});
 
 	it('returns null for a membership without a note (no blocking dialog)', () => {
