@@ -137,11 +137,19 @@ describe('Permission Utilities', () => {
 			);
 		});
 
-		it('should fall back to default when override does not specify action', () => {
-			// event-1 override doesn't mention create_event, use default
+		it('should deny an action that a non-empty override does not list (#1512)', () => {
 			expect(canPerformActionOnEvent(mockPermissions, 'org-staff', 'event-1', 'create_event')).toBe(
-				true
+				false
 			);
+		});
+
+		it('should fall back to default when the override is empty', () => {
+			const permissions: OrganizationPermissionsSchema = {
+				organization_permissions: {
+					org: { default: { edit_event: true }, event_overrides: { empty: {} } }
+				}
+			};
+			expect(canPerformActionOnEvent(permissions, 'org', 'empty', 'edit_event')).toBe(true);
 		});
 
 		it('should return false for null permissions', () => {

@@ -13,10 +13,7 @@ describe('EssentialsStep', () => {
 			requires_ticket: false
 		},
 		validationErrors: {},
-		isEditMode: false,
-		onUpdate: vi.fn(),
-		onSubmit: vi.fn(),
-		isSaving: false
+		onUpdate: vi.fn()
 	};
 
 	it('renders all required fields', () => {
@@ -68,23 +65,6 @@ describe('EssentialsStep', () => {
 		expect(screen.getAllByText('Invitation only').length).toBeGreaterThan(0);
 		expect(screen.getAllByText('Organization members only').length).toBeGreaterThan(0);
 		expect(screen.getByText('Staff Only')).toBeInTheDocument();
-	});
-
-	it('calls onSubmit when form is submitted', async () => {
-		const onSubmit = vi.fn();
-		render(EssentialsStep, {
-			props: {
-				...mockProps,
-				onSubmit
-			}
-		});
-
-		const form = screen.getByRole('button', { name: /Create Event/i }).closest('form');
-		expect(form).not.toBeNull();
-		if (!form) throw new Error('Expected a form element');
-		await fireEvent.submit(form);
-
-		expect(onSubmit).toHaveBeenCalled();
 	});
 
 	it('is keyboard accessible', () => {

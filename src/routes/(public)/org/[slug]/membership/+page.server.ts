@@ -1,3 +1,4 @@
+import { isMissingParam } from '$lib/server/missing-slug';
 import * as m from '$lib/paraglide/messages.js';
 import { error, isHttpError, isRedirect } from '@sveltejs/kit';
 import { canonicalTenantRedirect, serverLinkContext } from '$lib/server/tenant-canonical';
@@ -28,6 +29,10 @@ export const ssr = true;
 
 export const load: PageServerLoad = async ({ params, locals, fetch, url, request, setHeaders }) => {
 	const { slug } = params;
+
+	if (isMissingParam(slug)) {
+		throw error(404, m['serverErrors.common.organizationNotFound']());
+	}
 
 	try {
 		const headers: HeadersInit = {};

@@ -7,9 +7,9 @@ import { toISOString } from '$lib/utils/datetime';
 import { resolveVisibilitySettings } from '$lib/utils/event-visibility';
 
 /**
- * Shape of the wizard/editor `formData` reactive object, as far as the payload
- * builders below read from it. Both EventWizard and EventEditor pass their
- * (structurally wider) `formData` here.
+ * Shape of the editor's `formData` reactive object, as far as the payload
+ * builders below read from it. Callers pass their (structurally wider)
+ * `formData` here.
  */
 export type EventFormPayloadData = Partial<EventCreateSchema> & {
 	tags?: string[];
@@ -57,8 +57,7 @@ function checkInLeadForWrite(formData: EventFormPayloadData): number | undefined
 }
 
 /**
- * Build the create-event payload (essential fields only). Identical between
- * EventWizard and EventEditor. `name`/`startIso` are passed explicitly because
+ * Build the create-event payload (essential fields only). `name`/`startIso` are passed explicitly because
  * callers validate them (non-null) before invoking.
  *
  * "Essentials only" means: everything the pre-creation form (EssentialsStep)
@@ -158,101 +157,9 @@ export function buildRecurringTemplateCreateData(
 }
 
 /**
- * Build the full update payload for EventWizard Step 1 (Essentials submit while
- * editing an existing event). MUST include ALL fields because the backend uses
- * PUT (full replacement).
- */
-export function buildWizardStep1UpdateData(
-	formData: EventFormPayloadData
-): Partial<EventEditSchema> {
-	return {
-		name: formData.name,
-		start: toISOString(formData.start),
-		city_id: formData.city_id,
-		visibility: formData.visibility || 'public',
-		event_type: formData.event_type || 'public',
-		// Include all other fields to prevent them from being reset
-		description: formData.description || null,
-		end: formData.is_open_ended ? null : toISOString(formData.end),
-		is_open_ended: formData.is_open_ended ?? false,
-		address: formData.address || null,
-		rsvp_before: toISOString(formData.rsvp_before),
-		max_attendees: formData.max_attendees || undefined,
-		max_tickets_per_user: formData.max_tickets_per_user ?? 1,
-		waitlist_open: formData.waitlist_open || false,
-		invitation_message: formData.invitation_message || null,
-		check_in_starts_at: toISOString(formData.check_in_starts_at),
-		check_in_ends_at: toISOString(formData.check_in_ends_at),
-		check_in_lead_minutes: checkInLeadForWrite(formData),
-		potluck_open: formData.potluck_open || false,
-		accept_invitation_requests: formData.accept_invitation_requests || false,
-		accept_rsvp_notes: formData.accept_rsvp_notes || false,
-		apply_before: toISOString(formData.apply_before),
-		can_attend_without_login: formData.can_attend_without_login || false,
-		// Backend default is `true` — `?? true` (never `|| false`), so an unset
-		// form field does not silently opt the event out of ticket-holder names.
-		require_ticket_names: formData.require_ticket_names ?? true,
-		requires_full_profile: formData.requires_full_profile || false,
-		// #830 (BE #869): full-replacement PUT + non-null backend defaults — omit
-		// these and every unrelated save un-virtualizes the event / clears the
-		// VAT-country override.
-		is_virtual: formData.is_virtual ?? false,
-		vat_country_code: formData.vat_country_code ?? '',
-		event_series_id: formData.event_series_id || null,
-		venue_id: formData.venue_id || null,
-		location_maps_url: formData.location_maps_url || null,
-		location_maps_embed: formData.location_maps_embed || null,
-		visibility_settings: visibilitySettingsForWrite(formData)
-	};
-}
-
-/**
- * Build the Step 2 (Details) update payload for EventWizard. Excludes
- * name/start/visibility/event_type (those are owned by Step 1).
- */
-export function buildWizardStep2UpdateData(
-	formData: EventFormPayloadData
-): Partial<EventEditSchema> {
-	return {
-		city_id: formData.city_id, // Now required from LocationSection
-		description: formData.description || null,
-		end: formData.is_open_ended ? null : toISOString(formData.end),
-		is_open_ended: formData.is_open_ended ?? false,
-		address: formData.address || null,
-		rsvp_before: toISOString(formData.rsvp_before),
-		max_attendees: formData.max_attendees || undefined,
-		max_tickets_per_user: formData.max_tickets_per_user ?? 1,
-		waitlist_open: formData.waitlist_open || false,
-		invitation_message: formData.invitation_message || null,
-		check_in_starts_at: toISOString(formData.check_in_starts_at),
-		check_in_ends_at: toISOString(formData.check_in_ends_at),
-		check_in_lead_minutes: checkInLeadForWrite(formData),
-		potluck_open: formData.potluck_open || false,
-		accept_invitation_requests: formData.accept_invitation_requests || false,
-		accept_rsvp_notes: formData.accept_rsvp_notes || false,
-		apply_before: toISOString(formData.apply_before),
-		can_attend_without_login: formData.can_attend_without_login || false,
-		// Backend default is `true` — `?? true` (never `|| false`), so an unset
-		// form field does not silently opt the event out of ticket-holder names.
-		require_ticket_names: formData.require_ticket_names ?? true,
-		requires_full_profile: formData.requires_full_profile || false,
-		// #830 (BE #869): full-replacement PUT + non-null backend defaults — omit
-		// these and every unrelated save un-virtualizes the event / clears the
-		// VAT-country override.
-		is_virtual: formData.is_virtual ?? false,
-		vat_country_code: formData.vat_country_code ?? '',
-		event_series_id: formData.event_series_id || null,
-		venue_id: formData.venue_id || null,
-		location_maps_url: formData.location_maps_url || null,
-		location_maps_embed: formData.location_maps_embed || null,
-		visibility_settings: visibilitySettingsForWrite(formData)
-	};
-}
-
-/**
- * Build the unified update payload for EventEditor's `handleSave`. Identical
- * in shape to the wizard Step 1 payload. `startIso` is passed explicitly
- * because the caller validates it (non-null) beforehand.
+ * Build the unified update payload for EventEditor's `handleSave`. MUST include
+ * ALL fields because the backend uses PUT (full replacement). `startIso` is
+ * passed explicitly because the caller validates it (non-null) beforehand.
  */
 export function buildEditorUpdateData(
 	formData: EventFormPayloadData,

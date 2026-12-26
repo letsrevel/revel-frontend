@@ -36,14 +36,16 @@ export interface EventJsonLd {
 }
 
 function buildLocation(event: EventDetailSchema): PlaceLD {
-	const venueName = (event as unknown as { venue?: { name?: string } }).venue?.name;
-	const place: PlaceLD = { '@type': 'Place', name: venueName || event.city?.name };
-	if (event.address || event.city) {
+	// Same sources as the event page: with a venue, its street and city win.
+	const city = event.venue?.city ?? event.city;
+	const street = event.venue ? event.venue.address : event.address;
+	const place: PlaceLD = { '@type': 'Place', name: event.venue?.name || city?.name };
+	if (street || city) {
 		place.address = {
 			'@type': 'PostalAddress',
-			streetAddress: event.address || undefined,
-			addressLocality: event.city?.name,
-			addressCountry: event.city?.country
+			streetAddress: street || undefined,
+			addressLocality: city?.name,
+			addressCountry: city?.country
 		};
 	}
 	return place;

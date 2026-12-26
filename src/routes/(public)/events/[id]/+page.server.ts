@@ -1,3 +1,4 @@
+import { isMissingParam } from '$lib/server/missing-slug';
 import * as m from '$lib/paraglide/messages.js';
 import { showPoweredBy } from '$lib/utils/powered-by';
 import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
@@ -41,6 +42,10 @@ export const load: PageServerLoad = async ({
 	cookies
 }) => {
 	const { id } = params;
+
+	if (isMissingParam(id)) {
+		throw error(404, m['serverErrors.common.eventNotFound']());
+	}
 
 	// Public, cached `/version` lookup kicked off alongside the other upstream
 	// fetches so it adds no sequential round trip. Always returned, even for
