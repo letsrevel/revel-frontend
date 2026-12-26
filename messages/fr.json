@@ -10214,6 +10214,7 @@
 		"newPassButton": "Nouveau pass",
 		"emptyTitle": "Aucun pass",
 		"emptyDescription": "Crée un pass de saison pour vendre l'accès à plusieurs événements à la fois.",
+		"loadFailed": "Impossible de charger les pass de saison.",
 		"priceLabel": "Prix",
 		"proRataShort": "−{amount} par événement passé",
 		"paymentMethodLabel": "Mode de paiement",
@@ -12196,7 +12197,6 @@
 	"membershipPlanCta.pausedNote": "Ton adhésion est en pause. Contacte l'organisation.",
 	"membershipPlanCta.bannedNote": "Ton adhésion est suspendue. Contacte l'organisation.",
 	"adminWarnings": {
-		"fixWhoCanBuy": "Modifier qui peut acheter",
 		"dismiss": "Fermer : {title}",
 		"listLabel": "Avertissements sur les paramètres",
 		"eventB1Title": "L'événement privé est visible par tout le monde",

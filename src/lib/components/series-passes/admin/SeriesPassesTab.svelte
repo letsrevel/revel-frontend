@@ -178,6 +178,18 @@
 			<Loader2 class="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
 			<span class="sr-only">{m['seriesPass.loading']()}</span>
 		</div>
+	{:else if passesQuery.isError && !passesQuery.data}
+		<div role="alert" class="space-y-2">
+			<p class="text-sm text-destructive">{m['seriesPassAdmin.loadFailed']()}</p>
+			<Button
+				variant="outline"
+				size="sm"
+				onclick={() => passesQuery.refetch()}
+				disabled={passesQuery.isFetching}
+			>
+				{m['seriesPass.retry']()}
+			</Button>
+		</div>
 	{:else if passes.length === 0}
 		<div class="rounded-md border border-dashed p-8 text-center">
 			<Ticket class="mx-auto mb-3 h-10 w-10 text-muted-foreground" aria-hidden="true" />

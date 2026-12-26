@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
@@ -65,9 +66,10 @@ function mockPasses(passes: SeriesPassAdminSchema[]) {
 }
 
 function renderTab(extra: Record<string, unknown> = {}) {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	render(QueryClientTestWrapper, {
 		props: {
-			client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+			client,
 			component: SeriesPassesTab,
 			componentProps: {
 				seriesId: 'series-1',
@@ -79,6 +81,7 @@ function renderTab(extra: Record<string, unknown> = {}) {
 			}
 		}
 	});
+	return client;
 }
 
 describe('SeriesPassesTab setting warnings (#1314)', () => {
@@ -194,6 +197,44 @@ describe('SeriesPassesTab setting warnings (#1314)', () => {
 
 		const list = await screen.findByTestId('series-pass-warnings-pass-1');
 		expect(within(list).queryByRole('list')).toBeNull();
+	});
+});
+
+describe('SeriesPassesTab load failure (#1345)', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	const failure = {
+		data: undefined,
+		error: { detail: 'boom' },
+		response: { ok: false, status: 500 } as Response
+	} as never;
+
+	it('shows the error with a retry instead of the empty state, and retry loads the list', async () => {
+		vi.mocked(seriespassadminListSeriesPasses).mockResolvedValue(failure);
+		renderTab();
+
+		const alert = await screen.findByRole('alert');
+		expect(alert).toHaveTextContent('We could not load the season passes.');
+		expect(screen.queryByText('No season passes yet')).toBeNull();
+
+		mockPasses([makePass()]);
+		await userEvent.click(within(alert).getByRole('button'));
+		expect(await screen.findByText('Season')).toBeInTheDocument();
+		expect(screen.queryByRole('alert')).toBeNull();
+	});
+
+	it('keeps the list when a background refetch fails', async () => {
+		mockPasses([makePass()]);
+		const client = renderTab();
+		await screen.findByText('Season');
+
+		vi.mocked(seriespassadminListSeriesPasses).mockResolvedValue(failure);
+		await client.refetchQueries();
+
+		expect(seriespassadminListSeriesPasses).toHaveBeenCalledTimes(2);
+		await waitFor(() => expect(client.getQueryCache().getAll()[0].state.status).toBe('error'));
+		expect(screen.getByText('Season')).toBeInTheDocument();
+		expect(screen.queryByText('We could not load the season passes.')).toBeNull();
 	});
 });
 

@@ -10214,6 +10214,7 @@
 		"newPassButton": "Nuovo pass",
 		"emptyTitle": "Nessun pass",
 		"emptyDescription": "Crea un abbonamento per vendere l'accesso a più eventi in una volta.",
+		"loadFailed": "Impossibile caricare gli abbonamenti.",
 		"priceLabel": "Prezzo",
 		"proRataShort": "−{amount} per evento passato",
 		"paymentMethodLabel": "Metodo di pagamento",
@@ -12196,7 +12197,6 @@
 	"membershipPlanCta.pausedNote": "La tua iscrizione è in pausa. Contatta l'organizzazione.",
 	"membershipPlanCta.bannedNote": "La tua iscrizione è sospesa. Contatta l'organizzazione.",
 	"adminWarnings": {
-		"fixWhoCanBuy": "Cambia chi può acquistare",
 		"dismiss": "Chiudi: {title}",
 		"listLabel": "Avvisi sulle impostazioni",
 		"eventB1Title": "L'evento privato è visibile a tutti",
