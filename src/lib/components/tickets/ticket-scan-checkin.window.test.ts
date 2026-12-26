@@ -17,15 +17,17 @@ vi.mock('@tanstack/svelte-query', () => ({
 	createMutation: (
 		build: () => {
 			mutationFn: (v: unknown) => Promise<unknown>;
-			onSuccess: (d: unknown) => void;
+			onMutate?: () => unknown;
+			onSuccess: (d: unknown, v: unknown, context: unknown) => void;
 			onError: (e: unknown, v: unknown) => void;
 		}
 	) => {
 		const run = async (vars: unknown) => {
 			const opts = build();
+			const context = opts.onMutate?.();
 			try {
 				const data = await opts.mutationFn(vars);
-				opts.onSuccess(data);
+				opts.onSuccess(data, vars, context);
 				return data;
 			} catch (e) {
 				opts.onError(e, vars);

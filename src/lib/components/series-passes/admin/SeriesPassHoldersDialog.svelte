@@ -97,13 +97,13 @@
 	let closed = false;
 	onDestroy(() => (closed = true));
 
-	async function showBannedHolder(id: string, name: string): Promise<void> {
+	async function showBannedHolder(id: string, name: string, message: string): Promise<void> {
 		// Close the confirm dialog first, and let its exit animation end: an alert raised
 		// behind a modal may not be announced.
 		holderToConfirm = null;
 		await new Promise((resolve) => setTimeout(resolve, DIALOG_EXIT_MS));
 		// Staff can close this dialog while the request runs; a toast outlives it.
-		if (closed) warnBannedHolder(bannedMessage, name);
+		if (closed) warnBannedHolder(message, name);
 		else bannedHolders.push({ id, name });
 	}
 
@@ -120,11 +120,13 @@
 			}
 			return response.data;
 		},
-		onSuccess: async (held, heldPassId) => {
+		// Read at the start: staff can leave the page before the answer.
+		onMutate: () => bannedMessage,
+		onSuccess: async (held, heldPassId, message) => {
 			// Before the refetch, so a failed refetch cannot hide the warning. It
 			// replaces the success toast: its text already says the payment is confirmed.
 			if (held?.holder_banned) {
-				await showBannedHolder(heldPassId, holderDisplay(held).name);
+				await showBannedHolder(heldPassId, holderDisplay(held).name, message);
 			}
 			await invalidateAdminPasses(queryClient, seriesId);
 			if (!held?.holder_banned) toast.success(m['seriesPassAdmin.confirmPaymentSuccess']());

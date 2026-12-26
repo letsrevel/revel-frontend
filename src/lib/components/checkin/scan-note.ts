@@ -5,6 +5,7 @@ import {
 	bannedHolderMessage,
 	warnBannedHolder
 } from '$lib/components/tickets/banned-holder-warning';
+import type { CheckInOutcome } from '$lib/utils/check-in-scan';
 import { membershipCalloutFrom, type ScanMembershipCallout } from './scan-membership';
 
 /**
@@ -60,19 +61,22 @@ export function scanNoteFrom(
 }
 
 /**
- * Raise the lasting banned warning of a check-in result, if any. Skip it while a
- * note dialog opens: the dialog shows the warning, and `warnFromNote` repeats it
- * after the close.
+ * The note dialog content of a scan outcome. Without a note, a banned person's
+ * lasting warning is raised here; with one, the dialog shows the warning and
+ * `warnFromNote` repeats it after the close.
  */
-export function warnIfBannedCheckIn(
-	result: CheckInResponseSchema,
-	organizationName: string | null | undefined
-): void {
-	const warning = bannedCheckInWarning(result, organizationName);
-	if (warning) warnBannedHolder(warning, staffViewDisplayName(result.user));
+export function noteOrBannedWarning(
+	outcome: CheckInOutcome,
+	options: ScanNoteOptions
+): ScanNote | null {
+	if (outcome.kind !== 'checked_in') return null;
+	const note = scanNoteFrom(outcome.result, options);
+	const warning = bannedCheckInWarning(outcome.result, options.organizationName);
+	if (!note && warning) warnBannedHolder(warning, staffViewDisplayName(outcome.result.user));
+	return note;
 }
 
-/** The banned warning of a note dialog that staff just closed. */
+/** The banned warning of a note dialog that closes, or that a new result replaces. */
 export function warnFromNote(note: ScanNote | null): void {
 	if (note?.bannedWarning) warnBannedHolder(note.bannedWarning, note.name);
 }

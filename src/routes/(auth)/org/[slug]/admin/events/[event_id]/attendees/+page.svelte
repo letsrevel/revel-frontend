@@ -26,6 +26,7 @@
 		bannedHolderMessage,
 		warnBannedHolder
 	} from '$lib/components/tickets/banned-holder-warning';
+	import { StaffSaveError, toastStaffSaveError } from '$lib/utils/staff-save-error';
 	import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
 	import { Users, ChevronLeft, ChevronRight, UserPlus } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -97,11 +98,17 @@
 		return { yesCount, maybeCount, noCount, total: data.totalCount };
 	});
 
+	/** The organization at the start of a change: staff can leave the page before the answer. */
+	const startedIn = (): string => data.organization.name;
+
 	/** Report a saved RSVP: the banned warning replaces the success toast. */
-	function reportSaved(saved: StaffRsvpSchema | undefined): void {
+	function reportSaved(
+		saved: StaffRsvpSchema | undefined,
+		organizationName: string | undefined
+	): void {
 		if (saved?.holder_banned) {
 			warnBannedHolder(
-				bannedHolderMessage('rsvp', data.organization.name),
+				bannedHolderMessage('rsvp', organizationName),
 				staffViewDisplayName(saved.user)
 			);
 		} else {
@@ -127,22 +134,23 @@
 			});
 
 			if (response.error) {
-				throw new Error(extractApiErrorDetail(response.error) ?? undefined);
+				throw new StaffSaveError(extractApiErrorDetail(response.error), response.response);
 			}
 
 			return response.data;
 		},
-		onSuccess: (saved) => {
+		onMutate: startedIn,
+		onSuccess: (saved, _variables, organizationName) => {
 			showEditModal = false;
 			editingRsvp = null;
-			reportSaved(saved);
+			reportSaved(saved, organizationName);
 			// Not a page reload: that would remove a lasting warning.
 			invalidateAll();
 		},
 		onError: (error: Error) => {
-			toast.error(m['attendeesAdmin.error_failedToUpdate'](), {
-				description: error.message || undefined
-			});
+			toastStaffSaveError(error, m['attendeesAdmin.error_failedToUpdate']());
+			// A lost response can hide a change the server made.
+			invalidateAll();
 		}
 	}));
 
@@ -155,7 +163,7 @@
 			});
 
 			if (response.error) {
-				throw new Error(extractApiErrorDetail(response.error) ?? undefined);
+				throw new StaffSaveError(extractApiErrorDetail(response.error), response.response);
 			}
 
 			return response.data;
@@ -167,9 +175,8 @@
 			invalidateAll();
 		},
 		onError: (error: Error) => {
-			toast.error(m['attendeesAdmin.error_failedToDelete'](), {
-				description: error.message || undefined
-			});
+			toastStaffSaveError(error, m['attendeesAdmin.error_failedToDelete']());
+			invalidateAll();
 		}
 	}));
 
@@ -231,18 +238,20 @@
 			});
 
 			if (response.error) {
-				throw new Error(rsvpCreateErrorReason(response.error));
+				throw new StaffSaveError(rsvpCreateErrorReason(response.error), response.response);
 			}
 
 			return response.data;
 		},
-		onSuccess: (saved) => {
+		onMutate: startedIn,
+		onSuccess: (saved, _variables, organizationName) => {
 			showCreateRsvpModal = false;
-			reportSaved(saved);
+			reportSaved(saved, organizationName);
 			invalidateAll();
 		},
 		onError: (error: Error) => {
-			toast.error(m['attendeesAdmin.createError'](), { description: error.message || undefined });
+			toastStaffSaveError(error, m['attendeesAdmin.createError']());
+			invalidateAll();
 		}
 	}));
 

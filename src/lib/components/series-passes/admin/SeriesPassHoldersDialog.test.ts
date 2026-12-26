@@ -115,6 +115,15 @@ describe('SeriesPassHoldersDialog: banned holder warning', () => {
 		const view = await confirmPayment(true);
 		await waitFor(() => expect(seriespassadminConfirmSeriesPassPayment).toHaveBeenCalledOnce());
 
+		await view.rerender({
+			componentProps: {
+				seriesId: 'series-1',
+				pass,
+				accessToken: 'tok',
+				organizationName: 'Other',
+				onClose: vi.fn()
+			}
+		});
 		view.unmount();
 		respond(confirmResponse(true));
 

@@ -132,11 +132,11 @@
 		return { total, pending, active, checkedIn, cancelled };
 	});
 
-	type ConfirmPaymentVariables = { ticketId: string; pricePaid?: string; holderName: string };
+	type ConfirmPaymentVariables = { pricePaid?: string } & Record<
+		'ticketId' | 'holderName' | 'organizationName',
+		string
+	>;
 
-	/**
-	 * Confirm payment mutation
-	 */
 	const confirmPaymentMutation = createMutation(() => ({
 		mutationFn: ({ ticketId, pricePaid }: ConfirmPaymentVariables) =>
 			requestConfirmTicketPayment({
@@ -146,9 +146,9 @@
 				accessToken: authStore.accessToken,
 				fallbackMessage: m['eventTicketsAdmin.confirmPaymentError']()
 			}),
-		onSuccess: (ticket, { holderName }) => {
+		onSuccess: (ticket, { holderName, organizationName }) => {
 			if (ticket?.holder_banned) {
-				warnBannedHolder(bannedHolderMessage('ticketPayment', data.organization.name), holderName);
+				warnBannedHolder(bannedHolderMessage('ticketPayment', organizationName), holderName);
 			}
 			showConfirmPaymentDialog = false;
 			ticketToConfirm = null;
@@ -203,14 +203,12 @@
 		showUnconfirmPaymentDialog = true;
 	}
 
-	// Confirm unconfirm payment
 	function confirmUnconfirmPayment() {
 		if (ticketToUnconfirm?.id) {
 			unconfirmPaymentMutation.mutate(ticketToUnconfirm.id);
 		}
 	}
 
-	// Cancel unconfirm payment
 	function cancelUnconfirmPayment() {
 		showUnconfirmPaymentDialog = false;
 		ticketToUnconfirm = null;
@@ -310,7 +308,6 @@
 		showConfirmPaymentDialog = true;
 	}
 
-	// Close confirm payment dialog
 	function closeConfirmPaymentDialog() {
 		showConfirmPaymentDialog = false;
 		ticketToConfirm = null;
@@ -325,7 +322,12 @@
 			const guest = ticketToConfirm.guest_name?.trim();
 			// One buyer can hold several tickets: the name on the ticket tells them apart.
 			const holderName = guest && guest !== account ? `${account} · ${guest}` : account;
-			confirmPaymentMutation.mutate({ ticketId: ticketToConfirm.id, pricePaid, holderName });
+			confirmPaymentMutation.mutate({
+				ticketId: ticketToConfirm.id,
+				pricePaid,
+				holderName,
+				organizationName: data.organization.name
+			});
 		}
 	}
 

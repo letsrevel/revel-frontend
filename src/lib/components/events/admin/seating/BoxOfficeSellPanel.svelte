@@ -21,6 +21,7 @@
 	import { AlertCircle, LoaderCircle } from '@lucide/svelte';
 	import { staffViewDisplayName } from '$lib/utils/user-display';
 	import { formatMoney } from '$lib/utils/format';
+	import { StaffSaveError, toastStaffSaveError } from '$lib/utils/staff-save-error';
 	import { extractPurchaseErrorMessage } from '$lib/components/tickets/purchase-error';
 	import {
 		bannedHolderMessage,
@@ -197,17 +198,22 @@
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
 			if (response.error !== undefined || !response.data) {
-				throw response.error ?? new Error();
+				throw new StaffSaveError(
+					extractPurchaseErrorMessage(response.error, ''),
+					response.response
+				);
 			}
 			return response.data;
 		},
-		onSuccess: async (ticket: StaffIssuedTicketSchema) => {
+		// Read at the start: staff can leave the page before the answer.
+		onMutate: () => organizationName,
+		onSuccess: async (ticket: StaffIssuedTicketSchema, _body, soldIn) => {
 			lastResult = ticket;
 			const seatLabel = ticket.seat?.label ?? selectedSeat?.label ?? '';
 			const recipient = staffViewDisplayName(ticket.user);
 			if (ticket.holder_banned) {
 				// Replaces the success toast: its text already says the ticket is sold.
-				warnBannedHolder(bannedHolderMessage('sale', organizationName), recipient);
+				warnBannedHolder(bannedHolderMessage('sale', soldIn), recipient);
 			} else {
 				toast.success(
 					m['orgAdmin.seating.boxOffice.sellSuccessToast']({ seat: seatLabel, recipient })
@@ -226,9 +232,9 @@
 		onError: (err: unknown) => {
 			// Clear any prior success box so a failed sale can't read as issued.
 			lastResult = null;
-			toast.error(m['orgAdmin.seating.boxOffice.sellFailedToast'](), {
-				description: extractPurchaseErrorMessage(err, '') || undefined
-			});
+			toastStaffSaveError(err, m['orgAdmin.seating.boxOffice.sellFailedToast']());
+			// A lost response can hide a sale the server made.
+			queryClient.invalidateQueries({ queryKey: ['seating-availability', eventId] });
 		}
 	}));
 

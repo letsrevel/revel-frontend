@@ -13003,6 +13003,7 @@
 	"mcp.launchpad.cta": "Voir comment connecter",
 	"poweredByLine.text": "Propulsé par Revel. Tu organises aussi quelque chose ?",
 	"poweredByLine.link": "Découvre comment ça marche",
+	"staffSave.outcomeUnknown": "Le serveur n'a pas donné de réponse claire. Vérifie si c'est enregistré avant de réessayer.",
 	"bannedBuyer": {
 		"fromOrganization": "de {organization}",
 		"fromYourOrganization": "de ton organisation",

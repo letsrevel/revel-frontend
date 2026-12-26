@@ -53,12 +53,11 @@ test.describe('J6 check-in of a banned holder @p2', () => {
 		await confirm.getByRole('button', { name: 'Check In', exact: true }).click();
 		await expect(confirm).not.toBeVisible({ timeout: 15_000 });
 
-		const checkedInRow = page
-			.locator('tr, article, li, div')
-			.filter({ hasText: `${attendee.firstName} ${attendee.lastName}` })
-			.filter({ hasText: /Checked In/i })
-			.first();
-		await expect(checkedInRow).toBeVisible({ timeout: 15_000 });
+		// The status badge, not the "Checked In" label of the stats. The event has this
+		// one ticket (a table row on desktop, a card on mobile).
+		await expect(
+			page.getByTestId('status-badge').filter({ hasText: /Checked In/i, visible: true })
+		).toBeVisible({ timeout: 15_000 });
 
 		const warning = page.locator('[data-sonner-toast]').filter({
 			hasText: `This person is banned from ${org.name}. You decide whether they can stay.`

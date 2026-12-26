@@ -19,7 +19,11 @@ vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn() }));
 // fires the mutation-level then the call-level onSuccess, like TanStack does.
 vi.mock('@tanstack/svelte-query', () => ({
 	createMutation: (
-		build: () => { onSuccess: (d: unknown) => void; onError: (e: unknown, v: unknown) => void }
+		build: () => {
+			onMutate?: () => unknown;
+			onSuccess: (d: unknown, v: unknown, context: unknown) => void;
+			onError: (e: unknown, v: unknown) => void;
+		}
 	) => ({
 		isPending: false,
 		mutateAsync: async (vars: unknown) => {
@@ -27,8 +31,9 @@ vi.mock('@tanstack/svelte-query', () => ({
 				build().onError(mutationError.current, vars);
 				throw mutationError.current;
 			}
+			const context = build().onMutate?.();
 			const data = payloadMock();
-			build().onSuccess(data);
+			build().onSuccess(data, vars, context);
 			return data;
 		},
 		mutate: async (vars: unknown, callOpts?: { onSuccess?: (d: unknown) => void }) => {
@@ -36,8 +41,9 @@ vi.mock('@tanstack/svelte-query', () => ({
 				build().onError(mutationError.current, vars);
 				return;
 			}
+			const context = build().onMutate?.();
 			const data = payloadMock();
-			build().onSuccess(data);
+			build().onSuccess(data, vars, context);
 			callOpts?.onSuccess?.(data);
 		}
 	})
@@ -631,6 +637,35 @@ describe('createTicketScanCheckIn banned holder', () => {
 		await settle();
 
 		expect(flow.scanNote).toBeNull();
+		expect(toastWarning).toHaveBeenCalledExactlyOnceWith(WARNING, lasting);
+	});
+
+	it('keeps the warning of a note that a second check-in replaces', async () => {
+		payloadMock.mockReturnValueOnce(banned({ private_note: 'Watch out' }));
+		const flow = makeNamed();
+		await flow.handleQRScan(SERIES_SCAN);
+		payloadMock.mockReturnValueOnce(checkedIn({}));
+		await flow.handleQRScan(SERIES_SCAN);
+		await settle();
+
+		expect(flow.scanNote).toBeNull();
+		expect(toastWarning).toHaveBeenCalledExactlyOnceWith(WARNING, lasting);
+	});
+
+	it('names the organization in which the check-in started', async () => {
+		let current = 'Night Club';
+		payloadMock.mockImplementation(() => {
+			current = 'Other Org'; // staff open another organization before the answer
+			return banned();
+		});
+		const flow = createTicketScanCheckIn({
+			getEventId: () => 'evt',
+			getAccessToken: () => 'tok',
+			getOrganizationName: () => current
+		});
+		await flow.handleQRScan(SERIES_SCAN);
+		await settle();
+
 		expect(toastWarning).toHaveBeenCalledExactlyOnceWith(WARNING, lasting);
 	});
 

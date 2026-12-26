@@ -107,6 +107,8 @@ function refused(): never {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 350));
 
 const WARNING = 'RSVP saved. This person is banned from Org: keep the RSVP, or delete it.';
+const UNKNOWN =
+	'We got no clear answer from the server. Check whether this was saved before you try again.';
 const lasting = { description: 'Alex Doe', duration: Number.POSITIVE_INFINITY, closeButton: true };
 
 const reload = vi.fn();
@@ -163,8 +165,34 @@ describe.each([
 			})
 		);
 		expect(screen.getByRole('dialog')).toBeInTheDocument();
-		expect(invalidateAll).not.toHaveBeenCalled();
+		expect(invalidateAll).toHaveBeenCalledOnce();
 		expect(alertSpy).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['a server failure', { error: { detail: 'Oops' }, response: { status: 502 } }],
+		['a lost response', { error: new TypeError('Failed to fetch') }]
+	])('does not say that nothing was saved after %s, and refreshes', async (_case, answer) => {
+		vi.mocked(operation).mockResolvedValue(answer as never);
+		await act(renderPage().user);
+
+		await waitFor(() => expect(toast.error).toHaveBeenCalledExactlyOnceWith(UNKNOWN));
+		expect(invalidateAll).toHaveBeenCalledOnce();
+	});
+
+	it('names the organization of the change when the page changes before the answer', async () => {
+		let respond!: (value: never) => void;
+		vi.mocked(operation).mockReturnValue(
+			new Promise<never>((resolve) => (respond = resolve)) as never
+		);
+		const { user, refresh } = renderPage();
+		await act(user);
+		await waitFor(() => expect(operation).toHaveBeenCalledOnce());
+		await refresh(pageData({ organization: { id: 'org-2', name: 'Other', slug: 'other' } }));
+		respond(saved(true));
+
+		await waitFor(() => expect(toast.warning).toHaveBeenCalledExactlyOnceWith(WARNING, lasting));
+		expect(toast.error).not.toHaveBeenCalled();
 	});
 });
 
@@ -188,7 +216,7 @@ describe('admin attendees page: delete an RSVP', () => {
 				description: 'This event is cancelled.'
 			})
 		);
-		expect(invalidateAll).not.toHaveBeenCalled();
+		expect(invalidateAll).toHaveBeenCalledOnce();
 		expect(alertSpy).not.toHaveBeenCalled();
 	});
 });

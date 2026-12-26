@@ -13,9 +13,9 @@ import { classifyCheckInResponse } from '$lib/utils/check-in-scan';
 import type { ScanNote } from '$lib/components/checkin/scan-note';
 import {
 	checkInMembershipLine,
+	noteOrBannedWarning,
 	scanNoteFrom,
-	warnFromNote,
-	warnIfBannedCheckIn
+	warnFromNote
 } from '$lib/components/checkin/scan-note';
 import { groupSizeOf } from './ticket-group';
 import { ScanError } from './scan-error';
@@ -72,6 +72,7 @@ function checkInScanFailureMessage(err: unknown): string {
 /**
  * The whole scan → check-in flow for the event tickets admin page: the QR
  * scanner modal, the confirm dialog, and the membership-card report.
+ *
  * Extracted from the route (same factory idiom as `createTicketMemberAdmin` and
  * `createTicketCancelRefundAdmin`) because that file sits within a dozen lines of
  * the 750-line Svelte cap and the `member:` namespace could not fit inside it.
@@ -160,22 +161,19 @@ export function createTicketScanCheckIn(opts: Options) {
 
 			return response.data;
 		},
-		onSuccess: (data) => {
+		// Read at the start: staff can leave the page before the answer.
+		onMutate: () => opts.getOrganizationName?.(),
+		onSuccess: (data, _variables, organizationName) => {
 			// A blocking dialog only for a staff note not yet read (the confirm dialog's
 			// preview already showed it otherwise), carrying the membership with it.
 			// A membership alone goes into the check-in toast instead.
 			const outcome = classifyCheckInResponse(data);
 			const viaDialog = !!ticketToCheckIn;
-			const organizationName = opts.getOrganizationName?.();
-			scanNote =
-				outcome.kind === 'checked_in'
-					? scanNoteFrom(outcome.result, {
-							previewedNote: ticketToCheckIn?.private_note,
-							organizationName
-						})
-					: null;
-			if (outcome.kind === 'checked_in' && !scanNote)
-				warnIfBannedCheckIn(outcome.result, organizationName);
+			warnFromNote(scanNote);
+			scanNote = noteOrBannedWarning(outcome, {
+				previewedNote: ticketToCheckIn?.private_note,
+				organizationName
+			});
 			if (viaDialog && outcome.kind === 'checked_in' && !scanNote) {
 				// Scan-initiated check-ins toast through routeScanOutcome; the confirm
 				// dialog path has no toast of its own, so only add one when it has news.

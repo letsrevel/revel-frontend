@@ -52,11 +52,13 @@ const data = {
 	attributionBreakdown: null
 };
 
-async function confirmPayment(holderBanned: boolean): Promise<void> {
-	vi.mocked(eventadminticketsConfirmTicketPayment).mockResolvedValue({
-		data: { id: ticket.id, holder_banned: holderBanned }
-	} as never);
-	render(QueryClientTestWrapper, {
+async function confirmPayment(answer: boolean | Promise<never>): Promise<(next: unknown) => void> {
+	vi.mocked(eventadminticketsConfirmTicketPayment).mockReturnValue(
+		(typeof answer === 'boolean'
+			? Promise.resolve({ data: { id: ticket.id, holder_banned: answer } })
+			: answer) as never
+	);
+	const view = render(QueryClientTestWrapper, {
 		props: {
 			client: new QueryClient({
 				defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
@@ -72,6 +74,7 @@ async function confirmPayment(holderBanned: boolean): Promise<void> {
 		within(await screen.findByRole('dialog')).getByRole('button', { name: /confirm/i })
 	);
 	await waitFor(() => expect(eventadminticketsConfirmTicketPayment).toHaveBeenCalledOnce());
+	return (next) => view.rerender({ componentProps: { data: next } });
 }
 
 describe('admin tickets page: banned holder warning', () => {
@@ -85,6 +88,16 @@ describe('admin tickets page: banned holder warning', () => {
 			expect.stringMatching(/this person is banned from Org: keep the ticket/i),
 			{ description: 'Alex Doe · Sam Guest', duration: Number.POSITIVE_INFINITY, closeButton: true }
 		);
+	});
+
+	it('names the organization of the payment when the page changes before the answer', async () => {
+		let respond!: (value: never) => void;
+		const changeData = await confirmPayment(new Promise<never>((resolve) => (respond = resolve)));
+		changeData({ ...data, organization: { ...data.organization, name: 'Other' } });
+		respond({ data: { id: ticket.id, holder_banned: true } } as never);
+
+		await waitFor(() => expect(toast.warning).toHaveBeenCalledOnce());
+		expect(vi.mocked(toast.warning).mock.calls[0][0]).toContain('banned from Org:');
 	});
 
 	it('shows no warning when the holder is not banned', async () => {

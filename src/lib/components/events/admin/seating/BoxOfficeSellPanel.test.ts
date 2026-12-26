@@ -59,8 +59,8 @@ function sold(holderBanned: boolean): never {
 	} as never;
 }
 
-async function sell(): Promise<void> {
-	render(QueryClientTestWrapper, {
+async function sell(): Promise<(organizationName: string) => void> {
+	const view = render(QueryClientTestWrapper, {
 		props: {
 			client: new QueryClient({
 				defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
@@ -74,6 +74,10 @@ async function sell(): Promise<void> {
 	await user.selectOptions(screen.getByRole('combobox'), 'tier-1');
 	await user.type(screen.getByRole('textbox', { name: /email/i }), 'ada@example.com');
 	await user.click(screen.getByRole('button', { name: /issue|sell/i }));
+	return (organizationName) =>
+		view.rerender({
+			componentProps: { eventId: 'evt-1', accessToken: 'tok', organizationName }
+		});
 }
 
 /** Longer than the 200 ms delay of the warning. */
@@ -132,5 +136,34 @@ describe('BoxOfficeSellPanel sale result', () => {
 		);
 		expect(screen.queryByRole('status')).not.toBeInTheDocument();
 		expect(toast.success).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['a server failure', { error: { detail: 'Oops' }, response: { status: 502 } }],
+		['a lost response', { error: new TypeError('Failed to fetch') }]
+	])('after %s, asks staff to check and refreshes the seats', async (_case, answer) => {
+		vi.mocked(eventadminseatingBoxOfficeSell).mockResolvedValue(answer as never);
+		await sell();
+
+		await waitFor(() =>
+			expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+				'We got no clear answer from the server. Check whether this was saved before you try again.'
+			)
+		);
+		await waitFor(() => expect(eventpublicseatingGetAvailability).toHaveBeenCalledTimes(2));
+	});
+
+	it('names the organization of the sale when it changes before the answer', async () => {
+		let respond!: (value: never) => void;
+		vi.mocked(eventadminseatingBoxOfficeSell).mockReturnValue(
+			new Promise<never>((resolve) => (respond = resolve)) as never
+		);
+		const changeOrganization = await sell();
+		await waitFor(() => expect(eventadminseatingBoxOfficeSell).toHaveBeenCalledOnce());
+		changeOrganization('Other');
+		respond(sold(true));
+
+		await waitFor(() => expect(toast.warning).toHaveBeenCalledOnce());
+		expect(vi.mocked(toast.warning).mock.calls[0][0]).toContain('banned from Night Club:');
 	});
 });
