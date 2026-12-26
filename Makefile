@@ -1,4 +1,4 @@
-.PHONY: dev build preview format format-check lint lint-fix types types-canary i18n-check i18n-freshness i18n-hardcoded i18n-hardcoded-canary i18n-hardcoded-update i18n-untranslated file-length no-ssr-token audit-images audit-soft-404 audit licensecheck audit-deps check fix test test-coverage test-e2e generate-api bump-version bump-minor release e2e-setup e2e-run e2e e2e-teardown e2e-stripe-start e2e-stripe-stop e2e-stripe-check
+.PHONY: dev build preview format format-check lint lint-fix types types-canary types-e2e types-e2e-canary i18n-check i18n-freshness i18n-hardcoded i18n-hardcoded-canary i18n-hardcoded-update i18n-untranslated file-length no-ssr-token audit-images audit-soft-404 audit licensecheck audit-deps check fix test test-coverage test-e2e generate-api bump-version bump-minor release e2e-setup e2e-run e2e e2e-teardown e2e-stripe-start e2e-stripe-stop e2e-stripe-check
 
 # ─────────────────────────────────────────────
 # Development
@@ -38,6 +38,13 @@ types:
 # detects that; the scanned-file count does not.
 types-canary:
 	@./scripts/check-type-gate-armed.sh
+
+# The E2E suite is outside the app's tsconfig, so it has its own (#976).
+types-e2e:
+	pnpm svelte-kit sync && pnpm exec tsc -p tests/e2e/tsconfig.json
+
+types-e2e-canary:
+	@./scripts/check-e2e-type-gate-armed.sh
 
 i18n-check:
 	pnpm i18n:compile
@@ -110,7 +117,7 @@ audit-deps: audit licensecheck
 # i18n-check runs before the type checks: it compiles the Paraglide messages that
 # svelte-check resolves `$$lib/paraglide/*` against, and the canary refuses to run
 # without them (see scripts/check-type-gate-armed.sh).
-check: format-check lint i18n-freshness i18n-check i18n-untranslated types types-canary i18n-hardcoded i18n-hardcoded-canary file-length no-ssr-token audit-images
+check: format-check lint i18n-freshness i18n-check i18n-untranslated types types-canary types-e2e types-e2e-canary i18n-hardcoded i18n-hardcoded-canary file-length no-ssr-token audit-images
 
 # Auto-fix everything that can be auto-fixed
 fix: format lint-fix

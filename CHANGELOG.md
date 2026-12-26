@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The staff permissions editor no longer shows the old permissions when you reopen it right after a save. It stays in "Saving..." until the staff list is up to date. (#744)
+
 ## [2.66.0] - 2026-12-25
 
 ### Added

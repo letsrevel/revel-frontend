@@ -7,9 +7,11 @@ name: Security
 on:
   workflow_dispatch: {}
   push:
-    branches: [main, develop, feature/*]
+    # An integration branch needs the `integration/` name to get push runs.
+    # Feature branches are checked through their pull request only.
+    branches: [main, develop, 'integration/**']
+  # No base filter: a pull request into any branch is checked (#731).
   pull_request:
-    branches: [main, develop]
 
 permissions:
   contents: read
