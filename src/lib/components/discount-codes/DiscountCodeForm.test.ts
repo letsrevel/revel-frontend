@@ -302,6 +302,59 @@ describe('DiscountCodeForm tier scope pruning (#1340)', () => {
 		expect(onSubmit.mock.calls[0][0]).toMatchObject({ event_ids: ['ev-1'], tier_ids: ['t-usd'] });
 	});
 
+	describe('when an event is deselected before the tiers loaded', () => {
+		const winterTier = { ...paidTier, id: 't-winter', name: 'Winter GA', event_id: 'ev-2' };
+		const partialWinter = {
+			data: { results: [winterTier], next: 'http://x/?page=2' },
+			error: undefined
+		};
+
+		/** Deselects "Summer Party" (ev-1) during the first load, waits for the tiers of ev-2, saves. */
+		async function savedAfterEarlyDeselect(tierIds: string[], client?: QueryClient) {
+			listEvents.mockResolvedValue({
+				data: {
+					results: [
+						{ id: 'ev-1', name: 'Summer Party', start: '2099-01-01T10:00:00Z' },
+						{ id: 'ev-2', name: 'Winter Party', start: '2099-12-01T10:00:00Z' }
+					]
+				},
+				error: undefined
+			});
+			const onSubmit = vi.fn();
+			renderForm(existing({ event_ids: ['ev-1', 'ev-2'], tier_ids: tierIds }), {
+				client,
+				onSubmit
+			});
+			await fireEvent.click(await screen.findByRole('checkbox', { name: /Summer Party/ }));
+			await screen.findByRole('checkbox', { name: /Winter GA/ });
+			await fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+			await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+			const { event_ids, tier_ids } = onSubmit.mock.calls[0][0];
+			return { event_ids, tier_ids };
+		}
+
+		const neverEnds = new Promise(() => undefined);
+
+		it('drops its tier, also when the next load is partial', async () => {
+			listTiers.mockReturnValueOnce(neverEnds).mockResolvedValue(partialWinter);
+			const saved = await savedAfterEarlyDeselect(['t-summer', 't-winter']);
+			expect(saved).toEqual({ event_ids: ['ev-2'], tier_ids: ['t-winter'] });
+		});
+
+		it('drops its tier when the next load fails and its retry is partial', async () => {
+			listTiers
+				.mockReturnValueOnce(neverEnds)
+				.mockRejectedValueOnce(new Error('network'))
+				.mockResolvedValue(partialWinter);
+			const client = new QueryClient({
+				defaultOptions: { queries: { retry: 1, retryDelay: 1 } }
+			});
+			const saved = await savedAfterEarlyDeselect(['t-summer', 't-winter'], client);
+			expect(listTiers).toHaveBeenCalledTimes(3);
+			expect(saved).toEqual({ event_ids: ['ev-2'], tier_ids: ['t-winter'] });
+		});
+	});
+
 	it('prunes an orphan tier after a complete load', async () => {
 		listTiers.mockResolvedValue({ data: { results: [freeTier] }, error: undefined });
 		const ids = await savedTierIds(existing({ tier_ids: ['t-free', 't-gone'] }));

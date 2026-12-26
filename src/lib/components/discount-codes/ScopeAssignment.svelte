@@ -168,6 +168,11 @@
 		return event?.name || m['scopeAssignment.unknownEvent']();
 	}
 
+	// An event was deselected before its tiers loaded, and a selected tier has no known event.
+	// The next result, partial or not, then removes the selected tiers that it does not contain:
+	// a tier left behind would keep the code valid for the removed event.
+	let pruneNextResult = false;
+
 	// Toggle functions
 	function toggleSeries(id: string) {
 		if (disabled) return;
@@ -182,17 +187,20 @@
 	function toggleEvent(id: string) {
 		if (disabled) return;
 		if (eventsSet.has(id)) {
-			const partial = tiersQuery.data?.incompleteEventIds.includes(id); // read before the key changes
+			// Read both before the key changes.
+			const loaded = !!tiersQuery.data;
+			const partial = tiersQuery.data?.incompleteEventIds.includes(id);
 			eventsSet.delete(id);
 			// Remove the tiers of this event. A selected tier of an unknown event can be one that
 			// did not load, and nothing would show it any more: remove it when this event loaded in
 			// part, or when no event is left. During a load, keep it: the
-			// prune below removes it after the next complete load (known limit: not before).
+			// prune below removes it after the next result (known limit: not before).
 			const dropUnknown = partial || eventsSet.size === 0;
 			for (const tierId of [...tiersSet]) {
 				const owner = tierEventIds[tierId];
 				if (owner ? owner === id : dropUnknown) tiersSet.delete(tierId);
 			}
+			if (!loaded && [...tiersSet].some((t) => !tierEventIds[t])) pruneNextResult = true;
 			onTiersChange?.(Array.from(tiersSet));
 		} else {
 			eventsSet.add(id);
@@ -220,8 +228,10 @@
 
 	// Prune orphan tier IDs when available tiers change (e.g. after event deselected and tiers re-fetched)
 	$effect(() => {
+		if (!tiersQuery.data) return;
 		// A partial list cannot prove that a selected tier is an orphan.
-		if (!tiersQuery.data || tiersQuery.data.incompleteEventIds.length > 0) return;
+		if (tiersQuery.data.incompleteEventIds.length > 0 && !pruneNextResult) return;
+		pruneNextResult = false;
 		const validTierIds = new Set(tiersQuery.data.tiers.map((t) => t.id).filter(Boolean));
 		const staleIds = [...tiersSet].filter((id) => !validTierIds.has(id));
 		if (staleIds.length > 0) {
