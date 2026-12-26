@@ -57,11 +57,9 @@
 	// Search state
 	let staffSearch = $state('');
 
-	// Permissions editor state. Only the id is kept: the person is read from the
-	// staff query, so a refetch reaches the open editor.
-	let selectedStaffId = $state<string | null>(null);
-	// Counts openings, so that a save only closes the editor that sent it.
-	let editorSession = $state(0);
+	// Permissions editor state
+	let selectedStaff = $state<OrganizationStaffSchema | null>(null);
+	let permissionsEditorOpen = $state(false);
 
 	// Fetch staff
 	const staffQuery = createQuery(() => ({
@@ -119,7 +117,6 @@
 		}: {
 			staff: OrganizationStaffSchema;
 			permissions: PermissionMap;
-			session: number;
 		}) => {
 			const userId = staff.user.id;
 			if (!userId) {
@@ -138,14 +135,23 @@
 
 			return response.data;
 		},
-		onSuccess: async (_data, { session }) => {
-			// Stay in "Saving..." until the list is fresh, so that a reopened editor
-			// cannot show (and save back) the old permissions. A failed refetch
-			// resolves too: the save itself succeeded.
-			await queryClient.invalidateQueries({
-				queryKey: ['organization', organization.slug, 'staff']
-			});
-			if (session === editorSession) selectedStaffId = null;
+		onSuccess: async (saved) => {
+			const queryKey = ['organization', organization.slug, 'staff'];
+			// Write the saved row into every cached list (one per search term), so
+			// that the editor cannot open on the old permissions and save them back.
+			// An older request still in flight must not overwrite it.
+			await queryClient.cancelQueries({ queryKey });
+			queryClient.setQueriesData<{ results: OrganizationStaffSchema[] }>(
+				{ queryKey },
+				(list) =>
+					list && {
+						...list,
+						results: list.results.map((s) => (s.user.id === saved.user.id ? saved : s))
+					}
+			);
+			queryClient.invalidateQueries({ queryKey });
+			permissionsEditorOpen = false;
+			selectedStaff = null;
 		},
 		onError: (error: Error) => {
 			alert(m['orgAdmin.members.staffPermissionsFailed']({ error: error.message }));
@@ -154,28 +160,22 @@
 
 	// Derived data
 	const staff = $derived(staffQuery.data?.results || []);
-	const selectedStaff = $derived(
-		(selectedStaffId && staff.find((s) => s.user.id === selectedStaffId)) || null
-	);
 
 	// Handlers
 	function handleEditPermissions(s: OrganizationStaffSchema) {
-		editorSession += 1;
-		selectedStaffId = s.user.id ?? null;
+		selectedStaff = s;
+		permissionsEditorOpen = true;
 	}
 
 	function handleSavePermissions(permissions: PermissionMap) {
 		if (selectedStaff) {
-			updatePermissionsMutation.mutate({
-				staff: selectedStaff,
-				permissions,
-				session: editorSession
-			});
+			updatePermissionsMutation.mutate({ staff: selectedStaff, permissions });
 		}
 	}
 
 	function handleClosePermissionsEditor() {
-		selectedStaffId = null;
+		permissionsEditorOpen = false;
+		selectedStaff = null;
 	}
 </script>
 
@@ -235,11 +235,10 @@
 <!-- Permissions Editor Dialog -->
 <PermissionsEditor
 	staff={selectedStaff}
-	open={selectedStaff !== null}
+	open={permissionsEditorOpen}
 	onClose={handleClosePermissionsEditor}
 	onSave={handleSavePermissions}
-	isSaving={updatePermissionsMutation.isPending &&
-		updatePermissionsMutation.variables?.session === editorSession}
+	isSaving={updatePermissionsMutation.isPending}
 	{webhooksEnabled}
 />
 

@@ -5,7 +5,7 @@
 
 set -uo pipefail
 
-CANARY="tests/e2e/journeys/__e2e_type_gate_canary__.ts"
+CANARY="tests/e2e/journeys/__e2e_type_gate_canary__.spec.ts"
 
 cleanup() {
 	rm -f "$CANARY"
