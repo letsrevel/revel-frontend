@@ -126,7 +126,7 @@ The project uses these GitHub Actions workflows (`.github/workflows/`):
 
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
-| `ci.yml` ("CI") | Push and pull request | Prettier, ESLint, Paraglide compile, `svelte-check`, type-gate canary, file-length, no-ssr-token, compat and image audits, sharded Vitest, i18n checks, build |
+| `ci.yml` ("CI") | Push and pull request | Prettier, ESLint, Paraglide compile, `svelte-check`, type-gate canary, E2E type check and its canary, file-length, no-ssr-token, compat and image audits, sharded Vitest, i18n checks, build |
 | `build.yaml` ("Build") | Push to `main` that touches `Dockerfile`, `.dockerignore`, `package.json`, `pnpm-lock.yaml` or `patches/` | Builds the Docker image (version from `package.json`) and scans it with Trivy. It does not publish. |
 | `release.yaml` ("Release") | A merged PR from a `release/vX.Y.Z` branch | Creates the git tag and the GitHub release |
 | `publish.yaml` ("Publish") | GitHub release published (or manual dispatch) | Builds the multi-arch image and pushes it to GHCR. It tags `vX.Y.Z` and `X.Y.Z`. It moves `latest` only when the version is the highest release. |

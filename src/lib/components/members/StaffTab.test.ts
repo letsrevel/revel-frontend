@@ -68,6 +68,16 @@ const editButton = () => screen.findByRole('button', { name: 'Edit permissions f
 const checkbox = () => screen.getByRole('checkbox', { name: 'Manage Members' });
 const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
+/**
+ * A real click on the overlay. The coordinates put it outside the dialog, whose jsdom rect is all
+ * zeros, and bits-ui handles an outside click 10 ms later.
+ */
+async function clickOverlay(user: ReturnType<typeof userEvent.setup>) {
+	const target = document.querySelector('[data-dialog-overlay]') as HTMLElement;
+	await user.pointer({ keys: '[MouseLeft]', target, coords: { clientX: 10, clientY: 10 } });
+	await new Promise((resolve) => setTimeout(resolve, 50));
+}
+
 async function grantAndSave(user: ReturnType<typeof userEvent.setup>) {
 	await user.click(await editButton());
 	await user.click(await screen.findByRole('checkbox', { name: 'Manage Members' }));
@@ -111,10 +121,22 @@ describe('StaffTab permissions save', () => {
 		expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled();
 		expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
 		await user.keyboard('{Escape}');
-		await user.click(document.querySelector('[data-dialog-overlay]') as HTMLElement);
+		await clickOverlay(user);
 		expect(screen.getByRole('dialog')).toBeInTheDocument();
 
 		answer();
+		await closed();
+	});
+
+	it('closes on an outside click when no save is pending', async () => {
+		arrangeSilentRefetch();
+		renderTab();
+		const user = userEvent.setup();
+		await user.click(await editButton());
+		await screen.findByRole('dialog');
+
+		await clickOverlay(user);
+
 		await closed();
 	});
 
