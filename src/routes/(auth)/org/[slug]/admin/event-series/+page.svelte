@@ -4,8 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { PageData } from './$types';
-	import type { EventSeriesInListSchema } from '$lib/api/generated/types.gen';
-	import { Repeat, Calendar, Edit, Eye, Tag, Plus, Folder } from '@lucide/svelte';
+	import { Repeat, Edit, Eye, Tag, Plus, Folder } from '@lucide/svelte';
 	import { getImageUrl } from '$lib/utils/url';
 	import NewSeriesPickerDialog from '$lib/components/event-series/admin/NewSeriesPickerDialog.svelte';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
@@ -51,16 +50,6 @@
 				series_slug: seriesSlug
 			})
 		);
-	}
-
-	/**
-	 * Get event count for a series (from events array length, if present)
-	 */
-	function getEventCount(series: EventSeriesInListSchema): number {
-		if ('events' in series && Array.isArray(series.events)) {
-			return series.events.length;
-		}
-		return 0;
 	}
 </script>
 
@@ -188,15 +177,6 @@
 								{#if series.tags.length > 3}
 									<MoreTagsPopover tags={series.tags.slice(3)} />
 								{/if}
-							</div>
-						{/if}
-
-						<!-- Event Count (if available) -->
-						{#if getEventCount(series) > 0}
-							<div class="flex items-center gap-2 text-sm text-muted-foreground">
-								<Calendar class="h-4 w-4" aria-hidden="true" />
-								{getEventCount(series)}
-								{getEventCount(series) === 1 ? 'event' : 'events'}
 							</div>
 						{/if}
 

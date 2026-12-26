@@ -3,8 +3,6 @@ import {
 	buildEditorUpdateData,
 	buildEventCreateData,
 	buildRecurringTemplateCreateData,
-	buildWizardStep1UpdateData,
-	buildWizardStep2UpdateData,
 	type EventFormPayloadData
 } from './event-payload';
 import { toISOString } from '$lib/utils/datetime';
@@ -207,8 +205,6 @@ describe('buildRecurringTemplateCreateData', () => {
 //     `public_pronoun_distribution` fields must never appear at the top level.
 describe('visibility_settings write semantics', () => {
 	const builders = {
-		'wizard step 1': (f: EventFormPayloadData) => buildWizardStep1UpdateData(f),
-		'wizard step 2': (f: EventFormPayloadData) => buildWizardStep2UpdateData(f),
 		editor: (f: EventFormPayloadData) => buildEditorUpdateData(f, START_ISO),
 		'recurring template': (f: EventFormPayloadData) =>
 			buildRecurringTemplateCreateData(f, NAME, START_ISO, CITY_ID)
@@ -273,8 +269,6 @@ describe('visibility_settings write semantics', () => {
 // collecting ticket-holder names.
 describe('require_ticket_names write semantics', () => {
 	const builders = {
-		'wizard step 1': (f: EventFormPayloadData) => buildWizardStep1UpdateData(f),
-		'wizard step 2': (f: EventFormPayloadData) => buildWizardStep2UpdateData(f),
 		editor: (f: EventFormPayloadData) => buildEditorUpdateData(f, START_ISO),
 		'recurring template': (f: EventFormPayloadData) =>
 			buildRecurringTemplateCreateData(f, NAME, START_ISO, CITY_ID)
@@ -297,8 +291,6 @@ describe('require_ticket_names write semantics', () => {
 // override on every unrelated save.
 describe('place-of-supply write semantics (is_virtual / vat_country_code)', () => {
 	const builders = {
-		'wizard step 1': (f: EventFormPayloadData) => buildWizardStep1UpdateData(f),
-		'wizard step 2': (f: EventFormPayloadData) => buildWizardStep2UpdateData(f),
 		editor: (f: EventFormPayloadData) => buildEditorUpdateData(f, START_ISO),
 		'recurring template': (f: EventFormPayloadData) =>
 			buildRecurringTemplateCreateData(f, NAME, START_ISO, CITY_ID)
@@ -342,8 +334,6 @@ describe('buildEditorUpdateData max_tickets_per_user', () => {
 // the API refuses `null` for it, and an omitted value keeps the stored one.
 describe('check-in lead write semantics', () => {
 	const builders = {
-		'wizard step 1': (f: EventFormPayloadData) => buildWizardStep1UpdateData(f),
-		'wizard step 2': (f: EventFormPayloadData) => buildWizardStep2UpdateData(f),
 		editor: (f: EventFormPayloadData) => buildEditorUpdateData(f, START_ISO),
 		'recurring template': (f: EventFormPayloadData) =>
 			buildRecurringTemplateCreateData(f, NAME, START_ISO, CITY_ID)

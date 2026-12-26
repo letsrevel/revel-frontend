@@ -255,7 +255,7 @@ COMPOSITED_PAIRS = [
     ("primary", 1, "primary", 0.10, "card", 4.5, BOTH, "tag chip label on a card"),
     # Stat/banner tints. AttendeeStats keeps an opaque bg-card UNDER the success
     # tint precisely because the same tint over --background measures 4.39:1.
-    ("success", 1, "success", 0.10, "card", 4.5, BOTH, "AttendeeStats/EventWizard success stat (opaque card layer)"),
+    ("success", 1, "success", 0.10, "card", 4.5, BOTH, "AttendeeStats success stat (opaque card layer)"),
     ("highlight-foreground", 1, "highlight", 0.10, "background", 4.5, ("light",), "AttendeeStats maybe stat"),
     ("highlight", 1, "highlight", 0.10, "background", 4.5, ("dark",), "AttendeeStats maybe stat"),
     ("destructive-text", 1, "destructive", 0.10, "background", 4.5, ("light",), "AttendeeStats no stat"),

@@ -516,7 +516,7 @@
 						schedule={event.schedule}
 						eventStart={event.start}
 						timezone={event.timezone}
-						place={event.city?.name}
+						place={(event.venue?.city ?? event.city)?.name}
 					/>
 
 					{#if data.isAuthenticated}
