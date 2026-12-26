@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.67.0] - 2026-12-26
+
 ### Added
 - Staff now see a warning when they check in a banned person, sell them a ticket at the door, or create or change an RSVP for them.
   - The action goes through, and staff decide what to do.
