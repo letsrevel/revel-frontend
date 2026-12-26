@@ -81,6 +81,7 @@ Individual checks (also available separately):
   reporting "0 errors" over an empty program. `tsconfig.json` now sets
   `disableSizeLimit: true`. **Never treat a green run or the scanned-file count as
   evidence the gate works; only an injected error is decisive.**
+- `make types-e2e` - Type check of `tests/e2e` with its own `tsconfig.json`; `make types-e2e-canary` asserts that it can fail
 - `make i18n-check` - Translation file validation
 - `make file-length` - Source file line count enforcement (Svelte: 750, TS/JS: 500)
 

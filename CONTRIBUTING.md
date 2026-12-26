@@ -22,7 +22,7 @@ Detailed setup, deployment, and operational guides live in [`docs/runbooks/`](./
 
 ## Workflow
 
-1. Branch from `main`: `feature/<short-name>` or `fix/<short-name>`.
+1. Branch from `main`: `feature/<short-name>` or `fix/<short-name>`. A branch that collects several pull requests before it goes to `main` is named `integration/<short-name>`: CI also runs on pushes to it.
 2. Make changes. Keep commits focused; use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`).
 3. Run the quality gate locally:
    ```bash

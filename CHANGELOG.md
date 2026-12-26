@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Event structured data and the timezone notes on the event page now name the venue's city, as the rest of the page does, and structured data also gives the venue's street address. (#1552)
 - The static sitemap no longer lists the login and register pages, which search engines are told not to index. (#1559)
 - Organization pages, poll pages and `/events/{id}` pages with `null` or `undefined` in the address now answer "not found" without a request to the backend. (#1479)
+- The staff permissions editor no longer shows the old permissions when you reopen it right after a save. (#744)
+  - The editor also stays open until the save ends.
 
 ## [2.67.0] - 2026-12-26
 

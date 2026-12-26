@@ -112,10 +112,12 @@ revel-backend
 .playwright-mcp/
 screenshots/
 
-# Temporary fixtures written by scripts/check-type-gate-armed.sh. The script
-# removes them on exit; these entries only matter if a run is hard-killed.
+# Temporary fixtures written by scripts/check-type-gate-armed.sh and
+# scripts/check-e2e-type-gate-armed.sh. The scripts remove them on exit; these
+# entries only matter if a run is hard-killed.
 src/lib/__type_gate_canary__.ts
 src/routes/__TypeGateCanary__.svelte
+tests/e2e/journeys/__e2e_type_gate_canary__.spec.ts
 
 # Local brand styleguide PDF (working asset, never committed)
 /Revel_Digital-Styleguide.pdf

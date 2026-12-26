@@ -112,9 +112,12 @@
 	// Update staff permissions mutation
 	const updatePermissionsMutation = createMutation(() => ({
 		mutationFn: async ({
+			slug,
 			staff,
 			permissions
 		}: {
+			// The organization at submit time: the prop can change while the save is pending.
+			slug: string;
 			staff: OrganizationStaffSchema;
 			permissions: PermissionMap;
 		}) => {
@@ -124,7 +127,7 @@
 			}
 
 			const response = await organizationadminmembersUpdateStaffPermissions({
-				path: { slug: organization.slug, user_id: userId },
+				path: { slug, user_id: userId },
 				body: { default: permissions },
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
@@ -135,10 +138,21 @@
 
 			return response.data;
 		},
-		onSuccess: () => {
-			queryClient.invalidateQueries({
-				queryKey: ['organization', organization.slug, 'staff']
-			});
+		onSuccess: async (saved, { slug }) => {
+			const queryKey = ['organization', slug, 'staff'];
+			// Write the saved row into every cached list (one per search term), so
+			// that the editor cannot open on the old permissions and save them back.
+			// An older request still in flight must not overwrite it.
+			await queryClient.cancelQueries({ queryKey });
+			queryClient.setQueriesData<{ results: OrganizationStaffSchema[] }>(
+				{ queryKey },
+				(list) =>
+					list && {
+						...list,
+						results: list.results.map((s) => (s.user.id === saved.user.id ? saved : s))
+					}
+			);
+			queryClient.invalidateQueries({ queryKey });
 			permissionsEditorOpen = false;
 			selectedStaff = null;
 		},
@@ -158,7 +172,11 @@
 
 	function handleSavePermissions(permissions: PermissionMap) {
 		if (selectedStaff) {
-			updatePermissionsMutation.mutate({ staff: selectedStaff, permissions });
+			updatePermissionsMutation.mutate({
+				slug: organization.slug,
+				staff: selectedStaff,
+				permissions
+			});
 		}
 	}
 
