@@ -13001,7 +13001,7 @@
 	"mcp.launchpad.cta": "See how to connect",
 	"poweredByLine.text": "Powered by Revel. Organizing something yourself?",
 	"poweredByLine.link": "See how it works",
-	"staffSave.outcomeUnknown": "We got no clear answer from the server. Check whether this was saved before you try again.",
+	"staffSave.outcomeUnknown": "We got no clear answer from the server. Reload the page and check whether this was saved before you try again.",
 	"bannedBuyer": {
 		"fromOrganization": "from {organization}",
 		"fromYourOrganization": "from your organization",

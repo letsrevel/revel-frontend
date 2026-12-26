@@ -13001,7 +13001,7 @@
 	"mcp.launchpad.cta": "So verbindest du ihn",
 	"poweredByLine.text": "Bereitgestellt von Revel. Organisierst du selbst etwas?",
 	"poweredByLine.link": "So funktioniert es",
-	"staffSave.outcomeUnknown": "Der Server hat keine klare Antwort gegeben. Prüfe, ob die Änderung gespeichert wurde, bevor du es erneut versuchst.",
+	"staffSave.outcomeUnknown": "Der Server hat keine klare Antwort gegeben. Lade die Seite neu und prüfe, ob die Änderung gespeichert wurde, bevor du es erneut versuchst.",
 	"bannedBuyer": {
 		"fromOrganization": "für {organization}",
 		"fromYourOrganization": "für deine Organisation",

@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The warning about a banned person now names the organization, also when staff confirm a payment.
-- When a door sale or an RSVP is refused, for example because the event is cancelled or finished, the message now says what was not saved and why. When the server gives no clear answer, the message asks staff to check before they try again.
+- When a door sale or an RSVP is refused, for example because the event is cancelled or finished, the message now says what was not saved and why. When the server gives no clear answer, the message asks staff to reload the page and check before they try again.
 - Changing or deleting an RSVP on the attendees page now updates the list without a full page reload.
 - The invitation option to exceed the attendee limit now says that it applies to RSVP events only.
 - Notification settings now also warn owners and staff when the alert for disputed payments is off.

@@ -149,8 +149,6 @@
 		},
 		onError: (error: Error) => {
 			toastStaffSaveError(error, m['attendeesAdmin.error_failedToUpdate']());
-			// A lost response can hide a change the server made.
-			invalidateAll();
 		}
 	}));
 
@@ -176,7 +174,6 @@
 		},
 		onError: (error: Error) => {
 			toastStaffSaveError(error, m['attendeesAdmin.error_failedToDelete']());
-			invalidateAll();
 		}
 	}));
 
@@ -251,7 +248,6 @@
 		},
 		onError: (error: Error) => {
 			toastStaffSaveError(error, m['attendeesAdmin.createError']());
-			invalidateAll();
 		}
 	}));
 

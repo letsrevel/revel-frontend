@@ -233,8 +233,6 @@
 			// Clear any prior success box so a failed sale can't read as issued.
 			lastResult = null;
 			toastStaffSaveError(err, m['orgAdmin.seating.boxOffice.sellFailedToast']());
-			// A lost response can hide a sale the server made.
-			queryClient.invalidateQueries({ queryKey: ['seating-availability', eventId] });
 		}
 	}));
 

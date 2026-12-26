@@ -13011,7 +13011,7 @@
 	"mcp.launchpad.cta": "Scopri come collegarlo",
 	"poweredByLine.text": "Realizzato con Revel. Organizzi qualcosa anche tu?",
 	"poweredByLine.link": "Scopri come funziona",
-	"staffSave.outcomeUnknown": "Non abbiamo ricevuto una risposta chiara dal server. Controlla se è stato salvato prima di riprovare.",
+	"staffSave.outcomeUnknown": "Non abbiamo ricevuto una risposta chiara dal server. Ricarica la pagina e controlla se è stato salvato prima di riprovare.",
 	"bannedBuyer": {
 		"fromOrganization": "da {organization}",
 		"fromYourOrganization": "dalla tua organizzazione",

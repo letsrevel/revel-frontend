@@ -141,16 +141,18 @@ describe('BoxOfficeSellPanel sale result', () => {
 	it.each([
 		['a server failure', { error: { detail: 'Oops' }, response: { status: 502 } }],
 		['a lost response', { error: new TypeError('Failed to fetch') }]
-	])('after %s, asks staff to check and refreshes the seats', async (_case, answer) => {
+	])('after %s, asks staff to check and keeps the form', async (_case, answer) => {
 		vi.mocked(eventadminseatingBoxOfficeSell).mockResolvedValue(answer as never);
 		await sell();
 
 		await waitFor(() =>
 			expect(toast.error).toHaveBeenCalledExactlyOnceWith(
-				'We got no clear answer from the server. Check whether this was saved before you try again.'
+				'We got no clear answer from the server. Reload the page and check whether this was saved before you try again.'
 			)
 		);
-		await waitFor(() => expect(eventpublicseatingGetAvailability).toHaveBeenCalledTimes(2));
+		// A refetch during an outage would replace the form with a load error.
+		expect(eventpublicseatingGetAvailability).toHaveBeenCalledOnce();
+		expect(screen.getByRole('textbox', { name: /email/i })).toHaveValue('ada@example.com');
 	});
 
 	it('names the organization of the sale when it changes before the answer', async () => {

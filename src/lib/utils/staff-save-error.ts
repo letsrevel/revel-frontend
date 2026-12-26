@@ -19,7 +19,8 @@ export class StaffSaveError extends Error {
 
 /**
  * Toast a failed staff change: `refusedTitle` plus the reason when the server
- * refused it, else a text that asks staff to check before they try again.
+ * refused it, else a text that asks staff to reload and check. No automatic
+ * refresh: during an outage it would replace the page with an error.
  */
 export function toastStaffSaveError(error: unknown, refusedTitle: string): void {
 	if (error instanceof StaffSaveError && error.refused) {
