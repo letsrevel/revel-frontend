@@ -5992,9 +5992,13 @@ export type OrganizationTokenFilterSchema = {
      */
     organization_id?: string | null;
     /**
-     * Membership Pass
+     * Grants Membership
      */
-    membership_pass?: boolean | null;
+    grants_membership?: boolean | null;
+    /**
+     * Grants Staff Status
+     */
+    grants_staff_status?: boolean | null;
 };
 
 /**
@@ -16372,6 +16376,10 @@ export type CheckInResponseSchema = {
     private_note?: string | null;
     membership?: CheckInMembershipSchema | null;
     /**
+     * Holder Banned
+     */
+    holder_banned: boolean;
+    /**
      * Group Size
      */
     group_size?: number | null;
@@ -16789,6 +16797,41 @@ export type RsvpDetailSchema = {
 };
 
 /**
+ * StaffRSVPSchema
+ *
+ * The staff answer to an RSVP that staff create or change.
+ */
+export type StaffRsvpSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Event Id
+     */
+    event_id: string;
+    user: StaffViewUserSchema;
+    status: RsvpStatus;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    membership?: MinimalOrganizationMemberSchema | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Holder Banned
+     */
+    holder_banned: boolean;
+};
+
+/**
  * RSVPCreateSchema
  *
  * Schema for creating an RSVP on behalf of a user.
@@ -17074,6 +17117,68 @@ export type SeatOverridesRequest = {
      * Release Seat Ids
      */
     release_seat_ids?: Array<string>;
+};
+
+/**
+ * StaffIssuedTicketSchema
+ *
+ * The staff answer to a box-office sale.
+ */
+export type StaffIssuedTicketSchema = {
+    user: StaffViewUserSchema;
+    tier: TicketTierSchema;
+    payment?: PaymentSchema | null;
+    /**
+     * Guest Name
+     */
+    guest_name: string;
+    seat?: MinimalSeatSchema | null;
+    membership?: MinimalOrganizationMemberSchema | null;
+    /**
+     * Price Paid
+     */
+    price_paid?: string | null;
+    discount_code?: TicketDiscountCodeSchema | null;
+    /**
+     * Discount Amount
+     */
+    discount_amount?: string | null;
+    /**
+     * Offline Refund Amount
+     */
+    offline_refund_amount?: string | null;
+    sale_source?: TicketSaleSource | null;
+    series_pass?: TicketSeriesPassSchema | null;
+    attribution?: TicketAttribution | null;
+    /**
+     * Invoice Skipped
+     */
+    invoice_skipped?: boolean;
+    membership_record?: TicketMembershipRecordSchema | null;
+    /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Status
+     */
+    status?: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Holder Banned
+     */
+    holder_banned: boolean;
 };
 
 /**
@@ -20832,12 +20937,12 @@ export type PollDetailSchema = {
  *
  * A single free-text response, optionally with the voter's identity attached.
  *
- * ``user_id`` / ``user_display_name`` / ``user_email`` are populated together
- * (all non-null) only when the viewer is allowed to see voter identity:
+ * ``user_id`` is non-null only when the viewer is allowed to see voter identity:
  * staff on a poll with ``staff_anonymous=False``, or non-staff on a poll
- * with ``public_anonymous=False``. Otherwise all three are ``None`` —
- * consumers can branch on ``user_id`` to decide whether to render the
- * voter strip.
+ * with ``public_anonymous=False``. Otherwise all three identity fields are
+ * ``None`` — consumers can branch on ``user_id`` to decide whether to render
+ * the voter strip. ``user_email`` is for staff only; for a non-staff viewer
+ * ``user_display_name`` is ``None`` when the voter has no name or the name holds an email address.
  */
 export type PollFreeTextResponseSchema = {
     /**
@@ -20967,6 +21072,9 @@ export type PollVoteSchema = {
  * PollVoterSchema
  *
  * A single voter's identity, attached to an MC option when the viewer may see it.
+ *
+ * ``user_email`` is for staff only; for a non-staff viewer ``user_display_name`` is
+ * ``None`` when the voter has no name or the name holds an email address.
  */
 export type PollVoterSchema = {
     /**
@@ -26183,9 +26291,13 @@ export type OrganizationadmintokensListOrganizationTokensData = {
          */
         organization_id?: string | null;
         /**
-         * Membership Pass
+         * Grants Membership
          */
-        membership_pass?: boolean | null;
+        grants_membership?: boolean | null;
+        /**
+         * Grants Staff Status
+         */
+        grants_staff_status?: boolean | null;
         /**
          * Search
          */
@@ -38269,9 +38381,11 @@ export type EventadminrsvpsCreateRsvpData = {
 
 export type EventadminrsvpsCreateRsvpErrors = {
     /**
+     * Response
+     *
      * Bad Request
      */
-    400: InvitationRequiredErrorSchema;
+    400: InvitationRequiredErrorSchema | ErrorDetail;
     /**
      * Unauthorized
      */
@@ -38292,7 +38406,7 @@ export type EventadminrsvpsCreateRsvpResponses = {
     /**
      * OK
      */
-    200: RsvpDetailSchema;
+    200: StaffRsvpSchema;
 };
 
 export type EventadminrsvpsCreateRsvpResponse = EventadminrsvpsCreateRsvpResponses[keyof EventadminrsvpsCreateRsvpResponses];
@@ -38399,6 +38513,10 @@ export type EventadminrsvpsUpdateRsvpData = {
 
 export type EventadminrsvpsUpdateRsvpErrors = {
     /**
+     * Bad Request
+     */
+    400: ErrorDetail;
+    /**
      * Unauthorized
      */
     401: ErrorDetail;
@@ -38418,7 +38536,7 @@ export type EventadminrsvpsUpdateRsvpResponses = {
     /**
      * OK
      */
-    200: RsvpDetailSchema;
+    200: StaffRsvpSchema;
 };
 
 export type EventadminrsvpsUpdateRsvpResponse = EventadminrsvpsUpdateRsvpResponses[keyof EventadminrsvpsUpdateRsvpResponses];
@@ -38839,7 +38957,7 @@ export type EventadminseatingBoxOfficeSellResponses = {
     /**
      * OK
      */
-    200: AdminTicketSchema;
+    200: StaffIssuedTicketSchema;
 };
 
 export type EventadminseatingBoxOfficeSellResponse = EventadminseatingBoxOfficeSellResponses[keyof EventadminseatingBoxOfficeSellResponses];

@@ -1,6 +1,10 @@
 import type { CheckInResponseSchema } from '$lib/api/generated/types.gen';
 import * as m from '$lib/paraglide/messages.js';
 import { staffViewDisplayName } from '$lib/utils/user-display';
+import {
+	bannedHolderMessage,
+	warnBannedHolder
+} from '$lib/components/tickets/banned-holder-warning';
 import { membershipCalloutFrom, type ScanMembershipCallout } from './scan-membership';
 
 /**
@@ -12,6 +16,8 @@ export interface ScanNote {
 	/** The private staff note. */
 	body: string;
 	membership: ScanMembershipCallout | null;
+	/** Set when the person is banned: the lasting warning, repeated after the dialog closes. */
+	bannedWarning: string | null;
 }
 
 interface ScanNoteOptions {
@@ -21,6 +27,16 @@ interface ScanNoteOptions {
 	 * because the preview cannot carry it.
 	 */
 	previewedNote?: string | null;
+	/** Named in the banned warning. */
+	organizationName?: string | null;
+}
+
+/** The banned warning of a check-in result, or null when the person is not banned. */
+function bannedCheckInWarning(
+	result: CheckInResponseSchema,
+	organizationName: string | null | undefined
+): string | null {
+	return result.holder_banned ? bannedHolderMessage('checkIn', organizationName) : null;
 }
 
 /**
@@ -38,8 +54,27 @@ export function scanNoteFrom(
 	return {
 		name: staffViewDisplayName(result.user, m['memberVerify.unknownMember']()),
 		body: note,
-		membership: membershipCalloutFrom(result.membership)
+		membership: membershipCalloutFrom(result.membership),
+		bannedWarning: bannedCheckInWarning(result, options.organizationName)
 	};
+}
+
+/**
+ * Raise the lasting banned warning of a check-in result, if any. Skip it while a
+ * note dialog opens: the dialog shows the warning, and `warnFromNote` repeats it
+ * after the close.
+ */
+export function warnIfBannedCheckIn(
+	result: CheckInResponseSchema,
+	organizationName: string | null | undefined
+): void {
+	const warning = bannedCheckInWarning(result, organizationName);
+	if (warning) warnBannedHolder(warning, staffViewDisplayName(result.user));
+}
+
+/** The banned warning of a note dialog that staff just closed. */
+export function warnFromNote(note: ScanNote | null): void {
+	if (note?.bannedWarning) warnBannedHolder(note.bannedWarning, note.name);
 }
 
 /** The membership line for the non-blocking check-in toast ("Day member, valid until ..."), or null. */

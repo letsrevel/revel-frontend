@@ -48,6 +48,7 @@
 				<DialogTitle>{m['scanNote.checkedInTitle']({ name: shown.name })}</DialogTitle>
 				<DialogDescription>{description}</DialogDescription>
 			</DialogHeader>
+			<ScanCallout title={m['memberStatus.banned']()} body={shown.bannedWarning} plain />
 			<ScanCallout title={m['scanNote.label']()} body={shown.body} />
 			{#if shown.membership}
 				<ScanCallout

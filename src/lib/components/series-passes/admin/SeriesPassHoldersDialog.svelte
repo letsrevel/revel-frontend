@@ -9,7 +9,10 @@
 	import { seriesPassQueryKeys, invalidateAdminPasses } from '$lib/queries/series-passes';
 	import { createQuery, createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { onDestroy } from 'svelte';
-	import { warnBannedHolder } from '$lib/components/tickets/banned-holder-warning';
+	import {
+		bannedHolderMessage,
+		warnBannedHolder
+	} from '$lib/components/tickets/banned-holder-warning';
 	import {
 		Dialog,
 		DialogContent,
@@ -36,13 +39,16 @@
 		seriesId: string;
 		pass: SeriesPassSchema;
 		accessToken: string | null;
+		/** Named in the banned warning. */
+		organizationName?: string | null;
 		onClose: () => void;
 	}
 
-	const { seriesId, pass, accessToken, onClose }: Props = $props();
+	const { seriesId, pass, accessToken, organizationName, onClose }: Props = $props();
 
 	const queryClient = useQueryClient();
 	const passId = $derived(pass.id ?? '');
+	const bannedMessage = $derived(bannedHolderMessage('passPayment', organizationName));
 
 	let debouncedSearch = $state('');
 	let currentPage = $state(1);
@@ -97,7 +103,7 @@
 		holderToConfirm = null;
 		await new Promise((resolve) => setTimeout(resolve, DIALOG_EXIT_MS));
 		// Staff can close this dialog while the request runs; a toast outlives it.
-		if (closed) warnBannedHolder(m['bannedBuyer.passWarning'](), name);
+		if (closed) warnBannedHolder(bannedMessage, name);
 		else bannedHolders.push({ id, name });
 	}
 
@@ -188,7 +194,7 @@
 			>
 				<ToneTile tone="warning" size="sm" icon={TriangleAlert} />
 				<div>
-					<p class="font-medium">{m['bannedBuyer.passWarning']()}</p>
+					<p class="font-medium">{bannedMessage}</p>
 					<p class="text-muted-foreground">{banned.name}</p>
 				</div>
 			</div>

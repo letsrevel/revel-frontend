@@ -82,7 +82,7 @@ describe('admin tickets page: banned holder warning', () => {
 
 		await waitFor(() => expect(toast.warning).toHaveBeenCalledOnce());
 		expect(toast.warning).toHaveBeenCalledWith(
-			expect.stringMatching(/this person is banned from your organization: keep the ticket/i),
+			expect.stringMatching(/this person is banned from Org: keep the ticket/i),
 			{ description: 'Alex Doe · Sam Guest', duration: Number.POSITIVE_INFINITY, closeButton: true }
 		);
 	});
@@ -92,6 +92,8 @@ describe('admin tickets page: banned holder warning', () => {
 
 		// The dialog closes in the same success handler that would raise the warning.
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+		// The warning comes 200 ms late: wait longer, or this cannot fail.
+		await new Promise((resolve) => setTimeout(resolve, 350));
 		expect(toast.warning).not.toHaveBeenCalled();
 	});
 });

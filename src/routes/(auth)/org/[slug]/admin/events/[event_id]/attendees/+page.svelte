@@ -21,7 +21,12 @@
 		blacklistBodyForHolder,
 		requestCreateBlacklistEntry
 	} from '$lib/utils/blacklist-request';
-	import { rsvpCreateErrorMessage } from '$lib/components/attendees/rsvp-create-error';
+	import { rsvpCreateErrorReason } from '$lib/components/attendees/rsvp-create-error';
+	import {
+		bannedHolderMessage,
+		warnBannedHolder
+	} from '$lib/components/tickets/banned-holder-warning';
+	import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
 	import { Users, ChevronLeft, ChevronRight, UserPlus } from '@lucide/svelte';
 	import { Button } from '$lib/components/ui/button';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
@@ -35,7 +40,11 @@
 	import AttendeeCardList from '$lib/components/attendees/AttendeeCardList.svelte';
 	import EditRsvpDialog from '$lib/components/attendees/EditRsvpDialog.svelte';
 	import CreateRsvpDialog from '$lib/components/attendees/CreateRsvpDialog.svelte';
-	import type { BlacklistCreateSchema, RsvpDetailSchema } from '$lib/api/generated/types.gen';
+	import type {
+		BlacklistCreateSchema,
+		RsvpDetailSchema,
+		StaffRsvpSchema
+	} from '$lib/api/generated/types.gen';
 	import * as m from '$lib/paraglide/messages.js';
 
 	const { data }: { data: PageData } = $props();
@@ -88,6 +97,18 @@
 		return { yesCount, maybeCount, noCount, total: data.totalCount };
 	});
 
+	/** Report a saved RSVP: the banned warning replaces the success toast. */
+	function reportSaved(saved: StaffRsvpSchema | undefined): void {
+		if (saved?.holder_banned) {
+			warnBannedHolder(
+				bannedHolderMessage('rsvp', data.organization.name),
+				staffViewDisplayName(saved.user)
+			);
+		} else {
+			toast.success(m['attendeesAdmin.createSuccess']());
+		}
+	}
+
 	// Update RSVP mutation
 	const updateRsvpMutation = createMutation(() => ({
 		mutationFn: async ({
@@ -106,21 +127,22 @@
 			});
 
 			if (response.error) {
-				throw new Error(m['attendeesAdmin.error_failedToUpdate']());
+				throw new Error(extractApiErrorDetail(response.error) ?? undefined);
 			}
 
 			return response.data;
 		},
-		onSuccess: () => {
-			// Close modal
+		onSuccess: (saved) => {
 			showEditModal = false;
 			editingRsvp = null;
-
-			// Reload page to refresh data
-			window.location.reload();
+			reportSaved(saved);
+			// Not a page reload: that would remove a lasting warning.
+			invalidateAll();
 		},
 		onError: (error: Error) => {
-			alert(`${m['attendeesAdmin.error_failedToUpdate']()}: ${error.message}`);
+			toast.error(m['attendeesAdmin.error_failedToUpdate'](), {
+				description: error.message || undefined
+			});
 		}
 	}));
 
@@ -133,21 +155,21 @@
 			});
 
 			if (response.error) {
-				throw new Error(m['attendeesAdmin.error_failedToDelete']());
+				throw new Error(extractApiErrorDetail(response.error) ?? undefined);
 			}
 
 			return response.data;
 		},
 		onSuccess: () => {
-			// Close dialog
 			showDeleteDialog = false;
 			deletingRsvp = null;
-
-			// Reload page
-			window.location.reload();
+			toast.success(m['attendeesAdmin.deleteSuccess']());
+			invalidateAll();
 		},
 		onError: (error: Error) => {
-			alert(`${m['attendeesAdmin.error_failedToDelete']()}: ${error.message}`);
+			toast.error(m['attendeesAdmin.error_failedToDelete'](), {
+				description: error.message || undefined
+			});
 		}
 	}));
 
@@ -209,18 +231,18 @@
 			});
 
 			if (response.error) {
-				throw new Error(rsvpCreateErrorMessage(response.error));
+				throw new Error(rsvpCreateErrorReason(response.error));
 			}
 
 			return response.data;
 		},
-		onSuccess: () => {
+		onSuccess: (saved) => {
 			showCreateRsvpModal = false;
-			toast.success(m['attendeesAdmin.createSuccess']());
+			reportSaved(saved);
 			invalidateAll();
 		},
 		onError: (error: Error) => {
-			toast.error(error.message);
+			toast.error(m['attendeesAdmin.createError'](), { description: error.message || undefined });
 		}
 	}));
 

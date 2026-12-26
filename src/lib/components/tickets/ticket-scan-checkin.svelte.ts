@@ -11,7 +11,12 @@ import { isSeriesPassCode } from '$lib/utils/series-pass-qr';
 import { isMemberCode, normalizeMemberCode } from '$lib/utils/member-qr';
 import { classifyCheckInResponse } from '$lib/utils/check-in-scan';
 import type { ScanNote } from '$lib/components/checkin/scan-note';
-import { checkInMembershipLine, scanNoteFrom } from '$lib/components/checkin/scan-note';
+import {
+	checkInMembershipLine,
+	scanNoteFrom,
+	warnFromNote,
+	warnIfBannedCheckIn
+} from '$lib/components/checkin/scan-note';
 import { groupSizeOf } from './ticket-group';
 import { ScanError } from './scan-error';
 import { CheckInWindowError, checkInWindowTitle } from './check-in-window';
@@ -31,6 +36,7 @@ interface Options {
 	getAccessToken: () => string | null | undefined;
 	/** The event's IANA timezone, for the check-in window times. */
 	getTimeZone?: () => string | null | undefined;
+	getOrganizationName?: () => string | null | undefined;
 }
 
 /**
@@ -66,7 +72,6 @@ function checkInScanFailureMessage(err: unknown): string {
 /**
  * The whole scan → check-in flow for the event tickets admin page: the QR
  * scanner modal, the confirm dialog, and the membership-card report.
- *
  * Extracted from the route (same factory idiom as `createTicketMemberAdmin` and
  * `createTicketCancelRefundAdmin`) because that file sits within a dozen lines of
  * the 750-line Svelte cap and the `member:` namespace could not fit inside it.
@@ -161,10 +166,16 @@ export function createTicketScanCheckIn(opts: Options) {
 			// A membership alone goes into the check-in toast instead.
 			const outcome = classifyCheckInResponse(data);
 			const viaDialog = !!ticketToCheckIn;
+			const organizationName = opts.getOrganizationName?.();
 			scanNote =
 				outcome.kind === 'checked_in'
-					? scanNoteFrom(outcome.result, { previewedNote: ticketToCheckIn?.private_note })
+					? scanNoteFrom(outcome.result, {
+							previewedNote: ticketToCheckIn?.private_note,
+							organizationName
+						})
 					: null;
+			if (outcome.kind === 'checked_in' && !scanNote)
+				warnIfBannedCheckIn(outcome.result, organizationName);
 			if (viaDialog && outcome.kind === 'checked_in' && !scanNote) {
 				// Scan-initiated check-ins toast through routeScanOutcome; the confirm
 				// dialog path has no toast of its own, so only add one when it has news.
@@ -470,6 +481,7 @@ export function createTicketScanCheckIn(opts: Options) {
 			return scanNote;
 		},
 		dismissScanNote(): void {
+			warnFromNote(scanNote);
 			scanNote = null;
 		},
 		get memberReport() {

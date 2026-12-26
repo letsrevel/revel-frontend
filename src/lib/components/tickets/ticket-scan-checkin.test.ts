@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const payloadMock = vi.hoisted(() => vi.fn());
 const toastSuccess = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
+const toastWarning = vi.hoisted(() => vi.fn());
 /** When set, the mutation stand-in fails with this error. */
 const mutationError = vi.hoisted(() => ({ current: null as Error | null }));
 
@@ -10,7 +11,9 @@ vi.mock('$lib/api', () => ({
 	eventadminticketsCheckInTicket: vi.fn(),
 	eventadminticketsGetTicket: vi.fn()
 }));
-vi.mock('svelte-sonner', () => ({ toast: { success: toastSuccess, error: toastError } }));
+vi.mock('svelte-sonner', () => ({
+	toast: { success: toastSuccess, error: toastError, warning: toastWarning }
+}));
 vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn() }));
 // A mutation stand-in: `mutate` resolves to the scripted check-in payload and
 // fires the mutation-level then the call-level onSuccess, like TanStack does.
@@ -507,5 +510,148 @@ describe('createTicketScanCheckIn group ticket (#1770)', () => {
 			expect(flow.showCheckInDialog).toBe(false);
 			expect(payloadMock).toHaveBeenCalled();
 		});
+	});
+});
+
+describe('createTicketScanCheckIn banned holder', () => {
+	const TICKET_SCAN = '22222222-2222-4222-8222-222222222222';
+	const MEMBER_SCAN = 'member:33333333-3333-4333-8333-333333333333';
+	const WARNING =
+		'Checked in. This person is banned from Night Club. You decide whether they can stay.';
+	const lasting = { description: 'Ada L', duration: Number.POSITIVE_INFINITY, closeButton: true };
+	const ticket = {
+		id: TICKET_SCAN,
+		status: 'active',
+		user: { first_name: 'Ada' },
+		tier: { payment_method: 'at_the_door', price_type: 'pwyc', pwyc_min: '5.00' }
+	};
+
+	function banned(extra: Record<string, unknown> = {}) {
+		return checkedIn({ holder_banned: true, ...extra });
+	}
+	function makeNamed() {
+		return createTicketScanCheckIn({
+			getEventId: () => 'evt',
+			getAccessToken: () => 'tok',
+			getOrganizationName: () => 'Night Club'
+		});
+	}
+	/** Well past the 200 ms delay of the warning, so "no warning" means none. */
+	const settle = () => vi.advanceTimersByTimeAsync(1000);
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		payloadMock.mockReset();
+		toastSuccess.mockReset();
+		toastError.mockReset();
+		toastWarning.mockReset();
+		mutationError.current = null;
+		vi.mocked(eventadminticketsGetTicket).mockReset();
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			data: ticket,
+			response: { status: 200 }
+		} as never);
+	});
+	afterEach(() => {
+		vi.clearAllTimers();
+		vi.useRealTimers();
+	});
+
+	it.each([
+		['pass', SERIES_SCAN],
+		['member-card', MEMBER_SCAN]
+	])('warns after a %s scan that checks in, and keeps the success toast', async (_k, code) => {
+		payloadMock.mockReturnValue(banned());
+		await makeNamed().handleQRScan(code);
+		await settle();
+
+		expect(toastWarning).toHaveBeenCalledExactlyOnceWith(WARNING, lasting);
+		expect(toastSuccess).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not warn when the holder is not banned', async () => {
+		payloadMock.mockReturnValue(checkedIn({ holder_banned: false }));
+		const flow = makeNamed();
+		await flow.handleQRScan(SERIES_SCAN);
+		await flow.handleQRScan(TICKET_SCAN);
+		flow.submitCheckIn('12.00');
+		await settle();
+
+		expect(toastWarning).not.toHaveBeenCalled();
+		expect(toastSuccess).toHaveBeenCalledTimes(1);
+	});
+
+	it('warns after a confirm-dialog check-in with a typed price', async () => {
+		payloadMock.mockReturnValue(banned());
+		const flow = makeNamed();
+		await flow.handleQRScan(TICKET_SCAN);
+		flow.submitCheckIn('12.00');
+		await settle();
+
+		expect(flow.showCheckInDialog).toBe(false);
+		expect(toastWarning).toHaveBeenCalledExactlyOnceWith(WARNING, lasting);
+	});
+
+	it('warns after a ticket picked in the member report', async () => {
+		payloadMock.mockReturnValue(banned());
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			data: { ...ticket, tier: { payment_method: 'free', price_type: 'fixed' } },
+			response: { status: 200 }
+		} as never);
+		await makeNamed().checkInMemberTicket(TICKET_SCAN);
+		await settle();
+
+		expect(toastWarning).toHaveBeenCalledExactlyOnceWith(WARNING, lasting);
+	});
+
+	it('holds the warning in the note dialog and repeats it once after the close', async () => {
+		payloadMock.mockReturnValue(banned({ private_note: 'Watch out' }));
+		const flow = makeNamed();
+		await flow.handleQRScan(SERIES_SCAN);
+		await settle();
+
+		expect(flow.scanNote?.bannedWarning).toBe(WARNING);
+		expect(toastWarning).not.toHaveBeenCalled();
+
+		flow.dismissScanNote();
+		flow.dismissScanNote();
+		await settle();
+		expect(toastWarning).toHaveBeenCalledExactlyOnceWith(WARNING, lasting);
+	});
+
+	it('warns at once when the confirm dialog already showed the note', async () => {
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			data: { ...ticket, private_note: 'Watch out' },
+			response: { status: 200 }
+		} as never);
+		payloadMock.mockReturnValue(banned({ private_note: 'Watch out' }));
+		const flow = makeNamed();
+		await flow.handleQRScan(TICKET_SCAN);
+		flow.submitCheckIn('12.00');
+		await settle();
+
+		expect(flow.scanNote).toBeNull();
+		expect(toastWarning).toHaveBeenCalledExactlyOnceWith(WARNING, lasting);
+	});
+
+	it('does not warn for a member report, where nothing was checked in', async () => {
+		payloadMock.mockReturnValue({ kind: 'member', holder_banned: true, tickets: [] });
+		const flow = makeNamed();
+		await flow.handleQRScan(MEMBER_SCAN);
+		await settle();
+
+		expect(flow.memberReport).not.toBeNull();
+		expect(toastWarning).not.toHaveBeenCalled();
+	});
+
+	it('says "your organization" without an organization name', async () => {
+		payloadMock.mockReturnValue(banned());
+		await make().handleQRScan(SERIES_SCAN);
+		await settle();
+
+		expect(toastWarning).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining('banned from your organization.'),
+			lasting
+		);
 	});
 });

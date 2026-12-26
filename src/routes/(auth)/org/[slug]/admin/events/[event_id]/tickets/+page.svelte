@@ -39,7 +39,10 @@
 	import RenameTicketHolderDialog from '$lib/components/tickets/RenameTicketHolderDialog.svelte';
 	import RefundTicketDialog from '$lib/components/tickets/RefundTicketDialog.svelte';
 	import AdminCancelTicketDialog from '$lib/components/tickets/AdminCancelTicketDialog.svelte';
-	import { warnBannedHolder } from '$lib/components/tickets/banned-holder-warning';
+	import {
+		bannedHolderMessage,
+		warnBannedHolder
+	} from '$lib/components/tickets/banned-holder-warning';
 	import { groupSizeOf, pwycPrefill } from '$lib/components/tickets/ticket-group';
 	import MakeMemberModal from '$lib/components/members/MakeMemberModal.svelte';
 	import MemberScanResultDialog from '$lib/components/members/MemberScanResultDialog.svelte';
@@ -92,7 +95,8 @@
 	const scanCheckIn = createTicketScanCheckIn({
 		getEventId: () => data.event.id,
 		getAccessToken: () => authStore.accessToken,
-		getTimeZone: () => data.event.timezone
+		getTimeZone: () => data.event.timezone,
+		getOrganizationName: () => data.organization.name
 	});
 
 	// Cancel + refund admin actions (organizer refunds, FE #831): routes
@@ -143,7 +147,9 @@
 				fallbackMessage: m['eventTicketsAdmin.confirmPaymentError']()
 			}),
 		onSuccess: (ticket, { holderName }) => {
-			if (ticket?.holder_banned) warnBannedHolder(m['bannedBuyer.ticketWarning'](), holderName);
+			if (ticket?.holder_banned) {
+				warnBannedHolder(bannedHolderMessage('ticketPayment', data.organization.name), holderName);
+			}
 			showConfirmPaymentDialog = false;
 			ticketToConfirm = null;
 			pwycPricePaid = '';

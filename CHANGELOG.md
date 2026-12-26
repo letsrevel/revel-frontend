@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Staff now see a warning when they check in a banned person, sell them a ticket at the door, or create or change an RSVP for them. The action goes through, and staff decide what to do. The warning stays on screen until staff close it.
+
+### Changed
+- The warning about a banned person now names the organization, also when staff confirm a payment.
+- When a door sale or an RSVP is refused, for example because the event is cancelled or finished, the message now says what was not saved and why.
+- Changing or deleting an RSVP on the attendees page now updates the list without a full page reload.
+- The invitation option to exceed the attendee limit now says that it applies to RSVP events only.
+- Notification settings now also warn owners and staff when the alert for disputed payments is off.
+- Poll results show "Name not available" for a voter without a visible name, instead of a short user id.
+
+### Fixed
+- Referrers who return from the Stripe payout setup now arrive on their referral settings page. Before, the page was not found.
+
 ## [2.66.0] - 2026-12-25
 
 ### Added

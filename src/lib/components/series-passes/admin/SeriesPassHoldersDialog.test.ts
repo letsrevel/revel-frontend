@@ -36,7 +36,7 @@ const holder = {
 	user: { first_name: 'Alex', last_name: 'Doe', display_name: 'Alex Doe', email: 'a@example.com' }
 };
 
-const WARNING = /this person is banned from your organization: keep the pass/i;
+const WARNING = /this person is banned from Org: keep the pass/i;
 
 function confirmResponse(holderBanned: boolean): never {
 	return { data: { ...holder, status: 'active', holder_banned: holderBanned } } as never;
@@ -54,7 +54,13 @@ async function confirmPayment(holderBanned: boolean): Promise<ReturnType<typeof 
 				defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
 			}),
 			component: SeriesPassHoldersDialog,
-			componentProps: { seriesId: 'series-1', pass, accessToken: 'tok', onClose: vi.fn() }
+			componentProps: {
+				seriesId: 'series-1',
+				pass,
+				accessToken: 'tok',
+				organizationName: 'Org',
+				onClose: vi.fn()
+			}
 		}
 	});
 	const user = userEvent.setup();
@@ -148,6 +154,9 @@ describe('SeriesPassHoldersDialog: banned holder warning', () => {
 		await confirmPayment(false);
 
 		await waitFor(() => expect(toast.success).toHaveBeenCalledOnce());
+		// A warning toast would come 200 ms late: wait longer, or this cannot fail.
+		await new Promise((resolve) => setTimeout(resolve, 350));
 		expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+		expect(toast.warning).not.toHaveBeenCalled();
 	});
 });
