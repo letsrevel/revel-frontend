@@ -1,3 +1,4 @@
+import { isMissingParam } from '$lib/server/missing-slug';
 import * as m from '$lib/paraglide/messages.js';
 import { error, isHttpError, isRedirect } from '@sveltejs/kit';
 import { buildSeo } from '$lib/seo';
@@ -38,6 +39,10 @@ export async function loadOrgPage(
 	{ locals, fetch, url, request, setHeaders }: OrgPageEvent,
 	slug: string
 ) {
+	if (isMissingParam(slug)) {
+		throw error(404, m['serverErrors.common.organizationNotFound']());
+	}
+
 	try {
 		// Prepare headers with authentication if user is logged in
 		const headers: HeadersInit = {};

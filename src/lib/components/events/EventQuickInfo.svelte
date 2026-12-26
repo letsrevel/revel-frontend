@@ -235,7 +235,7 @@
 				<EventTimezoneNote
 					start={event.start}
 					timeZone={event.timezone}
-					place={event.city?.name}
+					place={(event.venue?.city ?? event.city)?.name}
 					class="mt-1"
 				/>
 			{/if}

@@ -528,9 +528,6 @@
 			{formData}
 			venueCapacity={selectedVenue?.capacity ?? null}
 			onUpdate={updateFormData}
-			onBack={() => handleTabChange('details')}
-			onNext={() => handleSave(true)}
-			standalone={false}
 		/>
 	{/if}
 {/snippet}

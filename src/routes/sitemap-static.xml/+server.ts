@@ -8,8 +8,6 @@ const STATIC = [
 	{ path: '/', changefreq: 'daily', priority: '1.0' },
 	{ path: '/events', changefreq: 'hourly', priority: '0.9' },
 	{ path: '/organizations', changefreq: 'daily', priority: '0.8' },
-	{ path: '/login', changefreq: 'monthly', priority: '0.4' },
-	{ path: '/register', changefreq: 'monthly', priority: '0.4' },
 	{ path: '/legal/privacy', changefreq: 'monthly', priority: '0.3' },
 	{ path: '/legal/terms', changefreq: 'monthly', priority: '0.3' }
 ];

@@ -35,9 +35,7 @@ describe('TicketingStep — max tickets per user', () => {
 					organizationSlug: 'org',
 					organizationStripeConnected: false,
 					formData: { max_tickets_per_user: maxTicketsPerUser },
-					onUpdate,
-					onBack: vi.fn(),
-					onNext: vi.fn()
+					onUpdate
 				}
 			}
 		});
@@ -176,9 +174,7 @@ describe('TicketingStep — tier check-in window', () => {
 						end: '2026-10-11T02:00',
 						check_in_lead_minutes: 120
 					},
-					onUpdate: vi.fn(),
-					onBack: vi.fn(),
-					onNext: vi.fn()
+					onUpdate: vi.fn()
 				}
 			}
 		});

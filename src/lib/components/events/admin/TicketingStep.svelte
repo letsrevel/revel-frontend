@@ -13,7 +13,6 @@
 		eventpublicdetailsGetEvent
 	} from '$lib/api/generated/sdk.gen';
 	import type { TicketTierDetailSchema } from '$lib/api/generated/types.gen';
-	import { Button } from '$lib/components/ui/button';
 	import { Ticket } from '@lucide/svelte';
 	import MaxTicketsField from './MaxTicketsField.svelte';
 	import TierCard from './TierCard.svelte';
@@ -78,10 +77,6 @@
 		orgVat?: OrgVatContext | null;
 		formData: EventFormData;
 		onUpdate: (updates: Partial<EventFormData>) => void;
-		onBack: () => void;
-		onNext: () => void;
-		/** When true (default), renders nav buttons at bottom. When false, parent handles save. */
-		standalone?: boolean;
 		/** Capacity of the selected venue; the effective event cap is min(max_attendees, this). */
 		venueCapacity?: number | null;
 	}
@@ -99,9 +94,6 @@
 		orgVat = null,
 		formData,
 		onUpdate,
-		onBack,
-		onNext,
-		standalone = true,
 		venueCapacity = null
 	}: Props = $props();
 
@@ -547,16 +539,6 @@
 			{m['ticketingStep.tierExamples']()}
 		</p>
 	</button>
-
-	<!-- Navigation (only in standalone mode) -->
-	{#if standalone}
-		<div
-			class="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-between"
-		>
-			<Button variant="outline" onclick={onBack}>{m['ticketingStep.back']()}</Button>
-			<Button onclick={onNext}>{m['ticketingStep.saveAndExit']()}</Button>
-		</div>
-	{/if}
 </div>
 
 {#if showTierForm}

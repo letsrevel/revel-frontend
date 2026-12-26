@@ -2,7 +2,6 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import type {
 		EventCreateSchema,
-		EventSeriesRetrieveSchema,
 		CitySchema,
 		VenueDetailSchema
 	} from '$lib/api/generated/types.gen';
@@ -16,7 +15,6 @@
 		AlertTriangle
 	} from '@lucide/svelte';
 	import MarkdownEditor from '$lib/components/forms/MarkdownEditor.svelte';
-	import EventQuestionnaireAssignmentModal from './EventQuestionnaireAssignmentModal.svelte';
 	import LocationSection from './LocationSection.svelte';
 	import RsvpFields from './RsvpFields.svelte';
 	import CapacityFields from './CapacityFields.svelte';
@@ -51,23 +49,14 @@
 			waitlist_cutoff_date?: string | null;
 			waitlist_lottery_mode?: boolean | null;
 		};
-		eventSeries?: EventSeriesRetrieveSchema[];
 		questionnaires?: OrganizationQuestionnaireInListSchema[];
-		eventId?: string | null;
-		organizationId?: string;
 		organizationSlug?: string;
-		accessToken?: string;
 		// Location section props
 		selectedCity?: CitySchema | null;
 		selectedVenue?: VenueDetailSchema | null;
 		validationErrors?: Record<string, string>;
 		/** Map embed as last saved (see LocationSection). */
 		savedMapsEmbed?: string | null;
-		isEditMode?: boolean;
-		/** Server-derived VAT country readout (edit mode only). */
-		effectiveVatCountry?: string;
-		/** Server-computed organizer warning (edit mode only, BE #869). */
-		vatCountryMismatch?: boolean;
 		onCitySelect?: (city: CitySchema | null) => void;
 		onVenueSelect?: (venue: VenueDetailSchema | null) => void;
 		onUpdate: (
@@ -94,19 +83,12 @@
 
 	const {
 		formData,
-		eventSeries = [],
 		questionnaires = [],
-		eventId = null,
-		organizationId = '',
 		organizationSlug = '',
-		accessToken = '',
 		selectedCity = null,
 		selectedVenue = null,
 		validationErrors = {},
 		savedMapsEmbed,
-		isEditMode = false,
-		effectiveVatCountry = '',
-		vatCountryMismatch = false,
 		onCitySelect = () => {
 			/* noop */
 		},
@@ -116,9 +98,6 @@
 		onUpdate,
 		onUpdateImages
 	}: Props = $props();
-
-	// Modal state for questionnaire assignment
-	let isQuestionnaireModalOpen = $state(false);
 
 	// Accordion state. "basic" is always open; "advanced" auto-opens when the
 	// event already has tags, and "admission & screening" auto-opens when any of
@@ -135,9 +114,9 @@
 			hasScreeningSettings ? 'screening' : null,
 			// Never leave a non-default disclosure choice collapsed out of sight.
 			isNonDefaultVisibility(formData.visibility_settings) ? 'visibility' : null,
-			// Same rule for place-of-supply: a virtual flag, a country override or
-			// an active mismatch warning must not hide behind a collapsed section.
-			formData.is_virtual || formData.vat_country_code || vatCountryMismatch ? 'taxes' : null
+			// Same rule for place-of-supply: a virtual flag or a country override
+			// must not hide behind a collapsed section.
+			formData.is_virtual || formData.vat_country_code ? 'taxes' : null
 		].filter((s): s is string => s !== null)
 	);
 
@@ -202,8 +181,6 @@
 	<!-- Taxes Section (place of supply: virtual flag + VAT country, BE #869) -->
 	<EventTaxSection
 		{formData}
-		{effectiveVatCountry}
-		{vatCountryMismatch}
 		isOpen={isSectionOpen('taxes')}
 		onToggle={() => toggleSection('taxes')}
 		{onUpdate}
@@ -293,7 +270,7 @@
 
 		{#if isSectionOpen('capacity')}
 			<div class="p-4">
-				<CapacityFields {formData} {selectedVenue} {isEditMode} {onUpdate} />
+				<CapacityFields {formData} {selectedVenue} {onUpdate} />
 			</div>
 		{/if}
 	</div>
@@ -312,12 +289,11 @@
 		{formData}
 		isOpen={isSectionOpen('screening')}
 		onToggle={() => toggleSection('screening')}
-		{eventId}
-		{organizationId}
-		{accessToken}
 		{questionnaires}
 		{onUpdate}
-		onAssignQuestionnaire={() => (isQuestionnaireModalOpen = true)}
+		onAssignQuestionnaire={() => {
+			/* noop: assignment needs a saved event, and this step has none */
+		}}
 	/>
 
 	<!-- Advanced Section. No `overflow-hidden` here: it clips the tag
@@ -457,26 +433,6 @@
 					bind:selectedSuggestionIndex
 					{onUpdate}
 				/>
-
-				<!-- Event Series -->
-				{#if eventSeries.length > 0}
-					<div class="space-y-2">
-						<label for="event-series" class="block text-sm font-medium">
-							{m['detailsStep.eventSeries']()}
-						</label>
-						<select
-							id="event-series"
-							value={formData.event_series_id || ''}
-							onchange={(e) => onUpdate({ event_series_id: e.currentTarget.value || null })}
-							class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-						>
-							<option value="">{m['detailsStep.none']()}</option>
-							{#each eventSeries as series (series.id)}
-								<option value={series.id}>{series.name}</option>
-							{/each}
-						</select>
-					</div>
-				{/if}
 			</div>
 		{/if}
 	</div>
@@ -492,16 +448,3 @@
 		{onUpdateImages}
 	/>
 </div>
-
-<!-- Questionnaire Assignment Modal -->
-{#if isQuestionnaireModalOpen && eventId && organizationId && organizationSlug && accessToken}
-	<EventQuestionnaireAssignmentModal
-		bind:open={isQuestionnaireModalOpen}
-		{eventId}
-		currentlyAssigned={questionnaires}
-		{organizationId}
-		{organizationSlug}
-		{accessToken}
-		onClose={() => (isQuestionnaireModalOpen = false)}
-	/>
-{/if}

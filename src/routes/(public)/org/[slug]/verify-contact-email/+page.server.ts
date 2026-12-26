@@ -1,5 +1,6 @@
+import { isMissingParam } from '$lib/server/missing-slug';
 import * as m from '$lib/paraglide/messages.js';
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { organizationadmincoreVerifyContactEmail } from '$lib/api/generated/sdk.gen';
 import type { PageServerLoad } from './$types';
 import { loginHref } from '$lib/utils/safe-redirect';
@@ -8,6 +9,10 @@ import { getApiFailure, linkTokenFailureMessage } from '$lib/server/api-result';
 
 export const load: PageServerLoad = async ({ params, url, locals, cookies, fetch }) => {
 	const { slug } = params;
+	if (isMissingParam(slug)) {
+		throw error(404, m['serverErrors.common.organizationNotFound']());
+	}
+
 	const token = url.searchParams.get('token');
 
 	// Token is required

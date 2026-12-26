@@ -4,56 +4,25 @@
 	import { cn } from '$lib/utils/cn';
 	import { formatDateTimeReadback } from '$lib/utils/date';
 	import { Calendar, Eye, Users, Ticket } from '@lucide/svelte';
-	import EssentialsStepSlugEditor from './EssentialsStepSlugEditor.svelte';
 	import AccessExplanation from './editor/sections/AccessExplanation.svelte';
 
 	interface Props {
 		formData: Partial<EventCreateSchema> & { requires_ticket?: boolean; venue_id?: string | null };
 		validationErrors: Record<string, string>;
-		isEditMode: boolean;
 		onUpdate: (
 			data: Partial<EventCreateSchema> & { requires_ticket?: boolean; venue_id?: string | null }
 		) => void;
-		onSubmit: () => void;
-		isSaving: boolean;
-		/** When true (default), renders with form wrapper and nav buttons. When false, renders as div without nav. */
-		standalone?: boolean;
-		// Slug editing props (only used in edit mode)
-		eventId?: string;
-		eventSlug?: string;
-		organizationSlug?: string;
-		onSlugUpdated?: (newSlug: string) => void;
 	}
 
-	const {
-		formData,
-		validationErrors,
-		isEditMode,
-		onUpdate,
-		onSubmit,
-		isSaving,
-		standalone = true,
-		eventId,
-		eventSlug,
-		organizationSlug,
-		onSlugUpdated
-	}: Props = $props();
+	const { formData, validationErrors, onUpdate }: Props = $props();
 
 	// Unambiguous textual readbacks for the native datetime inputs; '' when the
 	// value is empty or unparseable, so the hint is gated on the rendered text.
 	const startReadback = $derived(formatDateTimeReadback(formData.start));
 	const endReadback = $derived(formatDateTimeReadback(formData.end));
-
-	/**
-	 * Handle form submission
-	 */
-	function handleSubmit(e: Event): void {
-		e.preventDefault();
-		onSubmit();
-	}
 </script>
 
-{#snippet fields()}
+<div class="space-y-6">
 	<!-- Event Name -->
 	<div class="space-y-2">
 		<label for="event-name" class="block text-sm font-medium">
@@ -80,11 +49,6 @@
 		{/if}
 		<p class="text-xs text-muted-foreground">{m['SFwESEssentialsStep.clearDescriptiveName']()}</p>
 	</div>
-
-	<!-- Event Slug (only in edit mode) -->
-	{#if isEditMode && eventId && organizationSlug}
-		<EssentialsStepSlugEditor {eventId} {eventSlug} {organizationSlug} {onSlugUpdated} />
-	{/if}
 
 	<!-- Start Date/Time -->
 	<div class="space-y-2">
@@ -408,35 +372,30 @@
 				</span>
 			</label>
 
-			<!-- Immutability warning - Always visible in create mode -->
-			{#if !isEditMode}
-				<div
-					class="rounded-md border border-highlight bg-highlight/10 px-3 py-2.5 text-sm"
-					role="alert"
-				>
-					<div class="flex items-start gap-2">
-						<span class="text-highlight-foreground dark:text-highlight" aria-hidden="true">⚠️</span>
-						<div class="flex-1 text-foreground">
-							<p class="font-medium">{m['essentialsStep.ticketingImmutableWarning']()}</p>
-							<p class="mt-1 text-xs text-muted-foreground">
-								{m['essentialsStep.ticketingImmutableHint']()}
-							</p>
-						</div>
+			<!-- Immutability warning -->
+			<div
+				class="rounded-md border border-highlight bg-highlight/10 px-3 py-2.5 text-sm"
+				role="alert"
+			>
+				<div class="flex items-start gap-2">
+					<span class="text-highlight-foreground dark:text-highlight" aria-hidden="true">⚠️</span>
+					<div class="flex-1 text-foreground">
+						<p class="font-medium">{m['essentialsStep.ticketingImmutableWarning']()}</p>
+						<p class="mt-1 text-xs text-muted-foreground">
+							{m['essentialsStep.ticketingImmutableHint']()}
+						</p>
 					</div>
 				</div>
-			{/if}
+			</div>
 
 			<!-- Checkbox -->
 			<label
-				class="flex items-center gap-3 rounded-md border border-input p-3 transition-colors {isEditMode
-					? 'cursor-not-allowed opacity-60'
-					: 'cursor-pointer hover:bg-accent'}"
+				class="flex cursor-pointer items-center gap-3 rounded-md border border-input p-3 transition-colors hover:bg-accent"
 			>
 				<input
 					type="checkbox"
 					checked={formData.requires_ticket || false}
 					onchange={(e) => onUpdate({ requires_ticket: e.currentTarget.checked })}
-					disabled={isEditMode}
 					class="h-4 w-4 rounded border-input text-primary focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
 				/>
 				<div class="flex-1">
@@ -446,16 +405,6 @@
 					</div>
 				</div>
 			</label>
-
-			<!-- Edit mode warning -->
-			{#if isEditMode}
-				<div
-					class="rounded-md border border-highlight bg-highlight/10 px-3 py-2 text-xs text-highlight-foreground dark:text-highlight"
-					role="alert"
-				>
-					⚠️ {m['essentialsStep.ticketingImmutableEditWarning']()}
-				</div>
-			{/if}
 		</div>
 
 		<!-- Help text explaining the difference -->
@@ -479,42 +428,4 @@
 			</ul>
 		</div>
 	</div>
-{/snippet}
-
-{#if standalone}
-	<form onsubmit={handleSubmit} novalidate class="space-y-6">
-		{@render fields()}
-
-		<!-- Navigation Buttons -->
-		<div
-			class="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-between"
-		>
-			<!-- eslint-disable svelte/no-navigation-without-resolve -- relative parent navigation (..); resolves against the mounting route, not a static route id -->
-			<a
-				href=".."
-				class="inline-flex items-center justify-center gap-2 rounded-md border border-input bg-background px-6 py-3 font-semibold transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-			>
-				{m['essentialsStep.cancel']()}
-			</a>
-			<!-- eslint-enable svelte/no-navigation-without-resolve -->
-			<button
-				type="submit"
-				disabled={isSaving}
-				class={cn(
-					'rounded-md bg-primary px-6 py-3 font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-					isSaving && 'cursor-not-allowed opacity-50'
-				)}
-			>
-				{isSaving
-					? m['essentialsStep.creatingEvent']()
-					: isEditMode
-						? m['essentialsStep.updateAndContinue']()
-						: m['essentialsStep.createEvent']()}
-			</button>
-		</div>
-	</form>
-{:else}
-	<div class="space-y-6">
-		{@render fields()}
-	</div>
-{/if}
+</div>

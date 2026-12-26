@@ -38,11 +38,11 @@ const locs = (body: string): string[] => [...body.matchAll(/<loc>(.*?)<\/loc>/g)
 
 describe('GET /sitemap-static.xml on the canonical site and elsewhere (#1359)', () => {
 	it.each(['https://letsrevel.io', 'http://letsrevel.io', 'https://www.letsrevel.io'])(
-		'%s lists all 49 pages, on the request origin',
+		'%s lists all 47 pages, on the request origin',
 		async (origin) => {
 			const all = locs(await fetchSitemap(origin));
-			// 7 static pages + 7 landing pages in 6 languages.
-			expect(all).toHaveLength(49);
+			// 5 static pages + 7 landing pages in 6 languages.
+			expect(all).toHaveLength(47);
 			expect(all).toContain(`${origin}/`);
 			expect(all.every((loc) => loc.startsWith(`${origin}/`))).toBe(true);
 		}
@@ -52,7 +52,7 @@ describe('GET /sitemap-static.xml on the canonical site and elsewhere (#1359)', 
 		const origin = 'https://events.example.org';
 		const body = await fetchSitemap(origin);
 		expect(locs(body)).toEqual(
-			['/events', '/organizations', '/login', '/register', '/legal/privacy', '/legal/terms'].map(
+			['/events', '/organizations', '/legal/privacy', '/legal/terms'].map(
 				(path) => `${origin}${path}`
 			)
 		);

@@ -31,9 +31,7 @@ function renderStep() {
 				organizationSlug: 'org',
 				organizationStripeConnected: false,
 				formData: {},
-				onUpdate: vi.fn(),
-				onBack: vi.fn(),
-				onNext: vi.fn()
+				onUpdate: vi.fn()
 			}
 		}
 	});
