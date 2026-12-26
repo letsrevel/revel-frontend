@@ -57,6 +57,25 @@ describe('G1b discountCurrencyUnused', () => {
 		expect(discountCurrencyUnused({ ...input, currency: 'EUR' })).toBeNull();
 		expect(discountCurrencyUnused({ ...input, currency: 'eur' })).toBeNull();
 	});
+	it('does not count a free tier in the code currency as a match', () => {
+		const eventTiers = [
+			{ ...free, currency: 'USD' },
+			{ ...paid, currency: 'EUR' }
+		];
+		expect(discountCurrencyUnused({ ...input, eventTiers })?.id).toBe('G1b');
+	});
+	it('does not count a pwyc tier in the code currency as a match', () => {
+		const eventTiers = [
+			{ ...pwyc, currency: 'USD' },
+			{ ...paid, currency: 'EUR' }
+		];
+		expect(discountCurrencyUnused({ ...input, eventTiers })?.id).toBe('G1b');
+	});
+	it('leaves it to G1a when no tier can take a code', () => {
+		const scope = { ...input, eventTiers: [free, pwyc] };
+		expect(discountOnlyFreeTiers(scope)?.id).toBe('G1a');
+		expect(discountCurrencyUnused(scope)).toBeNull();
+	});
 	it('is silent when tiers are selected (the backend uses the tier currency)', () => {
 		expect(discountCurrencyUnused({ ...input, selectedTiers: [paid] })).toBeNull();
 	});
