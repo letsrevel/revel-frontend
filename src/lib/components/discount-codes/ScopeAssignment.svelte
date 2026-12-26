@@ -186,7 +186,8 @@
 			eventsSet.delete(id);
 			// Remove the tiers of this event. A selected tier of an unknown event can be one that
 			// did not load, and nothing would show it any more: remove it when this event loaded in
-			// part, or when no event is left. During a load, keep it: the prune below decides.
+			// part, or when no event is left. During a load, keep it: the
+			// prune below removes it after the next complete load (known limit: not before).
 			const dropUnknown = partial || eventsSet.size === 0;
 			for (const tierId of [...tiersSet]) {
 				const owner = tierEventIds[tierId];
