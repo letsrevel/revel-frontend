@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.68.0] - 2026-12-27
+
 ### Added
 - The recurring-event wizard and the template dialog now show more of the setting warnings of the event editor: invitation requests, guest attendance, check-in time, and an RSVP deadline on a ticketed event. (#1327)
 - The membership tier form now warns when the chosen questionnaire is not published. (#1338)
