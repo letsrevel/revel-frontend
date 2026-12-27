@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
@@ -65,9 +66,10 @@ function mockPasses(passes: SeriesPassAdminSchema[]) {
 }
 
 function renderTab(extra: Record<string, unknown> = {}) {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	render(QueryClientTestWrapper, {
 		props: {
-			client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+			client,
 			component: SeriesPassesTab,
 			componentProps: {
 				seriesId: 'series-1',
@@ -79,6 +81,7 @@ function renderTab(extra: Record<string, unknown> = {}) {
 			}
 		}
 	});
+	return client;
 }
 
 describe('SeriesPassesTab setting warnings (#1314)', () => {
@@ -194,6 +197,94 @@ describe('SeriesPassesTab setting warnings (#1314)', () => {
 
 		const list = await screen.findByTestId('series-pass-warnings-pass-1');
 		expect(within(list).queryByRole('list')).toBeNull();
+	});
+});
+
+describe('SeriesPassesTab load failure (#1345)', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	const failure = {
+		data: undefined,
+		error: { detail: 'boom' },
+		response: { ok: false, status: 500 } as Response
+	} as never;
+
+	it('shows the error with a retry instead of the empty state, and retry loads the list', async () => {
+		vi.mocked(seriespassadminListSeriesPasses).mockResolvedValue(failure);
+		renderTab();
+
+		const alert = await screen.findByRole('alert');
+		expect(alert).toHaveTextContent('We could not load the season passes.');
+		expect(screen.queryByText('No passes yet')).toBeNull();
+
+		mockPasses([makePass()]);
+		await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+		expect(await screen.findByText('Season')).toBeInTheDocument();
+		expect(screen.queryByRole('alert')).toBeNull();
+	});
+
+	it('keeps the focus on retry while it runs and after a failure, then moves it to the heading', async () => {
+		vi.mocked(seriespassadminListSeriesPasses).mockResolvedValue(failure);
+		renderTab();
+		await screen.findByRole('alert');
+		const button = screen.getByRole('button', { name: 'Retry' });
+		const status = screen.getByRole('status');
+		expect(status.textContent?.trim()).toBe('');
+
+		let settle: (value: never) => void = () => undefined;
+		vi.mocked(seriespassadminListSeriesPasses).mockReturnValue(
+			new Promise((resolve) => (settle = resolve)) as never
+		);
+		await userEvent.click(button);
+		expect(button).toHaveAttribute('aria-disabled', 'true');
+		expect(button).toHaveFocus();
+		// The load is announced, and the alert is a new one after the second failure.
+		expect(screen.getByRole('status')).toBe(status); // the same region: only its text changes
+		expect(status).toHaveTextContent(/loading/i);
+		expect(screen.queryByRole('alert')).toBeNull();
+		await userEvent.click(button);
+		expect(seriespassadminListSeriesPasses).toHaveBeenCalledTimes(2);
+
+		settle(failure as never);
+		await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'false'));
+		expect(button).toHaveFocus();
+		expect(screen.getByRole('alert')).toBeInTheDocument();
+
+		mockPasses([makePass()]);
+		await userEvent.click(button);
+		await screen.findByText('Season');
+		await waitFor(() => expect(screen.getByRole('heading', { level: 2 })).toHaveFocus());
+	});
+
+	it('does not take the focus when the user moved it during the retry', async () => {
+		vi.mocked(seriespassadminListSeriesPasses).mockResolvedValue(failure);
+		renderTab();
+		await screen.findByRole('alert');
+		let settle: (value: never) => void = () => undefined;
+		vi.mocked(seriespassadminListSeriesPasses).mockReturnValue(
+			new Promise((resolve) => (settle = resolve)) as never
+		);
+		await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+		const newPass = screen.getByRole('button', { name: /new pass/i });
+		newPass.focus();
+		settle({ data: [makePass()], error: undefined, response: { ok: true } } as never);
+		await screen.findByText('Season');
+		await new Promise((r) => setTimeout(r, 20));
+		expect(newPass).toHaveFocus();
+	});
+
+	it('keeps the list when a background refetch fails', async () => {
+		mockPasses([makePass()]);
+		const client = renderTab();
+		await screen.findByText('Season');
+
+		vi.mocked(seriespassadminListSeriesPasses).mockResolvedValue(failure);
+		await client.refetchQueries();
+
+		expect(seriespassadminListSeriesPasses).toHaveBeenCalledTimes(2);
+		await waitFor(() => expect(client.getQueryCache().getAll()[0].state.status).toBe('error'));
+		expect(screen.getByText('Season')).toBeInTheDocument();
+		expect(screen.queryByText('We could not load the season passes.')).toBeNull();
 	});
 });
 

@@ -5,7 +5,10 @@
  */
 import * as m from '$lib/paraglide/messages.js';
 import { compactWarnings, withFix, withLink, type AdminWarning } from './types';
-import { membershipQuestionnaireNotPublished } from './questionnaire';
+import {
+	membershipQuestionnaireNotPublished,
+	type MembershipQuestionnaireInput
+} from './questionnaire';
 
 /**
  * True when anonymous visitors cannot open the organization page: every
@@ -87,6 +90,29 @@ export function orgCustomDomainWhileRestricted(input: OrgCustomDomainInput): Adm
 	};
 }
 
+/**
+ * F2 for one chosen questionnaire, with its link to the questionnaires page. The
+ * id `F2-<questionnaire id>` makes a dismissal follow the choice.
+ */
+export function chosenMembershipQuestionnaireWarnings(
+	chosen: OrgSettingsWarningsInput['membershipQuestionnaires'][number] | undefined,
+	use: Pick<MembershipQuestionnaireInput, 'is_organization_default' | 'tierCount'>,
+	questionnairesHref: string
+): AdminWarning[] {
+	if (!chosen) return [];
+	const f2 = membershipQuestionnaireNotPublished({
+		questionnaire_type: chosen.questionnaire_type,
+		status: chosen.questionnaire.status,
+		...use
+	});
+	if (!f2) return [];
+	return [
+		withLink({ ...f2, id: `F2-${chosen.id}` }, questionnairesHref, () =>
+			m['adminWarnings.fixOpenQuestionnaires']()
+		)
+	];
+}
+
 export interface OrgSettingsWarningsInput {
 	/** Live form value. */
 	visibility: string | null | undefined;
@@ -129,14 +155,6 @@ export function orgSettingsWarnings(input: OrgSettingsWarningsInput): OrgSetting
 		accept_membership_requests: input.acceptNewMembers
 	});
 	const q = input.membershipQuestionnaires.find((x) => x.id === input.defaultQuestionnaireId);
-	const f2 = q
-		? membershipQuestionnaireNotPublished({
-				questionnaire_type: q.questionnaire_type,
-				status: q.questionnaire.status,
-				is_organization_default: true,
-				tierCount: 0
-			})
-		: null;
 	return {
 		visibility: compactWarnings([
 			a1 && withFix(a1, 'visibility', () => m['adminWarnings.fixVisibility']()),
@@ -146,13 +164,10 @@ export function orgSettingsWarnings(input: OrgSettingsWarningsInput): OrgSetting
 			a4 &&
 				withFix(a4, 'accept_membership_requests', () => m['adminWarnings.fixMembershipRequests']())
 		]),
-		questionnaire:
-			q && f2
-				? [
-						withLink({ ...f2, id: `F2-${q.id}` }, input.questionnairesHref, () =>
-							m['adminWarnings.fixOpenQuestionnaires']()
-						)
-					]
-				: []
+		questionnaire: chosenMembershipQuestionnaireWarnings(
+			q,
+			{ is_organization_default: true, tierCount: 0 },
+			input.questionnairesHref
+		)
 	};
 }

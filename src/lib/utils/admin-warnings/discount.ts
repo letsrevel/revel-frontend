@@ -45,11 +45,16 @@ function resolveScope(input: DiscountScopeInput): DiscountScopeTier[] | null {
 	return tiers.length > 0 ? tiers : null;
 }
 
+/** A code takes nothing off a free or a pay-what-you-can tier. */
+function canTakeDiscount(tier: DiscountScopeTier): boolean {
+	return tier.payment_method !== 'free' && tier.price_type !== 'pwyc';
+}
+
 /** G1a: every tier in scope is free or pay-what-you-can, so the code gives nothing. */
 export function discountOnlyFreeTiers(input: DiscountScopeInput): AdminWarning | null {
 	const tiers = resolveScope(input);
 	if (!tiers) return null;
-	if (!tiers.every((t) => t.payment_method === 'free' || t.price_type === 'pwyc')) return null;
+	if (tiers.some(canTakeDiscount)) return null;
 	return {
 		id: 'G1a',
 		level: 'warn',
@@ -58,7 +63,10 @@ export function discountOnlyFreeTiers(input: DiscountScopeInput): AdminWarning |
 	};
 }
 
-/** G1b: fixed amount in a currency that no tier in scope uses. Silent when tiers are selected. */
+/**
+ * G1b: fixed amount in a currency that no tier able to take the code uses. Silent when
+ * tiers are selected, and when no tier can take a code (G1a says so).
+ */
 export function discountCurrencyUnused(input: DiscountFixedCurrencyInput): AdminWarning | null {
 	if (input.discount_type !== 'fixed_amount') return null;
 	const currency = (input.currency ?? '').trim().toUpperCase();
@@ -67,7 +75,9 @@ export function discountCurrencyUnused(input: DiscountFixedCurrencyInput): Admin
 	if (input.selectedTiers.length > 0) return null;
 	const tiers = resolveScope(input);
 	if (!tiers) return null;
-	if (tiers.some((t) => (t.currency ?? '').toUpperCase() === currency)) return null;
+	const usable = tiers.filter(canTakeDiscount);
+	if (usable.length === 0) return null;
+	if (usable.some((t) => (t.currency ?? '').toUpperCase() === currency)) return null;
 	return {
 		id: 'G1b',
 		level: 'warn',

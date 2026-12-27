@@ -2,6 +2,9 @@
  * Counts for the org visibility warning (A1, #1314): how many upcoming public, unlisted or
  * invite-only events exist although the organization is hidden.
  *
+ * "Upcoming" means "not started", on purpose (#1345): the events list has no
+ * end-based filter, so an event that runs now is not counted.
+ *
  * Imports the SDK from the `$lib/api/generated` barrel on purpose. The settings
  * route tests mock `$lib/api/generated`; the overview route tests mock
  * `$lib/api/generated/sdk.gen`, which the barrel re-exports. So one import path

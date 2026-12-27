@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
@@ -19,7 +19,12 @@ vi.mock('$lib/api', async (importOriginal) => ({
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 import { eventadminticketsListTicketTiers, seriespassadminAddSeriesPassTierLinks } from '$lib/api';
 
-const event = { id: 'evt-2', name: 'Week 2', start: '2027-01-17T18:00:00Z' } as EventInListSchema;
+const event = {
+	id: 'evt-2',
+	name: 'Week 2',
+	start: '2027-01-17T18:00:00Z',
+	status: 'open'
+} as EventInListSchema;
 const pass = {
 	id: 'pass-1',
 	name: 'Season',
@@ -49,6 +54,25 @@ describe('SeriesPassCoverageDialog — stricter-tier 400 (#1172)', () => {
 			error: undefined,
 			response: { ok: true } as Response
 		} as never);
+	});
+
+	it('does not pre-select an event that is not open (#1345)', async () => {
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+				component: SeriesPassCoverageDialog,
+				componentProps: {
+					seriesId: 'series-1',
+					pass,
+					accessToken: 'tok',
+					upcomingEvents: [event, { ...event, id: 'evt-3', name: 'Week 3', status: 'draft' }],
+					onClose: vi.fn()
+				}
+			}
+		});
+		await waitFor(() => expect(screen.getByRole('checkbox', { name: /Week 2/ })).toBeChecked());
+		expect(screen.getByRole('checkbox', { name: /Week 3/ })).toBeEnabled();
+		expect(screen.getByRole('checkbox', { name: /Week 3/ })).not.toBeChecked();
 	});
 
 	it('shows the server refusal inline next to the tier controls instead of a toast', async () => {

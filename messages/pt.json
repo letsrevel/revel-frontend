@@ -10214,6 +10214,7 @@
 		"newPassButton": "Novo passe",
 		"emptyTitle": "Ainda não há passes",
 		"emptyDescription": "Cria um passe de época para vender acesso a vários eventos de uma vez.",
+		"loadFailed": "Não foi possível carregar os passes de época.",
 		"priceLabel": "Preço",
 		"proRataShort": "−{amount} por evento passado",
 		"paymentMethodLabel": "Método de pagamento",
@@ -12196,7 +12197,6 @@
 	"membershipPlanCta.pausedNote": "A tua subscrição está em pausa. Contacta a organização.",
 	"membershipPlanCta.bannedNote": "A tua subscrição está suspensa. Contacta a organização.",
 	"adminWarnings": {
-		"fixWhoCanBuy": "Alterar quem pode comprar",
 		"dismiss": "Fechar: {title}",
 		"listLabel": "Avisos de definições",
 		"eventB1Title": "O evento privado é visível para todos",

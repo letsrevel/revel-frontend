@@ -12,7 +12,12 @@ vi.mock('$lib/api', async (importOriginal) => ({
 }));
 import { eventadminticketsListTicketTiers } from '$lib/api';
 
-const event = { id: 'evt-1', name: 'Week 1', start: '2027-01-10T18:00:00Z' } as EventInListSchema;
+const event = {
+	id: 'evt-1',
+	name: 'Week 1',
+	start: '2027-01-10T18:00:00Z',
+	status: 'open'
+} as EventInListSchema;
 
 function tier(id: string, purchasable_by: string, extra: Record<string, unknown> = {}) {
 	return {
@@ -199,5 +204,39 @@ describe('PassTierMappingSection — stricter-tier compatibility (BE #1332/#1344
 		// public -> members: the pick re-defaults.
 		await view.rerender({ componentProps: props('members') });
 		await waitFor(() => expect(selections['evt-1']).toBe('members-only'));
+	});
+
+	describe('non-open events (#1345)', () => {
+		const events = [
+			{ ...event, id: 'evt-open', name: 'Open week', status: 'open' },
+			{ ...event, id: 'evt-draft', name: 'Draft week', status: 'draft' }
+		] as EventInListSchema[];
+
+		it('pre-selects open events only and keeps the others selectable by hand', async () => {
+			mockTiers([tier('t', 'public')]);
+			const { onSelectionsChange } = renderSection('public', {}, { events });
+
+			await waitFor(() => expect(onSelectionsChange).toHaveBeenCalled());
+			expect(onSelectionsChange).toHaveBeenLastCalledWith({ 'evt-open': 't' });
+
+			const draft = screen.getByRole('checkbox', { name: /Draft week/ });
+			expect(draft).toBeEnabled();
+			await userEvent.click(draft);
+			expect(onSelectionsChange).toHaveBeenLastCalledWith({ 'evt-draft': 't' });
+		});
+
+		it('drops an incompatible pick on a non-open event instead of re-defaulting it', async () => {
+			mockTiers([tier('open', 'public'), tier('members-only', 'members')]);
+			const { onSelectionsChange } = renderSection(
+				'public',
+				{ 'evt-open': 'members-only', 'evt-draft': 'members-only' },
+				{ events }
+			);
+
+			await waitFor(() => expect(onSelectionsChange).toHaveBeenCalled());
+			const next = onSelectionsChange.mock.lastCall?.[0];
+			expect(next['evt-open']).toBe('open');
+			expect(next['evt-draft']).toBeUndefined();
+		});
 	});
 });

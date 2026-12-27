@@ -10214,6 +10214,7 @@
 		"newPassButton": "Nuevo pase",
 		"emptyTitle": "Todavía no hay pases",
 		"emptyDescription": "Crea un pase de temporada para vender el acceso a varios eventos a la vez.",
+		"loadFailed": "No se han podido cargar los pases de temporada.",
 		"priceLabel": "Precio",
 		"proRataShort": "−{amount} por evento pasado",
 		"paymentMethodLabel": "Método de pago",
@@ -12196,7 +12197,6 @@
 	"membershipPlanCta.pausedNote": "Tu membresía está en pausa. Contacta con la organización.",
 	"membershipPlanCta.bannedNote": "Tu membresía está suspendida. Contacta con la organización.",
 	"adminWarnings": {
-		"fixWhoCanBuy": "Cambiar quién puede comprar",
 		"dismiss": "Cerrar: {title}",
 		"listLabel": "Avisos de configuración",
 		"eventB1Title": "El evento privado es visible para todos",

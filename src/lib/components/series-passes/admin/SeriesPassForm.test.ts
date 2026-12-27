@@ -300,6 +300,7 @@ describe('SeriesPassForm — setting warnings (#1314)', () => {
 		const events = ['a', 'b'].map((id, i) => ({
 			id: `evt-${id}`,
 			name: `Week ${id}`,
+			status: 'open',
 			start: `2027-0${i + 2}-01T18:00:00Z`
 		})) as unknown as EventInListSchema[];
 		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue({
@@ -359,7 +360,12 @@ describe('SeriesPassForm — setting warnings (#1314)', () => {
 		} as never);
 		renderWarnForm({ pass: null, upcomingEvents: events });
 		const list = screen.getByTestId('series-pass-form-warnings');
-		// Wait until the tiers are selected (E4b shows with a high price), then check E5 is absent.
+		// Draft events are not pre-selected: pick both by hand, then check E5 stays absent.
+		await screen.findByLabelText(/Week a/);
+		const mapping = screen.getByTestId('pass-tier-mapping');
+		await waitFor(() => expect(within(mapping).getAllByRole('checkbox')[0]).toBeEnabled());
+		for (const box of within(mapping).getAllByRole('checkbox')) await userEvent.click(box);
+		// E4b shows with a high price once both are selected.
 		await fireEvent.input(screen.getByLabelText(/^Price/), { target: { value: '50' } });
 		await waitFor(() =>
 			expect(within(list).getByText('Pass costs more than the tickets')).toBeInTheDocument()
@@ -392,6 +398,7 @@ describe('SeriesPassForm — backend 400/422 messages reach the user (#1602)', (
 		const events = ['a', 'b'].map((id, i) => ({
 			id: `evt-${id}`,
 			name: `Week ${id}`,
+			status: 'open',
 			start: `2027-0${i + 2}-01T18:00:00Z`
 		})) as unknown as EventInListSchema[];
 		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue({
@@ -448,13 +455,12 @@ describe('SeriesPassForm — backend 400/422 messages reach the user (#1602)', (
 		return { onClose };
 	}
 
-	it('edit: 400 sales_end_at error shows the backend message at form level', async () => {
+	it('edit: 400 sales_end_at error shows the backend message', async () => {
 		const msg = 'Pass sales end time must be after the sales start time.';
 		vi.mocked(seriespassadminUpdateSeriesPass).mockResolvedValue(
 			reject({ errors: { sales_end_at: [msg] } }, 400)
 		);
 		await submitEdit();
-		// `sales_end_at` has no inline slot, so it reaches the alert (not lost).
 		expect(await screen.findByRole('alert')).toHaveTextContent(msg);
 	});
 
@@ -531,5 +537,113 @@ describe('SeriesPassForm — backend 400/422 messages reach the user (#1602)', (
 		vi.mocked(seriespassadminCreateSeriesPass).mockResolvedValue(reject({ detail: msg }, 422));
 		await submitCreate();
 		expect(await screen.findByRole('alert')).toHaveTextContent(msg);
+	});
+});
+
+describe('SeriesPassForm — inline field errors (#1345)', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	it.each([
+		['name', /^Name/, 'pass-name-error'],
+		['price', /^Price/, 'pass-price-error'],
+		['pro_rata_discount', /^Pro-rata discount/, 'pass-pro-rata-discount-error'],
+		['currency', /^Currency/, 'pass-currency-error'],
+		['payment_method', /^Payment method/, 'pass-payment-method-error'],
+		['total_quantity', /^Total quantity|^Quantity/, 'pass-total-quantity-error'],
+		['sales_start_at', /^Sales start/, 'pass-sales-start-at-error'],
+		['sales_end_at', /^Sales end/, 'pass-sales-end-at-error']
+	])('describes the %s control with its error, once', async (field, label, id) => {
+		const msg = `Bad ${field}.`;
+		vi.mocked(seriespassadminUpdateSeriesPass).mockResolvedValue({
+			data: undefined,
+			error: { errors: { [`payload.${field}`]: [msg] } },
+			response: { ok: false, status: 400 } as Response
+		} as never);
+		renderForm();
+		const control = screen.getByLabelText(label);
+		expect(control).not.toHaveAttribute('aria-invalid');
+
+		await userEvent.click(screen.getByRole('button', { name: /save/i }));
+
+		const error = await screen.findByTestId(id);
+		expect(error).toHaveAttribute('id', id);
+		expect(error).toHaveAttribute('role', 'alert');
+		expect(control).toHaveAttribute('aria-invalid', 'true');
+		expect(control).toHaveAccessibleDescription(expect.stringContaining(msg));
+		// The form-level alert (which would show it with a raw key prefix) does not repeat it.
+		await waitFor(() => expect(screen.getByRole('button', { name: /^Save/ })).toBeEnabled());
+		expect(screen.getAllByText(msg, { exact: false })).toHaveLength(1);
+		expect(screen.getAllByRole('alert')).toHaveLength(1);
+	});
+
+	it('keeps the existing hints in the accessible description', () => {
+		renderForm();
+		expect(screen.getByLabelText(/^Sales end/)).toHaveAccessibleDescription(
+			'Sales stop when fewer than two covered events remain, even before this date.'
+		);
+		expect(screen.getByLabelText(/^Pro-rata discount/).getAttribute('aria-describedby')).toBe(
+			'pass-pro-rata-hint'
+		);
+	});
+});
+
+describe('SeriesPassForm — E2 (#1345)', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	const title = 'Fewer than two upcoming events';
+
+	it('shows E2 without a fix link in edit mode when fewer than two events are upcoming', () => {
+		renderForm({
+			...pass,
+			tier_links: [
+				{ id: 'l1', event_id: 'e1', event_start: '2099-02-01T18:00:00Z', event_status: 'open' }
+			]
+		} as unknown as SeriesPassAdminSchema);
+		const list = screen.getByTestId('series-pass-form-warnings');
+		expect(within(list).getByText(title)).toBeInTheDocument();
+		expect(within(list).queryByRole('link')).toBeNull();
+	});
+
+	it('does not show E2 in create mode', () => {
+		renderForm(null as unknown as SeriesPassAdminSchema);
+		// Positive control: create mode renders the mapping section.
+		expect(screen.getByTestId('pass-tier-mapping')).toBeInTheDocument();
+		expect(screen.queryByText(title)).toBeNull();
+	});
+});
+
+describe('SeriesPassForm — coverage pre-selection (#1345)', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	it('pre-selects the open event and not the draft one', async () => {
+		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue({
+			data: {
+				results: [
+					{ id: 'tier-x', name: 'GA', price: '10.00', currency: 'EUR', purchasable_by: 'public' }
+				]
+			},
+			error: undefined,
+			response: { ok: true } as Response
+		} as never);
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+				component: SeriesPassForm,
+				componentProps: {
+					seriesId: 'series-1',
+					accessToken: 'tok',
+					pass: null,
+					upcomingEvents: [
+						{ id: 'evt-a', name: 'Open week', status: 'open', start: '2027-02-01T18:00:00Z' },
+						{ id: 'evt-b', name: 'Draft week', status: 'draft', start: '2027-03-01T18:00:00Z' }
+					],
+					onClose: vi.fn()
+				}
+			}
+		});
+		await waitFor(() => expect(screen.getByRole('checkbox', { name: /Open week/ })).toBeChecked());
+		const draft = screen.getByRole('checkbox', { name: /Draft week/ });
+		expect(draft).not.toBeChecked();
+		expect(draft).toBeEnabled();
 	});
 });

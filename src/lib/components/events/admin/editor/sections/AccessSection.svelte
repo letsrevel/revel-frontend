@@ -30,6 +30,10 @@
 		ticketingLocked: boolean;
 		onUpdate: EditorUpdate;
 		questionnaires?: OrganizationQuestionnaireInListSchema[];
+		/** Linked through the event series: they gate guests too, but are not assigned here. */
+		seriesQuestionnaires?: OrganizationQuestionnaireInListSchema[];
+		/** False while questionnaires load, so warnings that arrive with them are not announced. */
+		questionnairesReady?: boolean;
 		eventId?: string | null;
 		organizationId?: string;
 		organizationSlug?: string;
@@ -46,6 +50,8 @@
 		ticketingLocked,
 		onUpdate,
 		questionnaires = [],
+		seriesQuestionnaires = [],
+		questionnairesReady = true,
 		eventId = null,
 		organizationId = '',
 		organizationSlug = '',
@@ -67,7 +73,7 @@
 	const settingWarnings = $derived.by(() => {
 		const edit = mode === 'edit';
 		const linked = edit
-			? questionnaires.map((q) => ({
+			? [...questionnaires, ...seriesQuestionnaires].map((q) => ({
 					questionnaire_type: q.questionnaire_type,
 					status: q.questionnaire?.status
 				}))
@@ -102,7 +108,7 @@
 					: b3),
 			b4 && withFix(b4, 'access-visibility', fixVisibility),
 			b5a && (edit ? withFix(b5a, 'requires-full-profile', fixFullProfile) : b5a),
-			b5b && withFix(b5b, 'can-attend-without-login', fixGuest)
+			b5b && (edit ? withFix(b5b, 'can-attend-without-login', fixGuest) : b5b)
 		]);
 	});
 
@@ -269,6 +275,7 @@
 	<AdminWarningList
 		warnings={settingWarnings}
 		entityId={eventId ?? undefined}
+		baselineReady={questionnairesReady}
 		fallbackFocusId="access-visibility"
 	/>
 </EditorSection>

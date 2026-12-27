@@ -46,6 +46,8 @@
 	interface Item {
 		id: string;
 		count: number | null;
+		/** The count is a lower bound (shown as `N+`). */
+		atLeast?: boolean;
 		text: string;
 		linkLabel: string;
 		href: string;
@@ -99,6 +101,7 @@
 			list.push({
 				id: 'hidden-events',
 				count: warningCounts.publicEventCount,
+				atLeast: warningCounts.partial,
 				text: hidden.message(),
 				linkLabel: m['adminWarnings.attentionOpenSettings'](),
 				href: `${settingsHref}#visibility`
@@ -133,7 +136,7 @@
 						aria-hidden="true"
 					>
 						{#if item.count !== null}
-							{item.count}
+							{item.count}{item.atLeast ? '+' : ''}
 						{:else}
 							<TriangleAlert class="h-5 w-5" />
 						{/if}

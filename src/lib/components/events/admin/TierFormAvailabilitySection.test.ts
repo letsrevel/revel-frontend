@@ -1,7 +1,9 @@
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
+import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect } from 'vitest';
 import TierFormAvailabilitySection from './TierFormAvailabilitySection.svelte';
 import * as m from '$lib/paraglide/messages.js';
+import { resetDismissedForTests } from '$lib/utils/admin-warnings/dismissed.svelte';
 
 function renderSection(
 	totalQuantity: string,
@@ -70,7 +72,7 @@ describe('TierFormAvailabilitySection event-capacity warning', () => {
 });
 
 describe('TierFormAvailabilitySection D3 warning (#1314)', () => {
-	function renderAudience(purchasableBy: string): void {
+	function renderAudience(purchasableBy: string, tierId?: string): void {
 		render(TierFormAvailabilitySection, {
 			props: {
 				totalQuantity: '',
@@ -86,7 +88,8 @@ describe('TierFormAvailabilitySection D3 warning (#1314)', () => {
 				excludedMembershipTiersIds: [],
 				membershipTiers: [],
 				salesPaused: false,
-				isPending: false
+				isPending: false,
+				tierId
 			}
 		});
 	}
@@ -95,7 +98,19 @@ describe('TierFormAvailabilitySection D3 warning (#1314)', () => {
 		renderAudience('members');
 		const list = screen.getByTestId('tier-audience-warnings');
 		expect(list.querySelector('li')).not.toBeNull();
-		expect(screen.getByText('Change who can buy')).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: m['adminWarnings.fixVisibility']() })).toHaveAttribute(
+			'href',
+			'#visibility'
+		);
+	});
+
+	it('moves focus to the visibility select after a dismiss', async () => {
+		localStorage.clear();
+		resetDismissedForTests();
+		const user = userEvent.setup();
+		renderAudience('members', 'tier-1');
+		await user.click(within(screen.getByTestId('tier-audience-warnings')).getByRole('button'));
+		await waitFor(() => expect(document.getElementById('visibility')).toHaveFocus());
 	});
 
 	it('is hidden for non_members', () => {

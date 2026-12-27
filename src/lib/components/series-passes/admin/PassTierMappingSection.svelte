@@ -110,6 +110,12 @@
 		return selectableTiers(eventId).some((tier) => tier.id === tierId);
 	}
 
+	/** Only `open` events get a default: the backend refuses the others (#1345). */
+	function defaultTierId(event: EventInListSchema): string | undefined {
+		if (event.status !== 'open') return undefined;
+		return selectableTiers(event.id)[0]?.id ?? undefined;
+	}
+
 	// Default selection: once per (tier data, currency, pass rule), pre-select the
 	// first COMPATIBLE tier for every event with no explicit choice yet — never one
 	// that is stricter than the pass. A pick that became incompatible (the pass rule
@@ -133,14 +139,14 @@
 				// No compatible tier: drop the pick (undefined), NOT null — null means
 				// "organizer excluded this event" and would never re-default when the
 				// pass rule is switched back.
-				next[event.id] = selectableTiers(event.id)[0]?.id;
+				next[event.id] = defaultTierId(event);
 				changed = true;
 				continue;
 			}
 			if (current !== undefined) continue;
-			const tiers = selectableTiers(event.id);
-			if (tiers.length > 0 && tiers[0].id) {
-				next[event.id] = tiers[0].id;
+			const tierId = defaultTierId(event);
+			if (tierId) {
+				next[event.id] = tierId;
 				changed = true;
 			}
 		}

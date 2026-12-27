@@ -433,6 +433,9 @@
 	{orgDefaultRequiresApproval}
 	{orgAcceptsRequests}
 	{orgDefaultQuestionnaireId}
+	questionnairesHref={resolve('/(auth)/org/[slug]/admin/questionnaires', {
+		slug: organization.slug
+	})}
 />
 
 <!-- Delete Tier Confirmation Dialog -->

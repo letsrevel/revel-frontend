@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { EventInListSchema, SeriesPassAdminSchema } from '$lib/api/generated/types.gen';
 	import { seriespassadminListSeriesPasses, seriespassadminDeleteSeriesPass } from '$lib/api';
@@ -80,6 +81,20 @@
 
 	const passes = $derived(passesQuery.data ?? []);
 
+	// A refetch without data goes back to "loading". The flag keeps the focused retry button
+	// on the page. After a success the button is gone: the heading gets the focus, unless
+	// the user moved it elsewhere in the meantime.
+	let retrying = $state(false);
+	let headingEl = $state<HTMLHeadingElement | null>(null);
+	async function retryLoad(): Promise<void> {
+		if (retrying) return;
+		retrying = true;
+		await passesQuery.refetch();
+		retrying = false;
+		await tick();
+		if (passesQuery.data && document.activeElement === document.body) headingEl?.focus();
+	}
+
 	// undefined = form closed, null = create mode, object = edit mode.
 	let formPass = $state<SeriesPassAdminSchema | null | undefined>(undefined);
 	let passForHolders = $state<SeriesPassAdminSchema | null>(null);
@@ -160,7 +175,12 @@
 <section aria-labelledby="passes-heading" class="space-y-4">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div>
-			<h2 id="passes-heading" class="text-lg font-semibold">
+			<h2
+				id="passes-heading"
+				bind:this={headingEl}
+				tabindex="-1"
+				class="text-lg font-semibold focus:outline-none"
+			>
 				{m['seriesPassAdmin.tabHeading']()}
 			</h2>
 			<p class="text-sm text-muted-foreground">{m['seriesPassAdmin.tabDescription']()}</p>
@@ -173,7 +193,27 @@
 		{/if}
 	</div>
 
-	{#if passesQuery.isLoading}
+	{#if (passesQuery.isError || retrying) && !passesQuery.data}
+		<div class="space-y-2">
+			{#if !retrying}
+				<p role="alert" class="text-sm text-destructive">{m['seriesPassAdmin.loadFailed']()}</p>
+			{/if}
+			<Button
+				variant="outline"
+				size="sm"
+				onclick={retryLoad}
+				aria-disabled={retrying}
+				class={retrying ? 'cursor-not-allowed opacity-50' : ''}
+			>
+				{m['seriesPass.retry']()}
+			</Button>
+			<!-- The status region is always mounted, so that its text is announced. A second
+			     failure inserts a new alert. -->
+			<p role="status" class="text-sm text-muted-foreground">
+				{retrying ? m['seriesPass.loading']() : ''}
+			</p>
+		</div>
+	{:else if passesQuery.isLoading}
 		<div class="flex items-center justify-center py-10" role="status">
 			<Loader2 class="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
 			<span class="sr-only">{m['seriesPass.loading']()}</span>

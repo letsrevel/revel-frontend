@@ -13,6 +13,8 @@
 		onResourcesChange?: (ids: string[]) => void;
 		selectedResourceIds?: string[];
 		questionnaires?: Array<{ id?: string | null }>;
+		seriesQuestionnaires?: Array<{ id?: string | null }>;
+		questionnairesReady?: boolean;
 	}
 	const {
 		onEtag,
@@ -24,13 +26,19 @@
 		onUpdate,
 		onResourcesChange,
 		selectedResourceIds,
-		questionnaires
+		questionnaires,
+		seriesQuestionnaires,
+		questionnairesReady
 	}: Props = $props();
 </script>
 
 <output data-testid="stub-questionnaires">
 	{(questionnaires ?? []).map((q) => q.id).join(',')}
 </output>
+<output data-testid="stub-series-questionnaires">
+	{(seriesQuestionnaires ?? []).map((q) => q.id).join(',')}
+</output>
+<p data-testid="stub-questionnaires-ready">{String(questionnairesReady)}</p>
 
 <button type="button" onclick={() => onEtag?.('"v-slug"')}>Rename slug</button>
 <button
@@ -45,6 +53,8 @@
 >
 	Pick other logo
 </button>
+<button type="button" onclick={() => onUpdate?.({ event_series_id: 's2' })}>Pick series</button>
+<button type="button" onclick={() => onUpdate?.({ event_series_id: null })}>Clear series</button>
 <button type="button" onclick={() => onSlugConflict?.()}>Slug conflict</button>
 <button type="button" onclick={() => onSlugPendingChange?.(true)}>Slug pending</button>
 <p data-testid="held-etag">{heldEtag}</p>

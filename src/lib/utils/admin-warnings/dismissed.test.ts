@@ -46,6 +46,26 @@ describe('admin warning dismissal store', () => {
 		expect(isWarningDismissed('ev-1', 'B4')).toBe(true);
 	});
 
+	it('keeps what another tab dismissed after this tab loaded', () => {
+		loadDismissed();
+		localStorage.setItem(DISMISSED_STORAGE_KEY, JSON.stringify({ 'ev-2:B4': true }));
+		dismissWarning('ev-1', 'B2');
+		expect(JSON.parse(localStorage.getItem(DISMISSED_STORAGE_KEY) ?? '{}')).toEqual({
+			'ev-1:B2': true,
+			'ev-2:B4': true
+		});
+		expect(isWarningDismissed('ev-1', 'B2')).toBe(true);
+		expect(isWarningDismissed('ev-2', 'B4')).toBe(true);
+	});
+
+	it('overwrites a corrupt value on dismiss without throwing', () => {
+		localStorage.setItem(DISMISSED_STORAGE_KEY, '{not json');
+		expect(() => dismissWarning('ev-1', 'B2')).not.toThrow();
+		expect(JSON.parse(localStorage.getItem(DISMISSED_STORAGE_KEY) ?? '{}')).toEqual({
+			'ev-1:B2': true
+		});
+	});
+
 	it('keeps the dismissal in memory when storage throws (private mode)', () => {
 		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
 			throw new Error('QuotaExceededError');

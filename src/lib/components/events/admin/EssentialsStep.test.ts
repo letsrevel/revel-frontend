@@ -41,6 +41,14 @@ describe('EssentialsStep', () => {
 		expect(onUpdate).toHaveBeenCalledWith({ name: 'Test Event' });
 	});
 
+	it('has the fix target of the invitation-requests warning (DetailsStepWarnings, B2)', () => {
+		render(EssentialsStep, { props: mockProps });
+
+		const target = document.getElementById('event-type-private');
+		expect(target).toHaveAttribute('name', 'event_type');
+		expect(target).toHaveAttribute('value', 'private');
+	});
+
 	it('displays validation errors', () => {
 		render(EssentialsStep, {
 			props: {

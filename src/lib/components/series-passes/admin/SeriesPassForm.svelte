@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { HTMLAttributes } from 'svelte/elements';
 	import * as m from '$lib/paraglide/messages.js';
 	import type {
 		EventInListSchema,
@@ -43,6 +44,7 @@
 		passVisibleInRestrictedOrg,
 		passSalesEndBeforeStart,
 		passSalesStartTooLate,
+		passFewUpcomingEvents,
 		passOnlineWithoutStripe,
 		passDiscountCoversPrice,
 		passPriceAboveTiersSum,
@@ -121,6 +123,8 @@
 		const a3 = passVisibleInRestrictedOrg({ ...base, organizationVisibility, visibility });
 		const e1Order = passSalesEndBeforeStart(schedule);
 		const e1Late = passSalesStartTooLate(schedule);
+		// Edit mode only (create requires two events). No fix: coverage is edited elsewhere.
+		const e2 = isEdit ? passFewUpcomingEvents(base) : null;
 		const e3 = passOnlineWithoutStripe({
 			...base,
 			payment_method: paymentMethod,
@@ -156,6 +160,7 @@
 			a3 && withFix(a3, 'pass-visibility', () => m['adminWarnings.fixVisibility']()),
 			e1Order && withFix(e1Order, 'pass-sales-end', () => m['adminWarnings.fixPassSalesEnd']()),
 			e1Late && withFix(e1Late, 'pass-sales-start', () => m['adminWarnings.fixPassSalesStart']()),
+			e2,
 			e3 && withFix(e3, 'pass-payment-method', () => m['adminWarnings.fixPassPaymentMethod']()),
 			e4a && withFix(e4a, 'pass-discount', () => m['adminWarnings.fixPassDiscount']()),
 			e4b && withFix(e4b, 'pass-price', () => m['adminWarnings.fixPassPrice']()),
@@ -180,7 +185,9 @@
 		'currency',
 		'payment_method',
 		'purchasable_by',
-		'total_quantity'
+		'total_quantity',
+		'sales_start_at',
+		'sales_end_at'
 	]);
 	// Coverage fields only have an inline slot when the mapping section is rendered
 	// (create mode); in edit mode they must reach the form-level alert.
@@ -193,6 +200,23 @@
 			? ''
 			: [fieldErrors.tier, fieldErrors.event, fieldErrors.tier_links].filter(Boolean).join(' ')
 	);
+
+	function errorId(key: string): string {
+		return `pass-${key.replaceAll('_', '-')}-error`;
+	}
+
+	/** ARIA wiring for a control with an inline error; `describedBy` lists its other hints. */
+	function errorAttrs(
+		key: string,
+		...describedBy: (string | false)[]
+	): Pick<HTMLAttributes<HTMLElement>, 'aria-invalid' | 'aria-describedby'> {
+		const invalid = !!fieldErrors[key];
+		return {
+			'aria-invalid': invalid ? ('true' as const) : undefined,
+			'aria-describedby':
+				[invalid && errorId(key), ...describedBy].filter(Boolean).join(' ') || undefined
+		};
+	}
 
 	function formErrorFor(error: unknown, fallback: string): string {
 		const keys = Object.keys(fieldErrors);
@@ -294,6 +318,19 @@
 	}
 </script>
 
+{#snippet fieldError(key: string)}
+	{#if fieldErrors[key]}
+		<p
+			id={errorId(key)}
+			class="mt-1 text-sm text-destructive"
+			role="alert"
+			data-testid={errorId(key)}
+		>
+			{fieldErrors[key]}
+		</p>
+	{/if}
+{/snippet}
+
 <Dialog open onOpenChange={onClose}>
 	<DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-[640px]">
 		<DialogHeader>
@@ -316,12 +353,11 @@
 					bind:value={name}
 					required
 					maxlength={255}
+					{...errorAttrs('name')}
 					placeholder={m['seriesPassAdmin.namePlaceholder']()}
 					disabled={isPending}
 				/>
-				{#if fieldErrors.name}
-					<p class="mt-1 text-sm text-destructive">{fieldErrors.name}</p>
-				{/if}
+				{@render fieldError('name')}
 			</div>
 
 			<!-- Description -->
@@ -353,15 +389,14 @@
 							type="text"
 							inputmode="decimal"
 							bind:value={price}
+							{...errorAttrs('price')}
 							oninput={() => (price = normalizeDecimalInput(price))}
 							required
 							class="pl-8"
 							disabled={isPending}
 						/>
 					</div>
-					{#if fieldErrors.price}
-						<p class="mt-1 text-sm text-destructive">{fieldErrors.price}</p>
-					{/if}
+					{@render fieldError('price')}
 				</div>
 				<div>
 					<Label for="pass-discount">
@@ -378,16 +413,17 @@
 							type="text"
 							inputmode="decimal"
 							bind:value={proRataDiscount}
+							{...errorAttrs('pro_rata_discount', 'pass-pro-rata-hint')}
 							oninput={() => (proRataDiscount = normalizeDecimalInput(proRataDiscount))}
 							required
 							class="pl-8"
 							disabled={isPending}
 						/>
 					</div>
-					<p class="mt-1 text-xs text-muted-foreground">{m['seriesPassAdmin.proRataHint']()}</p>
-					{#if fieldErrors.pro_rata_discount}
-						<p class="mt-1 text-sm text-destructive">{fieldErrors.pro_rata_discount}</p>
-					{/if}
+					<p id="pass-pro-rata-hint" class="mt-1 text-xs text-muted-foreground">
+						{m['seriesPassAdmin.proRataHint']()}
+					</p>
+					{@render fieldError('pro_rata_discount')}
 				</div>
 				<div>
 					<Label for="pass-currency">{m['seriesPassAdmin.currencyLabel']()}</Label>
@@ -401,15 +437,14 @@
 							tierSelections = {};
 						}}
 						disabled={isPending || isEdit}
+						{...errorAttrs('currency')}
 						class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
 					>
 						{#each currencyOptions() as opt (opt.value)}
 							<option value={opt.value}>{opt.label}</option>
 						{/each}
 					</select>
-					{#if fieldErrors.currency}
-						<p class="mt-1 text-sm text-destructive">{fieldErrors.currency}</p>
-					{/if}
+					{@render fieldError('currency')}
 				</div>
 			</div>
 
@@ -420,6 +455,7 @@
 					<select
 						id="pass-payment-method"
 						bind:value={paymentMethod}
+						{...errorAttrs('payment_method')}
 						disabled={isPending}
 						class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
 					>
@@ -427,9 +463,7 @@
 						<option value="offline">{m['seriesPassAdmin.paymentOffline']()}</option>
 						<option value="free">{m['seriesPassAdmin.paymentFree']()}</option>
 					</select>
-					{#if fieldErrors.payment_method}
-						<p class="mt-1 text-sm text-destructive">{fieldErrors.payment_method}</p>
-					{/if}
+					{@render fieldError('payment_method')}
 				</div>
 				<div>
 					<Label for="pass-purchasable-by">{m['seriesPassAdmin.purchasableByLabel']()}</Label>
@@ -437,16 +471,12 @@
 						id="pass-purchasable-by"
 						bind:value={purchasableBy}
 						disabled={isPending}
-						aria-invalid={fieldErrors.purchasable_by ? 'true' : undefined}
-						aria-describedby={[
-							fieldErrors.purchasable_by ? 'pass-purchasable-by-error' : '',
-							purchasableBy === 'non_members' || visibility === 'members-only'
-								? 'pass-purchasable-by-conflict-hint'
-								: '',
-							purchasableBy === 'non_members' ? 'pass-non-members-help' : ''
-						]
-							.filter(Boolean)
-							.join(' ') || undefined}
+						{...errorAttrs(
+							'purchasable_by',
+							(purchasableBy === 'non_members' || visibility === 'members-only') &&
+								'pass-purchasable-by-conflict-hint',
+							purchasableBy === 'non_members' && 'pass-non-members-help'
+						)}
 						class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
 					>
 						<option value="public">{m['seriesPassAdmin.purchasablePublic']()}</option>
@@ -473,16 +503,7 @@
 							{m['seriesPassAdmin.nonMembersHelp']()}
 						</p>
 					{/if}
-					{#if fieldErrors.purchasable_by}
-						<p
-							id="pass-purchasable-by-error"
-							class="mt-1 text-sm text-destructive"
-							role="alert"
-							data-testid="pass-purchasable-by-error"
-						>
-							{fieldErrors.purchasable_by}
-						</p>
-					{/if}
+					{@render fieldError('purchasable_by')}
 				</div>
 				<div>
 					<Label for="pass-visibility">{m['seriesPassAdmin.visibilityLabel']()}</Label>
@@ -511,12 +532,14 @@
 						type="datetime-local"
 						bind:value={salesStartAt}
 						disabled={isPending}
+						{...errorAttrs('sales_start_at')}
 					/>
 					{#if salesStartAt}
 						<p class="mt-1 text-xs text-muted-foreground">
 							{formatDateTimeReadback(salesStartAt)}
 						</p>
 					{/if}
+					{@render fieldError('sales_start_at')}
 				</div>
 				<div>
 					<Label for="pass-sales-end">{m['seriesPassAdmin.salesEndLabel']()}</Label>
@@ -525,7 +548,7 @@
 						type="datetime-local"
 						bind:value={salesEndAt}
 						disabled={isPending}
-						aria-describedby="pass-sales-end-help"
+						{...errorAttrs('sales_end_at', 'pass-sales-end-help')}
 					/>
 					<p id="pass-sales-end-help" class="mt-1 text-xs text-muted-foreground">
 						{m['adminWarnings.seriesPassSalesEndHelp']()}
@@ -535,6 +558,7 @@
 							{formatDateTimeReadback(salesEndAt)}
 						</p>
 					{/if}
+					{@render fieldError('sales_end_at')}
 				</div>
 				<div>
 					<Label for="pass-quantity">{m['seriesPassAdmin.quantityLabel']()}</Label>
@@ -543,12 +567,11 @@
 						type="number"
 						min="1"
 						bind:value={totalQuantity}
+						{...errorAttrs('total_quantity')}
 						placeholder={m['seriesPassAdmin.quantityPlaceholder']()}
 						disabled={isPending}
 					/>
-					{#if fieldErrors.total_quantity}
-						<p class="mt-1 text-sm text-destructive">{fieldErrors.total_quantity}</p>
-					{/if}
+					{@render fieldError('total_quantity')}
 				</div>
 			</div>
 

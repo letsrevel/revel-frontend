@@ -466,6 +466,44 @@ describe('EventEditor: resource hydration (#1470)', () => {
 	});
 });
 
+describe('EventEditor: series questionnaires (#1330)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		sdk.eventpublicdetailsListResources.mockResolvedValue({ data: { results: [] } });
+		sdk.questionnaireListOrgQuestionnaires.mockImplementation(async ({ query }) => ({
+			data: { results: [{ id: query.event_series_id ? `q-${query.event_series_id}` : 'q-event' }] }
+		}));
+	});
+
+	it('passes the series list apart from the event list and follows the picked series', async () => {
+		authStore.setAccessToken('token-1');
+		try {
+			mount({ existingEvent: { ...event, event_series: { id: 's1' } } });
+			const list = (id: string) => screen.getByTestId(id).textContent?.trim();
+			await waitFor(() => expect(list('stub-series-questionnaires')).toBe('q-s1'));
+			expect(list('stub-questionnaires')).toBe('q-event');
+			expect(list('stub-questionnaires-ready')).toBe('true');
+			expect(sdk.questionnaireListOrgQuestionnaires).toHaveBeenCalledTimes(2);
+
+			// An unrelated form edit sends no request.
+			await fireEvent.click(screen.getByRole('button', { name: 'Edit name' }));
+			await new Promise((r) => setTimeout(r, 20));
+			expect(sdk.questionnaireListOrgQuestionnaires).toHaveBeenCalledTimes(2);
+
+			await fireEvent.click(screen.getByRole('button', { name: 'Pick series' }));
+			await waitFor(() => expect(list('stub-series-questionnaires')).toBe('q-s2'));
+			// Only the series request ran again.
+			expect(sdk.questionnaireListOrgQuestionnaires).toHaveBeenCalledTimes(3);
+
+			await fireEvent.click(screen.getByRole('button', { name: 'Clear series' }));
+			expect(list('stub-series-questionnaires')).toBe('');
+			expect(list('stub-questionnaires')).toBe('q-event');
+		} finally {
+			authStore.resetForSwap();
+		}
+	});
+});
+
 describe('EventEditor: check-in opening survives an untouched save (be#1996)', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
