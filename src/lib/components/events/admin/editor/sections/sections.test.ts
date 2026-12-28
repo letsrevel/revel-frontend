@@ -1,5 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import { describe, it, expect, vi } from 'vitest';
+import { QueryClient } from '@tanstack/svelte-query';
+import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import AccessSection from './AccessSection.svelte';
 import { buildEditorSections, buildNavTabs } from '../sections';
 
@@ -12,9 +14,16 @@ const baseProps = {
 	onUpdate: vi.fn()
 };
 
+/** AccessSection reads the live listings, so it needs a query client. */
+function renderAccess({ props }: { props: Record<string, unknown> }) {
+	return render(QueryClientTestWrapper, {
+		props: { client: new QueryClient(), component: AccessSection, componentProps: props }
+	});
+}
+
 describe('AccessSection', () => {
 	it('renders visibility and event type as radio tiles with stable names/values', () => {
-		render(AccessSection, { props: { ...baseProps, mode: 'create', ticketingLocked: false } });
+		renderAccess({ props: { ...baseProps, mode: 'create', ticketingLocked: false } });
 		const visibility = document.querySelectorAll('input[type="radio"][name="visibility"]');
 		const types = document.querySelectorAll('input[type="radio"][name="event_type"]');
 		expect([...visibility].map((r) => (r as HTMLInputElement).value)).toEqual([
@@ -29,7 +38,7 @@ describe('AccessSection', () => {
 
 	it('emits the selected visibility', async () => {
 		const onUpdate = vi.fn();
-		render(AccessSection, {
+		renderAccess({
 			props: { ...baseProps, onUpdate, mode: 'create', ticketingLocked: false }
 		});
 		await fireEvent.click(screen.getByRole('radio', { name: /Staff Only/i }));
@@ -38,7 +47,7 @@ describe('AccessSection', () => {
 
 	it('create mode offers RSVP/Tickets radio tiles and hides admission/guest settings', async () => {
 		const onUpdate = vi.fn();
-		render(AccessSection, {
+		renderAccess({
 			props: { ...baseProps, onUpdate, mode: 'create', ticketingLocked: false }
 		});
 		expect(screen.queryByRole('checkbox', { name: /Requires Ticket/i })).not.toBeInTheDocument();
@@ -49,7 +58,7 @@ describe('AccessSection', () => {
 	});
 
 	it('locks ticketing to a read-only statement once the event exists', () => {
-		render(AccessSection, { props: { ...baseProps, mode: 'edit', ticketingLocked: true } });
+		renderAccess({ props: { ...baseProps, mode: 'edit', ticketingLocked: true } });
 		expect(screen.queryByRole('checkbox', { name: /Requires Ticket/i })).not.toBeInTheDocument();
 		expect(screen.getByTestId('ticketing-mode-statement')).toHaveTextContent('RSVP');
 	});
@@ -57,7 +66,7 @@ describe('AccessSection', () => {
 
 describe('RadioTileGroup focus id', () => {
 	it('puts the focus id on the checked radio, not on the first', () => {
-		render(AccessSection, {
+		renderAccess({
 			props: {
 				formData: { visibility: 'private', event_type: 'public', requires_ticket: false },
 				onUpdate: vi.fn(),
@@ -76,7 +85,7 @@ describe('AccessSection admin warnings', () => {
 	const warnIn = (id: string) => document.querySelector(`[data-warning-id="${id}"]`);
 
 	it('shows the B1 warning with a fix link in edit mode', () => {
-		render(AccessSection, {
+		renderAccess({
 			props: {
 				...baseProps,
 				formData: {
@@ -99,7 +108,7 @@ describe('AccessSection admin warnings', () => {
 	});
 
 	it('B1 has no fix link in create mode (the field is edit-only)', () => {
-		render(AccessSection, {
+		renderAccess({
 			props: {
 				...baseProps,
 				formData: { visibility: 'public', event_type: 'private' },
@@ -112,7 +121,7 @@ describe('AccessSection admin warnings', () => {
 	});
 
 	it('shows the dismissible B2 info for a saved event', () => {
-		render(AccessSection, {
+		renderAccess({
 			props: {
 				...baseProps,
 				formData: { visibility: 'public', event_type: 'public', accept_invitation_requests: true },
@@ -129,12 +138,12 @@ describe('AccessSection admin warnings', () => {
 
 	it('B4 needs a saved status: hidden without one, shown with status open', () => {
 		const formData = { visibility: 'private' as const, event_type: 'public' as const };
-		const { unmount } = render(AccessSection, {
+		const { unmount } = renderAccess({
 			props: { ...baseProps, formData, mode: 'create', ticketingLocked: false }
 		});
 		expect(warnIn('B4')).toBeNull();
 		unmount();
-		render(AccessSection, {
+		renderAccess({
 			props: { ...baseProps, formData, mode: 'edit', ticketingLocked: true, status: 'open' }
 		});
 		expect(warnIn('B4')).not.toBeNull();
@@ -154,7 +163,7 @@ describe('AccessSection admin warnings', () => {
 		};
 
 		it('fires without requests, with a settings link in edit mode', () => {
-			render(AccessSection, { props: { ...props, mode: 'edit', acceptMembershipRequests: false } });
+			renderAccess({ props: { ...props, mode: 'edit', acceptMembershipRequests: false } });
 			expect(warnIn('B3')).toHaveTextContent('Nobody can become a member');
 			expect(screen.getByRole('link', { name: 'Change membership requests' })).toHaveAttribute(
 				'href',
@@ -163,7 +172,7 @@ describe('AccessSection admin warnings', () => {
 		});
 
 		it('has no link in create mode', () => {
-			render(AccessSection, {
+			renderAccess({
 				props: { ...props, mode: 'create', acceptMembershipRequests: false }
 			});
 			expect(warnIn('B3')).not.toBeNull();
@@ -171,13 +180,13 @@ describe('AccessSection admin warnings', () => {
 		});
 
 		it('is silent when the organization accepts requests', () => {
-			render(AccessSection, { props: { ...props, mode: 'edit', acceptMembershipRequests: true } });
+			renderAccess({ props: { ...props, mode: 'edit', acceptMembershipRequests: true } });
 			expect(warnIn('B3')).toBeNull();
 		});
 	});
 
 	it('B5a renders after the existing guest alert', () => {
-		render(AccessSection, {
+		renderAccess({
 			props: {
 				...baseProps,
 				formData: {

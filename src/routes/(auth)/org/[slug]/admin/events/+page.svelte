@@ -33,6 +33,7 @@
 	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
 	import { createOrgVisibilityPrompt } from '$lib/components/organization/org-visibility-prompt.svelte';
 	import { isSilentStatusError, sendEventStatus } from '$lib/components/events/admin/event-status';
+	import { closeConfirmMessage } from '$lib/queries/live-listings';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import SectionHeader from '$lib/components/common/SectionHeader.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
@@ -106,7 +107,10 @@
 	}
 
 	async function closeEvent(eventId: string): Promise<void> {
-		if (await confirmation.ask({ message: m['orgAdmin.events.confirmations.close']() })) {
+		const target = data.events.find((e: EventInListSchema) => e.id === eventId);
+		const base = m['orgAdmin.events.confirmations.close']();
+		const message = target ? await closeConfirmMessage(queryClient, target, base) : base;
+		if (await confirmation.ask({ message })) {
 			updateStatusMutation.mutate({ eventId, status: 'closed' });
 		}
 	}

@@ -48,7 +48,13 @@ const MESSAGES: Record<IntegrationErrorCode, (args: Args) => string> = {
 	tier_not_linked: (a) => m['integrations.error.tier_not_linked'](a),
 	stripe_not_connected: () => m['integrations.error.stripe_not_connected'](),
 	tier_below_online_minimum: () => m['integrations.error.tier_below_online_minimum'](),
-	import_failed: () => m['integrations.error.import_failed']()
+	import_failed: () => m['integrations.error.import_failed'](),
+	event_hidden: (a) => m['integrations.error.event_hidden'](a),
+	event_closed: (a) => m['integrations.error.event_closed'](a),
+	event_cancelled: (a) => m['integrations.error.event_cancelled'](a),
+	event_questionnaire: (a) => m['integrations.error.event_questionnaire'](a),
+	sale_stopped: (a) => m['integrations.error.sale_stopped'](a),
+	sale_stop_failed: (a) => m['integrations.error.sale_stop_failed'](a)
 };
 
 /** Landing-page variants: the same code means something else mid-OAuth. */

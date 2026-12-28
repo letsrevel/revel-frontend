@@ -14,6 +14,8 @@
 	} from '$lib/api/generated';
 	import { invalidateAll } from '$app/navigation';
 	import { SvelteSet } from 'svelte/reactivity';
+	import SaleStopNotice from './listings/SaleStopNotice.svelte';
+	import { isAdmissionQuestionnaire, stopsSale, type AccessState } from '$lib/utils/sale-stop';
 
 	interface Props {
 		open: boolean;
@@ -23,6 +25,8 @@
 		organizationSlug: string;
 		accessToken: string;
 		onClose: () => void;
+		/** The saved event, its questionnaires (own and series) included. Unset = no sale warning. */
+		saved?: AccessState;
 	}
 
 	let {
@@ -32,7 +36,8 @@
 		organizationId,
 		organizationSlug,
 		accessToken,
-		onClose
+		onClose,
+		saved
 	}: Props = $props();
 
 	// State
@@ -171,6 +176,13 @@
 		return ![...originalIds].every((id) => selectedIds.has(id));
 	});
 
+	// The selection adds the first admission questionnaire, which stops an outside sale.
+	const stops = $derived(
+		!!saved &&
+			allQuestionnaires.some((q) => selectedIds.has(q.id) && isAdmissionQuestionnaire(q)) &&
+			stopsSale(saved, { ...saved, hasAdmissionQuestionnaire: true })
+	);
+
 	// Track last fetch time for debounced refresh on focus
 	let lastFetchTime = $state(Date.now());
 
@@ -300,6 +312,7 @@
 
 		<!-- Footer -->
 		<div class="border-t bg-muted/30 px-6 py-4">
+			<SaleStopNotice {eventId} active={open && stops} class="mb-3" />
 			<div class="flex items-center justify-between">
 				<div class="text-sm text-muted-foreground">
 					<span class="font-medium text-foreground">{selectedIds.size}</span>

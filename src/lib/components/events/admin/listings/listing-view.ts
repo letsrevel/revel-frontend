@@ -132,15 +132,25 @@ export function listingView(listing: EventListingSchema): ListingView {
 	}
 }
 
-export type PushBlocker = 'event_private' | 'event_open_ended' | 'event_no_tickets';
+export type PushBlocker =
+	| 'event_private'
+	| 'event_open_ended'
+	| 'event_no_tickets'
+	| 'event_closed'
+	| 'event_hidden'
+	| 'event_questionnaire';
 
 /**
- * The three eligibility rules the backend enforces on push (`mapper.py`),
- * evaluated up front on the saved event so the button explains itself instead
- * of failing with a 400.
+ * The eligibility rules the backend enforces on push (`check_eligible` in
+ * `mapper.py`), evaluated up front on the saved event so the button explains
+ * itself instead of failing with a 400.
  */
 export function pushBlockers(
-	event: Pick<EventDetailSchema, 'event_type' | 'is_open_ended' | 'requires_ticket'>
+	event: Pick<
+		EventDetailSchema,
+		'event_type' | 'is_open_ended' | 'requires_ticket' | 'status' | 'visibility'
+	>,
+	hasAdmissionQuestionnaire = false
 ): PushBlocker[] {
 	const blockers: PushBlocker[] = [];
 	if (event.event_type !== 'public') blockers.push('event_private');
@@ -148,6 +158,14 @@ export function pushBlockers(
 	// open-ended events); `is_open_ended` is the flag the mapper checks.
 	if (event.is_open_ended) blockers.push('event_open_ended');
 	if (!event.requires_ticket) blockers.push('event_no_tickets');
+	// A draft or cancelled event is not checked for the rules below.
+	const status: string = event.status;
+	if (status === 'draft' || status === 'cancelled') return blockers;
+	if (status === 'closed') blockers.push('event_closed');
+	if (event.visibility !== 'public' && event.visibility !== 'unlisted') {
+		blockers.push('event_hidden');
+	}
+	if (hasAdmissionQuestionnaire) blockers.push('event_questionnaire');
 	return blockers;
 }
 
@@ -156,11 +174,15 @@ export interface GroupedReport {
 	problems: SyncReportEntry[];
 	/** Tiers the mapper left out, each with its rule. */
 	skipped: SyncReportEntry[];
-	/** Advisory: missing cover image, classes created on the platform. */
+	/** Advisory: missing cover image, classes created on the platform, a stopped sale. */
 	notes: SyncReportEntry[];
 }
 
-const NOTE_CODES = new Set<SyncReportEntry['code']>(['image_missing', 'remote_only_tier']);
+const NOTE_CODES = new Set<SyncReportEntry['code']>([
+	'image_missing',
+	'remote_only_tier',
+	'sale_stopped'
+]);
 
 export function groupReport(entries: SyncReportEntry[]): GroupedReport {
 	const grouped: GroupedReport = { problems: [], skipped: [], notes: [] };

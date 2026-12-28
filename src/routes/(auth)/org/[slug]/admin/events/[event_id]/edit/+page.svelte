@@ -38,6 +38,7 @@
 	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
 	import { createOrgVisibilityPrompt } from '$lib/components/organization/org-visibility-prompt.svelte';
 	import { isSilentStatusError, sendEventStatus } from '$lib/components/events/admin/event-status';
+	import { closeConfirmMessage } from '$lib/queries/live-listings';
 	import { invalidateAll } from '$app/navigation';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { organizationadmincoreStripeAccountVerify } from '$lib/api/generated/sdk.gen';
@@ -212,7 +213,12 @@
 	 * Close event (open → closed)
 	 */
 	async function closeEvent(): Promise<void> {
-		if (await confirmation.ask({ message: m['eventEditPage.closeConfirm']() })) {
+		const message = await closeConfirmMessage(
+			queryClient,
+			event,
+			m['eventEditPage.closeConfirm']()
+		);
+		if (await confirmation.ask({ message })) {
 			updateStatusMutation.mutate('closed');
 		}
 	}

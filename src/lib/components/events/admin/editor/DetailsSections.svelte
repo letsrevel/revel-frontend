@@ -58,6 +58,8 @@
 		disabled: boolean;
 		/** Saved event status; unset while creating. */
 		status?: string;
+		/** Access settings as last saved; unset while creating. */
+		savedAccess?: { event_type?: string | null; visibility?: string | null };
 		/** The inline slug edit gave the event a new ETag (#1400). */
 		onEtag?: (etag: string) => void;
 		/** The editor's held ETag: the inline slug change checks it first (see EssentialsStepSlugEditor). */
@@ -97,6 +99,7 @@
 		faq,
 		disabled,
 		status,
+		savedAccess,
 		onEtag,
 		heldEtag = null,
 		onSlugConflict,
@@ -165,6 +168,7 @@
 		{organizationSlug}
 		{accessToken}
 		{status}
+		{savedAccess}
 		acceptMembershipRequests={organization.accept_membership_requests}
 	/>
 

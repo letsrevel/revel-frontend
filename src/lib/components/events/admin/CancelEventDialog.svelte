@@ -26,6 +26,7 @@
 	import { formatDateTime } from '$lib/utils/date';
 	import { Loader2, AlertTriangle, Info, X, RotateCcw } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
+	import SaleStopNotice from './listings/SaleStopNotice.svelte';
 
 	const REASON_MAX_LENGTH = 1000;
 
@@ -273,6 +274,9 @@
 				{/if}
 			</div>
 		</div>
+
+		<!-- A cancelled event always stops an outside sale, a draft too. -->
+		<SaleStopNotice {eventId} active={open && !retryRefunds} />
 
 		<DialogFooter class="gap-2">
 			<Button variant="outline" onclick={handleClose} disabled={cancelMutation.isPending}>

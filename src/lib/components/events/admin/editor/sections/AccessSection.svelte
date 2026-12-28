@@ -13,7 +13,13 @@
 	import AdminWarningList from '$lib/components/admin-warnings/AdminWarningList.svelte';
 	import { compactWarnings, withFix, withLink } from '$lib/utils/admin-warnings/types';
 	import { resolve } from '$app/paths';
-	import { membersOnlyEventUnreachable } from '$lib/utils/admin-warnings/event-access';
+	import {
+		membersOnlyEventUnreachable,
+		saleStopsWarning
+	} from '$lib/utils/admin-warnings/event-access';
+	import { createQuery } from '@tanstack/svelte-query';
+	import { liveListingsQueryOptions } from '$lib/queries/live-listings';
+	import { hasAdmissionQuestionnaire, saleBlock, stopsSale } from '$lib/utils/sale-stop';
 	import {
 		guestFullProfileWarning,
 		guestNeedsInvitationWarning,
@@ -40,6 +46,8 @@
 		accessToken?: string;
 		/** Saved event status. Unset in create mode, which switches the hidden-open-event hint off. */
 		status?: string;
+		/** Access settings as last saved: a change from them may stop an outside sale. */
+		savedAccess?: { event_type?: string | null; visibility?: string | null };
 		/** From the organization; unset = unknown (no members-only hint). */
 		acceptMembershipRequests?: boolean;
 	}
@@ -57,6 +65,7 @@
 		organizationSlug = '',
 		accessToken = '',
 		status,
+		savedAccess,
 		acceptMembershipRequests
 	}: Props = $props();
 
@@ -67,6 +76,33 @@
 	const fixVisibility = () => m['adminWarnings.fixVisibility']();
 	const fixFullProfile = () => m['adminWarnings.fixRequireFullProfile']();
 	const fixGuest = () => m['adminWarnings.fixGuestAttendance']();
+
+	// The saved event, when it does not stop a sale yet (#1597). Unknown while questionnaires load.
+	const saved = $derived(
+		mode === 'edit' && savedAccess && questionnairesReady
+			? {
+					status,
+					event_type: savedAccess.event_type,
+					visibility: savedAccess.visibility,
+					hasAdmissionQuestionnaire: hasAdmissionQuestionnaire([
+						...questionnaires,
+						...seriesQuestionnaires
+					])
+				}
+			: undefined
+	);
+	const unsaved = $derived(
+		saved && {
+			...saved,
+			event_type: formData.event_type,
+			visibility: formData.visibility
+		}
+	);
+	const stops = $derived(!!saved && !!unsaved && stopsSale(saved, unsaved));
+	const live = createQuery(() => ({
+		...liveListingsQueryOptions(eventId ?? ''),
+		enabled: stops && !!eventId
+	}));
 
 	// Admin setting warnings (#1314). Fix links only point at fields mounted in this mode:
 	// the admission fields (invitation requests, full profile) exist in edit mode only.
@@ -95,7 +131,13 @@
 					});
 		const b5a = guestFullProfileWarning(guest);
 		const b5b = guestNeedsInvitationWarning(guest);
+		const platforms = stops && !live.isError ? (live.data ?? []) : [];
+		const stop = unsaved && platforms.length > 0 ? saleStopsWarning(platforms.join(', ')) : null;
 		return compactWarnings([
+			stop &&
+				(unsaved && saleBlock(unsaved) === 'event_hidden'
+					? withFix(stop, 'access-visibility', fixVisibility)
+					: withFix(stop, 'access-event-type', fixEventType)),
 			b1 && (edit ? withFix(b1, 'accept-invitation-requests', fixAllowRequests) : b1),
 			b2 && withFix(b2, 'access-event-type', fixEventType),
 			b3 &&
@@ -286,6 +328,7 @@
 		bind:open={isQuestionnaireModalOpen}
 		{eventId}
 		currentlyAssigned={questionnaires}
+		{saved}
 		{organizationId}
 		{organizationSlug}
 		{accessToken}

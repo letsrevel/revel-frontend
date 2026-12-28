@@ -53,7 +53,9 @@ function listing(overrides: Partial<EventListingSchema> = {}): EventListingSchem
 const eligibleEvent = {
 	event_type: 'public' as const,
 	is_open_ended: false,
-	requires_ticket: true
+	requires_ticket: true,
+	status: 'open' as const,
+	visibility: 'public' as const
 };
 
 function renderCard(
@@ -62,6 +64,7 @@ function renderCard(
 		isOwner?: boolean;
 		pendingSlow?: boolean;
 		event?: typeof eligibleEvent;
+		hasAdmissionQuestionnaire?: boolean;
 		tiers?: {
 			id: string;
 			quantity_sold?: number;
@@ -81,6 +84,7 @@ function renderCard(
 				eventId: 'event-1',
 				listing: l,
 				event: opts.event ?? eligibleEvent,
+				hasAdmissionQuestionnaire: opts.hasAdmissionQuestionnaire,
 				isOwner: opts.isOwner ?? true,
 				tiers: opts.tiers ?? [],
 				pendingSlow: opts.pendingSlow ?? false,
@@ -108,9 +112,17 @@ describe('ListingCard', () => {
 		);
 	});
 
+	it('blocks a push for an event with an admission questionnaire', () => {
+		renderCard(listing(), { hasAdmissionQuestionnaire: true });
+		expect(
+			screen.getByText(/admission questionnaire cannot be on sale on Eventbrite/)
+		).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Create Eventbrite draft' })).toBeDisabled();
+	});
+
 	it('explains why an ineligible event cannot be listed and disables the button', () => {
 		renderCard(listing(), {
-			event: { event_type: 'private', is_open_ended: true, requires_ticket: true }
+			event: { ...eligibleEvent, event_type: 'private', is_open_ended: true } as never
 		});
 		expect(screen.getByText(/cannot be listed on Eventbrite yet/)).toBeInTheDocument();
 		expect(screen.getByText('Only public events can be listed on Eventbrite.')).toBeInTheDocument();

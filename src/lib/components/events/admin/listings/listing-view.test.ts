@@ -121,22 +121,46 @@ describe('listingView', () => {
 	});
 });
 
+const openEvent = {
+	event_type: 'public' as const,
+	requires_ticket: true,
+	status: 'open' as const,
+	visibility: 'public' as const
+};
+
 describe('pushBlockers', () => {
 	it('is empty for a public, timed, ticketed event', () => {
-		expect(
-			pushBlockers({ event_type: 'public', is_open_ended: false, requires_ticket: true })
-		).toEqual([]);
+		expect(pushBlockers({ ...openEvent, is_open_ended: false })).toEqual([]);
 	});
 
 	it('lists every rule the event breaks', () => {
 		expect(
-			pushBlockers({ event_type: 'private', is_open_ended: true, requires_ticket: false })
+			pushBlockers({
+				...openEvent,
+				event_type: 'private',
+				is_open_ended: true,
+				requires_ticket: false
+			})
 		).toEqual(['event_private', 'event_open_ended', 'event_no_tickets']);
 	});
 
 	it('treats an absent is_open_ended flag as timed', () => {
-		expect(pushBlockers({ event_type: 'public', requires_ticket: true })).toEqual([]);
+		expect(pushBlockers(openEvent)).toEqual([]);
 	});
+
+	it('blocks a closed, hidden or screened event', () => {
+		expect(pushBlockers({ ...openEvent, status: 'closed' })).toEqual(['event_closed']);
+		expect(pushBlockers({ ...openEvent, visibility: 'private' })).toEqual(['event_hidden']);
+		expect(pushBlockers({ ...openEvent, visibility: 'unlisted' })).toEqual([]);
+		expect(pushBlockers(openEvent, true)).toEqual(['event_questionnaire']);
+	});
+
+	it.each(['draft', 'cancelled'] as const)(
+		'does not check those rules for a %s event',
+		(status) => {
+			expect(pushBlockers({ ...openEvent, status, visibility: 'private' }, true)).toEqual([]);
+		}
+	);
 });
 
 describe('groupReport', () => {
@@ -153,6 +177,17 @@ describe('groupReport', () => {
 		expect(g.problems.map((e) => e.code)).toEqual(['unpublish_refused', 'provider_rejected']);
 		expect(g.skipped.map((e) => e.code)).toEqual(['tier_seated']);
 		expect(g.notes.map((e) => e.code)).toEqual(['image_missing', 'remote_only_tier']);
+	});
+
+	it('puts a stopped sale in the notes and a failed stop in the problems', () => {
+		const g = groupReport([
+			{ scope: 'event', code: 'event_hidden', detail: 'x' },
+			{ scope: 'event', code: 'sale_stopped', detail: 'x' },
+			{ scope: 'tier', tier_name: 'VIP', code: 'sale_stop_failed', detail: 'x' }
+		]);
+		expect(g.problems.map((e) => e.code)).toEqual(['event_hidden', 'sale_stop_failed']);
+		expect(g.notes.map((e) => e.code)).toEqual(['sale_stopped']);
+		expect(g.skipped).toEqual([]);
 	});
 
 	it('handles an empty report', () => {
