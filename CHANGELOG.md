@@ -21,7 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - A cancelled or finished event no longer offers a new "yes", also not to staff on the attendee page. (#1597)
-  - An existing "yes" stays visible, and "no" and "maybe" stay possible.
+  - An existing "yes" stays visible, and an existing answer can still change to "no" or "maybe".
+  - Staff can no longer add an RSVP to such an event.
 - After a guest answers "no" or "maybe", the title of the confirmation is now "Answer received", because an email comes only if the answer can be saved. (#1597)
 - The frontend now needs backend 3.38.0 or later. (#1597)
 

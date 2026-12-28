@@ -56,6 +56,17 @@ async function isScreened(event: StatusEvent): Promise<boolean> {
 	return hasAdmissionQuestionnaire(replies.flatMap((reply) => reply.data?.results ?? []));
 }
 
+/** `isScreened` for a dialog that is open. Advisory, like the listings: no retry. */
+export function screenedQueryOptions(event: StatusEvent | null) {
+	return {
+		queryKey: ['event-admin', event?.id, 'screened'] as const,
+		queryFn: async (): Promise<boolean> => !!event && isScreened(event),
+		enabled: !!event,
+		staleTime: 0,
+		retry: false
+	};
+}
+
 /** The platforms whose sale stops when the event gets this status. */
 async function stoppedPlatforms(
 	queryClient: QueryClient,

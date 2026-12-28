@@ -286,4 +286,16 @@ describe('admin attendees page: refreshed data', () => {
 		const radios = within(await screen.findByRole('dialog')).getAllByRole('radio');
 		expect(radios.map((radio) => (radio as HTMLInputElement).value)).toEqual(['maybe', 'no']);
 	});
+
+	it.each([
+		['cancelled', { status: 'cancelled' }],
+		['finished', { end: '2020-01-01T10:00:00Z' }]
+	])('keeps an existing "yes" visible on a %s event (#1597)', async (_name, event) => {
+		const { user } = renderPage(pageData({}, event));
+		await user.click(screen.getAllByRole('button', { name: /edit rsvp/i })[0]);
+		const dialog = await screen.findByRole('dialog');
+		const radios = within(dialog).getAllByRole<HTMLInputElement>('radio');
+		expect(radios.map((radio) => radio.value)).toEqual(['yes', 'maybe', 'no']);
+		expect(radios[0]).toBeChecked();
+	});
 });

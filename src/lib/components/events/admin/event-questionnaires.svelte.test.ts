@@ -133,6 +133,18 @@ describe('createEventQuestionnaires', () => {
 		expect(ctx.linked.seriesQuestionnaires).toEqual([]);
 	});
 
+	it('keeps the list of the saved series after another one is picked (#1597)', async () => {
+		ctx = setup({ eventId: 'e1', seriesId: 's1' });
+		replies[0].resolve([]);
+		replies[1].resolve(['q-s1']);
+		await settle();
+		ctx.edit({ event_series_id: 's2' });
+		replies[2].resolve(['q-s2']);
+		await settle();
+		expect(ids(ctx.linked.forSeries('s1'))).toEqual(['q-s1']);
+		expect(ids(ctx.linked.forSeries('s2'))).toEqual(['q-s2']);
+	});
+
 	it('drops the reply of a superseded series', async () => {
 		ctx = setup({ eventId: 'e1', seriesId: 's1' });
 		replies[0].resolve([]);

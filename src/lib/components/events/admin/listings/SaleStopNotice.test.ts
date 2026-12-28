@@ -102,7 +102,14 @@ describe('CancelOccurrenceDialog sale warning', () => {
 });
 
 describe('PublishOccurrenceDialog sale warning', () => {
-	const event = { id: 'e8', status: 'draft', event_type: 'public', start: '2027-03-01T18:00:00Z' };
+	const event = {
+		id: 'e8',
+		status: 'draft',
+		event_type: 'public',
+		start: '2027-03-01T18:00:00Z',
+		organization: { id: 'o1' },
+		event_series: { id: 's1' }
+	};
 	const props = {
 		open: true,
 		organizationSlug: 'acme',
@@ -110,6 +117,25 @@ describe('PublishOccurrenceDialog sale warning', () => {
 		accessToken: 'token',
 		onClose: vi.fn()
 	};
+
+	/** Only the request for the series finds a questionnaire. */
+	const seriesHas = (list: unknown[]) =>
+		vi.mocked(questionnaireListOrgQuestionnaires).mockImplementation(((options: {
+			query: { event_series_id?: string };
+		}) =>
+			Promise.resolve({
+				data: { results: options.query.event_series_id === 's1' ? list : [] }
+			})) as never);
+
+	beforeEach(() => {
+		seriesHas([]);
+	});
+
+	it('warns when a questionnaire of the series screens the public draft', async () => {
+		seriesHas([questionnaire('adm')]);
+		mount(PublishOccurrenceDialog, { ...props, event: { ...event, visibility: 'public' } });
+		expect(await screen.findByText(TEXT)).toBeInTheDocument();
+	});
 
 	it('warns when the draft is hidden, and not when it is public', async () => {
 		const { unmount } = mount(PublishOccurrenceDialog, {
