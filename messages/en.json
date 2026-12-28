@@ -1,4 +1,13 @@
 {
+	"listings.saleStopTitle": "The sale on {platform} stops",
+	"listings.saleStopWarning": "This change stops the ticket sales on {platform}. Tickets that are already sold stay.",
+	"integrations.error.sale_stop_failed": "Revel could not stop the sale. Tickets are still on sale on {platform}. Revel will try again.",
+	"integrations.error.sale_stopped": "Revel stopped the ticket sales on {platform}. Tickets that are already sold stay.",
+	"integrations.error.event_questionnaire": "An event with an admission questionnaire cannot be on sale on {platform}.",
+	"integrations.error.event_cancelled": "The event is cancelled, so it cannot be on sale on {platform}.",
+	"integrations.error.event_closed": "A closed event cannot be on sale on {platform}.",
+	"integrations.error.event_hidden": "Only events with a public or unlisted page can be on sale on {platform}.",
+	"memberRegister.badgeNameCheck": "Waiting for name check",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"orgVisibilityPrompt": {
 		"title": "Make your organization visible",
@@ -1681,6 +1690,8 @@
 		]
 	},
 	"errorPage": {
+		"changeAnswerHint": "If you said yes to an event with this link, you can still change your answer.",
+		"changeAnswer": "Change your answer",
 		"defaultMessage": "An error occurred",
 		"error404_title": "Page Not Found",
 		"error404_description": "Sorry, we couldn't find the page you're looking for.",
@@ -2594,6 +2605,7 @@
 		"loadingVersion": "Loading..."
 	},
 	"guest_attendance": {
+		"change_answer_description": "If you said yes before, enter the same email address. If your answer can be saved, you'll get an email with a link to confirm it.",
 		"rsvp_title": "RSVP without an account",
 		"rsvp_description": "Enter your details to RSVP to this event. You'll receive a confirmation email.",
 		"ticket_title": "Get tickets without an account",
@@ -3341,6 +3353,8 @@
 		"noRequests": "No pending requests"
 	},
 	"membershipRequestCard": {
+		"similarNamesHint": "You can still approve this request.",
+		"similarNames": "Similar names on the blacklist: {names}",
 		"first": "First:",
 		"last": "Last:",
 		"preferred": "Preferred:",
@@ -6908,6 +6922,7 @@
 		"noTickets": "No tickets found"
 	},
 	"tierCard": {
+		"oneForYou": "1 ticket for you",
 		"salesPaused": "Sales paused",
 		"overEventCapacity": "Over event capacity",
 		"overEventCapacityNote": "Event capped at {capacity}: at most {capacity} can sell",
@@ -10749,6 +10764,7 @@
 	"accountSecurityPage.identities_unlinkCancel": "Cancel",
 	"accountSecurityPage.identities_unlinkSuccess": "{provider} unlinked.",
 	"cart": {
+		"oneTicketOnly": "You can get only one ticket for this event. Remove the other ticket to choose this one.",
 		"addOne": "Add one {tierName}",
 		"removeOne": "Remove one {tierName}",
 		"quantityFor": "Quantity for {tierName}",
