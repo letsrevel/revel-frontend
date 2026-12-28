@@ -268,7 +268,7 @@ describe('TierCard — non_members tier seen by a member (BE #1316)', () => {
 // #1597: sold out, but this viewer can still buy exactly one ticket.
 describe('TierCard: waived capacity', () => {
 	const soldOut = (extra: Partial<TierSchemaWithId> = {}) =>
-		viewerTiers([makeTier({ total_available: 0, capacity_waived: true, ...extra })], undefined)[0];
+		viewerTiers([makeTier({ total_available: 0, capacity_waived: true, ...extra })])[0];
 
 	function renderWaived(
 		tier: TierSchemaWithId,
@@ -310,6 +310,19 @@ describe('TierCard: waived capacity', () => {
 		expect(add()).toBeEnabled();
 		expect(screen.getByTestId('status-badge')).toHaveTextContent(m['tierCard.oneForYou']());
 		expect(screen.queryByText(m['tierCard.soldOut']())).not.toBeInTheDocument();
+	});
+
+	// my-status can name one ticket that the checkout refuses; the flag follows the checkout.
+	it.each<[string, Partial<TierSchemaWithId>]>([
+		['a single tier', {}],
+		['a group tier', { people_per_ticket: 2, groups_available: 0 }]
+	])('stays sold out without the flag when my-status says 1: %s', (_name, extra) => {
+		renderWaived(soldOut({ capacity_waived: false, ...extra }), {
+			tierRemainingInfo: { tier_id: 'tier-1', remaining: 1, sold_out: false, can_purchase: true }
+		});
+		expect(screen.getByTestId('status-badge')).toHaveTextContent(m['tierCard.soldOut']());
+		expect(screen.getAllByRole('button')).toHaveLength(1);
+		expect(screen.getByRole('button', { name: m['tierCardAdmin.soldOut']() })).toBeDisabled();
 	});
 
 	it('does not let the stepper go above 1', () => {

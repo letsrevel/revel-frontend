@@ -557,14 +557,23 @@ describe('event page purchase rules: viewer stock (#1597)', () => {
 		expect(screen.queryByText(m['tierCard.soldOut']())).not.toBeInTheDocument();
 	});
 
-	it('uses the my-status number when the list says 0', async () => {
-		const status: EventUserStatusResponse = {
-			tickets: [],
-			can_purchase_more: true,
-			remaining_tickets: [{ tier_id: 'Entry', remaining: 1, sold_out: false, can_purchase: true }]
-		};
-		await visit({ viewer: { ...user, status }, tiers: [tier('Entry', { total_available: 0 })] });
+	// A ticket holder with a waitlist offer: my-status says 1, and the flag decides.
+	const status: EventUserStatusResponse = {
+		tickets: [],
+		can_purchase_more: true,
+		remaining_tickets: [{ tier_id: 'Entry', remaining: 1, sold_out: false, can_purchase: true }]
+	};
+
+	it('sells the ticket of a waitlist offer', async () => {
+		await visit({ viewer: { ...user, status }, tiers: [waived] });
 		await expectCanBuy('Entry');
+	});
+
+	it('keeps the tier sold out without the flag, also when my-status says 1', async () => {
+		await visit({ viewer: { ...user, status }, tiers: [{ ...waived, capacity_waived: false }] });
+		expect(screen.getByRole('button', { name: m['tierCardAdmin.soldOut']() })).toBeDisabled();
+		expect(addButton('Entry')).not.toBeInTheDocument();
+		expect(mapButton()).not.toBeInTheDocument();
 	});
 
 	it('refuses a second tier in the cart', async () => {

@@ -375,10 +375,7 @@ describe('switchTargetsFor', () => {
 
 // #1597: the map caps a waived seated tier at one seat.
 describe('a waived, sold-out seated tier on the map', () => {
-	const [waived] = viewerTiers(
-		[sectorTier('s1', { total_available: 0, capacity_waived: true })],
-		undefined
-	);
+	const [waived] = viewerTiers([sectorTier('s1', { total_available: 0, capacity_waived: true })]);
 
 	it('is on offer and takes exactly one seat', () => {
 		expect(eventHasSeatingMap([waived], undefined, NOW)).toBe(true);

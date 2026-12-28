@@ -145,7 +145,7 @@
 	});
 
 	// The tiers with this viewer's stock (#1597). Use these, not `ticketTiers`.
-	const offeredTiers = $derived(viewerTiers(ticketTiers, tierRemainingTickets));
+	const offeredTiers = $derived(viewerTiers(ticketTiers));
 
 	// Holder-name default for ticket purchase forms. Name fields only — the
 	// backend's display_name bottoms out at username (= email), which must
