@@ -102,8 +102,10 @@
 		}
 	});
 
-	// The event can stop taking a "yes" while the dialog is open.
+	// The event can stop taking a "yes" while the dialog is open. A sent answer stays:
+	// the confirmation text describes it.
 	$effect(() => {
+		if (isSubmitting || showSuccess) return;
 		if (!allowYes && formData.answer === 'yes') formData.answer = 'no';
 	});
 

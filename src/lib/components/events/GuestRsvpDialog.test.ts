@@ -374,4 +374,43 @@ describe('GuestRsvpDialog — allowYes=false', () => {
 		await waitFor(() => expect(eventpublicguestGuestRsvp).toHaveBeenCalled());
 		expect(eventpublicguestGuestRsvp.mock.calls[0][0].path.answer).toBe('no');
 	});
+
+	it.each(['while the request runs', 'after the confirmation'])(
+		'confirms the sent "yes" when the event stops taking it %s',
+		async (moment) => {
+			let respond!: (value: unknown) => void;
+			eventpublicguestGuestRsvp.mockReturnValue(new Promise((resolve) => (respond = resolve)));
+			const answer = () =>
+				respond({ data: { message: 'ok' }, response: { ok: true, status: 200 } });
+			const { rerender } = render(GuestRsvpDialog, {
+				props: { open: true, eventId: 'event-1', onClose: vi.fn() }
+			});
+			await fillAndSubmit();
+			await waitFor(() => expect(eventpublicguestGuestRsvp).toHaveBeenCalled());
+
+			if (moment === 'after the confirmation') {
+				answer();
+				await screen.findByRole('heading', { name: 'Check your email!' });
+			}
+			await rerender({ allowYes: false });
+			answer();
+
+			expect(await screen.findByRole('heading', { name: 'Check your email!' })).toBeInTheDocument();
+			expect(eventpublicguestGuestRsvp.mock.calls[0][0].path.answer).toBe('yes');
+		}
+	);
+
+	it('drops the "yes" after a failed request when the event stopped taking it', async () => {
+		let respond!: (value: unknown) => void;
+		eventpublicguestGuestRsvp.mockReturnValue(new Promise((resolve) => (respond = resolve)));
+		const { rerender } = render(GuestRsvpDialog, {
+			props: { open: true, eventId: 'event-1', onClose: vi.fn() }
+		});
+		await fillAndSubmit();
+		await rerender({ allowYes: false });
+		respond({ error: { detail: 'This event has finished.' }, response: { status: 400 } });
+
+		await screen.findByText('This event has finished.');
+		expect(document.getElementById('rsvp-no')).toHaveAttribute('aria-checked', 'true');
+	});
 });

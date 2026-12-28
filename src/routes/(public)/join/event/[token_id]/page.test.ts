@@ -194,9 +194,9 @@ describe('join event page — link no longer works', () => {
 
 		const user = userEvent.setup();
 		await user.click(changeAnswer() as HTMLElement);
-		await user.type(document.getElementById('guest-email') as HTMLElement, 'a@example.com');
-		await user.type(document.getElementById('guest-first-name') as HTMLElement, 'Alex');
-		await user.type(document.getElementById('guest-last-name') as HTMLElement, 'Doe');
+		await user.type(screen.getByLabelText(m['guest_attendance.email_label']()), 'a@example.com');
+		await user.type(screen.getByLabelText(m['guest_attendance.first_name_label']()), 'Alex');
+		await user.type(screen.getByLabelText(m['guest_attendance.last_name_label']()), 'Doe');
 		await user.keyboard('{Enter}');
 
 		await vi.waitFor(() => expect(eventpublicguestGuestRsvp).toHaveBeenCalled());

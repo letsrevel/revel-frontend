@@ -1,8 +1,12 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import {
+	eventadmincoreUpdateEvent,
+	eventadmincoreUpdateEventFaq,
+	eventadmincoreUpdateEventSchedule,
+	eventadminticketsListTicketTiers,
 	eventintegrationsListListings,
 	eventpublicdetailsListResources,
 	questionnaireListOrgQuestionnaires
@@ -11,9 +15,17 @@ import { authStore } from '$lib/stores/auth.svelte';
 import EventEditor from './EventEditor.svelte';
 
 // The real sections: this checks the values that the editor passes down (#1597).
+vi.mock('./event-associations', () => ({
+	saveResourceAssociations: vi.fn().mockResolvedValue(undefined),
+	saveTagAssociations: vi.fn().mockResolvedValue([])
+}));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
 vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
+	eventadmincoreUpdateEvent: vi.fn(),
+	eventadmincoreUpdateEventFaq: vi.fn(),
+	eventadmincoreUpdateEventSchedule: vi.fn(),
+	eventadminticketsListTicketTiers: vi.fn(),
 	eventintegrationsListListings: vi.fn(),
 	eventpublicdetailsListResources: vi.fn(),
 	questionnaireListOrgQuestionnaires: vi.fn()
@@ -127,6 +139,34 @@ describe('EventEditor outside sale', () => {
 		await pickInvitedOnly(container);
 		await new Promise((r) => setTimeout(r, 50));
 		expect(screen.queryByText(/stops the ticket sales/)).toBeNull();
+	});
+
+	it.each([
+		['visibility', 'private'],
+		['event_type', 'private']
+	])('unblocks the push after a saved change of %s, not before', async (field, blocked) => {
+		const saved = { data: { id: 'e1' }, response: new Response(null, { status: 200 }) } as never;
+		vi.mocked(eventadmincoreUpdateEvent).mockResolvedValue(saved);
+		vi.mocked(eventadmincoreUpdateEventSchedule).mockResolvedValue(saved);
+		vi.mocked(eventadmincoreUpdateEventFaq).mockResolvedValue(saved);
+		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue({
+			data: { results: [] }
+		} as never);
+		const { container } = mount({ existingEvent: { ...event, [field]: blocked } });
+		const openTab = (name: string) =>
+			fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`^${name}`) })[0]);
+		const push = () => screen.findByRole('button', { name: 'Update listing' });
+
+		const open = container.querySelector(`input[name="${field}"][value="public"]`);
+		await fireEvent.click(open as HTMLInputElement);
+		await openTab('Listings');
+		expect(await push()).toBeDisabled();
+
+		await openTab('Event Details');
+		await fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]);
+		await waitFor(() => expect(screen.getAllByText('All changes saved').length).toBeGreaterThan(0));
+		await openTab('Listings');
+		expect(await push()).toBeEnabled();
 	});
 
 	it('does not warn while the questionnaires load', async () => {

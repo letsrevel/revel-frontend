@@ -238,7 +238,7 @@
 	);
 
 	// The event as last saved, for the outside-sale checks. Unknown while questionnaires load.
-	const savedAccess = $derived.by((): AccessState | undefined => {
+	const savedAccess = $derived.by(() => {
 		const form = baseline?.formData as EditorFormData | undefined;
 		if (!form || !linked.ready) return undefined;
 		return {
@@ -249,8 +249,17 @@
 				...linked.questionnaires,
 				...linked.forSeries(form.event_series_id)
 			])
-		};
+		} satisfies AccessState;
 	});
+	// A save does not reload `existingEvent`, so the listings read the saved access from here.
+	const listedEvent = $derived(
+		existingEvent && {
+			...existingEvent,
+			status: savedAccess?.status ?? existingEvent.status,
+			event_type: savedAccess?.event_type ?? existingEvent.event_type,
+			visibility: savedAccess?.visibility ?? existingEvent.visibility
+		}
+	);
 
 	// Section anchors for the nav; an incomplete schedule row (flagged by a failed
 	// save) marks Date & time.
@@ -639,11 +648,11 @@
 				     the bottom bar below xl. Save stays hidden: Listings saves its own rows. -->
 				<div class={onPublish ? 'grid gap-8 xl:grid-cols-[minmax(0,48rem)_18rem]' : undefined}>
 					<div class="min-w-0">
-						{#if eventId && existingEvent}
+						{#if eventId && listedEvent}
 							<ListingsStep
 								{eventId}
 								organizationSlug={organization.slug}
-								event={existingEvent}
+								event={listedEvent}
 								hasAdmissionQuestionnaire={savedAccess?.hasAdmissionQuestionnaire}
 								{isOwner}
 							/>

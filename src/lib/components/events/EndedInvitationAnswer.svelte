@@ -18,6 +18,12 @@
 	const { eventId, turnstileSiteKey }: Props = $props();
 
 	let open = $state(false);
+
+	// Another ended link can reuse this component: its event must not get this form.
+	$effect.pre(() => {
+		void eventId;
+		open = false;
+	});
 </script>
 
 <!-- The guest endpoint refuses signed-in people. -->
@@ -29,11 +35,14 @@
 		</Button>
 	</div>
 
-	<GuestRsvpDialog
-		bind:open
-		{eventId}
-		{turnstileSiteKey}
-		allowYes={false}
-		onClose={() => (open = false)}
-	/>
+	<!-- A new dialog for each event, so a late answer cannot show in the next one. -->
+	{#key eventId}
+		<GuestRsvpDialog
+			bind:open
+			{eventId}
+			{turnstileSiteKey}
+			allowYes={false}
+			onClose={() => (open = false)}
+		/>
+	{/key}
 {/if}

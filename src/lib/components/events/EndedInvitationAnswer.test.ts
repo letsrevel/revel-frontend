@@ -82,6 +82,31 @@ describe('EndedInvitationAnswer', () => {
 		expect(await screen.findByRole('button', { name: /submit rsvp/i })).toBeDisabled();
 	});
 
+	it('does not keep the form for the event of another link', async () => {
+		let respond!: (value: unknown) => void;
+		eventpublicguestGuestRsvp.mockReturnValueOnce(new Promise((resolve) => (respond = resolve)));
+		const { rerender } = render(EndedInvitationAnswer, {
+			props: { eventId: 'event-9', turnstileSiteKey: null }
+		});
+		await fireEvent.click(trigger());
+		const email = await screen.findByLabelText<HTMLInputElement>(/email address/i);
+		await fireEvent.input(email, { target: { value: 'guest@example.com' } });
+		await fireEvent.input(screen.getByLabelText(/first name/i), { target: { value: 'Guest' } });
+		await fireEvent.input(screen.getByLabelText(/last name/i), { target: { value: 'Example' } });
+		await fireEvent.click(screen.getByRole('button', { name: /submit rsvp/i }));
+		await waitFor(() => expect(eventpublicguestGuestRsvp).toHaveBeenCalledOnce());
+
+		await rerender({ eventId: 'event-10' });
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+		// The answer for the first event arrives now: the new dialog must not show it.
+		await fireEvent.click(screen.getByText('Change your answer'));
+		await screen.findByRole('dialog');
+		respond({ data: { message: 'ok' }, response: { ok: true, status: 200 } });
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		expect(screen.getByLabelText(/email address/i)).toHaveValue('');
+	});
+
 	it('shows nothing to a signed-in person', () => {
 		authStore.isAuthenticated = true;
 		render(EndedInvitationAnswer, { props: { eventId: 'event-9', turnstileSiteKey: null } });
