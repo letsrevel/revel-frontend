@@ -9,6 +9,7 @@ import type { EventTokenRejectionSchema } from '$lib/api/generated/types.gen';
 import { extractErrorMessage } from '$lib/utils/errors';
 import { throwIfTransientUpstream } from '$lib/server/upstream';
 import { forgetPendingToken, PENDING_EVENT_TOKEN_COOKIE } from '$lib/server/token-claim';
+import { getTurnstileSiteKey } from '$lib/server/features';
 import { safeReturnUrl } from '$lib/utils/safe-redirect';
 
 export const load: PageServerLoad = async ({ params, fetch, url, cookies }) => {
@@ -28,7 +29,8 @@ export const load: PageServerLoad = async ({ params, fetch, url, cookies }) => {
 			token: null,
 			rejection: response.error as unknown as EventTokenRejectionSchema,
 			tokenId,
-			canAttendWithoutLogin: false
+			canAttendWithoutLogin: false,
+			turnstileSiteKey: await getTurnstileSiteKey(fetch)
 		};
 	}
 
@@ -76,6 +78,7 @@ export const load: PageServerLoad = async ({ params, fetch, url, cookies }) => {
 		token: response.data,
 		rejection: null,
 		tokenId,
-		canAttendWithoutLogin
+		canAttendWithoutLogin,
+		turnstileSiteKey: null
 	};
 };

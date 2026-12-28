@@ -6,6 +6,7 @@ const sdk = vi.hoisted(() => ({
 }));
 vi.mock('$lib/api/generated/sdk.gen', () => sdk);
 vi.mock('$app/server', () => ({ getRequestEvent: vi.fn() }));
+vi.mock('$lib/server/features', () => ({ getTurnstileSiteKey: vi.fn(async () => 'site-key') }));
 
 import { load } from './+page.server';
 
@@ -98,7 +99,8 @@ describe('join/event load, pending cookie', () => {
 			error: { reason: 'expired' },
 			response: { status: 410 }
 		});
-		await load(args(''));
+		// The rejection page lets a guest change an answer, so it needs the site key (#1597).
+		expect(await load(args(''))).toMatchObject({ turnstileSiteKey: 'site-key' });
 		expect(cookieJar.has(COOKIE)).toBe(false);
 
 		cookieJar.set(COOKIE, 'tok1');

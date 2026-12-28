@@ -17,7 +17,11 @@ vi.mock('$lib/server/logger', () => ({
 	log: { warning: vi.fn(), error: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 vi.mock('$app/server', () => ({ getRequestEvent: () => ({ setHeaders: vi.fn() }) }));
-vi.mock('$lib/server/features', () => ({ getTurnstileSiteKey: vi.fn(async () => null) }));
+vi.mock('$lib/server/features', () => ({ getTurnstileSiteKey: vi.fn(async () => 'site-key') }));
+const getToken = vi.hoisted(() => vi.fn());
+vi.mock('$lib/api/generated/sdk.gen', () => ({
+	eventpublicdiscoveryGetEventTokenDetails: getToken
+}));
 vi.mock('$lib/server/faq', () => ({ startEventParentFaqs: vi.fn(() => ({})) }));
 vi.mock('$lib/server/tenant-canonical', () => ({
 	canonicalTenantRedirect: vi.fn(),
@@ -59,6 +63,64 @@ describe('public event loader upstream status mapping', () => {
 
 	it('maps 5xx to 503', async () => {
 		expect(await statusFor(502)).toBe(503);
+	});
+});
+
+describe('public event loader, ended invitation link (#1597)', () => {
+	const rejected = { error: { reason: 'expired', event_id: 'ev-1' }, response: { status: 410 } };
+
+	async function goneBody(options: { user?: object | null; et?: string; cookie?: string } = {}) {
+		const { user = null, et = '?et=tok', cookie } = options;
+		getBySlugs.mockResolvedValue({ response: new Response(null, { status: 410 }) });
+		const err = await load({
+			params: { org_slug: 'o', event_slug: 'e' },
+			locals: { user, tenant: null },
+			fetch: vi.fn(),
+			url: new URL(`https://x.example/events/o/e${et}`),
+			request: new Request('https://x.example/events/o/e'),
+			setHeaders: vi.fn(),
+			cookies: { get: () => cookie }
+		} as unknown as Parameters<typeof load>[0]).then(
+			() => {
+				throw new Error('expected an error');
+			},
+			(e) => e as { status: number; body: object }
+		);
+		expect(err.status).toBe(410);
+		return err.body;
+	}
+
+	beforeEach(() => {
+		getToken.mockReset();
+		getToken.mockResolvedValue(rejected);
+	});
+
+	it.each([
+		['the address', { et: '?et=tok' }],
+		['the cookie', { et: '', cookie: 'tok' }]
+	])('gives a guest the event id for a link from %s', async (_name, options) => {
+		expect(await goneBody(options)).toEqual({
+			message: expect.any(String),
+			endedInvitation: { eventId: 'ev-1', turnstileSiteKey: 'site-key' }
+		});
+		expect(getToken.mock.calls[0][0].path).toEqual({ token_id: 'tok' });
+	});
+
+	it('adds nothing for a signed-in person', async () => {
+		expect(await goneBody({ user: { id: 'u1' } })).not.toHaveProperty('endedInvitation');
+		expect(getToken).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		[
+			'has no id',
+			() => Promise.resolve({ error: { reason: 'expired' }, response: { status: 410 } })
+		],
+		['is a 404', () => Promise.resolve({ error: { event_id: 'ev-1' }, response: { status: 404 } })],
+		['fails', () => Promise.reject(new Error('network'))]
+	])('keeps the plain 410 when the answer for the link %s', async (_name, answer) => {
+		getToken.mockImplementation(answer);
+		expect(await goneBody()).not.toHaveProperty('endedInvitation');
 	});
 });
 

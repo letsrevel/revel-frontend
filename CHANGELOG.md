@@ -23,9 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A cancelled or finished event no longer offers a new "yes", also not to staff on the attendee page. (#1597)
   - An existing "yes" stays visible, and "no" and "maybe" stay possible.
 - After a guest answers "no" or "maybe", the title of the confirmation is now "Answer received", because an email comes only if the answer can be saved. (#1597)
+- The frontend now needs backend 3.38.0 or later. (#1597)
 
 ### Fixed
-- A person with a ticket and a waitlist offer now sees the tickets that they can still buy, instead of "Sold out". (#1597)
+- A person with a waitlist offer now sees the ticket that they can still buy, instead of "Sold out". (#1597)
 
 ## [2.68.0] - 2026-12-27
 
