@@ -2605,6 +2605,7 @@
 		"loadingVersion": "A carregar..."
 	},
 	"guest_attendance": {
+		"rsvp_answer_received_title": "Resposta recebida",
 		"change_answer_description": "Se já tinhas respondido sim, introduz o mesmo endereço de e-mail. Se a tua resposta puder ser guardada, vais receber um e-mail com um link para a confirmares.",
 		"rsvp_title": "Confirmar presença sem conta",
 		"rsvp_description": "Indica os teus dados para confirmares a tua presença neste evento. Vais receber um e-mail de confirmação.",

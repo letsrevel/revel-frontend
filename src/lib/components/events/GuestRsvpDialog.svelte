@@ -38,6 +38,8 @@
 		turnstileSiteKey?: string | null;
 		/** Whether the event accepts an optional note with RSVPs. */
 		acceptsNotes?: boolean;
+		/** False: only "no" and "maybe", to change an earlier answer (#1597). */
+		allowYes?: boolean;
 		onClose: () => void;
 		onSuccess?: () => void;
 	}
@@ -48,17 +50,19 @@
 		eventToken = null,
 		turnstileSiteKey = null,
 		acceptsNotes = false,
+		allowYes = true,
 		onClose,
 		onSuccess
 	}: Props = $props();
 
 	// Form state
-	let formData = $state<GuestRsvpData>({
-		email: '',
-		first_name: '',
-		last_name: '',
-		answer: 'yes'
-	});
+	function emptyForm(): GuestRsvpData {
+		return { email: '', first_name: '', last_name: '', answer: allowYes ? 'yes' : 'no' };
+	}
+	let formData = $state<GuestRsvpData>(emptyForm());
+	const answerOptions = $derived(
+		allowYes ? (['yes', 'no', 'maybe'] as const) : (['no', 'maybe'] as const)
+	);
 
 	// Optional note for the organizers (only when the event accepts notes)
 	let note = $state('');
@@ -88,12 +92,7 @@
 	// Reset state when dialog opens/closes
 	$effect(() => {
 		if (!open) {
-			formData = {
-				email: '',
-				first_name: '',
-				last_name: '',
-				answer: 'yes'
-			};
+			formData = emptyForm();
 			note = '';
 			fieldErrors = {};
 			errorMessage = null;
@@ -101,6 +100,11 @@
 			requiresAccount = false;
 			turnstileToken = '';
 		}
+	});
+
+	// The event can stop taking a "yes" while the dialog is open.
+	$effect(() => {
+		if (!allowYes && formData.answer === 'yes') formData.answer = 'no';
 	});
 
 	// Validate individual field
@@ -271,10 +275,12 @@
 		<DialogHeader>
 			<DialogTitle class="flex items-center gap-2 text-xl">
 				<UserPlus class="h-5 w-5 text-primary" aria-hidden="true" />
-				{m['guest_attendance.rsvp_title']()}
+				{allowYes ? m['guest_attendance.rsvp_title']() : m['errorPage.changeAnswer']()}
 			</DialogTitle>
 			<DialogDescription>
-				{m['guest_attendance.rsvp_description']()}
+				{allowYes
+					? m['guest_attendance.rsvp_description']()
+					: m['guest_attendance.change_answer_description']()}
 			</DialogDescription>
 		</DialogHeader>
 
@@ -286,7 +292,12 @@
 						<CheckCircle2 class="h-8 w-8 text-primary" aria-hidden="true" />
 					</div>
 					<div class="space-y-1">
-						<h3 class="text-lg font-semibold">{m['guest_attendance.rsvp_email_sent_title']()}</h3>
+						<!-- "No" and "maybe" may send no email, so the title must not promise one. -->
+						<h3 class="text-lg font-semibold">
+							{formData.answer === 'yes'
+								? m['guest_attendance.rsvp_email_sent_title']()
+								: m['guest_attendance.rsvp_answer_received_title']()}
+						</h3>
 						<p class="text-sm text-muted-foreground">
 							{formData.answer === 'yes'
 								? m['guest_attendance.rsvp_email_sent_body']({ email: formData.email })
@@ -382,14 +393,14 @@
 					<div class="space-y-3">
 						<Label>{m['guest_attendance.rsvp_answer_label']()}</Label>
 						<RadioGroup bind:value={formData.answer} disabled={isSubmitting} class="space-y-2">
-							{#each ['yes', 'no', 'maybe'] as option (option)}
+							{#each answerOptions as option (option)}
 								<div class="flex items-center space-x-2">
 									<RadioGroupItem value={option} id="rsvp-{option}" />
 									<Label
 										for="rsvp-{option}"
 										class="cursor-pointer text-base font-normal leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
 									>
-										{getRsvpAnswerText(option as 'yes' | 'no' | 'maybe')}
+										{getRsvpAnswerText(option)}
 									</Label>
 								</div>
 							{/each}

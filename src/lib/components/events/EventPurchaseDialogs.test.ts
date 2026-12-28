@@ -1,0 +1,64 @@
+import { render } from '@testing-library/svelte';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { QueryClient } from '@tanstack/svelte-query';
+import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
+import EventPurchaseDialogs from './EventPurchaseDialogs.svelte';
+
+vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn() }));
+vi.mock('$lib/stores/auth.svelte', () => ({
+	authStore: { isAuthenticated: false, accessToken: null }
+}));
+
+const PAST = new Date(Date.now() - 86_400_000).toISOString();
+const FUTURE = new Date(Date.now() + 86_400_000).toISOString();
+
+function renderDialogs(event: Record<string, unknown>): void {
+	render(QueryClientTestWrapper, {
+		props: {
+			client: new QueryClient(),
+			component: EventPurchaseDialogs,
+			componentProps: {
+				event: {
+					id: 'event-1',
+					requires_ticket: false,
+					can_attend_without_login: true,
+					...event
+				},
+				ticketTiers: [],
+				tierRemainingTickets: undefined,
+				isAuthenticated: false,
+				hasSeatingMap: false,
+				userTickets: [],
+				isResumingPayment: false,
+				isCancellingReservation: false,
+				refreshUserStatus: vi.fn(),
+				onSelectTier: vi.fn(),
+				onGuestRsvpClose: vi.fn(),
+				onGuestAttendanceSuccess: vi.fn(),
+				eventToken: null,
+				showMyTicketModal: false,
+				showGuestRsvpDialog: true,
+				showVenueOverview: false
+			}
+		}
+	});
+}
+
+// #1597: the guest dialog takes no "yes" for a cancelled or finished event.
+describe('EventPurchaseDialogs — guest RSVP "yes"', () => {
+	beforeEach(async () => {
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		document.body.style.pointerEvents = '';
+	});
+
+	it.each([
+		['cancelled', { status: 'cancelled', end: FUTURE }, false],
+		['finished', { status: 'open', end: PAST }, false],
+		['open', { status: 'open', end: FUTURE }, true]
+	])('passes it on for a %s event', (_case, event, hasYes) => {
+		renderDialogs(event);
+
+		expect(document.getElementById('rsvp-no')).not.toBeNull();
+		expect(document.getElementById('rsvp-yes') !== null).toBe(hasYes);
+	});
+});

@@ -2605,6 +2605,7 @@
 		"loadingVersion": "Wird geladen..."
 	},
 	"guest_attendance": {
+		"rsvp_answer_received_title": "Antwort erhalten",
 		"change_answer_description": "Wenn du schon zugesagt hast, gib dieselbe E-Mail-Adresse ein. Wenn deine Antwort gespeichert werden kann, bekommst du eine E-Mail mit einem Link zum Bestätigen.",
 		"rsvp_title": "RSVP ohne Konto",
 		"rsvp_description": "Gib deine Daten ein, um dich für diese Veranstaltung anzumelden. Du erhältst eine Bestätigungs-E-Mail.",

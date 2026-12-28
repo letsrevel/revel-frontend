@@ -17,6 +17,7 @@
 	import type { EventTicketSchemaActual } from '$lib/utils/eligibility';
 	import { formatEventDate } from '$lib/utils/date';
 	import { formatEventLocation } from '$lib/utils/event';
+	import { acceptsNewYes } from '$lib/utils/rsvp-availability';
 	import MyTicketModal from '$lib/components/tickets/MyTicketModal.svelte';
 	import GuestRsvpDialog from './GuestRsvpDialog.svelte';
 	import VenueOverviewDialog from './VenueOverviewDialog.svelte';
@@ -113,6 +114,7 @@
 		{eventToken}
 		{turnstileSiteKey}
 		acceptsNotes={event.accept_rsvp_notes}
+		allowYes={acceptsNewYes(event)}
 		onClose={onGuestRsvpClose}
 		onSuccess={onGuestAttendanceSuccess}
 	/>

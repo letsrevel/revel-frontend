@@ -2605,6 +2605,7 @@
 		"loadingVersion": "Loading..."
 	},
 	"guest_attendance": {
+		"rsvp_answer_received_title": "Answer received",
 		"change_answer_description": "If you said yes before, enter the same email address. If your answer can be saved, you'll get an email with a link to confirm it.",
 		"rsvp_title": "RSVP without an account",
 		"rsvp_description": "Enter your details to RSVP to this event. You'll receive a confirmation email.",

@@ -445,3 +445,76 @@ describe('EventRSVP', () => {
 		expect(vi.mocked(eventpublicattendanceRsvpEvent)).toHaveBeenCalledTimes(1);
 	});
 });
+
+// The backend refuses a new "yes" on a cancelled or finished event, for
+// everybody. The owner and staff are "allowed" by eligibility, so only the
+// event itself can tell.
+describe('EventRSVP on a cancelled or finished event (#1597)', () => {
+	const PAST = new Date(Date.now() - 86_400_000).toISOString();
+	const FUTURE = new Date(Date.now() + 86_400_000).toISOString();
+	const allowed: EventUserEligibility = { allowed: true, next_step: 'rsvp' };
+	const yes = /^rsvp yes|^yes/i;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	function renderWith(event: Record<string, unknown>, userStatus: unknown = allowed) {
+		return renderRSVP({
+			eventId: 'event-123',
+			eventName: 'Test Event',
+			userStatus,
+			isAuthenticated: true,
+			requiresTicket: false,
+			event: { ...mockEvent, ...event }
+		});
+	}
+
+	const yesButton = () => screen.queryByRole('button', { name: yes });
+
+	it.each([
+		['cancelled', { status: 'cancelled', end: FUTURE }],
+		['finished', { status: 'open', end: PAST }]
+	])('offers only "maybe" and "no" when %s', (_case, event) => {
+		renderWith(event);
+
+		expect(screen.getByText('Will you attend?')).toBeInTheDocument();
+		expect(yesButton()).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /maybe/i })).toBeEnabled();
+	});
+
+	it.each([
+		['draft', { status: 'draft', end: FUTURE }],
+		['closed', { status: 'closed', end: FUTURE }],
+		['open without an end', { status: 'open', end: null }]
+	])('keeps "yes" when %s', (_case, event) => {
+		renderWith(event);
+
+		expect(yesButton()).toBeInTheDocument();
+	});
+
+	it('keeps an existing "yes" visible', () => {
+		renderWith({ status: 'cancelled', end: FUTURE }, { event_id: 'event-123', status: 'yes' });
+
+		expect(yesButton()).toHaveAttribute('aria-pressed', 'true');
+	});
+
+	it('removes "yes" after a change from yes to no', async () => {
+		const user = userEvent.setup();
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response('[]'))
+		);
+		vi.mocked(eventpublicattendanceRsvpEvent).mockResolvedValue({
+			data: { event_id: 'event-123', status: 'no' as const }
+		});
+		renderWith({ status: 'open', end: PAST }, { event_id: 'event-123', status: 'yes' });
+
+		await user.click(screen.getByRole('button', { name: /^rsvp no|^no/i }));
+		await user.click(await screen.findByRole('button', { name: /change response/i }));
+
+		expect(screen.getByText('Will you attend?')).toBeInTheDocument();
+		expect(yesButton()).not.toBeInTheDocument();
+		vi.unstubAllGlobals();
+	});
+});

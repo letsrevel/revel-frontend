@@ -2396,6 +2396,7 @@
 		"loadingVersion": "Chargement..."
 	},
 	"guest_attendance": {
+		"rsvp_answer_received_title": "Réponse reçue",
 		"change_answer_description": "Si tu avais répondu oui, saisis la même adresse e-mail. Si ta réponse peut être enregistrée, tu recevras un e-mail avec un lien pour la confirmer.",
 		"rsvp_title": "S'inscrire sans compte",
 		"rsvp_description": "Saisis tes informations pour t'inscrire à cet événement. Tu recevras un e-mail de confirmation.",

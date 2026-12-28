@@ -308,3 +308,70 @@ describe('GuestRsvpDialog — Turnstile', () => {
 		expect(eventpublicguestGuestRsvp.mock.calls[0][0].body).not.toHaveProperty('turnstile_token');
 	});
 });
+
+// #1597: the dialog can be limited to "no" and "maybe" (cancelled or finished
+// event, ended invitation link).
+describe('GuestRsvpDialog — allowYes=false', () => {
+	beforeEach(async () => {
+		vi.clearAllMocks();
+		eventpublicguestGuestRsvp.mockResolvedValue({
+			data: { message: 'ok' },
+			error: undefined,
+			response: { ok: true, status: 200 }
+		});
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		document.body.style.pointerEvents = '';
+	});
+
+	it('has no "yes" radio and says it changes an answer', () => {
+		renderDialog({ allowYes: false });
+
+		expect(document.getElementById('rsvp-yes')).toBeNull();
+		expect(document.getElementById('rsvp-no')).toHaveAttribute('aria-checked', 'true');
+		const dialog = screen.getByRole('dialog');
+		expect(dialog).toHaveAccessibleName('Change your answer');
+		expect(dialog).toHaveAccessibleDescription(/if you said yes before/i);
+	});
+
+	it('submits "no" when the person picks nothing', async () => {
+		renderDialog({ allowYes: false });
+		await fillAndSubmit();
+
+		await waitFor(() => expect(eventpublicguestGuestRsvp).toHaveBeenCalled());
+		expect(eventpublicguestGuestRsvp.mock.calls[0][0].path.answer).toBe('no');
+		// The title must not promise an email: the answer may not be saved.
+		expect(await screen.findByRole('heading', { name: 'Answer received' })).toBeInTheDocument();
+		expect(screen.queryByText('Check your email!')).toBeNull();
+	});
+
+	it('starts at "no" again after a reopen', async () => {
+		const { rerender } = render(GuestRsvpDialog, {
+			props: { open: true, eventId: 'event-1', onClose: vi.fn(), allowYes: false }
+		});
+		await fireEvent.click(document.getElementById('rsvp-maybe') as HTMLElement);
+
+		await rerender({ open: false });
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		document.body.style.pointerEvents = '';
+		await rerender({ open: true });
+
+		await waitFor(() =>
+			expect(document.getElementById('rsvp-no')).toHaveAttribute('aria-checked', 'true')
+		);
+		await fillAndSubmit();
+		await waitFor(() => expect(eventpublicguestGuestRsvp).toHaveBeenCalled());
+		expect(eventpublicguestGuestRsvp.mock.calls[0][0].path.answer).toBe('no');
+	});
+
+	it('drops a selected "yes" when the event stops taking it', async () => {
+		const { rerender } = render(GuestRsvpDialog, {
+			props: { open: true, eventId: 'event-1', onClose: vi.fn() }
+		});
+
+		await rerender({ allowYes: false });
+		await fillAndSubmit();
+
+		await waitFor(() => expect(eventpublicguestGuestRsvp).toHaveBeenCalled());
+		expect(eventpublicguestGuestRsvp.mock.calls[0][0].path.answer).toBe('no');
+	});
+});

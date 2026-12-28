@@ -20,10 +20,12 @@
 	import type { Tone } from '$lib/components/common/tones';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import PublicLayout from '$lib/components/common/PublicLayout.svelte';
+	import EndedInvitationAnswer from '$lib/components/events/EndedInvitationAnswer.svelte';
 
 	// Get error details from page store
 	const status = $derived($page.status);
 	const message = $derived($page.error?.message || m['errorPage.defaultMessage']());
+	const endedInvitation = $derived(status === 410 ? $page.error?.endedInvitation : undefined);
 
 	// Define error configurations for different status codes. `tone` drives
 	// the ToneTile icon chip below — semantic, not decorative: info (404,
@@ -221,6 +223,12 @@
 							</li>
 						{/each}
 					</ul>
+				{/if}
+
+				{#if endedInvitation}
+					<div class="mt-6 border-t pt-6">
+						<EndedInvitationAnswer {...endedInvitation} />
+					</div>
 				{/if}
 
 				<!-- Action Buttons -->

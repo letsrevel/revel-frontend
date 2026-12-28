@@ -8,7 +8,10 @@ import '@testing-library/jest-dom/vitest';
 
 declare global {
 	namespace App {
-		// interface Error {}
+		interface Error {
+			// Only on the 410 of an ended invitation link, for a guest.
+			endedInvitation?: { eventId: string; turnstileSiteKey: string | null };
+		}
 		interface Locals {
 			// User can be full RevelUserSchema (from API) or minimal JWT data (from
 			// token decode). The decoded access token is guaranteed to carry an id
