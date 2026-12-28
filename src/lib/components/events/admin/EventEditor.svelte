@@ -238,8 +238,9 @@
 	);
 
 	// The event as last saved, for the outside-sale checks. Unknown while questionnaires load.
-	const savedAccess = $derived.by(() => {
-		const form = baseline?.formData as EditorFormData | undefined;
+	const savedForm = $derived(baseline?.formData as EditorFormData | undefined);
+	const savedAccess = $derived.by((): AccessState | undefined => {
+		const form = savedForm;
 		if (!form || !linked.ready) return undefined;
 		return {
 			status: existingEvent?.status,
@@ -249,15 +250,17 @@
 				...linked.questionnaires,
 				...linked.forSeries(form.event_series_id)
 			])
-		} satisfies AccessState;
+		};
 	});
-	// A save does not reload `existingEvent`, so the listings read the saved access from here.
+	// A save does not reload `existingEvent`, so the push blockers read the saved form.
+	// The other two cannot go stale: a save never changes `requires_ticket`, and a status
+	// change reloads the event.
 	const listedEvent = $derived(
 		existingEvent && {
 			...existingEvent,
-			status: savedAccess?.status ?? existingEvent.status,
-			event_type: savedAccess?.event_type ?? existingEvent.event_type,
-			visibility: savedAccess?.visibility ?? existingEvent.visibility
+			event_type: savedForm?.event_type ?? existingEvent.event_type,
+			visibility: savedForm?.visibility ?? existingEvent.visibility,
+			is_open_ended: savedForm?.is_open_ended ?? existingEvent.is_open_ended
 		}
 	);
 

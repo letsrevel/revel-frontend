@@ -141,33 +141,42 @@ describe('EventEditor outside sale', () => {
 		expect(screen.queryByText(/stops the ticket sales/)).toBeNull();
 	});
 
-	it.each([
-		['visibility', 'private'],
-		['event_type', 'private']
-	])('unblocks the push after a saved change of %s, not before', async (field, blocked) => {
-		const saved = { data: { id: 'e1' }, response: new Response(null, { status: 200 }) } as never;
-		vi.mocked(eventadmincoreUpdateEvent).mockResolvedValue(saved);
-		vi.mocked(eventadmincoreUpdateEventSchedule).mockResolvedValue(saved);
-		vi.mocked(eventadmincoreUpdateEventFaq).mockResolvedValue(saved);
-		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue({
-			data: { results: [] }
-		} as never);
-		const { container } = mount({ existingEvent: { ...event, [field]: blocked } });
-		const openTab = (name: string) =>
-			fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`^${name}`) })[0]);
-		const push = () => screen.findByRole('button', { name: 'Update listing' });
+	it.each<[string, unknown, string]>([
+		['visibility', 'private', 'input[name="visibility"][value="public"]'],
+		['event_type', 'private', 'input[name="event_type"][value="public"]'],
+		['is_open_ended', true, '']
+	])(
+		'unblocks the push after a saved change of %s, not before',
+		async (field, blocked, control) => {
+			const saved = { data: { id: 'e1' }, response: new Response(null, { status: 200 }) } as never;
+			vi.mocked(eventadmincoreUpdateEvent).mockResolvedValue(saved);
+			vi.mocked(eventadmincoreUpdateEventSchedule).mockResolvedValue(saved);
+			vi.mocked(eventadmincoreUpdateEventFaq).mockResolvedValue(saved);
+			vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue({
+				data: { results: [] }
+			} as never);
+			const { container } = mount({ existingEvent: { ...event, [field]: blocked } });
+			const openTab = (name: string) =>
+				fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`^${name}`) })[0]);
+			const push = () => screen.findByRole('button', { name: 'Update listing' });
 
-		const open = container.querySelector(`input[name="${field}"][value="public"]`);
-		await fireEvent.click(open as HTMLInputElement);
-		await openTab('Listings');
-		expect(await push()).toBeDisabled();
+			const input = control
+				? container.querySelector(control)
+				: screen.getByLabelText('Open-ended event (no end time)');
+			await fireEvent.click(input as HTMLInputElement);
+			await openTab('Listings');
+			expect(await push()).toBeDisabled();
 
-		await openTab('Event Details');
-		await fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]);
-		await waitFor(() => expect(screen.getAllByText('All changes saved').length).toBeGreaterThan(0));
-		await openTab('Listings');
-		expect(await push()).toBeEnabled();
-	});
+			await openTab('Event Details');
+			await fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]);
+			await waitFor(() =>
+				expect(screen.getAllByText('All changes saved').length).toBeGreaterThan(0)
+			);
+			expect(vi.mocked(eventadmincoreUpdateEvent).mock.calls[0][0].body).toHaveProperty(field);
+			await openTab('Listings');
+			expect(await push()).toBeEnabled();
+		}
+	);
 
 	it('does not warn while the questionnaires load', async () => {
 		vi.mocked(questionnaireListOrgQuestionnaires).mockReturnValue(
