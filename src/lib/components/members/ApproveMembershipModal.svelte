@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import type {
-		OrganizationMembershipRequestRetrieve,
+		OrganizationMembershipRequestAdminSchema,
 		MembershipTierSchema
 	} from '$lib/api/generated/types.gen';
 	import { Dialog, DialogContent, DialogHeader, DialogTitle } from '$lib/components/ui/dialog';
@@ -9,9 +9,10 @@
 	import { Label } from '$lib/components/ui/label';
 	import { Select, SelectContent, SelectItem, SelectTrigger } from '$lib/components/ui/select';
 	import { CheckCircle, Loader2 } from '@lucide/svelte';
+	import SimilarBlacklistNames from './SimilarBlacklistNames.svelte';
 
 	interface Props {
-		request: OrganizationMembershipRequestRetrieve | null;
+		request: OrganizationMembershipRequestAdminSchema | null;
 		tiers: MembershipTierSchema[];
 		open: boolean;
 		onClose: () => void;
@@ -83,6 +84,8 @@
 						{m['approveMembershipModal.description']({ name: displayName })}
 					{/if}
 				</p>
+
+				<SimilarBlacklistNames entries={request.similar_blacklist_entries} showHint />
 
 				<!-- Tier Selection -->
 				<div class="space-y-2">

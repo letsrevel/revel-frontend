@@ -26,6 +26,7 @@ function record(extra: Partial<MembershipRecordSchema> = {}): MembershipRecordSc
 		can_invite: false,
 		invite_blocked_reason: 'starts in the future',
 		has_duplicate_claim: false,
+		name_check_pending: false,
 		...extra
 	};
 }

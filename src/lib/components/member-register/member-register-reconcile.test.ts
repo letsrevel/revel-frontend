@@ -35,6 +35,7 @@ function record(extra: Partial<MembershipRecordSchema> = {}): MembershipRecordSc
 		has_account: false,
 		invite_status: 'not_invited',
 		has_duplicate_claim: false,
+		name_check_pending: false,
 		...extra
 	};
 }

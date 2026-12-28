@@ -58,7 +58,7 @@
 		organizationadminmembershiprequestsRejectMembershipRequest
 	} from '$lib/api/generated/sdk.gen';
 	import type {
-		OrganizationMembershipRequestRetrieve,
+		OrganizationMembershipRequestAdminSchema,
 		MembershipRecordSchema,
 		MembershipTierSchema,
 		OrganizationAdminDetailSchema,
@@ -97,7 +97,7 @@
 	}
 
 	interface ApproveVariables {
-		request: OrganizationMembershipRequestRetrieve;
+		request: OrganizationMembershipRequestAdminSchema;
 		// `null` when the application already carries its own tier — the backend
 		// then resolves the tier itself and `tier_id` is omitted.
 		tierId: string | null;
@@ -135,7 +135,7 @@
 	let requestsPage = $state(1);
 
 	// Approve membership request modal state
-	let requestToApprove = $state<OrganizationMembershipRequestRetrieve | null>(null);
+	let requestToApprove = $state<OrganizationMembershipRequestAdminSchema | null>(null);
 	let approveMembershipModalOpen = $state(false);
 	// Register entry carried along when the tier picker was opened by "Approve and link".
 	let linkRecordToApprove = $state<string | null>(null);
@@ -143,7 +143,7 @@
 	// Set when the backend refuses a free approval with a `forceable` 400 (active
 	// subscription or paused membership); holds everything the forced retry needs.
 	let forceConfirm = $state<{
-		request: OrganizationMembershipRequestRetrieve;
+		request: OrganizationMembershipRequestAdminSchema;
 		tierId: string | null;
 		linkRecordId?: string;
 		detail: string;
@@ -293,7 +293,7 @@
 
 	// Reject request mutation
 	const rejectRequestMutation = createMutation(() => ({
-		mutationFn: async (request: OrganizationMembershipRequestRetrieve) => {
+		mutationFn: async (request: OrganizationMembershipRequestAdminSchema) => {
 			if (!request.id) {
 				throw new Error(m['membershipRequestsTab.rejectFailedGeneric']());
 			}
@@ -334,11 +334,11 @@
 
 	// Handlers
 	/** A plan-bearing application whose tier is known: confirmed, never one-click. */
-	function isPlanBearing(request: OrganizationMembershipRequestRetrieve): boolean {
+	function isPlanBearing(request: OrganizationMembershipRequestAdminSchema): boolean {
 		return !!request.plan && !!request.tier?.id;
 	}
 
-	function handleApproveRequest(request: OrganizationMembershipRequestRetrieve) {
+	function handleApproveRequest(request: OrganizationMembershipRequestAdminSchema) {
 		// An application for a plan always goes through the confirmation, which
 		// explains what approving does for that plan's payment method (offline:
 		// holds the member awaiting payment; online: unlocks checkout).
@@ -378,7 +378,7 @@
 	 * same picker plain approve uses.
 	 */
 	async function handleApproveAndLink(
-		request: OrganizationMembershipRequestRetrieve,
+		request: OrganizationMembershipRequestAdminSchema,
 		record: MembershipRecordSchema
 	): Promise<void> {
 		const linkRecordId = record.id;

@@ -44,6 +44,7 @@ function record(extra: Partial<MembershipRecordSchema> = {}): MembershipRecordSc
 		can_invite: true,
 		invite_blocked_reason: null,
 		has_duplicate_claim: false,
+		name_check_pending: false,
 		...extra
 	};
 }
@@ -161,6 +162,15 @@ describe('badge mapper', () => {
 		);
 		expect(linked).toEqual(expect.arrayContaining(['linked', 'linked-auto']));
 		expect(linked).not.toContain('no-account');
+	});
+
+	it('flags an automatic link that waits for a name check', () => {
+		expect(ids(record({ name_check_pending: true }))).toEqual([
+			'no-account',
+			'invite-not-invited',
+			'name-check'
+		]);
+		expect(ids(record({ name_check_pending: false }))).not.toContain('name-check');
 	});
 
 	it('flags duplicate claims and closed entries without a reason', () => {

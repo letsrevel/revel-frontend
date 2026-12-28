@@ -3,7 +3,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import type {
 		MembershipRecordSchema,
-		OrganizationMembershipRequestRetrieve
+		OrganizationMembershipRequestAdminSchema
 	} from '$lib/api/generated/types.gen';
 	import { resolve } from '$app/paths';
 	import { Button } from '$lib/components/ui/button';
@@ -20,25 +20,26 @@
 	import UserAvatar from '$lib/components/common/UserAvatar.svelte';
 	import MembershipRequestStatusBadge from './MembershipRequestStatusBadge.svelte';
 	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
+	import SimilarBlacklistNames from './SimilarBlacklistNames.svelte';
 	import RegisterMatchHint from '$lib/components/member-register/RegisterMatchHint.svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { planPaymentMethodLabel } from '$lib/utils/plan-payment-method';
 	import { formatPlanPrice } from '$lib/utils/subscriptions';
 
 	interface Props {
-		request: OrganizationMembershipRequestRetrieve;
+		request: OrganizationMembershipRequestAdminSchema;
 		/** Owning organization — needed to build the questionnaire-submission link. */
 		orgSlug: string;
-		onApprove?: (request: OrganizationMembershipRequestRetrieve) => void;
+		onApprove?: (request: OrganizationMembershipRequestAdminSchema) => void;
 		/**
 		 * Approve and link the applicant to this unlinked register entry. Resolves
 		 * when the dialog may close; rejects with the refusal, shown inline.
 		 */
 		onApproveAndLink?: (
-			request: OrganizationMembershipRequestRetrieve,
+			request: OrganizationMembershipRequestAdminSchema,
 			record: MembershipRecordSchema
 		) => Promise<void>;
-		onReject?: (request: OrganizationMembershipRequestRetrieve) => void;
+		onReject?: (request: OrganizationMembershipRequestAdminSchema) => void;
 		isProcessing?: boolean;
 		showActions?: boolean;
 	}
@@ -257,6 +258,12 @@
 					</p>
 				{/if}
 
+				<SimilarBlacklistNames
+					entries={request.similar_blacklist_entries}
+					showHint={showActions}
+					class="mt-2"
+				/>
+
 				<!-- Request Date and Status -->
 				<div class="mt-2 flex items-center gap-2">
 					<p class="text-xs text-muted-foreground">
@@ -394,6 +401,8 @@
 					{/if}
 				</dl>
 			</div>
+
+			<SimilarBlacklistNames entries={request.similar_blacklist_entries} showHint={showActions} />
 
 			<!-- Message -->
 			{#if request.message}
