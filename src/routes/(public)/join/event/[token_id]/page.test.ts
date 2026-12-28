@@ -190,7 +190,7 @@ describe('join event page — link no longer works', () => {
 	it('lets a guest change an earlier answer for the event of the link (#1597)', async () => {
 		vi.mocked(eventpublicguestGuestRsvp).mockResolvedValue({ data: { message: 'ok' } } as never);
 		authState.isAuthenticated = false;
-		renderPage({ token: null, rejection, turnstileSiteKey: null });
+		renderPage({ token: null, rejection, answerEventId: 'event-1', turnstileSiteKey: null });
 
 		const user = userEvent.setup();
 		await user.click(changeAnswer() as HTMLElement);
@@ -208,7 +208,13 @@ describe('join event page — link no longer works', () => {
 
 	it('does not offer it to a signed-in person', () => {
 		authState.isAuthenticated = true;
-		renderPage({ token: null, rejection, turnstileSiteKey: null });
+		renderPage({ token: null, rejection, answerEventId: 'event-1', turnstileSiteKey: null });
+		expect(changeAnswer()).toBeNull();
+	});
+
+	it('does not offer it when the event takes no guest answers', () => {
+		authState.isAuthenticated = false;
+		renderPage({ token: null, rejection, answerEventId: null, turnstileSiteKey: null });
 		expect(changeAnswer()).toBeNull();
 	});
 

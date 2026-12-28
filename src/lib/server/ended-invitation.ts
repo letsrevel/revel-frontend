@@ -1,4 +1,7 @@
-import { eventpublicdiscoveryGetEventTokenDetails } from '$lib/api/generated/sdk.gen';
+import {
+	eventpublicdetailsGetEvent,
+	eventpublicdiscoveryGetEventTokenDetails
+} from '$lib/api/generated/sdk.gen';
 import { log } from '$lib/server/logger';
 
 /**
@@ -27,5 +30,23 @@ export async function endedInvitationEventId(
 	} catch (err) {
 		log.error('ended_invitation_lookup_failed', { error: err });
 		return null;
+	}
+}
+
+/**
+ * Whether a guest can answer for the event of an ended link. A hidden event always takes the
+ * request. An event that is visible without the link refuses it when it takes no guest RSVPs.
+ * A lookup that fails counts as hidden.
+ */
+export async function endedInvitationTakesAnswer(
+	fetch: typeof globalThis.fetch,
+	eventId: string
+): Promise<boolean> {
+	try {
+		const { data } = await eventpublicdetailsGetEvent({ fetch, path: { event_id: eventId } });
+		return !data || (data.can_attend_without_login && !data.requires_ticket);
+	} catch (err) {
+		log.error('ended_invitation_event_lookup_failed', { error: err });
+		return true;
 	}
 }

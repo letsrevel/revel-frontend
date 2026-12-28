@@ -77,6 +77,40 @@ describe('join/event load, unknown token', () => {
 	});
 });
 
+describe('join/event load, answer after an ended link (#1597)', () => {
+	const visible = { can_attend_without_login: true, requires_ticket: false };
+
+	it.each([
+		['a hidden event', { error: { detail: 'Not found' } }, 'e1'],
+		['a visible event with guest RSVPs', { data: visible }, 'e1'],
+		[
+			'a visible event that needs a login',
+			{ data: { ...visible, can_attend_without_login: false } },
+			null
+		],
+		['a visible event with tickets', { data: { ...visible, requires_ticket: true } }, null]
+	])('for %s', async (_name, event, expected) => {
+		sdk.eventpublicdiscoveryGetEventTokenDetails.mockResolvedValue({
+			error: { reason: 'expired', event_id: 'e1' },
+			response: { status: 410 }
+		});
+		sdk.eventpublicdetailsGetEvent.mockReset();
+		sdk.eventpublicdetailsGetEvent.mockResolvedValue(event);
+		expect(await load(args(''))).toMatchObject({ answerEventId: expected });
+		// Without the link: only an event that is visible by itself counts.
+		expect(sdk.eventpublicdetailsGetEvent.mock.calls[0][0]).not.toHaveProperty('headers');
+	});
+
+	it('keeps the form when the event lookup fails', async () => {
+		sdk.eventpublicdiscoveryGetEventTokenDetails.mockResolvedValue({
+			error: { reason: 'expired', event_id: 'e1' },
+			response: { status: 410 }
+		});
+		sdk.eventpublicdetailsGetEvent.mockRejectedValue(new TypeError('fetch failed'));
+		expect(await load(args(''))).toMatchObject({ answerEventId: 'e1' });
+	});
+});
+
 describe('join/event load, pending cookie', () => {
 	const COOKIE = 'pending_event_token';
 

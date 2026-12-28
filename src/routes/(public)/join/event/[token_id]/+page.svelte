@@ -285,10 +285,10 @@
 							{m['authLinks.notNow']()}
 						</Button>
 					{/if}
-					{#if rejection.event_id && !isAuthenticated}
+					{#if data.answerEventId && !isAuthenticated}
 						<div class="border-t pt-6">
 							<EndedInvitationAnswer
-								eventId={rejection.event_id}
+								eventId={data.answerEventId}
 								turnstileSiteKey={data.turnstileSiteKey}
 							/>
 						</div>

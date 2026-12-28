@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { questionnaireListOrgQuestionnaires } from '$lib/api/generated/sdk.gen';
 import type { OrganizationQuestionnaireInListSchema } from '$lib/api/generated/types.gen';
 import { authStore } from '$lib/stores/auth.svelte';
@@ -21,7 +22,9 @@ export function createEventQuestionnaires(input: {
 	// Kept per series: the saved one stays known after another one is picked.
 	let bySeries = $state.raw<Record<string, OrganizationQuestionnaireInListSchema[]>>({});
 	let eventSettledFor = $state<string | null>(null);
-	let seriesSettledFor = $state<string | null>(null);
+	// Every series that was asked for; true after its reply.
+	let seriesSettled = $state.raw<Record<string, boolean>>({});
+	const latestRequest: Record<string, number> = {};
 	let readyFor = $state<string | null>(null);
 
 	$effect(() => {
@@ -44,26 +47,35 @@ export function createEventQuestionnaires(input: {
 	$effect(() => {
 		const id = seriesId;
 		if (!input.event()?.id || !id || !hasToken) return;
-		let superseded = false;
+		// A late reply still counts after another series is picked: only a newer request for the same one replaces it.
+		const request = (latestRequest[id] ?? 0) + 1;
+		latestRequest[id] = request;
+		untrack(() => {
+			if (!(id in seriesSettled)) seriesSettled = { ...seriesSettled, [id]: false };
+		});
 		questionnaireListOrgQuestionnaires({
 			query: { organization_id: input.organizationId(), event_series_id: id }
 		})
 			.then((response) => {
-				if (superseded || !response.data?.results) return;
+				if (latestRequest[id] !== request || !response.data?.results) return;
 				bySeries = { ...bySeries, [id]: response.data.results };
 			})
 			.catch(() => undefined)
 			.finally(() => {
-				if (!superseded) seriesSettledFor = id;
+				if (latestRequest[id] === request) seriesSettled = { ...seriesSettled, [id]: true };
 			});
-		return () => (superseded = true);
 	});
 
 	const settled = $derived.by(() => {
 		const id = input.event()?.id;
 		if (!id) return true;
 		if (readyFor === id) return true;
-		return eventSettledFor === id && (!seriesId || seriesSettledFor === seriesId);
+		// Also the saved series, when another one is picked before its reply.
+		return (
+			eventSettledFor === id &&
+			(!seriesId || !!seriesSettled[seriesId]) &&
+			Object.values(seriesSettled).every(Boolean)
+		);
 	});
 	// Latched: a series picked later must not take "ready" back.
 	$effect(() => {
