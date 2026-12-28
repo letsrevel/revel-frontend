@@ -1,8 +1,8 @@
 {
-	"listings.saleStopTitle": "A venda no {platform} para",
-	"listings.saleStopWarning": "Esta alteração para a venda de bilhetes no {platform}. Os bilhetes já vendidos mantêm-se.",
+	"listings.saleStopTitle": "A venda no {platform} vai ser interrompida",
+	"listings.saleStopWarning": "Esta alteração interrompe a venda de bilhetes no {platform}. Os bilhetes já vendidos mantêm-se.",
 	"integrations.error.sale_stop_failed": "O Revel não conseguiu parar a venda. Ainda há bilhetes à venda no {platform}. O Revel vai tentar novamente.",
-	"integrations.error.sale_stopped": "O Revel parou a venda de bilhetes no {platform}. Os bilhetes já vendidos mantêm-se.",
+	"integrations.error.sale_stopped": "O Revel interrompeu a venda de bilhetes no {platform}. Os bilhetes já vendidos mantêm-se.",
 	"integrations.error.event_questionnaire": "Um evento com um questionário de admissão não pode estar à venda no {platform}.",
 	"integrations.error.event_cancelled": "O evento está cancelado, por isso não pode estar à venda no {platform}.",
 	"integrations.error.event_closed": "Um evento fechado não pode estar à venda no {platform}.",
@@ -10765,7 +10765,7 @@
 	"accountSecurityPage.identities_unlinkCancel": "Cancelar",
 	"accountSecurityPage.identities_unlinkSuccess": "{provider} desassociado.",
 	"cart": {
-		"oneTicketOnly": "Só podes obter um bilhete para este evento. Remove o outro bilhete para escolheres este.",
+		"oneTicketOnly": "Um bilhete de um tipo esgotado tem de ser o único bilhete no carrinho. Remove os outros bilhetes para escolheres este.",
 		"addOne": "Adicionar um {tierName}",
 		"removeOne": "Remover um {tierName}",
 		"quantityFor": "Quantidade de {tierName}",

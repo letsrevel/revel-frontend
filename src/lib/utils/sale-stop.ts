@@ -28,14 +28,21 @@ export interface AccessState {
 export type SaleBlock =
 	'event_cancelled' | 'event_private' | 'event_closed' | 'event_hidden' | 'event_questionnaire';
 
+/** Every rule that says "not open to everybody" (`_access_block`), in the backend's order. */
+export function accessBlocks(state: AccessState): Exclude<SaleBlock, 'event_cancelled'>[] {
+	const blocks: Exclude<SaleBlock, 'event_cancelled'>[] = [];
+	if (state.event_type !== 'public') blocks.push('event_private');
+	if (state.status === 'closed') blocks.push('event_closed');
+	if (state.visibility !== 'public' && state.visibility !== 'unlisted') blocks.push('event_hidden');
+	if (state.hasAdmissionQuestionnaire) blocks.push('event_questionnaire');
+	return blocks;
+}
+
 /** Why this event must not be on sale outside, or `null`. A draft never stops a sale. */
 export function saleBlock(state: AccessState): SaleBlock | null {
 	if (state.status === 'draft') return null;
 	if (state.status === 'cancelled') return 'event_cancelled';
-	if (state.event_type !== 'public') return 'event_private';
-	if (state.status === 'closed') return 'event_closed';
-	if (state.visibility !== 'public' && state.visibility !== 'unlisted') return 'event_hidden';
-	return state.hasAdmissionQuestionnaire ? 'event_questionnaire' : null;
+	return accessBlocks(state)[0] ?? null;
 }
 
 /** True only when the saved event does not block yet and the changed one does. */

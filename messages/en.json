@@ -10765,7 +10765,7 @@
 	"accountSecurityPage.identities_unlinkCancel": "Cancel",
 	"accountSecurityPage.identities_unlinkSuccess": "{provider} unlinked.",
 	"cart": {
-		"oneTicketOnly": "You can get only one ticket for this event. Remove the other ticket to choose this one.",
+		"oneTicketOnly": "A ticket for a sold-out type must be the only ticket in the cart. Remove the other tickets to choose this one.",
 		"addOne": "Add one {tierName}",
 		"removeOne": "Remove one {tierName}",
 		"quantityFor": "Quantity for {tierName}",

@@ -274,4 +274,16 @@ describe('admin attendees page: refreshed data', () => {
 			body: { status: 'no' }
 		});
 	});
+
+	it.each([
+		['cancelled', { status: 'cancelled' }],
+		['finished', { end: '2020-01-01T10:00:00Z' }]
+	])('offers no new "yes" on a %s event (#1597)', async (_name, event) => {
+		const { user } = renderPage(pageData({ rsvps: [rsvp('r1', 'no', 'Alex')] }, event));
+		expect(screen.queryByRole('button', { name: 'Add attendee' })).toBeNull();
+
+		await user.click(screen.getAllByRole('button', { name: /edit rsvp/i })[0]);
+		const radios = within(await screen.findByRole('dialog')).getAllByRole('radio');
+		expect(radios.map((radio) => (radio as HTMLInputElement).value)).toEqual(['maybe', 'no']);
+	});
 });

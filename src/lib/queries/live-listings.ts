@@ -1,11 +1,11 @@
 import type { QueryClient } from '@tanstack/svelte-query';
 import * as m from '$lib/paraglide/messages.js';
-import { eventintegrationsListListings } from '$lib/api/generated/sdk.gen';
-import type { EventListingSchema } from '$lib/api/generated/types.gen';
-import { stopsSale, type AccessState } from '$lib/utils/sale-stop';
-
-/** How long a close confirmation waits for the listings before it asks without them. */
-export const LISTINGS_WAIT_MS = 2_000;
+import {
+	eventintegrationsListListings,
+	questionnaireListOrgQuestionnaires
+} from '$lib/api/generated/sdk.gen';
+import type { EventInListSchema, EventListingSchema } from '$lib/api/generated/types.gen';
+import { hasAdmissionQuestionnaire, stopsSale } from '$lib/utils/sale-stop';
 
 /** Names of the platforms that still sell the event. A stopped listing stays `live`; its report says so. */
 export function livePlatforms(listings: EventListingSchema[]): string[] {
@@ -36,30 +36,57 @@ export function liveListingsQueryOptions(eventId: string) {
 	};
 }
 
-/**
- * The text of a "close this event?" question, with the sale warning when closing
- * stops a live listing. Never fails and never waits longer than `LISTINGS_WAIT_MS`.
- */
-export async function closeConfirmMessage(
+type StatusEvent = Pick<
+	EventInListSchema,
+	'id' | 'status' | 'event_type' | 'visibility' | 'event_series'
+> & { organization: { id: string } };
+
+/** Whether the event is screened, by its own questionnaires or those of its series. */
+async function isScreened(event: StatusEvent): Promise<boolean> {
+	const organization_id = event.organization.id;
+	const queries: Array<{ event_id: string } | { event_series_id: string }> = [
+		{ event_id: event.id }
+	];
+	if (event.event_series?.id) queries.push({ event_series_id: event.event_series.id });
+	const replies = await Promise.all(
+		queries.map((query) =>
+			questionnaireListOrgQuestionnaires({ query: { organization_id, ...query } })
+		)
+	);
+	return hasAdmissionQuestionnaire(replies.flatMap((reply) => reply.data?.results ?? []));
+}
+
+/** The platforms whose sale stops when the event gets this status. */
+async function stoppedPlatforms(
 	queryClient: QueryClient,
-	event: AccessState & { id: string },
-	message: string
-): Promise<string> {
-	if (!stopsSale(event, { ...event, status: 'closed' })) return message;
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	const timeout = new Promise<string[]>((resolve) => {
-		timer = setTimeout(() => resolve([]), LISTINGS_WAIT_MS);
+	event: StatusEvent,
+	status: 'open' | 'closed'
+): Promise<string[]> {
+	const next = { ...event, status };
+	const stops = stopsSale(event, next);
+	// Publishing a draft can also stop the sale through a questionnaire, which the event does not carry.
+	if (!stops && !(status === 'open' && event.status === 'draft')) return [];
+	const platforms = await queryClient.fetchQuery({
+		...liveListingsQueryOptions(event.id),
+		staleTime: 0
 	});
+	return platforms.length > 0 && (stops || (await isScreened(event))) ? platforms : [];
+}
+
+/**
+ * The sale warning for a "publish / close this event?" question, or '' when the new status
+ * stops no live listing. Advisory: it never rejects.
+ */
+export async function saleStopNote(
+	queryClient: QueryClient,
+	event: StatusEvent,
+	status: 'open' | 'closed'
+): Promise<string> {
 	try {
-		const platforms = await Promise.race([
-			queryClient.fetchQuery({ ...liveListingsQueryOptions(event.id), staleTime: 0 }),
-			timeout
-		]);
-		if (platforms.length === 0) return message;
-		return `${message}\n\n${m['listings.saleStopWarning']({ platform: platforms.join(', ') })}`;
+		const platforms = await stoppedPlatforms(queryClient, event, status);
+		if (platforms.length === 0) return '';
+		return m['listings.saleStopWarning']({ platform: platforms.join(', ') });
 	} catch {
-		return message;
-	} finally {
-		clearTimeout(timer);
+		return '';
 	}
 }

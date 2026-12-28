@@ -9,6 +9,7 @@ import {
 } from '$lib/api/generated/sdk.gen';
 import CancelEventDialog from '../CancelEventDialog.svelte';
 import CancelOccurrenceDialog from '$lib/components/event-series/admin/CancelOccurrenceDialog.svelte';
+import PublishOccurrenceDialog from '$lib/components/event-series/admin/PublishOccurrenceDialog.svelte';
 import EventQuestionnaireAssignmentModal from '../EventQuestionnaireAssignmentModal.svelte';
 import AccessSection from '../editor/sections/AccessSection.svelte';
 
@@ -100,6 +101,29 @@ describe('CancelOccurrenceDialog sale warning', () => {
 	});
 });
 
+describe('PublishOccurrenceDialog sale warning', () => {
+	const event = { id: 'e8', status: 'draft', event_type: 'public', start: '2027-03-01T18:00:00Z' };
+	const props = {
+		open: true,
+		organizationSlug: 'acme',
+		seriesId: 's1',
+		accessToken: 'token',
+		onClose: vi.fn()
+	};
+
+	it('warns when the draft is hidden, and not when it is public', async () => {
+		const { unmount } = mount(PublishOccurrenceDialog, {
+			...props,
+			event: { ...event, visibility: 'private' }
+		});
+		expect(await screen.findByText(TEXT)).toBeInTheDocument();
+		unmount();
+		mount(PublishOccurrenceDialog, { ...props, event: { ...event, visibility: 'public' } });
+		await sleep();
+		expect(screen.queryByText(TEXT)).toBeNull();
+	});
+});
+
 describe('EventQuestionnaireAssignmentModal sale warning', () => {
 	const saved = {
 		status: 'open',
@@ -146,7 +170,7 @@ describe('EventQuestionnaireAssignmentModal sale warning', () => {
 
 describe('AccessSection sale warning', () => {
 	const formData = { visibility: 'public', event_type: 'public' };
-	const savedAccess = { ...formData };
+	const savedAccess = { ...formData, status: 'open', hasAdmissionQuestionnaire: false };
 
 	function section(extra: Record<string, unknown>) {
 		mount(AccessSection, {
@@ -175,13 +199,29 @@ describe('AccessSection sale warning', () => {
 		expect(warning()?.querySelector('a')).toHaveAttribute('href', '#access-event-type');
 	});
 
+	it('warns without a fix link when a picked series screens the event', async () => {
+		section({ seriesQuestionnaires: [questionnaire('adm')] });
+		await waitFor(() => expect(warning()).not.toBeNull());
+		expect(warning()?.querySelector('a')).toBeNull();
+	});
+
 	it.each([
 		['no change', {}],
-		['a draft', { status: 'draft', formData: { ...formData, visibility: 'private' } }],
+		[
+			'a draft',
+			{
+				savedAccess: { ...savedAccess, status: 'draft' },
+				formData: { ...formData, visibility: 'private' }
+			}
+		],
+		[
+			'an unknown saved state',
+			{ savedAccess: undefined, formData: { ...formData, visibility: 'private' } }
+		],
 		[
 			'a screened event',
 			{
-				seriesQuestionnaires: [questionnaire('adm')],
+				savedAccess: { ...savedAccess, hasAdmissionQuestionnaire: true },
 				formData: { ...formData, visibility: 'private' }
 			}
 		]

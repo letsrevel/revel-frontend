@@ -10,6 +10,8 @@
 	import type { EventInListSchema } from '$lib/api/generated/types.gen';
 	import { invalidateSeries } from '$lib/queries/event-series';
 	import { formatEventDate } from '$lib/utils/date';
+	import { stopsSale } from '$lib/utils/sale-stop';
+	import SaleStopNotice from '$lib/components/events/admin/listings/SaleStopNotice.svelte';
 	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
 	import {
 		createOrgVisibilityPrompt,
@@ -161,6 +163,11 @@
 					{m['recurringEvents.publishOccurrenceDialog.body']()}
 				</p>
 			</div>
+
+			<SaleStopNotice
+				eventId={event?.id ?? ''}
+				active={open && !!event && stopsSale(event, { ...event, status: 'open' })}
+			/>
 
 			{#if errorBanner}
 				<div

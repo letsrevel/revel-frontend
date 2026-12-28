@@ -3354,7 +3354,7 @@
 		"noRequests": "Keine ausstehenden Anfragen"
 	},
 	"membershipRequestCard": {
-		"similarNamesHint": "Du kannst diese Anfrage trotzdem annehmen.",
+		"similarNamesHint": "Du kannst diese Anfrage trotzdem genehmigen.",
 		"similarNames": "Ähnliche Namen auf der Sperrliste: {names}",
 		"first": "Vorname:",
 		"last": "Nachname:",
@@ -10765,7 +10765,7 @@
 	"accountSecurityPage.identities_unlinkCancel": "Abbrechen",
 	"accountSecurityPage.identities_unlinkSuccess": "{provider} entknüpft.",
 	"cart": {
-		"oneTicketOnly": "Du kannst für dieses Event nur ein Ticket bekommen. Entferne das andere Ticket, um dieses zu wählen.",
+		"oneTicketOnly": "Ein Ticket einer ausverkauften Kategorie muss das einzige Ticket im Warenkorb sein. Entferne die anderen Tickets, um dieses zu wählen.",
 		"addOne": "Ein {tierName} hinzufügen",
 		"removeOne": "Ein {tierName} entfernen",
 		"quantityFor": "Anzahl für {tierName}",

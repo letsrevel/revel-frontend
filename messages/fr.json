@@ -10765,7 +10765,7 @@
 	"accountSecurityPage.identities_unlinkCancel": "Annuler",
 	"accountSecurityPage.identities_unlinkSuccess": "{provider} délié.",
 	"cart": {
-		"oneTicketOnly": "Tu ne peux obtenir qu'un seul billet pour cet événement. Retire l'autre billet pour choisir celui-ci.",
+		"oneTicketOnly": "Un billet d'une catégorie épuisée doit être le seul billet du panier. Retire les autres billets pour choisir celui-ci.",
 		"addOne": "Ajouter un {tierName}",
 		"removeOne": "Retirer un {tierName}",
 		"quantityFor": "Quantité pour {tierName}",

@@ -19,7 +19,12 @@
 	} from '$lib/utils/admin-warnings/event-access';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { liveListingsQueryOptions } from '$lib/queries/live-listings';
-	import { hasAdmissionQuestionnaire, saleBlock, stopsSale } from '$lib/utils/sale-stop';
+	import {
+		hasAdmissionQuestionnaire,
+		saleBlock,
+		stopsSale,
+		type AccessState
+	} from '$lib/utils/sale-stop';
 	import {
 		guestFullProfileWarning,
 		guestNeedsInvitationWarning,
@@ -46,8 +51,8 @@
 		accessToken?: string;
 		/** Saved event status. Unset in create mode, which switches the hidden-open-event hint off. */
 		status?: string;
-		/** Access settings as last saved: a change from them may stop an outside sale. */
-		savedAccess?: { event_type?: string | null; visibility?: string | null };
+		/** The event as last saved: a change from it may stop an outside sale. */
+		savedAccess?: AccessState;
 		/** From the organization; unset = unknown (no members-only hint). */
 		acceptMembershipRequests?: boolean;
 	}
@@ -77,28 +82,20 @@
 	const fixFullProfile = () => m['adminWarnings.fixRequireFullProfile']();
 	const fixGuest = () => m['adminWarnings.fixGuestAttendance']();
 
-	// The saved event, when it does not stop a sale yet (#1597). Unknown while questionnaires load.
-	const saved = $derived(
-		mode === 'edit' && savedAccess && questionnairesReady
-			? {
-					status,
-					event_type: savedAccess.event_type,
-					visibility: savedAccess.visibility,
-					hasAdmissionQuestionnaire: hasAdmissionQuestionnaire([
-						...questionnaires,
-						...seriesQuestionnaires
-					])
-				}
-			: undefined
-	);
+	// The event with the unsaved changes; the questionnaires are those of the picked series (#1597).
 	const unsaved = $derived(
-		saved && {
-			...saved,
+		savedAccess && {
+			...savedAccess,
 			event_type: formData.event_type,
-			visibility: formData.visibility
+			visibility: formData.visibility,
+			hasAdmissionQuestionnaire: hasAdmissionQuestionnaire([
+				...questionnaires,
+				...seriesQuestionnaires
+			])
 		}
 	);
-	const stops = $derived(!!saved && !!unsaved && stopsSale(saved, unsaved));
+	const stopFix = $derived(unsaved ? saleBlock(unsaved) : null);
+	const stops = $derived(!!savedAccess && !!unsaved && stopsSale(savedAccess, unsaved));
 	const live = createQuery(() => ({
 		...liveListingsQueryOptions(eventId ?? ''),
 		enabled: stops && !!eventId
@@ -132,12 +129,14 @@
 		const b5a = guestFullProfileWarning(guest);
 		const b5b = guestNeedsInvitationWarning(guest);
 		const platforms = stops && !live.isError ? (live.data ?? []) : [];
-		const stop = unsaved && platforms.length > 0 ? saleStopsWarning(platforms.join(', ')) : null;
+		const stop = platforms.length > 0 ? saleStopsWarning(platforms.join(', ')) : null;
 		return compactWarnings([
 			stop &&
-				(unsaved && saleBlock(unsaved) === 'event_hidden'
+				(stopFix === 'event_hidden'
 					? withFix(stop, 'access-visibility', fixVisibility)
-					: withFix(stop, 'access-event-type', fixEventType)),
+					: stopFix === 'event_private'
+						? withFix(stop, 'access-event-type', fixEventType)
+						: stop),
 			b1 && (edit ? withFix(b1, 'accept-invitation-requests', fixAllowRequests) : b1),
 			b2 && withFix(b2, 'access-event-type', fixEventType),
 			b3 &&
@@ -328,7 +327,7 @@
 		bind:open={isQuestionnaireModalOpen}
 		{eventId}
 		currentlyAssigned={questionnaires}
-		{saved}
+		saved={savedAccess}
 		{organizationId}
 		{organizationSlug}
 		{accessToken}

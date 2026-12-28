@@ -10765,7 +10765,7 @@
 	"accountSecurityPage.identities_unlinkCancel": "Cancelar",
 	"accountSecurityPage.identities_unlinkSuccess": "{provider} desvinculado.",
 	"cart": {
-		"oneTicketOnly": "Solo puedes conseguir una entrada para este evento. Quita la otra entrada para elegir esta.",
+		"oneTicketOnly": "Una entrada de un tipo agotado debe ser la única entrada del carrito. Quita las otras entradas para elegir esta.",
 		"addOne": "Añadir un {tierName}",
 		"removeOne": "Quitar un {tierName}",
 		"quantityFor": "Cantidad de {tierName}",

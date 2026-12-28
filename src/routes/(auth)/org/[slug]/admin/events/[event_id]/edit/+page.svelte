@@ -38,7 +38,7 @@
 	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
 	import { createOrgVisibilityPrompt } from '$lib/components/organization/org-visibility-prompt.svelte';
 	import { isSilentStatusError, sendEventStatus } from '$lib/components/events/admin/event-status';
-	import { closeConfirmMessage } from '$lib/queries/live-listings';
+	import { saleStopNote } from '$lib/queries/live-listings';
 	import { invalidateAll } from '$app/navigation';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { organizationadmincoreStripeAccountVerify } from '$lib/api/generated/sdk.gen';
@@ -201,7 +201,8 @@
 	 * Publish event (draft → open). Triggered from the editor's save rail / bar.
 	 */
 	async function publishEvent(): Promise<void> {
-		if (await confirmation.ask({ message: m['eventEditPage.publishConfirm']() })) {
+		const message = m['eventEditPage.publishConfirm']();
+		if (await confirmation.ask({ message, note: saleStopNote(queryClient, event, 'open') })) {
 			updateStatusMutation.mutate('open');
 		}
 	}
@@ -213,12 +214,8 @@
 	 * Close event (open → closed)
 	 */
 	async function closeEvent(): Promise<void> {
-		const message = await closeConfirmMessage(
-			queryClient,
-			event,
-			m['eventEditPage.closeConfirm']()
-		);
-		if (await confirmation.ask({ message })) {
+		const message = m['eventEditPage.closeConfirm']();
+		if (await confirmation.ask({ message, note: saleStopNote(queryClient, event, 'closed') })) {
 			updateStatusMutation.mutate('closed');
 		}
 	}

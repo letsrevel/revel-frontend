@@ -6,6 +6,7 @@ import type {
 	TicketTierDetailSchema
 } from '$lib/api/generated/types.gen';
 import type { Tone } from '$lib/components/common/tones';
+import { accessBlocks } from '$lib/utils/sale-stop';
 
 export type ListingViewKind =
 	| 'not-connected'
@@ -152,20 +153,15 @@ export function pushBlockers(
 	>,
 	hasAdmissionQuestionnaire = false
 ): PushBlocker[] {
-	const blockers: PushBlocker[] = [];
-	if (event.event_type !== 'public') blockers.push('event_private');
+	// A draft or cancelled event is checked only for its type.
+	const typeOnly = event.status === 'draft' || event.status === 'cancelled';
+	const blockers: PushBlocker[] = accessBlocks({ ...event, hasAdmissionQuestionnaire }).filter(
+		(block) => block === 'event_private' || !typeOnly
+	);
 	// `end` is always set (the backend fills an operational horizon even for
 	// open-ended events); `is_open_ended` is the flag the mapper checks.
 	if (event.is_open_ended) blockers.push('event_open_ended');
 	if (!event.requires_ticket) blockers.push('event_no_tickets');
-	// A draft or cancelled event is not checked for the rules below.
-	const status: string = event.status;
-	if (status === 'draft' || status === 'cancelled') return blockers;
-	if (status === 'closed') blockers.push('event_closed');
-	if (event.visibility !== 'public' && event.visibility !== 'unlisted') {
-		blockers.push('event_hidden');
-	}
-	if (hasAdmissionQuestionnaire) blockers.push('event_questionnaire');
 	return blockers;
 }
 

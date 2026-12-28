@@ -45,7 +45,7 @@
 	import NextStepCard from './editor/NextStepCard.svelte';
 	import type { NavTab } from './editor/EditorSectionNav.svelte';
 	import { mergeLoadedResources } from './editor/resource-merge';
-	import { hasAdmissionQuestionnaire } from '$lib/utils/sale-stop';
+	import { hasAdmissionQuestionnaire, type AccessState } from '$lib/utils/sale-stop';
 
 	interface Props {
 		organization: OrganizationRetrieveSchema;
@@ -188,10 +188,6 @@
 		event: () => existingEvent,
 		seriesId: () => formData.event_series_id
 	});
-	const screened = $derived(
-		linked.ready &&
-			hasAdmissionQuestionnaire([...linked.questionnaires, ...linked.seriesQuestionnaires])
-	);
 
 	// Location selection state
 	let selectedCity = $state<CitySchema | null>(existingEvent?.city || orgCity || userCity || null);
@@ -240,6 +236,21 @@
 	const isDirty = $derived(
 		baseline !== null && buildDirtySnapshot(captureState()) !== buildDirtySnapshot(baseline)
 	);
+
+	// The event as last saved, for the outside-sale checks. Unknown while questionnaires load.
+	const savedAccess = $derived.by((): AccessState | undefined => {
+		const form = baseline?.formData as EditorFormData | undefined;
+		if (!form || !linked.ready) return undefined;
+		return {
+			status: existingEvent?.status,
+			event_type: form.event_type,
+			visibility: form.visibility,
+			hasAdmissionQuestionnaire: hasAdmissionQuestionnaire([
+				...linked.questionnaires,
+				...linked.forSeries(form.event_series_id)
+			])
+		};
+	});
 
 	// Section anchors for the nav; an incomplete schedule row (flagged by a failed
 	// save) marks Date & time.
@@ -497,7 +508,7 @@
 		{faq}
 		disabled={isSaving || slugSaving}
 		status={existingEvent?.status}
-		savedAccess={baseline?.formData as EditorFormData | undefined}
+		{savedAccess}
 		onEtag={(next) => (etag = next)}
 		heldEtag={etag}
 		onSlugConflict={() => (conflict = true)}
@@ -633,7 +644,7 @@
 								{eventId}
 								organizationSlug={organization.slug}
 								event={existingEvent}
-								hasAdmissionQuestionnaire={screened}
+								hasAdmissionQuestionnaire={savedAccess?.hasAdmissionQuestionnaire}
 								{isOwner}
 							/>
 						{/if}

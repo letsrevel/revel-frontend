@@ -59,25 +59,95 @@ beforeEach(() => {
 
 afterEach(() => authStore.resetForSwap());
 
+function mount(props: Record<string, unknown> = {}) {
+	return render(QueryClientTestWrapper, {
+		props: {
+			client: new QueryClient(),
+			component: EventEditor as never,
+			componentProps: {
+				organization: { id: 'o1', slug: 'acme', name: 'Acme' },
+				existingEvent: event,
+				...props
+			}
+		}
+	});
+}
+
+/** One published admission questionnaire, returned only for this query. */
+function screenedBy(query: Record<string, string>) {
+	vi.mocked(questionnaireListOrgQuestionnaires).mockImplementation(((options: {
+		query: Record<string, string>;
+	}) => {
+		const match = Object.entries(query).every(([key, value]) => options.query[key] === value);
+		const results = match
+			? [
+					{
+						id: 'q1',
+						questionnaire_type: 'admission',
+						questionnaire: { id: 'q1', name: 'Door', status: 'published' }
+					}
+				]
+			: [];
+		return Promise.resolve({ data: { results } });
+	}) as never);
+}
+
+const pickInvitedOnly = async (container: HTMLElement) => {
+	const radio = container.querySelector('input[name="event_type"][value="private"]');
+	expect(radio).not.toBeNull();
+	await fireEvent.click(radio as HTMLInputElement);
+};
+const series = { id: 's1', name: 'Season', slug: 'season' };
+
 describe('EventEditor outside sale', () => {
 	it('warns when an unsaved access change stops the sale, and not before', async () => {
-		const { container } = render(QueryClientTestWrapper, {
-			props: {
-				client: new QueryClient(),
-				component: EventEditor as never,
-				componentProps: {
-					organization: { id: 'o1', slug: 'acme', name: 'Acme' },
-					existingEvent: event
-				}
-			}
-		});
-		const invitedOnly = container.querySelector<HTMLInputElement>(
-			'input[name="event_type"][value="private"]'
-		);
-		expect(invitedOnly).not.toBeNull();
+		const { container } = mount();
 		expect(screen.queryByText(/stops the ticket sales/)).toBeNull();
-
-		await fireEvent.click(invitedOnly as HTMLInputElement);
+		await pickInvitedOnly(container);
 		expect(await screen.findByText(/stops the ticket sales on Eventbrite/)).toBeInTheDocument();
+	});
+
+	it('warns when the event moves to a series with an admission questionnaire', async () => {
+		screenedBy({ event_series_id: 's1' });
+		const { container } = mount({ eventSeries: [series] });
+		const select = [...container.querySelectorAll('select')].find((s) =>
+			[...s.options].some((o) => o.value === 's1')
+		);
+		expect(select).toBeDefined();
+		await fireEvent.change(select as HTMLSelectElement, { target: { value: 's1' } });
+		expect(await screen.findByText(/stops the ticket sales on Eventbrite/)).toBeInTheDocument();
+	});
+
+	it.each([
+		['its own questionnaire', { event_id: 'e1' }],
+		['the questionnaire of its series', { event_series_id: 's1' }]
+	])('does not warn for an event that %s already screens', async (_name, query) => {
+		screenedBy(query);
+		const { container } = mount({ existingEvent: { ...event, event_series: series } });
+		await pickInvitedOnly(container);
+		await new Promise((r) => setTimeout(r, 50));
+		expect(screen.queryByText(/stops the ticket sales/)).toBeNull();
+	});
+
+	it('does not warn while the questionnaires load', async () => {
+		vi.mocked(questionnaireListOrgQuestionnaires).mockReturnValue(
+			new Promise(() => undefined) as never
+		);
+		const { container } = mount();
+		await pickInvitedOnly(container);
+		await new Promise((r) => setTimeout(r, 50));
+		expect(screen.queryByText(/stops the ticket sales/)).toBeNull();
+	});
+
+	it.each([
+		['its own questionnaire', { event_id: 'e1' }],
+		['the questionnaire of its series', { event_series_id: 's1' }]
+	])('blocks the push of an event that %s screens', async (_name, query) => {
+		screenedBy(query);
+		mount({ existingEvent: { ...event, event_series: series }, initialTab: 'listings' });
+		expect(
+			await screen.findByText(/admission questionnaire cannot be on sale/)
+		).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Update listing' })).toBeDisabled();
 	});
 });

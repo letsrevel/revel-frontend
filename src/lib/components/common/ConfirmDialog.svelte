@@ -8,6 +8,8 @@
 		isOpen: boolean;
 		title: string;
 		message: string;
+		/** Extra text below the message; it may arrive while the dialog is open. */
+		note?: string;
 		confirmText?: string;
 		cancelText?: string;
 		/** Disables Confirm (set while the dialog is closing so it cannot re-fire). */
@@ -22,6 +24,7 @@
 		isOpen,
 		title,
 		message,
+		note,
 		confirmText = m['confirmDialog.confirm'](),
 		cancelText = m['confirmDialog.cancel'](),
 		confirmDisabled = false,
@@ -96,6 +99,11 @@
 		<DialogDescription class="whitespace-pre-line text-sm text-muted-foreground">
 			{message}
 		</DialogDescription>
+
+		{#if note !== undefined}
+			<!-- Mounted while empty (and out of the layout), so screen readers hear the text when it arrives. -->
+			<p role="status" class={note ? 'text-sm font-medium text-foreground' : 'sr-only'}>{note}</p>
+		{/if}
 
 		<div class="mt-2 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
 			<button

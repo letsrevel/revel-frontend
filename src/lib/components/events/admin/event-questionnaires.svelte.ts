@@ -18,9 +18,8 @@ export function createEventQuestionnaires(input: {
 	const seriesId = $derived(input.seriesId() || null);
 
 	let eventList = $state<OrganizationQuestionnaireInListSchema[]>([]);
-	let series = $state.raw<{ id: string; list: OrganizationQuestionnaireInListSchema[] } | null>(
-		null
-	);
+	// Kept per series: the saved one stays known after another one is picked.
+	let bySeries = $state.raw<Record<string, OrganizationQuestionnaireInListSchema[]>>({});
 	let eventSettledFor = $state<string | null>(null);
 	let seriesSettledFor = $state<string | null>(null);
 	let readyFor = $state<string | null>(null);
@@ -50,7 +49,8 @@ export function createEventQuestionnaires(input: {
 			query: { organization_id: input.organizationId(), event_series_id: id }
 		})
 			.then((response) => {
-				if (!superseded && response.data?.results) series = { id, list: response.data.results };
+				if (superseded || !response.data?.results) return;
+				bySeries = { ...bySeries, [id]: response.data.results };
 			})
 			.catch(() => undefined)
 			.finally(() => {
@@ -76,7 +76,11 @@ export function createEventQuestionnaires(input: {
 			return eventList;
 		},
 		get seriesQuestionnaires() {
-			return series && series.id === seriesId ? series.list : [];
+			return seriesId ? (bySeries[seriesId] ?? []) : [];
+		},
+		/** The list of a series that is or was picked; empty when it did not load. */
+		forSeries(id: string | null | undefined) {
+			return id ? (bySeries[id] ?? []) : [];
 		},
 		/** Every needed request has settled (success or failure) at least once for this event. */
 		get ready() {

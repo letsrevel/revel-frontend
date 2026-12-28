@@ -10765,7 +10765,7 @@
 	"accountSecurityPage.identities_unlinkCancel": "Annulla",
 	"accountSecurityPage.identities_unlinkSuccess": "{provider} scollegato.",
 	"cart": {
-		"oneTicketOnly": "Puoi ottenere un solo biglietto per questo evento. Rimuovi l'altro biglietto per scegliere questo.",
+		"oneTicketOnly": "Un biglietto di un tipo esaurito deve essere l'unico biglietto nel carrello. Rimuovi gli altri biglietti per scegliere questo.",
 		"addOne": "Aggiungi un {tierName}",
 		"removeOne": "Rimuovi un {tierName}",
 		"quantityFor": "Quantità per {tierName}",

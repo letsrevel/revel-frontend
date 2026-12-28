@@ -9,6 +9,8 @@ export interface ConfirmRequest {
 	confirmLabel?: string;
 	/** Renders the danger variant (destructive operations). */
 	destructive?: boolean;
+	/** Extra text that may arrive after the dialog opened. A failure or an empty text shows nothing. */
+	note?: Promise<string>;
 }
 
 /** Props `createConfirm` produces for `<ConfirmDialog {...confirm.dialogProps} />`. */
@@ -16,6 +18,8 @@ export interface ConfirmDialogBindings {
 	isOpen: boolean;
 	title: string;
 	message: string;
+	/** Set (also as '') only when the request has a note. */
+	note: string | undefined;
 	confirmText: string | undefined;
 	variant: 'danger' | 'warning';
 	confirmDisabled: boolean;
@@ -59,7 +63,9 @@ export function createConfirm(): Confirm {
 	// Last request, retained while the dialog animates out so its text does not
 	// blank mid-fade.
 	let request = $state<ConfirmRequest>({ message: '' });
+	let note = $state<string | undefined>(undefined);
 	let open = $state(false);
+	let current = 0;
 	let resolver: ((ok: boolean) => void) | null = null;
 
 	function settle(ok: boolean): void {
@@ -72,7 +78,16 @@ export function createConfirm(): Confirm {
 	function ask(next: ConfirmRequest): Promise<boolean> {
 		// A newer question supersedes the pending one.
 		settle(false);
+		const asked = ++current;
 		request = next;
+		note = next.note ? '' : undefined;
+		// Only the question that asked for it shows the note, never a newer one.
+		next.note?.then(
+			(text) => {
+				if (asked === current) note = text;
+			},
+			() => undefined
+		);
 		open = true;
 		return new Promise<boolean>((resolve) => {
 			resolver = resolve;
@@ -93,6 +108,7 @@ export function createConfirm(): Confirm {
 				isOpen: open,
 				title: request.title ?? m['confirmDialog.title'](),
 				message: request.message,
+				note,
 				confirmText: request.confirmLabel,
 				variant: request.destructive ? 'danger' : 'warning',
 				// Disabled the instant the promise settles, i.e. for the whole exit

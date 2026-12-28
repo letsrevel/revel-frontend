@@ -33,7 +33,7 @@
 	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
 	import { createOrgVisibilityPrompt } from '$lib/components/organization/org-visibility-prompt.svelte';
 	import { isSilentStatusError, sendEventStatus } from '$lib/components/events/admin/event-status';
-	import { closeConfirmMessage } from '$lib/queries/live-listings';
+	import { saleStopNote } from '$lib/queries/live-listings';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import SectionHeader from '$lib/components/common/SectionHeader.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
@@ -100,17 +100,22 @@
 
 	const confirmation = createConfirm();
 
+	/** The warning when the new status stops an outside sale (#1597). */
+	function saleNote(eventId: string, status: 'open' | 'closed'): Promise<string> | undefined {
+		const target = data.events.find((e: EventInListSchema) => e.id === eventId);
+		return target && saleStopNote(queryClient, target, status);
+	}
+
 	async function publishEvent(eventId: string): Promise<void> {
-		if (await confirmation.ask({ message: m['orgAdmin.events.confirmations.publish']() })) {
+		const message = m['orgAdmin.events.confirmations.publish']();
+		if (await confirmation.ask({ message, note: saleNote(eventId, 'open') })) {
 			updateStatusMutation.mutate({ eventId, status: 'open' });
 		}
 	}
 
 	async function closeEvent(eventId: string): Promise<void> {
-		const target = data.events.find((e: EventInListSchema) => e.id === eventId);
-		const base = m['orgAdmin.events.confirmations.close']();
-		const message = target ? await closeConfirmMessage(queryClient, target, base) : base;
-		if (await confirmation.ask({ message })) {
+		const message = m['orgAdmin.events.confirmations.close']();
+		if (await confirmation.ask({ message, note: saleNote(eventId, 'closed') })) {
 			updateStatusMutation.mutate({ eventId, status: 'closed' });
 		}
 	}

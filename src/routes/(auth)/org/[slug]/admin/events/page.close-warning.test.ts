@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
@@ -20,10 +20,10 @@ vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
 	eventintegrationsListListings: vi.fn()
 }));
+// The editor and the list card have their own tests; this one only needs their status actions.
 vi.mock('$lib/components/events/admin/EventEditor.svelte', async () => ({
-	default: (await import('$lib/test-utils/StubComponent.svelte')).default
+	default: (await import('./CloseButtonStub.test.svelte')).default
 }));
-// The list card has its own tests; this one only needs its Close action.
 vi.mock('$lib/components/events/admin/AdminEventCard.svelte', async () => ({
 	default: (await import('./CloseButtonStub.test.svelte')).default
 }));
@@ -35,6 +35,7 @@ const event = {
 	status: 'open',
 	event_type: 'public',
 	visibility: 'public',
+	organization: { id: 'o1' },
 	start: '2099-06-01T18:00:00Z',
 	end: '2099-06-01T23:00:00Z'
 };
@@ -62,14 +63,18 @@ beforeEach(() => {
 	} as never);
 });
 
-describe('close confirmation warns about a live listing (#1597)', () => {
+describe('status confirmation warns about a live listing (#1597)', () => {
+	const draft = { ...event, status: 'draft', visibility: 'private' };
+
 	it.each([
-		['events list', ListPage, { events: [event] }],
-		['edit page', EditPage, { event, isOwner: false }]
-	])('on the %s', async (_name, component, data) => {
+		['close, events list', ListPage, { events: [event] }, /^Close/],
+		['close, edit page', EditPage, { event, isOwner: false }, /^Close/],
+		['publish, events list', ListPage, { events: [draft] }, /^Publish/],
+		['publish, edit page', EditPage, { event: draft, isOwner: false }, /^Publish/]
+	])('%s', async (_name, component, data, name) => {
 		mount(component, data);
-		await fireEvent.click(screen.getByRole('button', { name: /^Close/ }));
+		await fireEvent.click(screen.getAllByRole('button', { name })[0]);
 		const dialog = await screen.findByTestId('confirm-dialog');
-		expect(dialog).toHaveTextContent('stops the ticket sales on Eventbrite');
+		await waitFor(() => expect(dialog).toHaveTextContent('stops the ticket sales on Eventbrite'));
 	});
 });
