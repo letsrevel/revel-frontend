@@ -2783,7 +2783,7 @@ export type TicketTierSchema = {
     /**
      * Capacity Waived
      *
-     * The tier or the event is sold out, but this viewer's invitation or invitation link still allows one ticket of this tier. A waitlist offer does not set it.
+     * The tier or the event is sold out, but this viewer's invitation, invitation link or waitlist offer still allows one ticket of this tier.
      */
     capacity_waived?: boolean;
     /**
@@ -12879,6 +12879,10 @@ export type EventTokenRejectionSchema = {
      * Reason
      */
     reason: 'expired' | 'used_up';
+    /**
+     * Event Id
+     */
+    event_id: string;
     /**
      * Event Name
      */
