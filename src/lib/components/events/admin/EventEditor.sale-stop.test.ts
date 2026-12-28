@@ -141,13 +141,13 @@ describe('EventEditor outside sale', () => {
 		expect(screen.queryByText(/stops the ticket sales/)).toBeNull();
 	});
 
-	it.each<[string, unknown, string]>([
-		['visibility', 'private', 'input[name="visibility"][value="public"]'],
-		['event_type', 'private', 'input[name="event_type"][value="public"]'],
-		['is_open_ended', true, '']
+	it.each<[string, unknown, unknown, string]>([
+		['visibility', 'private', 'public', 'input[name="visibility"][value="public"]'],
+		['event_type', 'private', 'public', 'input[name="event_type"][value="public"]'],
+		['is_open_ended', true, false, '']
 	])(
 		'unblocks the push after a saved change of %s, not before',
-		async (field, blocked, control) => {
+		async (field, blocked, expected, control) => {
 			const saved = { data: { id: 'e1' }, response: new Response(null, { status: 200 }) } as never;
 			vi.mocked(eventadmincoreUpdateEvent).mockResolvedValue(saved);
 			vi.mocked(eventadmincoreUpdateEventSchedule).mockResolvedValue(saved);
@@ -172,7 +172,9 @@ describe('EventEditor outside sale', () => {
 			await waitFor(() =>
 				expect(screen.getAllByText('All changes saved').length).toBeGreaterThan(0)
 			);
-			expect(vi.mocked(eventadmincoreUpdateEvent).mock.calls[0][0].body).toHaveProperty(field);
+			expect(vi.mocked(eventadmincoreUpdateEvent).mock.calls[0][0].body).toMatchObject({
+				[field]: expected
+			});
 			await openTab('Listings');
 			expect(await push()).toBeEnabled();
 		}
