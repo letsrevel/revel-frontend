@@ -358,3 +358,34 @@ describe('group tickets (people_per_ticket)', () => {
 		expect(cart.groupFor(tier.id)?.guestNames).toEqual(['', '', '', '', '', 'Zed']);
 	});
 });
+
+describe('EventCart: a waived ticket is alone in the cart (#1597)', () => {
+	const waived = () => makeTier({ capacity_waived: true, total_available: 1 });
+
+	it.each([
+		['a waived tier after another tier', makeTier(), waived()],
+		['another tier after a waived tier', waived(), makeTier()]
+	])('refuses %s', (_name, first, second) => {
+		const cart = new EventCart(noLimits);
+		cart.setQuantity(first, 1);
+		expect(cart.joinBlock(second)).toBe('one_ticket');
+		cart.setQuantity(second, 1);
+		cart.setSeatIds({ ...second, seat_assignment_mode: 'user_choice' }, ['s1']);
+		expect(cart.groups.map((g) => g.tier.id)).toEqual([first.id]);
+	});
+
+	it('reports one_ticket before a payment or currency mix', () => {
+		const cart = new EventCart(noLimits);
+		cart.setQuantity(makeTier(), 1);
+		const other = { ...waived(), currency: 'USD', payment_method: 'free' as const };
+		expect(cart.joinBlock(other)).toBe('one_ticket');
+	});
+
+	it('allows the waived tier itself, at most once', () => {
+		const cart = new EventCart(noLimits);
+		const tier = waived();
+		cart.setQuantity(tier, 3);
+		expect(cart.quantityFor(tier.id)).toBe(1);
+		expect(cart.joinBlock(tier)).toBe(null);
+	});
+});

@@ -1,3 +1,4 @@
+import * as m from '$lib/paraglide/messages.js';
 import { describe, it, expect, vi } from 'vitest';
 import {
 	holdBestAvailableGroups,
@@ -237,6 +238,10 @@ describe('joinBlockMessage', () => {
 		expect(currency.length).toBeGreaterThan(0);
 		expect(paymentMethod.length).toBeGreaterThan(0);
 		expect(currency).not.toBe(paymentMethod);
+	});
+
+	it('has its own text for the one-ticket rule', () => {
+		expect(joinBlockMessage('one_ticket')).toBe(m['cart.oneTicketOnly']());
 	});
 });
 

@@ -3,8 +3,8 @@
  * tier, mirroring the backend's CheckoutGroupSchema. In-memory only: seat holds
  * are server-backed and everything else is cheap to re-pick.
  *
- * The cart enforces the two cart-wide constraints worth preventing pre-submit
- * (one currency, one payment method) and the layered per-user caps:
+ * The cart enforces the cart-wide constraints worth preventing pre-submit
+ * (one currency, one payment method, a waived ticket alone) and the layered per-user caps:
  * per-tier `remaining` is already min(tier cap, event cap) server-side; the
  * event-level shared budget (BE #901) additionally shrinks as OTHER groups
  * grow. Everything else relies on the API's 400s.
@@ -40,7 +40,7 @@ export interface CartGroup {
 	seatIds: string[];
 }
 
-export type JoinBlock = 'currency' | 'payment_method' | null;
+export type JoinBlock = 'currency' | 'payment_method' | 'one_ticket' | null;
 
 export interface EventCartDeps {
 	/** Per-tier layered remaining from my-status; undefined = no info. */
@@ -101,6 +101,10 @@ export class EventCart {
 
 	joinBlock(tier: TierSchemaWithId): JoinBlock {
 		if (this.isEmpty || this.groupFor(tier.id)) return null;
+		// A waived ticket (#1597) must be the only ticket in the whole cart.
+		if (tier.capacity_waived || this.groups.some((g) => g.tier.capacity_waived)) {
+			return 'one_ticket';
+		}
 		if (tier.payment_method !== this.paymentMethod) return 'payment_method';
 		if (tier.currency !== this.currency) return 'currency';
 		return null;

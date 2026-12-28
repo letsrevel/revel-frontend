@@ -96,10 +96,16 @@ export function releaseJoinBlockedHolds(
 	return block;
 }
 
-/** User-facing text for a `JoinBlock` reason — shared so `releaseJoinBlockedHolds`
- * callers don't duplicate TierCard.svelte's ternary (left as-is; not this fix's scope). */
+/** User-facing text for a `JoinBlock` reason (tier card hints and toasts). */
 export function joinBlockMessage(block: NonNullable<JoinBlock>): string {
-	return block === 'currency' ? m['cart.cannotMixCurrency']() : m['cart.cannotMixPayment']();
+	switch (block) {
+		case 'currency':
+			return m['cart.cannotMixCurrency']();
+		case 'payment_method':
+			return m['cart.cannotMixPayment']();
+		case 'one_ticket':
+			return m['cart.oneTicketOnly']();
+	}
 }
 
 /** The checkout controller surface `submitCart` needs — `createCartCheckoutController`'s

@@ -17,6 +17,7 @@
 	import MarkdownContent from '$lib/components/common/MarkdownContent.svelte';
 	import { formatDate } from '$lib/utils/date';
 	import { peoplePerTicket, type JoinBlock } from './cart.svelte';
+	import { joinBlockMessage } from './cart-ba-holds';
 	import TierQuantityStepper from './TierQuantityStepper.svelte';
 	import { tierEntryWindow } from './tier-entry-window';
 	import ComplianceCallout from '$lib/components/compliance/ComplianceCallout.svelte';
@@ -249,6 +250,11 @@
 		// tier (`can_purchase` is false), so this drives the badge and the CTA copy.
 		if (tier.sales_paused) {
 			return { available: false, message: m['tierCard.salesPaused']() };
+		}
+
+		// One ticket over the limit, for this viewer only (#1597).
+		if (tier.capacity_waived) {
+			return { available: true, message: m['tierCard.oneForYou']() };
 		}
 
 		// Group tier: stock is counted in whole groups (null = unlimited).
@@ -504,9 +510,7 @@
 		</Button>
 		{#if pickSeats.joinBlock}
 			<p class="max-w-[250px] text-xs text-muted-foreground sm:text-right">
-				{pickSeats.joinBlock === 'currency'
-					? m['cart.cannotMixCurrency']()
-					: m['cart.cannotMixPayment']()}
+				{joinBlockMessage(pickSeats.joinBlock)}
 			</p>
 		{:else if pickSeats.max === 0 && pickSeats.heldCount === 0}
 			<p class="max-w-[250px] text-xs text-muted-foreground sm:text-right">
@@ -516,9 +520,7 @@
 	{:else if quickBuy && (canClaim || canCheckout || canReserve)}
 		{#if quickBuy.joinBlock}
 			<p class="max-w-[250px] text-xs text-muted-foreground sm:text-right">
-				{quickBuy.joinBlock === 'currency'
-					? m['cart.cannotMixCurrency']()
-					: m['cart.cannotMixPayment']()}
+				{joinBlockMessage(quickBuy.joinBlock)}
 			</p>
 		{:else if quickBuy.max === 0 && quickBuy.quantity === 0}
 			<!-- The layered caps (event per-person limit, event remaining minus

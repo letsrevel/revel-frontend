@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/svelte';
 import { describe, it, expect, vi } from 'vitest';
+import * as m from '$lib/paraglide/messages.js';
 import TierCard from './TierCard.svelte';
+import { EventCart } from './cart.svelte';
+import { viewerTiers } from './viewer-tiers';
 import type { TierSchemaWithId } from '$lib/types/tickets';
 import { formatMoney, formatMoneyRange } from '$lib/utils/format';
 
@@ -259,5 +262,90 @@ describe('TierCard — non_members tier seen by a member (BE #1316)', () => {
 	it('does not claim members are excluded while the tier is still purchasable', () => {
 		renderCard(makeTier({ purchasable_by: 'non_members', can_purchase: true }));
 		expect(screen.queryByTestId('tier-members-excluded')).toBeNull();
+	});
+});
+
+// #1597: sold out, but this viewer can still buy exactly one ticket.
+describe('TierCard: waived capacity', () => {
+	const soldOut = (extra: Partial<TierSchemaWithId> = {}) =>
+		viewerTiers([makeTier({ total_available: 0, capacity_waived: true, ...extra })], undefined)[0];
+
+	function renderWaived(
+		tier: TierSchemaWithId,
+		extra: Record<string, unknown> = {},
+		quickBuy: Record<string, unknown> = {}
+	): void {
+		render(TierCard, {
+			props: {
+				tier,
+				isAuthenticated: true,
+				isEligible: true,
+				hasTicket: false,
+				membershipTier: null,
+				canAttendWithoutLogin: false,
+				tierRemainingInfo: undefined,
+				onlineBlocked: false,
+				reservationOnly: false,
+				quickBuy: {
+					quantity: 0,
+					max: 1,
+					joinBlock: null,
+					onSetQuantity: vi.fn(),
+					disabled: false,
+					...quickBuy
+				},
+				onSelectTier: vi.fn(),
+				...extra
+			}
+		});
+	}
+	const add = () =>
+		screen.queryByRole('button', { name: m['cart.addOne']({ tierName: 'General Admission' }) });
+
+	it.each<[string, Record<string, unknown>]>([
+		['a signed-in viewer', {}],
+		['a guest', { isAuthenticated: false, canAttendWithoutLogin: true }]
+	])('is buyable for %s', (_name, viewer) => {
+		renderWaived(soldOut(), viewer);
+		expect(add()).toBeEnabled();
+		expect(screen.getByTestId('status-badge')).toHaveTextContent(m['tierCard.oneForYou']());
+		expect(screen.queryByText(m['tierCard.soldOut']())).not.toBeInTheDocument();
+	});
+
+	it('does not let the stepper go above 1', () => {
+		const cart = new EventCart({ remainingFor: () => undefined, eventRemaining: () => null });
+		const tier = soldOut();
+		cart.setQuantity(tier, 1);
+		renderWaived(tier, {}, { quantity: cart.quantityFor(tier.id), max: cart.maxQuantity(tier) });
+		expect(add()).toBeDisabled();
+	});
+
+	it('says one for you on a group tier, not a group count', () => {
+		renderWaived(soldOut({ people_per_ticket: 2, groups_available: 0 }));
+		expect(screen.getByTestId('status-badge')).toHaveTextContent(m['tierCard.oneForYou']());
+	});
+
+	it('still says paused when sales are paused', () => {
+		renderWaived(soldOut({ sales_paused: true, can_purchase: false }));
+		expect(screen.getByTestId('status-badge')).toHaveTextContent(m['tierCard.salesPaused']());
+	});
+
+	it.each(['quickBuy', 'pickSeats'])('explains a one_ticket block (%s)', (kind) => {
+		const extra =
+			kind === 'pickSeats'
+				? {
+						quickBuy: undefined,
+						pickSeats: {
+							heldCount: 0,
+							max: 1,
+							joinBlock: 'one_ticket',
+							disabled: false,
+							onPick: vi.fn()
+						}
+					}
+				: {};
+		renderWaived(soldOut(), extra, { joinBlock: 'one_ticket' });
+		expect(screen.getByText(m['cart.oneTicketOnly']())).toBeInTheDocument();
+		expect(add()).not.toBeInTheDocument();
 	});
 });

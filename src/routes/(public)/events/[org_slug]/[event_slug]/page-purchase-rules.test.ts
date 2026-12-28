@@ -541,3 +541,36 @@ describe('event page schedule place (#1552)', () => {
 		expect(props.place).toBe(place);
 	});
 });
+
+describe('event page purchase rules: viewer stock (#1597)', () => {
+	const sector = { id: 'sector-1', name: 'Floor', kind: 'standing' as const };
+	const waived = tier('Entry', { total_available: 0, capacity_waived: true, sector });
+
+	it.each<[string, Viewer, boolean]>([
+		['a signed-in viewer', user, false],
+		['a guest with a link', linkHolder, true]
+	])('sells one ticket of a sold-out tier to %s', async (_name, viewer, guestCheckout) => {
+		await visit({ viewer, tiers: [waived], guestCheckout });
+		expect(mapButton()).toBeEnabled();
+		await expectCanBuy('Entry');
+		expect(addButton('Entry')).toBeDisabled();
+		expect(screen.queryByText(m['tierCard.soldOut']())).not.toBeInTheDocument();
+	});
+
+	it('uses the my-status number when the list says 0', async () => {
+		const status: EventUserStatusResponse = {
+			tickets: [],
+			can_purchase_more: true,
+			remaining_tickets: [{ tier_id: 'Entry', remaining: 1, sold_out: false, can_purchase: true }]
+		};
+		await visit({ viewer: { ...user, status }, tiers: [tier('Entry', { total_available: 0 })] });
+		await expectCanBuy('Entry');
+	});
+
+	it('refuses a second tier in the cart', async () => {
+		await visit({ viewer: user, tiers: [waived, tier('Other')] });
+		await expectCanBuy('Entry');
+		expect(screen.getByText(m['cart.oneTicketOnly']())).toBeInTheDocument();
+		expect(addButton('Other')).not.toBeInTheDocument();
+	});
+});
