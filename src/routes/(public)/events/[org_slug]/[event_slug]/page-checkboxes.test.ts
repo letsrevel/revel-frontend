@@ -143,6 +143,13 @@ async function pay() {
 	await user.click(screen.getByRole('button', { name: m['cartSheet.payNow']() }));
 }
 
+/** The browser shows this page again from its back/forward cache. */
+function comeBack(): void {
+	const event = new Event('pageshow');
+	Object.defineProperty(event, 'persisted', { value: true });
+	window.dispatchEvent(event);
+}
+
 describe('event page checkboxes', () => {
 	it('shows the new event box after a "checkbox_changed" refusal', async () => {
 		sdk.eventpublicticketsMultiTierCheckout.mockResolvedValue({
@@ -193,14 +200,30 @@ describe('event page checkboxes', () => {
 		});
 		authStore.setAccessToken('jwt');
 
-		const event = new Event('pageshow');
-		Object.defineProperty(event, 'persisted', { value: true });
-		window.dispatchEvent(event);
+		comeBack();
 
 		await waitFor(() => expect(sdk.eventpublicattendanceGetMyEventStatus).toHaveBeenCalledTimes(1));
 		// "Resume Payment" and the cancel read these tickets.
 		const props = dialogs.mock.calls[0][1] as { userTickets: unknown[] };
 		await waitFor(() => expect(props.userTickets).toEqual([pending]));
 		expect(screen.getByTestId('cart-summary-bar')).toBeInTheDocument();
+	});
+
+	it('unlocks the boxes after a step back when no payment is pending any more', async () => {
+		sdk.eventpublicticketsMultiTierCheckout.mockResolvedValue({
+			data: { requires_payment: true, reservation_id: 'res-1' }
+		});
+		sdk.eventpublicticketsCheckoutSession.mockResolvedValue({
+			error: { detail: 'later' },
+			response: { status: 500 }
+		});
+		await pay();
+		await waitFor(() => expect(eventBox()).toHaveAttribute('aria-disabled', 'true'));
+		authStore.setAccessToken('jwt');
+
+		comeBack();
+
+		await waitFor(() => expect(eventBox()).not.toHaveAttribute('aria-disabled'));
+		expect(eventBox()).not.toBeChecked();
 	});
 });

@@ -147,7 +147,20 @@ test.describe('J34 online payment with checkboxes @p1', () => {
 		await expect(forTier.box(NEWS)).not.toBeChecked();
 		await shot(page, testInfo, '90-online-optional-unticked', sheet.body);
 		await payNow(sheet, page);
+		expect(requests).toHaveLength(1);
+		expect(requests[0].checkboxes).toEqual(answers(false).event);
+		expect(requests[0].items[0].checkboxes).toEqual(answers(false).tier);
 
+		// An active route turns the HTTP cache off. A buyer's browser has it on, and
+		// then the back step shows the document from before the purchase.
+		await page.unrouteAll();
+		let checkouts = 0;
+		page.on('request', (request) => {
+			if (request.method() === 'POST' && request.url().endsWith('/checkout')) checkouts += 1;
+		});
+		const statusRequest = page.waitForRequest(/\/api\/events\/[^/]+\/my-status$/, {
+			timeout: 60_000
+		});
 		await expect(async () => {
 			if (!page.url().includes('localhost:5173')) await page.goBack({ timeout: 15_000 });
 			await expect(page).toHaveURL(/localhost:5173/, { timeout: 5_000 });
@@ -156,13 +169,12 @@ test.describe('J34 online payment with checkboxes @p1', () => {
 
 		// Playwright starts Chromium without the back/forward cache, so this is a new
 		// load of the cached document. It must show the pending ticket by itself:
-		// no reload from here to the cancel. The cached page, where the sheet is still open
-		// with locked boxes, is covered by cart-purchase-flow.checkboxes.svelte.test.ts.
+		// no reload from here to the cancel. The cached page, where the sheet is still
+		// open with locked boxes, is covered by cart-purchase-flow.checkboxes.svelte.test.ts.
+		await statusRequest;
 		await expect(resumeButton(page).first()).toBeVisible({ timeout: 20_000 });
 		await shot(page, testInfo, '91-online-back-from-stripe');
-		expect(requests, 'no request after the back button').toHaveLength(1);
-		expect(requests[0].checkboxes).toEqual(answers(false).event);
-		expect(requests[0].items[0].checkboxes).toEqual(answers(false).tier);
+		expect(checkouts, 'no checkout request after the back button').toBe(0);
 
 		await page
 			.getByRole('button', { name: 'View Ticket', exact: true })
@@ -177,6 +189,7 @@ test.describe('J34 online payment with checkboxes @p1', () => {
 		await expect(page.getByRole('group', { name: `Quantity for ${tier.name}` })).toBeVisible();
 		await shot(page, testInfo, '92-online-cancelled');
 
+		const again = await trackCheckoutRequests(page);
 		await sheet.openFromCart(tier.name);
 		await forEvent.expectUnticked(1);
 		await forTier.expectUnticked(2);
@@ -187,9 +200,9 @@ test.describe('J34 online payment with checkboxes @p1', () => {
 		await sheet.confirm('Pay Now');
 		await completeStripeCheckout(page);
 
-		expect(requests).toHaveLength(2);
-		expect(requests[1].checkboxes).toEqual(answers(true).event);
-		expect(requests[1].items[0].checkboxes).toEqual(answers(true).tier);
+		expect(again).toHaveLength(1);
+		expect(again[0].checkboxes).toEqual(answers(true).event);
+		expect(again[0].items[0].checkboxes).toEqual(answers(true).tier);
 		const ticketId = await expectOneValidTicket(event.id, tier.id, buyer.email);
 		await expectTicketAnswers(event.id, ticketId, { eventBoxes, tierBoxes }, true);
 		await openEvent(page, event.path);

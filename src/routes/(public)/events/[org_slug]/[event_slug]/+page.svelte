@@ -261,6 +261,7 @@
 	// Ticket checkout controller — pending-ticket resume/cancel only (purchasing is the cart below).
 	const {
 		refreshUserStatus,
+		refreshAndRelease,
 		resumePaymentMutation,
 		cancelReservationMutation,
 		handleResumePayment,
@@ -278,7 +279,7 @@
 		},
 		captureReservationRelease: () => purchaseFlow.captureRelease()
 	});
-	refreshOnReturn(() => authStore.isAuthenticated, refreshUserStatus);
+	refreshOnReturn(() => authStore.isAuthenticated, refreshAndRelease);
 
 	// BE #902 populates event_remaining on BOTH my-status shapes (status AND
 	// eligibility — the first-time-buyer case), so read it unconditionally.

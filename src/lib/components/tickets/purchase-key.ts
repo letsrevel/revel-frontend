@@ -3,6 +3,7 @@
  * lock of its checkbox answers. The boxes are locked exactly when "Pay" with the
  * sent ticks would resume the reservation, so both sides use these functions.
  */
+import type { CheckboxAnswerInput } from '$lib/api/generated/types.gen';
 import type { SentAnswers } from '$lib/utils/checkout-session';
 import type { CartCheckoutParams } from '../events/cart-checkout-controller.svelte';
 import { sentAnswersOf, type GuestCartCheckoutParams } from './cart-payload';
@@ -18,10 +19,18 @@ export function fingerprintOf(params: CheckoutParams): string {
 	return JSON.stringify(rest);
 }
 
-/** The fingerprint without the checkbox answers of the event and of the tiers. */
+/**
+ * The fingerprint with all boxes unticked: the ticks are left out, the ids are
+ * not. With other boxes on the screen "Pay" cannot resume the reservation.
+ */
 export function purchaseKeyOf(params: CheckoutParams): string {
-	const { checkboxes: _event, items, ...rest } = params;
-	return fingerprintOf({ ...rest, items: items.map(({ checkboxes: _tier, ...item }) => item) });
+	const { items, ...rest } = params;
+	return fingerprintOf({ ...withoutTicks(rest), items: items.map(withoutTicks) });
+}
+
+function withoutTicks<T extends { checkboxes?: CheckboxAnswerInput[] }>(part: T): T {
+	if (!part.checkboxes) return part;
+	return { ...part, checkboxes: part.checkboxes.map(({ id }) => ({ id, accepted: false })) };
 }
 
 /** The answers to keep next to the reservation of these params; none = `undefined`. */

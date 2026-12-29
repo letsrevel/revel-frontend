@@ -183,6 +183,11 @@ describe('EventActionSidebar: a refused "yes" keeps its dialog', () => {
 		expect(screen.getAllByText('This event is at capacity.')).toHaveLength(1);
 		expect(noteField()).toHaveValue('keep me');
 		expect(attending()).toBeNull();
+		// After the fields, next to the buttons: a long dialog scrolls.
+		expect(
+			noteField().compareDocumentPosition(within(dialog()).getByRole('alert')) &
+				Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
 
 		// The next try succeeds.
 		await confirm(user);

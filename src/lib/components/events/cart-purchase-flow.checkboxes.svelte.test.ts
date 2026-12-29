@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, cleanup } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { QueryClient } from '@tanstack/svelte-query';
-import type { ComponentProps } from 'svelte';
+import { tick, type ComponentProps } from 'svelte';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import CartCheckoutHarness from './CartCheckoutHarness.test.svelte';
 import type { TierSchemaWithId } from '$lib/types/tickets';
@@ -467,6 +467,26 @@ describe.each([
 		expect(checkout).toHaveBeenCalledTimes(2);
 	});
 
+	it('frees the boxes when the organizer changed one of them in the meantime', async () => {
+		const { user, api } = await failedPayment();
+		await changePurchase(api);
+		checkout.mockResolvedValue(refusal('checkbox_changed', ['e1']));
+		reloadReturns([box('e2')], [box('t1'), box('t2', false)]);
+		await user.click(payButton());
+		await screen.findByRole('checkbox', { name: 'Rule e2' });
+
+		if (isAuthenticated) api.cart.setQuantity(api.tiers[0], 2);
+		else api.flow.guestIdentity.email = 'guest@example.com';
+		await tick();
+
+		// "Pay" cannot resume with the new box, so nothing is locked.
+		for (const id of ['e2', 't1', 't2']) {
+			const shown = screen.getByRole('checkbox', { name: `Rule ${id}` });
+			expect(shown).not.toHaveAttribute('aria-disabled');
+			expect(shown).not.toBeChecked();
+		}
+	});
+
 	it('frees the boxes when a discount code is applied, and locks them without it', async () => {
 		const { user, api } = await failedPayment();
 		sdk.eventpublicticketsValidateDiscount.mockResolvedValue({ data: { valid: true } });
@@ -613,7 +633,11 @@ describe.each([
 		] as const)('unlocks after %s when no online payment is left', async (_n, action, answer) => {
 			sdk.eventpublicdiscoveryCancelCheckout.mockResolvedValue(answer);
 			sdk.eventpublicdiscoveryResumeCheckout.mockResolvedValue(answer);
-			sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue(status());
+			// Tickets that no online payment holds do not keep the lock.
+			const other = status('paid', 'offline').data;
+			other.tickets[0].status = 'active';
+			other.tickets[1].tier.payment_method = 'offline';
+			sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue({ data: other });
 			const { api } = await failedPayment();
 
 			api.tickets[action]('payment-b');

@@ -102,12 +102,6 @@
 		</Dialog.Header>
 
 		<div class="min-w-0 space-y-4 py-2">
-			{#if error}
-				<div role="alert" class="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-					<p class="font-semibold">{m['eventRSVP.rsvpFailed']()}</p>
-					<p class="mt-1 break-words">{error}</p>
-				</div>
-			{/if}
 			{#if checkboxes}
 				<RsvpCheckboxFields
 					state={checkboxes.state}
@@ -137,6 +131,14 @@
 				</div>
 			{/if}
 		</div>
+
+		<!-- Next to the buttons: the top of a long dialog can be out of view. -->
+		{#if error}
+			<div role="alert" class="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+				<p class="font-semibold">{m['eventRSVP.rsvpFailed']()}</p>
+				<p class="mt-1 break-words">{error}</p>
+			</div>
+		{/if}
 
 		<Dialog.Footer class="gap-2 sm:gap-0">
 			<Button variant="outline" onclick={onCancel} disabled={isSubmitting}>

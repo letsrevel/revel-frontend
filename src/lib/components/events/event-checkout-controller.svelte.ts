@@ -80,8 +80,8 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 	}
 
 	/**
-	 * Refresh the status after a resume or a cancel, and release the held
-	 * reservation when no online payment is pending any more. With one left, the
+	 * Refresh the status after a resume, a cancel or a step back from the payment
+	 * page, and release the held reservation when no online payment is pending any more. With one left, the
 	 * handle stays: if it is gone, the next "Pay" finds out.
 	 */
 	async function refreshAndRelease(): Promise<void> {
@@ -176,6 +176,7 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 
 	return {
 		refreshUserStatus,
+		refreshAndRelease,
 		resumePaymentMutation,
 		cancelReservationMutation,
 		handleResumePayment,

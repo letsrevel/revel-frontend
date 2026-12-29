@@ -125,9 +125,9 @@ export interface ReservationRetryHooks {
  * shows that it is gone: a refused new reserve leaves the old one alive.
  *
  * A reservation with checkbox answers keeps them next to the handle, in memory
- * only. The buyer cannot change those answers while the handle is held, so the
- * handle also survives a successful `resume` (the buyer can come back from
- * Stripe again).
+ * only. While the screen shows the same purchase, the buyer cannot change those
+ * answers (`lockFor` in `purchase-key.ts`). The handle also survives a successful
+ * `resume`, because the buyer can come back from Stripe again.
  */
 export function createReservationRetry(
 	kind: CheckoutSessionKind,

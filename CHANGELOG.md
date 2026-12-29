@@ -23,7 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A "yes" to an event without tickets now shows as "You're attending" only after the server accepted it. (#1610)
 
 ### Fixed
-- A refused "yes" to an event without tickets now keeps the dialog and the note, and shows the reason. (#1610)
+- A refused "yes" to an event without tickets now always shows the reason. (#1610)
+  - The dialog and the note stay open, unless the person can no longer attend the event.
 - After a step back from the payment page, the event page now shows the pending ticket without a reload. (#1610)
 - In the RSVP dialog for guests, a click on an answer is no longer lost when the email field is empty or wrong. (#1610)
 - The "Log in" link in the guest checkout and in the RSVP dialog for guests is now underlined. (#1610)

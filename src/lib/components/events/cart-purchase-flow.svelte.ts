@@ -156,13 +156,21 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		)
 	);
 
-	/** What "Pay" would send now, without answers: the lock compares it. */
+	/** What "Pay" would send now, with the buyer's own ticks: the lock compares it. */
 	function screenParams() {
 		const { discountCode, billingInfo } = checkboxes.inputs;
 		const items = buildCartCheckoutItems(null);
+		const answers = eventAnswers(null);
 		return liveAuth.isAuthenticated
-			? buildCartCheckoutParams(items, discountCode, billingInfo)
-			: buildGuestCartCheckoutParams(items, guestIdentity, discountCode, billingInfo);
+			? buildCartCheckoutParams(items, discountCode, billingInfo, answers)
+			: buildGuestCartCheckoutParams(
+					items,
+					guestIdentity,
+					discountCode,
+					billingInfo,
+					undefined,
+					answers
+				);
 	}
 
 	// Closing the sheet (confirm, cancel, or the stranded-cart guard above)
@@ -227,11 +235,8 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		});
 	}
 
-	function eventAnswers() {
-		return buildCheckboxAnswers(cart.eventCheckboxes, {
-			...cart.eventTicks,
-			...checkboxes.locked?.event
-		});
+	function eventAnswers(locked = checkboxes.locked) {
+		return buildCheckboxAnswers(cart.eventCheckboxes, { ...cart.eventTicks, ...locked?.event });
 	}
 
 	/** A sale refused because of the checkbox answers: act on its `code`. */
