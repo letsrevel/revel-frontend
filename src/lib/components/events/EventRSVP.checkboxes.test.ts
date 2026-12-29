@@ -262,7 +262,7 @@ describe('EventRSVP checkboxes (#1610)', () => {
 		await user.click(box(/photos/));
 		await confirm(user);
 
-		expect(await screen.findByText(/there are new checkboxes/i)).toHaveAttribute('role', 'alert');
+		expect(await screen.findByText(/checkboxes were updated/i)).toHaveAttribute('role', 'alert');
 		await waitFor(() => expect(box(/new house rules/)).toHaveFocus());
 		expect(box(/new house rules/)).not.toBeChecked();
 		expect(box(/new house rules/)).toHaveAttribute('aria-invalid', 'true');
@@ -284,16 +284,20 @@ describe('EventRSVP checkboxes (#1610)', () => {
 		expect(screen.queryByText('RSVP Failed')).toBeNull();
 	});
 
-	it('shows the server text for checkbox_duplicate and rolls back', async () => {
+	it('shows the server text for checkbox_duplicate in the dialog', async () => {
 		rsvp.mockResolvedValueOnce(refused('checkbox_duplicate', ['rules'], 'Sent two times.'));
 		const { user } = renderRsvp();
 		await choose(user, 'Yes');
 		await user.click(box(/house rules/));
 		await confirm(user);
 
-		expect(await screen.findByText('Sent two times.')).toBeInTheDocument();
-		expect(screen.queryByRole('dialog')).toBeNull();
-		// Rolled back: the next "yes" is a first one and asks again.
+		const dialog = screen.getByRole('dialog');
+		expect(await within(dialog).findByRole('alert')).toHaveTextContent('Sent two times.');
+		expect(screen.getAllByRole('alert')).toHaveLength(1);
+		expect(box(/house rules/)).toBeChecked();
+		// Nothing was written: the next "yes" is a first one and asks again.
+		await user.click(screen.getByRole('button', { name: /^cancel$/i }));
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 		await choose(user, 'Yes');
 		expect(screen.getByRole('dialog')).toBeInTheDocument();
 	});

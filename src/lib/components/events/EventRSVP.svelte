@@ -84,6 +84,8 @@
 	// Warning dialog state
 	let showWarningDialog = $state(false);
 	let pendingAnswer = $state<'yes' | 'no' | 'maybe' | null>(null);
+	/** The answer in flight. Set at once, so that a second click sends nothing. */
+	let sending = $state<'yes' | 'no' | 'maybe' | null>(null);
 	let claimedItemsCount = $state<number>(0);
 
 	// RSVP-note capture (only when the organizer opted in on the event)
@@ -97,12 +99,20 @@
 	let dialogShowsBoxes = $state(false);
 	/** The note that the dialog starts with when it opens. */
 	let dialogNote = $state('');
+	/** An error of the server that shows inside the open dialog. */
+	let dialogError = $state<string | null>(null);
 	const dialogBoxes = $derived(dialogShowsBoxes && noteDialogAnswer === 'yes' ? eventBoxes : []);
 
 	interface RsvpVariables {
 		answer: 'yes' | 'no' | 'maybe';
 		note?: string;
 		checkboxes?: CheckboxAnswerInput[];
+	}
+
+	interface RsvpContext {
+		/** Only after an optimistic write. */
+		previousStatus?: UserEventStatus | null;
+		wasAttending: boolean;
 	}
 
 	function sendRsvp({ answer, note, checkboxes }: RsvpVariables) {
@@ -179,10 +189,15 @@
 
 			return response.data;
 		},
-		onMutate: async ({ answer }: RsvpVariables) => {
+		onMutate: async ({ answer }: RsvpVariables): Promise<RsvpContext> => {
 			// Clear any previous errors
 			errorMessage = null;
 			showSuccess = false;
+
+			// A new "yes" waits for the server. An optimistic one makes the parent
+			// remove this component, with its dialog, its note and its messages.
+			const wasAttending = currentRsvpAnswer === 'yes';
+			if (answer === 'yes' && !wasAttending) return { wasAttending };
 
 			// Optimistic update: set to the user's answer
 			const previousStatus = userStatus;
@@ -193,13 +208,17 @@
 				status: answer
 			} as { event_id: string; status: 'yes' | 'no' | 'maybe' };
 
-			return { previousStatus };
+			return { previousStatus, wasAttending };
 		},
-		onSuccess: (data: EventRsvpSchema, { answer }: RsvpVariables) => {
+		onSuccess: (
+			data: EventRsvpSchema,
+			{ answer }: RsvpVariables,
+			context: RsvpContext | undefined
+		) => {
 			showNoteDialog = false;
 
-			// Determine if this is a new RSVP or a change
-			const wasAttending = userStatus && isRSVP(userStatus) && userStatus.status === 'yes';
+			// From before the request: an optimistic write changes `userStatus`.
+			const wasAttending = context?.wasAttending === true;
 			const isNowAttending = answer === 'yes';
 
 			// Update local status with server response (backend returns the user's
@@ -249,12 +268,8 @@
 				showSuccess = false;
 			}, 5000);
 		},
-		onError: async (
-			error: Error,
-			variables: RsvpVariables,
-			context: { previousStatus: UserEventStatus | null } | undefined
-		) => {
-			// Rollback optimistic update
+		onError: async (error: Error, variables: RsvpVariables, context: RsvpContext | undefined) => {
+			// Rollback optimistic update, if there was one
 			if (context?.previousStatus !== undefined) {
 				userStatus = context.previousStatus;
 			}
@@ -263,7 +278,7 @@
 			if (error instanceof CheckboxRefusedError && variables.answer === 'yes') {
 				if (await showCheckboxRefusal(error, variables.note)) return;
 			}
-			showNoteDialog = false;
+			const message = error.message || m['eventRSVP.submitFailed']();
 
 			// The backend refused on eligibility grounds and told us why: adopt the
 			// fresh eligibility payload so the ineligibility message and its CTA
@@ -272,13 +287,28 @@
 			const refusal: unknown = error.cause;
 			if (isEligibilityRefusal(refusal)) {
 				userStatus = refusal;
+			} else if (variables.answer === 'yes' && showNoteDialog) {
+				// The dialog stays with its note. It alone shows the error.
+				dialogError = message;
+				return;
 			}
 
 			// Show error message
-			errorMessage = error.message || m['eventRSVP.submitFailed']();
+			showNoteDialog = false;
+			errorMessage = message;
 			showSuccess = false;
+		},
+		onSettled: () => {
+			sending = null;
 		}
 	}));
+
+	function submit(variables: RsvpVariables): void {
+		if (sending) return;
+		sending = variables.answer;
+		dialogError = null;
+		rsvpMutation.mutate(variables);
+	}
 
 	/** Open the dialog, or keep it open, with the boxes that the server wants. */
 	async function showCheckboxRefusal(error: CheckboxRefusedError, note?: string): Promise<boolean> {
@@ -354,7 +384,7 @@
 			openNoteDialog(answer, showBoxes);
 			return;
 		}
-		rsvpMutation.mutate({ answer });
+		submit({ answer });
 	}
 
 	/**
@@ -364,6 +394,7 @@
 		noteDialogAnswer = answer;
 		dialogNote = currentNote;
 		dialogShowsBoxes = showBoxes;
+		dialogError = null;
 		showNoteDialog = true;
 	}
 
@@ -374,8 +405,9 @@
 		const shown = dialogBoxes;
 		if (boxAnswers.markMissing(shown)) return;
 		boxAnswers.notice = null;
-		if (shown.length === 0) showNoteDialog = false;
-		rsvpMutation.mutate({
+		// A "yes" keeps the dialog: a refusal of the server shows in it.
+		if (noteDialogAnswer !== 'yes') showNoteDialog = false;
+		submit({
 			answer: noteDialogAnswer,
 			...(acceptsNotes ? { note } : {}),
 			...(shown.length > 0 ? { checkboxes: buildCheckboxAnswers(shown, boxAnswers.ticks) } : {})
@@ -401,7 +433,7 @@
 			openNoteDialog(answer);
 			return;
 		}
-		rsvpMutation.mutate({ answer });
+		submit({ answer });
 	}
 
 	/**
@@ -656,18 +688,23 @@
 
 		<!-- RSVP Buttons (always shown when eligible, even if already RSVP'd) -->
 		{#if shouldShowButtons && !shouldShowGuestButton && !shouldShowLoginPrompt}
-			<div class="space-y-3">
+			<div class="space-y-3" aria-busy={sending !== null}>
 				<h3 class="text-sm font-semibold">{heading}</h3>
 				<RSVPButtons
 					onSelect={handleRSVPSelect}
-					currentAnswer={currentRsvpAnswer}
-					isLoading={rsvpMutation.isPending}
+					currentAnswer={sending ?? currentRsvpAnswer}
+					isLoading={sending !== null}
 					isEligible={true}
 					disabled={false}
 					{hideYes}
 				/>
 			</div>
 		{/if}
+
+		<!-- An open dialog announces its own request. -->
+		<span class="sr-only" aria-live="polite">
+			{sending && !showNoteDialog ? m['rsvpNoteDialog.submitting']() : ''}
+		</span>
 	</div>
 
 	<!-- Note and checkboxes before submitting the RSVP -->
@@ -679,7 +716,8 @@
 		checkboxes={dialogShowsBoxes && noteDialogAnswer === 'yes'
 			? { state: boxAnswers, boxes: dialogBoxes }
 			: undefined}
-		isSubmitting={rsvpMutation.isPending}
+		isSubmitting={sending !== null}
+		error={dialogError}
 		onConfirm={handleNoteConfirm}
 		onCancel={handleNoteCancel}
 	/>

@@ -168,7 +168,7 @@ describe('GuestRsvpDialog checkboxes (#1610)', () => {
 		await submit();
 
 		await waitFor(() => expect(box(/new house rules/)).toHaveFocus());
-		expect(screen.getByText(/there are new checkboxes/i)).toBeInTheDocument();
+		expect(screen.getByText(/checkboxes were updated/i)).toBeInTheDocument();
 		expect(box(/new house rules/)).not.toBeChecked();
 		expect(box(/new house rules/)).toHaveAttribute('aria-invalid', 'true');
 		expect(box(/photos/)).toBeChecked();

@@ -27,6 +27,8 @@
 		showNote?: boolean;
 		/** The checkboxes to answer with this RSVP, if any. */
 		checkboxes?: { state: RsvpCheckboxState; boxes: CheckboxSchema[] };
+		/** Why the server did not take this RSVP. */
+		error?: string | null;
 	}
 
 	let {
@@ -37,7 +39,8 @@
 		onConfirm,
 		onCancel,
 		showNote = true,
-		checkboxes
+		checkboxes,
+		error = null
 	}: Props = $props();
 
 	const MAX_NOTE_LENGTH = 500;
@@ -99,6 +102,12 @@
 		</Dialog.Header>
 
 		<div class="min-w-0 space-y-4 py-2">
+			{#if error}
+				<div role="alert" class="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+					<p class="font-semibold">{m['eventRSVP.rsvpFailed']()}</p>
+					<p class="mt-1 break-words">{error}</p>
+				</div>
+			{/if}
 			{#if checkboxes}
 				<RsvpCheckboxFields
 					state={checkboxes.state}
@@ -133,9 +142,17 @@
 			<Button variant="outline" onclick={onCancel} disabled={isSubmitting}>
 				{m['rsvpNoteDialog.cancel']()}
 			</Button>
-			<Button onclick={() => onConfirm(note)} disabled={isSubmitting} class={confirmClasses}>
+			<Button
+				onclick={() => onConfirm(note)}
+				disabled={isSubmitting}
+				aria-busy={isSubmitting}
+				class={confirmClasses}
+			>
 				{isSubmitting ? m['rsvpNoteDialog.submitting']() : confirmLabel}
 			</Button>
 		</Dialog.Footer>
+		<span class="sr-only" aria-live="polite">
+			{isSubmitting ? m['rsvpNoteDialog.submitting']() : ''}
+		</span>
 	</Dialog.Content>
 </Dialog.Root>
