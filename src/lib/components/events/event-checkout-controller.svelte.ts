@@ -4,7 +4,13 @@ import {
 	eventpublicdiscoveryResumeCheckout,
 	eventpublicdiscoveryCancelCheckout
 } from '$lib/api';
-import type { EventTicketSchemaActual, UserEventStatus } from '$lib/utils/eligibility';
+import {
+	getActiveTickets,
+	isTicket,
+	isUserStatusResponse,
+	type EventTicketSchemaActual,
+	type UserEventStatus
+} from '$lib/utils/eligibility';
 import * as m from '$lib/paraglide/messages.js';
 import { toast } from 'svelte-sonner';
 import { checkoutError } from './checkout-error';
@@ -20,6 +26,22 @@ export interface CheckoutControllerDeps {
 	setUserStatus: (status: UserEventStatus) => void;
 	/** Show / hide the "my ticket" modal. */
 	setShowMyTicketModal: (open: boolean) => void;
+	/**
+	 * Call the result when the server shows that the reservation which is held
+	 * NOW is gone: its checkbox answers are then free again.
+	 */
+	captureReservationRelease?: () => () => void;
+}
+
+function hasPendingOnlinePayment(status: UserEventStatus): boolean {
+	const tickets = isUserStatusResponse(status)
+		? getActiveTickets(status)
+		: isTicket(status)
+			? [status]
+			: [];
+	return tickets.some(
+		(t) => t.status === 'pending' && !!t.payment?.id && t.tier?.payment_method === 'online'
+	);
 }
 
 /**
@@ -34,20 +56,38 @@ export interface CheckoutControllerDeps {
 export function createCheckoutController(deps: CheckoutControllerDeps) {
 	const { eventId, queryClient, getUserTickets, setUserStatus, setShowMyTicketModal } = deps;
 
-	/**
-	 * Refresh user status from the API
-	 */
-	async function refreshUserStatus() {
+	/** The new status, or `null` when the request failed. */
+	async function fetchUserStatus(): Promise<UserEventStatus | null> {
 		try {
 			const response = await eventpublicattendanceGetMyEventStatus({
 				path: { event_id: eventId }
 			});
 			if (response.data) {
 				setUserStatus(response.data);
+				return response.data;
 			}
 		} catch (err) {
 			console.error('Failed to refresh user status:', err);
 		}
+		return null;
+	}
+
+	/**
+	 * Refresh user status from the API
+	 */
+	async function refreshUserStatus() {
+		await fetchUserStatus();
+	}
+
+	/**
+	 * Refresh the status after a resume, a cancel or a step back from the payment
+	 * page, and release the held reservation when no online payment is pending any more. With one left, the
+	 * handle stays: if it is gone, the next "Pay" finds out.
+	 */
+	async function refreshAndRelease(): Promise<void> {
+		const release = deps.captureReservationRelease?.();
+		const status = await fetchUserStatus();
+		if (status && !hasPendingOnlinePayment(status)) release?.();
 	}
 
 	// Resume payment mutation (for pending tickets with online payment)
@@ -70,7 +110,7 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 		},
 		onError: async (error) => {
 			// If session expired (404), refresh user status - tickets may have been cleaned up
-			await refreshUserStatus();
+			await refreshAndRelease();
 			queryClient.invalidateQueries({ queryKey: ['event-status', eventId] });
 			toast.error(m['eventPage.resumePaymentFailed'](), {
 				description: error.message || m['eventPage.resumePaymentFailedDesc'](),
@@ -96,7 +136,7 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 			setShowMyTicketModal(false);
 
 			// Refresh user status to update tickets list
-			await refreshUserStatus();
+			await refreshAndRelease();
 
 			// Invalidate cache
 			queryClient.invalidateQueries({ queryKey: ['event-status', eventId] });
@@ -107,7 +147,7 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 			});
 		},
 		onError: async (error) => {
-			await refreshUserStatus();
+			await refreshAndRelease();
 			toast.error(m['eventPage.cancelReservationFailed'](), {
 				description: error.message || m['eventPage.cancelReservationFailedDesc'](),
 				duration: 5000
@@ -136,6 +176,7 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 
 	return {
 		refreshUserStatus,
+		refreshAndRelease,
 		resumePaymentMutation,
 		cancelReservationMutation,
 		handleResumePayment,

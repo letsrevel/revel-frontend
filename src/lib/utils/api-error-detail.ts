@@ -1,4 +1,6 @@
 import type {
+	CheckboxErrorCode,
+	CheckboxErrorSchema,
 	EmailChangeErrorCode,
 	CheckInWindowCode,
 	CheckInWindowErrorSchema,
@@ -102,6 +104,28 @@ export function isGuestActionError(value: unknown): value is GuestActionErrorSch
 		// Widen the known-codes list to compare against an unknown value — the
 		// value itself is never asserted (this module's no-casts rule).
 		(GUEST_ACTION_ERROR_CODES as readonly unknown[]).includes(body.code)
+	);
+}
+
+const CHECKBOX_ERROR_CODES: readonly CheckboxErrorCode[] = [
+	'checkbox_required',
+	'checkbox_duplicate',
+	'checkbox_changed'
+];
+
+/**
+ * Is this a refusal of a purchase or RSVP because of its checkbox answers
+ * (backend #2071)? The same statuses carry other bodies too, so only `code`
+ * decides. The sibling `detail` is translated and must never be matched on.
+ */
+export function isCheckboxError(value: unknown): value is CheckboxErrorSchema {
+	const body = asRecord(value);
+	return (
+		body !== null &&
+		nonEmptyString(body.detail) &&
+		(CHECKBOX_ERROR_CODES as readonly unknown[]).includes(body.code) &&
+		Array.isArray(body.checkbox_ids) &&
+		body.checkbox_ids.every((id) => typeof id === 'string')
 	);
 }
 

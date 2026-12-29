@@ -10,7 +10,10 @@
  * grow. Everything else relies on the API's 400s.
  */
 import type { TierSchemaWithId } from '$lib/types/tickets';
-import type { TierRemainingTicketsSchema } from '$lib/api/generated/types.gen';
+import type { CheckboxSchema, TierRemainingTicketsSchema } from '$lib/api/generated/types.gen';
+import { keepTicksFor, type CheckboxTicks } from '$lib/utils/checkbox-answers';
+import type { EventCheckboxes } from '$lib/utils/load-checkboxes';
+import type { SentAnswers } from '$lib/utils/checkout-session';
 
 export const MAX_TICKETS_PER_GROUP = 50;
 export const MAX_CART_GROUPS = 20;
@@ -38,6 +41,8 @@ export interface CartGroup {
 	priceCategoryId: string | null;
 	accessibleRequired: boolean;
 	seatIds: string[];
+	/** Ticks of this tier's checkboxes; absent until the first tick. */
+	checkboxTicks?: CheckboxTicks;
 }
 
 export type JoinBlock = 'currency' | 'payment_method' | 'one_ticket' | null;
@@ -54,6 +59,8 @@ export interface EventCartDeps {
 	 * Optional: absent = no cap from this term (unchanged pre-PR-4 behavior).
 	 */
 	eventMaxTicketsPerUser?: () => number | null;
+	/** The event's own checkboxes (the buyer answers them one time per cart). */
+	eventCheckboxes?: () => CheckboxSchema[] | undefined;
 }
 
 /**
@@ -70,6 +77,9 @@ export function quickBuyEligible(tier: TierSchemaWithId): boolean {
 export class EventCart {
 	#deps: EventCartDeps;
 	groups = $state<CartGroup[]>([]);
+	/** Ticks of the event's checkboxes. In memory only, like the whole cart. */
+	eventTicks = $state<CheckboxTicks>({});
+	#epoch = 0;
 
 	constructor(deps: EventCartDeps) {
 		this.#deps = deps;
@@ -90,6 +100,68 @@ export class EventCart {
 	readonly bestAvailableGroups = $derived(
 		this.groups.filter((g) => g.tier.seat_assignment_mode === 'best_available')
 	);
+
+	get eventCheckboxes(): CheckboxSchema[] {
+		return this.#deps.eventCheckboxes?.() ?? [];
+	}
+
+	/** True when the buyer has a box to read: of the event or of a tier in the cart. */
+	get hasCheckboxes(): boolean {
+		return this.eventCheckboxes.length > 0 || this.groups.some((g) => !!g.tier.checkboxes?.length);
+	}
+
+	/** Changes each time the cart becomes empty: a late async result must not apply. */
+	get epoch(): number {
+		return this.#epoch;
+	}
+
+	/** Every route that removes a group: an empty cart keeps no tick. */
+	#setGroups(groups: CartGroup[]): void {
+		if (groups.length === 0) {
+			this.#epoch += 1;
+			this.eventTicks = {};
+		}
+		this.groups = groups;
+	}
+
+	toggleEventCheckbox(id: string, accepted: boolean): void {
+		if (this.isEmpty) return;
+		this.eventTicks = { ...this.eventTicks, [id]: accepted };
+	}
+
+	toggleTierCheckbox(tierId: string, id: string, accepted: boolean): void {
+		const group = this.groupFor(tierId);
+		if (!group) return;
+		group.checkboxTicks = { ...group.checkboxTicks, [id]: accepted };
+	}
+
+	/**
+	 * Boxes loaded again. Takes only the checkboxes of a tier, never a price. The
+	 * event's boxes come from `eventCheckboxes`, so the owner of the event updates
+	 * them. `untick: false` keeps the ticks of the texts that are still there; it
+	 * never adds one.
+	 */
+	applyCheckboxes(loaded: EventCheckboxes, { untick }: { untick: boolean }): void {
+		this.eventTicks = untick ? {} : keepTicksFor(loaded.event, this.eventTicks);
+		for (const group of this.groups) {
+			const boxes = loaded.tiers[group.tier.id];
+			if (boxes) group.tier = { ...group.tier, checkboxes: boxes };
+			group.checkboxTicks = untick
+				? {}
+				: keepTicksFor(group.tier.checkboxes, group.checkboxTicks ?? {});
+		}
+	}
+
+	/** Removes the ticks of the boxes that these sent answers hold. */
+	untickCheckboxes(sent: SentAnswers): void {
+		const without = (ticks: CheckboxTicks, ids: CheckboxTicks): CheckboxTicks =>
+			Object.fromEntries(Object.entries(ticks).filter(([id]) => !Object.hasOwn(ids, id)));
+		this.eventTicks = without(this.eventTicks, sent.event);
+		for (const group of this.groups) {
+			const ids = sent.tiers[group.tier.id];
+			if (ids && group.checkboxTicks) group.checkboxTicks = without(group.checkboxTicks, ids);
+		}
+	}
 
 	groupFor(tierId: string): CartGroup | undefined {
 		return this.groups.find((g) => g.tier.id === tierId);
@@ -158,7 +230,7 @@ export class EventCart {
 		if (existing?.tier.seat_assignment_mode === 'user_choice') return;
 		const clamped = Math.max(0, Math.min(quantity, this.maxQuantity(tier)));
 		if (clamped === 0) {
-			if (existing) this.groups = this.groups.filter((g) => g.tier.id !== tier.id);
+			if (existing) this.#setGroups(this.groups.filter((g) => g.tier.id !== tier.id));
 			return;
 		}
 		if (existing) {
@@ -191,7 +263,7 @@ export class EventCart {
 	setSeatIds(tier: TierSchemaWithId, seatIds: string[]): void {
 		const existing = this.groupFor(tier.id);
 		if (seatIds.length === 0) {
-			if (existing) this.groups = this.groups.filter((g) => g.tier.id !== tier.id);
+			if (existing) this.#setGroups(this.groups.filter((g) => g.tier.id !== tier.id));
 			return;
 		}
 		if (existing) {
@@ -227,18 +299,19 @@ export class EventCart {
 	}
 
 	clear(): void {
-		this.groups = [];
+		this.#setGroups([]);
 	}
 
 	/** Drops every group matching `predicate`; returns the removed groups. */
 	removeWhere(predicate: (group: CartGroup) => boolean): CartGroup[] {
 		const removed = this.groups.filter(predicate);
-		if (removed.length > 0) this.groups = this.groups.filter((g) => !predicate(g));
+		if (removed.length > 0) this.#setGroups(this.groups.filter((g) => !predicate(g)));
 		return removed;
 	}
 
 	/**
-	 * True when checkout needs the sheet: any group needs names or a PWYC
+	 * True when checkout needs the sheet: the event or a tier has a checkbox,
+	 * any group needs names or a PWYC
 	 * amount, or auto-assigns seats server-side (best_available groups collect
 	 * zone/accessible in the sheet). `isGuest` (#853 PR 4) unconditionally
 	 * forces the sheet too — a guest needs it for contact/billing details the
@@ -248,6 +321,7 @@ export class EventCart {
 	needsSheet(requireTicketNames: boolean, isGuest = false): boolean {
 		return (
 			isGuest ||
+			this.hasCheckboxes ||
 			this.groups.some(
 				(g) =>
 					requireTicketNames ||

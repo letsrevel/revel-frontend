@@ -4,7 +4,13 @@
  * buildPurchaseTicketItems so name/seat semantics stay byte-identical with the
  * legacy single-tier flow (the resume fingerprint depends on it).
  */
-import type { CheckoutGroupSchema, BuyerBillingInfoSchema } from '$lib/api/generated/types.gen';
+import type {
+	BuyerBillingInfoSchema,
+	CheckboxAnswerInput,
+	CheckoutGroupSchema
+} from '$lib/api/generated/types.gen';
+import { buildCheckboxAnswers, type CheckboxTicks } from '$lib/utils/checkbox-answers';
+import type { SentAnswers } from '$lib/utils/checkout-session';
 import type { CartGroup } from './cart.svelte';
 import type { CartCheckoutParams } from '../events/cart-checkout-controller.svelte';
 import { buildPurchaseTicketItems } from './purchase-items';
@@ -23,6 +29,8 @@ export interface GuestCartCheckoutParams {
 	last_name?: string;
 	discountCode?: string;
 	billingInfo?: BuyerBillingInfoSchema;
+	/** Answers to the event's checkboxes; absent when the event has none. */
+	checkboxes?: CheckboxAnswerInput[];
 	/** Single-use Turnstile token. Deliberately NOT part of the checkout resume
 	 * fingerprint (see guest-cart-checkout-controller): a fresh token per attempt
 	 * must not defeat resuming a held reservation. */
@@ -38,6 +46,8 @@ export interface CartPayloadOptions {
 	requireTicketNames: boolean;
 	/** Buyer's fallback holder name (defaultGuestName(userName)). */
 	defaultName: string;
+	/** Answers of a held reservation: a box in them sends the sent tick. */
+	locked?: SentAnswers | null;
 }
 
 export function buildCartItems(
@@ -68,8 +78,28 @@ export function buildCartItems(
 		}
 		if (group.priceCategoryId) item.price_category_id = group.priceCategoryId;
 		if (group.accessibleRequired) item.accessible_required = true;
+		const checkboxes = buildCheckboxAnswers(group.tier.checkboxes, {
+			...group.checkboxTicks,
+			...opts.locked?.tiers[group.tier.id]
+		});
+		if (checkboxes.length > 0) item.checkboxes = checkboxes;
 		return item;
 	});
+}
+
+/** The answers in a request, to keep next to its reservation; none = `undefined`. */
+export function sentAnswersOf(
+	items: CheckoutGroupSchema[],
+	eventAnswers: CheckboxAnswerInput[] | undefined
+): SentAnswers | undefined {
+	const ticksOf = (answers: CheckboxAnswerInput[] | undefined): CheckboxTicks =>
+		Object.fromEntries((answers ?? []).map((answer) => [answer.id, answer.accepted]));
+	const tiers = items.filter((item) => item.checkboxes?.length);
+	if (tiers.length === 0 && !eventAnswers?.length) return undefined;
+	return {
+		event: ticksOf(eventAnswers),
+		tiers: Object.fromEntries(tiers.map((item) => [item.tier_id, ticksOf(item.checkboxes)]))
+	};
 }
 
 /**
@@ -79,11 +109,13 @@ export function buildCartItems(
  * undefined), ensuring the fingerprint never varies between ''/"  " and
  * undefined. Key order is fixed (items, discountCode, billingInfo) so
  * JSON.stringify() always produces byte-identical output for equivalent inputs.
+ * The event's checkbox answers come last, and only when there are some.
  */
 export function buildCartCheckoutParams(
 	items: CheckoutGroupSchema[],
 	discountCode: string,
-	billingInfo: BuyerBillingInfoSchema | null
+	billingInfo: BuyerBillingInfoSchema | null,
+	checkboxes: CheckboxAnswerInput[] = []
 ): CartCheckoutParams {
 	const trimmedCode = discountCode.trim() || undefined;
 	const normalizedBilling = billingInfo ?? undefined;
@@ -92,6 +124,7 @@ export function buildCartCheckoutParams(
 	const result: CartCheckoutParams = { items };
 	if (trimmedCode !== undefined) result.discountCode = trimmedCode;
 	if (normalizedBilling !== undefined) result.billingInfo = normalizedBilling;
+	if (checkboxes.length > 0) result.checkboxes = checkboxes;
 	return result;
 }
 
@@ -110,7 +143,8 @@ export function buildGuestCartCheckoutParams(
 	identity: GuestCartIdentity,
 	discountCode: string,
 	billingInfo: BuyerBillingInfoSchema | null,
-	turnstileToken?: string
+	turnstileToken?: string,
+	checkboxes: CheckboxAnswerInput[] = []
 ): GuestCartCheckoutParams {
 	const trimmedEmail = identity.email.trim();
 	const trimmedFirstName = identity.firstName?.trim() || undefined;
@@ -124,6 +158,7 @@ export function buildGuestCartCheckoutParams(
 	if (trimmedLastName !== undefined) result.last_name = trimmedLastName;
 	if (trimmedCode !== undefined) result.discountCode = trimmedCode;
 	if (normalizedBilling !== undefined) result.billingInfo = normalizedBilling;
+	if (checkboxes.length > 0) result.checkboxes = checkboxes;
 	if (turnstileToken) result.turnstileToken = turnstileToken;
 	return result;
 }

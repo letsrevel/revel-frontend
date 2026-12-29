@@ -22,7 +22,12 @@
 	import { guestRsvpSchema, type GuestRsvpData } from '$lib/schemas/guestAttendance';
 	import { eventpublicguestGuestRsvp } from '$lib/api';
 	import { handleGuestAttendanceError } from '$lib/utils/guestAttendance';
-	import { isGuestActionError } from '$lib/utils/api-error-detail';
+	import { isCheckboxError, isGuestActionError } from '$lib/utils/api-error-detail';
+	import { buildCheckboxAnswers, CheckboxRefusedError } from '$lib/utils/checkbox-answers';
+	import { loadEventCheckboxes } from '$lib/utils/load-checkboxes';
+	import type { CheckboxSchema } from '$lib/api/generated/types.gen';
+	import CheckboxFormFields from '$lib/components/common/CheckboxFormFields.svelte';
+	import { CheckboxFormState } from '$lib/components/common/checkbox-form.svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import Turnstile from '$lib/components/auth/Turnstile.svelte';
 	import { GUEST_COMPATIBLE_STEPS } from './guest-cart-checkout-controller.svelte';
@@ -40,6 +45,10 @@
 		acceptsNotes?: boolean;
 		/** False: only "no" and "maybe", to change an earlier answer (#1597). */
 		allowYes?: boolean;
+		/** Event checkboxes, answered with a "yes" (#1610). */
+		checkboxes?: CheckboxSchema[];
+		/** The dialog loaded the boxes again: the page must use these. */
+		onCheckboxesReloaded?: (boxes: CheckboxSchema[]) => void;
 		onClose: () => void;
 		onSuccess?: () => void;
 	}
@@ -51,6 +60,8 @@
 		turnstileSiteKey = null,
 		acceptsNotes = false,
 		allowYes = true,
+		checkboxes = [],
+		onCheckboxesReloaded,
 		onClose,
 		onSuccess
 	}: Props = $props();
@@ -63,6 +74,11 @@
 	const answerOptions = $derived(
 		allowYes ? (['yes', 'no', 'maybe'] as const) : (['no', 'maybe'] as const)
 	);
+
+	// Event checkboxes: only a "yes" answers them.
+	let eventBoxes = $derived(checkboxes);
+	const boxAnswers = new CheckboxFormState();
+	const shownBoxes = $derived(formData.answer === 'yes' ? eventBoxes : []);
 
 	// Optional note for the organizers (only when the event accepts notes)
 	let note = $state('');
@@ -99,6 +115,7 @@
 			showSuccess = false;
 			requiresAccount = false;
 			turnstileToken = '';
+			boxAnswers.reset();
 		}
 	});
 
@@ -122,9 +139,11 @@
 		}
 	}
 
-	// Handle input blur for validation
-	function handleBlur(field: keyof GuestRsvpData) {
-		validateField(field);
+	// An empty field is reported at submit only. An error that appears on the blur
+	// moves the form, and the click that caused the blur then misses its target.
+	function handleBlur(field: 'email' | 'first_name' | 'last_name') {
+		if (formData[field].trim()) validateField(field);
+		else fieldErrors[field] = '';
 	}
 
 	// Validate entire form
@@ -151,6 +170,10 @@
 	async function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
 		if (awaitingTurnstile || !validateForm()) return;
+		// Before any request: a Turnstile token works only one time.
+		const boxes = shownBoxes;
+		if (boxAnswers.markMissing(boxes)) return;
+		boxAnswers.notice = null;
 
 		isSubmitting = true;
 		errorMessage = null;
@@ -167,7 +190,8 @@
 					first_name: formData.first_name,
 					last_name: formData.last_name,
 					...(turnstileSiteKey && turnstileToken ? { turnstile_token: turnstileToken } : {}),
-					...(acceptsNotes && note.trim() ? { note: note.trim() } : {})
+					...(acceptsNotes && note.trim() ? { note: note.trim() } : {}),
+					...(boxes.length > 0 ? { checkboxes: buildCheckboxAnswers(boxes, boxAnswers.ticks) } : {})
 				}
 			});
 
@@ -180,6 +204,13 @@
 				// The runtime error payload can carry eligibility fields (next_step, reason)
 				// that are not part of the declared ResponseMessage type, so narrow from unknown.
 				const err: unknown = response.error;
+
+				// First: the rules below read the text, and these refusals have one too.
+				if (isCheckboxError(err)) {
+					const refusal = new CheckboxRefusedError(err);
+					if (!(await showCheckboxRefusal(refusal))) errorMessage = refusal.message;
+					return;
+				}
 
 				// Machine-readable code first (backend #952, issue #912): the email
 				// already belongs to a non-guest account. Keyed on `code`, never the
@@ -222,6 +253,20 @@
 			// Tokens are single-use: any outcome that keeps the dialog open needs a fresh one.
 			if (!showSuccess) turnstile?.reset();
 		}
+	}
+
+	function showCheckboxRefusal(error: CheckboxRefusedError): Promise<boolean> {
+		return boxAnswers.refuse(error, {
+			boxes: eventBoxes,
+			load: async () => {
+				const loaded = await loadEventCheckboxes({ eventId, eventToken, withTiers: false });
+				return loaded.event;
+			},
+			adopt: (boxes) => {
+				eventBoxes = boxes;
+				onCheckboxesReloaded?.(boxes);
+			}
+		});
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
@@ -316,7 +361,7 @@
 			</DialogFooter>
 		{:else}
 			<!-- Form State -->
-			<form onsubmit={handleSubmit}>
+			<form class="min-w-0" onsubmit={handleSubmit}>
 				<div class="space-y-4 py-2">
 					<!-- Email Field -->
 					<div class="space-y-2">
@@ -330,18 +375,22 @@
 							placeholder={m['guest_attendance.email_placeholder']()}
 							disabled={isSubmitting}
 							aria-invalid={fieldErrors.email ? 'true' : 'false'}
-							aria-describedby={fieldErrors.email ? 'email-error email-hint' : 'email-hint'}
+							aria-describedby={fieldErrors.email ? 'email-error' : 'email-hint'}
 							autocomplete="email"
 							required
 						/>
-						<p id="email-hint" class="text-xs text-muted-foreground">
-							{m['guest_attendance.email_hint']()}
-						</p>
-						{#if fieldErrors.email}
-							<p id="email-error" class="text-sm text-destructive" role="alert">
-								{fieldErrors.email}
-							</p>
-						{/if}
+						<!-- One line for both, so that an error does not move the form. -->
+						<div class="min-h-5">
+							{#if fieldErrors.email}
+								<p id="email-error" class="text-sm text-destructive" role="alert">
+									{fieldErrors.email}
+								</p>
+							{:else}
+								<p id="email-hint" class="text-xs text-muted-foreground">
+									{m['guest_attendance.email_hint']()}
+								</p>
+							{/if}
+						</div>
 					</div>
 
 					<!-- First Name and Last Name (side by side on larger screens) -->
@@ -413,6 +462,16 @@
 							</p>
 						{/if}
 					</div>
+
+					<!-- Event checkboxes, for a "yes" only -->
+					{#if formData.answer === 'yes'}
+						<CheckboxFormFields
+							state={boxAnswers}
+							legend={m['checkboxes.legendEvent']()}
+							boxes={shownBoxes}
+							disabled={isSubmitting}
+						/>
+					{/if}
 
 					<!-- Optional note for the organizers -->
 					{#if acceptsNotes}
@@ -500,7 +559,7 @@
 					<p>
 						{orLoginParts.before}{#if orLoginParts.link}<!-- eslint-disable svelte/no-navigation-without-resolve -- loginHref() wraps resolve(); it only appends the query --><a
 								href={plainLoginHref}
-								class="text-primary hover:underline"
+								class="text-primary underline"
 							>
 								{orLoginParts.link}
 							</a><!-- eslint-enable svelte/no-navigation-without-resolve -->{/if}{orLoginParts.after}

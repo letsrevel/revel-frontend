@@ -64,6 +64,8 @@
 	import * as cartBaHolds from '$lib/components/tickets/cart-ba-holds';
 	import { readTierMapPref, writeTierMapPref } from '$lib/components/tickets/seat-view-toggle';
 	import { toast } from 'svelte-sonner';
+	import { applyLoadedCheckboxes } from '$lib/utils/load-checkboxes';
+	import { refreshOnReturn } from '$lib/components/events/refresh-on-return.svelte';
 
 	const { data }: { data: PageData } = $props();
 
@@ -259,6 +261,7 @@
 	// Ticket checkout controller — pending-ticket resume/cancel only (purchasing is the cart below).
 	const {
 		refreshUserStatus,
+		refreshAndRelease,
 		resumePaymentMutation,
 		cancelReservationMutation,
 		handleResumePayment,
@@ -273,8 +276,10 @@
 		},
 		setShowMyTicketModal: (open) => {
 			showMyTicketModal = open;
-		}
+		},
+		captureReservationRelease: () => purchaseFlow.captureRelease()
 	});
+	refreshOnReturn(() => authStore.isAuthenticated, refreshAndRelease);
 
 	// BE #902 populates event_remaining on BOTH my-status shapes (status AND
 	// eligibility — the first-time-buyer case), so read it unconditionally.
@@ -291,7 +296,8 @@
 	const cart = new EventCart({
 		remainingFor: (tierId) => tierRemainingTickets?.find((t) => t.tier_id === tierId),
 		eventRemaining: () => eventRemaining,
-		eventMaxTicketsPerUser: () => event.max_tickets_per_user ?? null
+		eventMaxTicketsPerUser: () => event.max_tickets_per_user ?? null,
+		eventCheckboxes: () => event.checkboxes
 	});
 
 	// Cart-lifetime seat-hold ownership (#853 PR 3): one SeatHoldController per
@@ -331,7 +337,8 @@
 		refreshUserStatus,
 		setShowMyTicketModal: (open) => {
 			showMyTicketModal = open;
-		}
+		},
+		onCheckboxesReloaded: (loaded) => applyLoadedCheckboxes(event, ticketTiers, loaded)
 	});
 	// After purchaseFlow: the gate reads the same live auth value as the checkout sheet.
 	const waiver = createInvitationWaiver({
@@ -671,6 +678,7 @@
 		wouldResume={purchaseFlow.wouldResumeGuestCheckout}
 		buyerName={ticketHolderDefaultName}
 		onChooseAnotherTier={handleGetTicketsClick}
+		checkboxes={purchaseFlow.checkboxes}
 	/>
 {/if}
 

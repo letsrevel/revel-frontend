@@ -115,6 +115,8 @@
 		{turnstileSiteKey}
 		acceptsNotes={event.accept_rsvp_notes}
 		allowYes={acceptsNewYes(event)}
+		checkboxes={event.checkboxes}
+		onCheckboxesReloaded={(boxes) => (event.checkboxes = boxes)}
 		onClose={onGuestRsvpClose}
 		onSuccess={onGuestAttendanceSuccess}
 	/>

@@ -582,6 +582,7 @@
 						{isAuthenticated}
 						requiresTicket={event.requires_ticket}
 						{event}
+						{eventTokenDetails}
 					/>
 				{/if}
 			{/if}

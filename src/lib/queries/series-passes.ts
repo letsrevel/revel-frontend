@@ -1,4 +1,5 @@
-import type { QueryClient } from '@tanstack/svelte-query';
+import { queryOptions, type QueryClient } from '@tanstack/svelte-query';
+import { seriespassGetSeriesPassQuote } from '$lib/api/generated/sdk.gen';
 import type { TenantOrgFilter } from '$lib/utils/tenant-filter';
 
 // Canonical query-key vocabulary for series passes (buyer + organizer surfaces).
@@ -49,6 +50,23 @@ export const seriesPassQueryKeys = {
 		] as const,
 	holdersPrefix: (seriesId: SeriesId) => ['series-passes', 'admin', seriesId, 'holders'] as const
 } as const;
+
+/**
+ * The live pro-rata quote of one pass (public, also for anonymous users). It
+ * carries the checkboxes that the buyer answers (#1610).
+ */
+export function seriesPassQuoteOptions(seriesId: SeriesId, passId: PassId) {
+	return queryOptions({
+		queryKey: seriesPassQueryKeys.quote(seriesId, passId),
+		queryFn: async () => {
+			const response = await seriespassGetSeriesPassQuote({ path: { pass_id: passId } });
+			if (response.error || !response.data) {
+				throw new Error('Failed to load pass quote', { cause: response.error });
+			}
+			return response.data;
+		}
+	});
+}
 
 /** After organizer mutations (pass CRUD, tier links, confirm/cancel holders). */
 export async function invalidateAdminPasses(
