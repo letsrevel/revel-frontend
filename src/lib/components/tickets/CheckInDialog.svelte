@@ -396,6 +396,11 @@
 						<ComplianceCallout tone="info" role={null} testId="checkin-person-unknown">
 							<p>{m['checkInWindow.description']()}</p>
 						</ComplianceCallout>
+					{:else if person.state === 'waiting' && !person.banned && person.informed === false}
+						<!-- For example an unpaid ticket: the check-in asks staff first. -->
+						<ComplianceCallout tone="info" role={null} testId="checkin-person-not-informed">
+							<p>{m['dayMember.doorNotInformedTitle']()}</p>
+						</ComplianceCallout>
 					{:else if person.state === 'waiting' && !person.banned && organizationName}
 						<ComplianceCallout tone="info" role={null} testId="checkin-makes-member">
 							<p>

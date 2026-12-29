@@ -201,6 +201,15 @@ describe('CheckInDialog for a ticket of another person', () => {
 		expect(screen.queryByTestId('checkin-makes-member')).not.toBeInTheDocument();
 	});
 
+	it('does not promise a membership to a person without the email, as for an unpaid ticket', () => {
+		open({ ...person, informed: false });
+		expect(screen.queryByTestId('checkin-makes-member')).not.toBeInTheDocument();
+		expect(screen.getByTestId('checkin-person-not-informed')).toHaveTextContent(
+			'The person did not get the email yet'
+		);
+		expect(screen.getByRole('button', { name: /^check in$/i })).toBeEnabled();
+	});
+
 	it('does not promise a membership when the ban standing is unknown', () => {
 		open({ state: 'waiting', full_name: 'Kim Person' });
 		expect(screen.queryByTestId('checkin-makes-member')).not.toBeInTheDocument();
