@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.69.0] - 2026-12-29
+
 ### Added
 - A ticket card now offers one ticket of a sold-out tier to a person who may exceed the capacity, for example with an invitation. (#1597)
   - This ticket must be the only one in the cart.
