@@ -207,8 +207,10 @@ test.describe('J34 online payment with checkboxes @p1', () => {
 	test('a failed payment step locks the boxes, and "Pay Now" tries again', async ({
 		browser
 	}, testInfo) => {
-		const { event, tier, buyer, context, page, sheet, forEvent, forTier, requests } =
-			await arrange(browser, null);
+		const { event, tier, buyer, context, page, sheet, forEvent, forTier, requests } = await arrange(
+			browser,
+			null
+		);
 		let sessionCalls = 0;
 		await page.route('**/api/events/reservations/*/checkout-session', (route) => {
 			sessionCalls += 1;

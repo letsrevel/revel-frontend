@@ -13148,7 +13148,7 @@
 		"required": "obligatorio",
 		"optional": "opcional",
 		"longTextRegion": "Texto de la casilla {number}",
-		"longTextLabel": "Acepto el texto anterior",
+		"longTextLabel": "Estoy de acuerdo con el texto anterior",
 		"linksNewTab": "Los enlaces se abren en una pestaña nueva.",
 		"missing": "Marca esta casilla para continuar.",
 		"changed": "Las casillas han cambiado. Léelas y márcalas de nuevo.",

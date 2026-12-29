@@ -13198,7 +13198,7 @@
 		"required": "obrigatório",
 		"optional": "opcional",
 		"longTextRegion": "Texto da caixa {number}",
-		"longTextLabel": "Aceito o texto acima",
+		"longTextLabel": "Concordo com o texto acima",
 		"linksNewTab": "As ligações abrem num novo separador.",
 		"missing": "Assinala esta caixa para continuar.",
 		"changed": "As caixas foram alteradas. Lê-as e assinala-as novamente.",

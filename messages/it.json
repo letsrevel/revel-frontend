@@ -13158,7 +13158,7 @@
 		"required": "obbligatorio",
 		"optional": "facoltativo",
 		"longTextRegion": "Testo della casella {number}",
-		"longTextLabel": "Accetto il testo qui sopra",
+		"longTextLabel": "Sono d'accordo con il testo qui sopra",
 		"linksNewTab": "I link si aprono in una nuova scheda.",
 		"missing": "Spunta questa casella per continuare.",
 		"changed": "Le caselle sono state modificate. Leggile e spuntale di nuovo.",

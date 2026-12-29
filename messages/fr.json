@@ -13150,7 +13150,7 @@
 		"required": "obligatoire",
 		"optional": "facultatif",
 		"longTextRegion": "Texte de la case {number}",
-		"longTextLabel": "J'accepte le texte ci-dessus",
+		"longTextLabel": "Je suis d'accord avec le texte ci-dessus",
 		"linksNewTab": "Les liens s'ouvrent dans un nouvel onglet.",
 		"missing": "Coche cette case pour continuer.",
 		"changed": "Les cases à cocher ont été modifiées. Lis-les et coche-les à nouveau.",
