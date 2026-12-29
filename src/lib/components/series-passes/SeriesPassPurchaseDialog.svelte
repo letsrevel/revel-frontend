@@ -147,11 +147,10 @@
 
 	/** The server says that the reservation is gone: its answers are free, and unticked. */
 	function releaseReservation(): void {
-		const hadBoxes = !!sent?.boxes.length;
 		reservationId = null;
 		sent = null;
-		if (!hadBoxes) return;
 		boxAnswers.reset();
+		if (quoteBoxes.length === 0) return;
 		boxAnswers.notice = m['checkboxes.updated']();
 		boxAnswers.focusPending = true;
 	}
@@ -187,8 +186,9 @@
 					return { checkout_url: await createCheckoutSession('series-pass', reservationId) };
 				} catch (error) {
 					if (error instanceof CheckoutSessionError && error.expired) {
-						// A new reservation needs new ticks: never send the old ones again.
-						if (sent?.boxes.length) throw error;
+						// A new reservation needs new ticks, also for boxes that came meanwhile:
+						// stop here, and never send the old ones again.
+						if (sent?.boxes.length || quoteBoxes.length) throw error;
 						reservationId = null;
 						sent = null;
 					} else {

@@ -119,7 +119,8 @@
 		font-weight: 500;
 	}
 
+	/* No opacity here: it takes the link below the 4.5:1 contrast of WCAG AA. */
 	.markdown-content :global(a:hover) {
-		opacity: 0.8;
+		text-decoration-thickness: 2px;
 	}
 </style>

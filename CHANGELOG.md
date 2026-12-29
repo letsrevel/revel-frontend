@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The dialog and the note stay open, unless the person can no longer attend the event.
 - After a step back from the payment page, the event page now shows the pending ticket without a reload. (#1610)
 - In the RSVP dialog for guests, a click on an answer is no longer lost when the email field is empty or wrong. (#1610)
+- A link in a formatted text now keeps its full contrast when the mouse is on it. (#1610)
 - The "Log in" link in the guest checkout and in the RSVP dialog for guests is now underlined. (#1610)
 
 ## [2.70.0] - 2026-12-29

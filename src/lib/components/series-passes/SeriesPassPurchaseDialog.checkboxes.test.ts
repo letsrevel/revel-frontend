@@ -320,6 +320,32 @@ describe('SeriesPassPurchaseDialog — checkboxes', () => {
 		await client.invalidateQueries();
 		await within(dialog).findByText(/\b1\b/);
 		expect(within(dialog).queryByRole('checkbox')).not.toBeInTheDocument();
+
+		// The reservation is gone: the buyer sees the new box before a new one is made.
+		session.mockResolvedValueOnce(sessionFails(404));
+		await userEvent.click(pay());
+		await screen.findByText(UPDATED);
+		expect(box(RULES.text)).not.toBeChecked();
+		expect(checkout).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows no notice about checkboxes when the new quote has none', async () => {
+		answerQuote([RULES]);
+		checkout.mockResolvedValue(reserved);
+		session.mockResolvedValueOnce(sessionFails(500));
+		const dialog = await openDialog();
+		await userEvent.click(box(RULES.text));
+		await userEvent.click(pay());
+		await waitFor(() => expect(box(RULES.text)).toHaveAttribute('aria-disabled', 'true'));
+		await waitFor(() => expect(pay()).toBeEnabled());
+
+		answerQuote([], { remaining_events: 1 });
+		await client.invalidateQueries();
+		await within(dialog).findByText(/\b1\b/);
+		session.mockResolvedValueOnce(sessionFails(404));
+		await userEvent.click(pay());
+		await waitFor(() => expect(within(dialog).queryByRole('checkbox')).not.toBeInTheDocument());
+		expect(screen.queryByText(UPDATED)).not.toBeInTheDocument();
 	});
 
 	it('reserves again at once when a reservation without boxes is gone', async () => {
