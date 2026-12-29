@@ -236,14 +236,16 @@
 	let baseline = $state.raw<DirtySnapshotInput | null>(null);
 	onMount(() => {
 		baseline = captureState();
+		savedForm = $state.snapshot(formData) as EditorFormData;
 	});
 	const isDirty = $derived(
 		baseline !== null && buildDirtySnapshot(captureState()) !== buildDirtySnapshot(baseline)
 	);
 
 	// The event as last saved, for the outside-sale checks. Unknown while questionnaires load.
-	// The event can be stored when a later step of the save (the schedule) is refused.
-	let savedForm = $derived(baseline?.formData as EditorFormData | undefined);
+	// Not derived from `baseline`: the event can be stored when a later step of the save (the
+	// schedule) is refused, and a new resource then changes the baseline only.
+	let savedForm = $state.raw<EditorFormData>();
 	const savedAccess = $derived.by((): AccessState | undefined => {
 		const form = savedForm;
 		if (!form || !linked.ready) return undefined;
@@ -415,9 +417,10 @@
 		captureBaseline: (sent) => {
 			// The saved state is what the save sent, not the live form: an edit made during the
 			// save stays unsaved. It has no pending image work; a file picked during the save stays dirty.
+			savedForm = sent ?? ($state.snapshot(formData) as EditorFormData);
 			baseline = {
 				...captureState(),
-				formData: sent ?? $state.snapshot(formData),
+				formData: savedForm,
 				resourceIds: [...initialResourceIds],
 				logoFile: null,
 				coverArtFile: null,

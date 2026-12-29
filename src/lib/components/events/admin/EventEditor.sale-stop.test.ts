@@ -186,31 +186,42 @@ describe('EventEditor outside sale', () => {
 		}
 	);
 
-	it('unblocks the push when the event is stored but the schedule is refused', async () => {
-		vi.mocked(eventadmincoreUpdateEvent).mockResolvedValue({
-			data: { id: 'e1' },
-			response: new Response(null, { status: 200 })
-		} as never);
-		vi.mocked(eventadmincoreUpdateEventSchedule).mockResolvedValue({
-			error: { detail: 'No.' },
-			response: new Response(null, { status: 400 })
-		} as never);
-		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue({
-			data: { results: [] }
-		} as never);
-		const checkboxes = [{ id: 'b1', text: 'House rules', required: true }];
-		const { container } = mount({ existingEvent: { ...event, checkboxes } });
-		await fireEvent.click(
-			container.querySelector('[data-row] input[type="checkbox"]') as HTMLInputElement
-		);
-		await fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]);
-		await waitFor(() => expect(eventadmincoreUpdateEventSchedule).toHaveBeenCalled());
-		await waitFor(() => expect(screen.getAllByRole('button', { name: 'Save' })[0]).toBeEnabled());
-		expect(screen.queryByText('All changes saved')).toBeNull();
+	it.each(['alone', 'and the resources load after it'])(
+		'unblocks the push when the event is stored but the schedule is refused, %s',
+		async (when) => {
+			// A pending list loads again when the save ends, and then changes the baseline.
+			if (when !== 'alone')
+				vi.mocked(eventpublicdetailsListResources).mockReturnValueOnce(
+					new Promise(() => undefined) as never
+				);
+			vi.mocked(eventadmincoreUpdateEvent).mockResolvedValue({
+				data: { id: 'e1' },
+				response: new Response(null, { status: 200 })
+			} as never);
+			vi.mocked(eventadmincoreUpdateEventSchedule).mockResolvedValue({
+				error: { detail: 'No.' },
+				response: new Response(null, { status: 400 })
+			} as never);
+			vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue({
+				data: { results: [] }
+			} as never);
+			const checkboxes = [{ id: 'b1', text: 'House rules', required: true }];
+			const { container } = mount({ existingEvent: { ...event, checkboxes } });
+			await fireEvent.click(
+				container.querySelector('[data-row] input[type="checkbox"]') as HTMLInputElement
+			);
+			await fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]);
+			await waitFor(() => expect(eventadmincoreUpdateEventSchedule).toHaveBeenCalled());
+			await waitFor(() => expect(screen.getAllByRole('button', { name: 'Save' })[0]).toBeEnabled());
+			expect(screen.queryByText('All changes saved')).toBeNull();
 
-		await fireEvent.click(screen.getAllByRole('button', { name: /^Listings/ })[0]);
-		expect(await screen.findByRole('button', { name: 'Update listing' })).toBeEnabled();
-	});
+			await fireEvent.click(screen.getAllByRole('button', { name: /^Listings/ })[0]);
+			const loads = when === 'alone' ? 1 : 2;
+			await waitFor(() => expect(eventpublicdetailsListResources).toHaveBeenCalledTimes(loads));
+			await new Promise((r) => setTimeout(r, 0));
+			expect(await screen.findByRole('button', { name: 'Update listing' })).toBeEnabled();
+		}
+	);
 
 	it('does not warn for an event that a saved required checkbox already blocks', async () => {
 		const checkboxes = [{ id: 'b1', text: 'House rules', required: true }];
