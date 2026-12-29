@@ -2,7 +2,7 @@
  * Extended ticket tier schemas with fixes for backend issues
  */
 
-import type { TicketTierSchema } from '$lib/api/generated/types.gen';
+import type { EventTicketTierSchema, TicketTierSchema } from '$lib/api/generated/types.gen';
 
 /**
  * TicketTierSchema with id field
@@ -11,9 +11,10 @@ import type { TicketTierSchema } from '$lib/api/generated/types.gen';
  * - 'id' (required for checkout endpoint)
  * - 'manual_payment_instructions' (for offline/at-the-door payments)
  *
- * This type is just an alias for clarity that we're using tiers with IDs.
+ * This type says that we use tiers with IDs, plus the buyer's checkboxes. Only
+ * the tier list of an event sends these (`EventTicketTierSchema`).
  */
-export type TierSchemaWithId = TicketTierSchema;
+export type TierSchemaWithId = TicketTierSchema & Pick<EventTicketTierSchema, 'checkboxes'>;
 
 /**
  * Type guard to check if a TicketTierSchema has an id

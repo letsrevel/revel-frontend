@@ -6,6 +6,7 @@ import type {
 	TicketTierDetailSchema
 } from '$lib/api/generated/types.gen';
 import { toMinutesPolicy } from '$lib/utils/refund-minutes';
+import { checkboxesChanged, checkboxesPayload, type CheckboxRow } from './checkbox-draft';
 import { checkInOffsetsPayload } from './check-in-offset';
 import { grantsPayload } from './tier-grants';
 import { membershipLinksPayload } from './tier-membership-links';
@@ -57,6 +58,8 @@ export interface TierPayloadInput {
 	categoryPricesPayload: Record<string, string> | undefined;
 	peoplePerTicket: number;
 	requireGuestNames: boolean;
+	/** Checkbox rows; sent only when they differ from the stored list. */
+	checkboxes?: CheckboxRow[];
 }
 
 /** Build the create/update body from the form state (pure; no side effects). */
@@ -125,6 +128,11 @@ export function buildTierPayload(i: TierPayloadInput): TicketTierCreateSchema {
 	// clear, non-empty = replace) — see buildCategoryPricesPayload.
 	if (i.categoryPricesPayload !== undefined) {
 		baseData.category_prices = i.categoryPricesPayload;
+	}
+
+	// Omit = keep the stored list, [] = clear.
+	if (i.checkboxes && checkboxesChanged(i.checkboxes, i.tier?.checkboxes)) {
+		baseData.checkboxes = checkboxesPayload(i.checkboxes);
 	}
 
 	// Only include pwyc fields if price_type is 'pwyc' and they have values

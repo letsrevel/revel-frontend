@@ -155,6 +155,13 @@ describe('pushBlockers', () => {
 		expect(pushBlockers(openEvent, true)).toEqual(['event_questionnaire']);
 	});
 
+	it('blocks an event with a required checkbox, not with an optional one', () => {
+		const box = { id: 'b1', text: 'Rules', required: true };
+		expect(pushBlockers({ ...openEvent, checkboxes: [box] })).toEqual(['event_required_checkbox']);
+		expect(pushBlockers({ ...openEvent, checkboxes: [{ ...box, required: false }] })).toEqual([]);
+		expect(pushBlockers({ ...openEvent, status: 'draft', checkboxes: [box] })).toEqual([]);
+	});
+
 	it.each(['draft', 'cancelled'] as const)(
 		'does not check those rules for a %s event',
 		(status) => {

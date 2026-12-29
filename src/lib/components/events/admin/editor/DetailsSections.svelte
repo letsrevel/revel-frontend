@@ -174,7 +174,15 @@
 	/>
 
 	{#if mode === 'edit'}
-		<AttendanceSection {formData} {selectedVenue} {isEditMode} {onUpdate} {eventId} />
+		<AttendanceSection
+			{savedAccess}
+			{formData}
+			{selectedVenue}
+			{isEditMode}
+			{onUpdate}
+			{eventId}
+			{validationErrors}
+		/>
 		<EventPageSection {formData} {onUpdate} />
 		<FaqEditorSection {faq} {disabled} />
 		<ExtrasSection

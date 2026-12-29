@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import {
 	eventintegrationsListListings,
+	eventpublicdetailsGetEvent,
 	questionnaireListOrgQuestionnaires
 } from '$lib/api/generated/sdk.gen';
 import type { EventListingSchema } from '$lib/api/generated/types.gen';
@@ -9,6 +10,7 @@ import { livePlatforms, saleStopNote } from './live-listings';
 
 vi.mock('$lib/api/generated/sdk.gen', () => ({
 	eventintegrationsListListings: vi.fn(),
+	eventpublicdetailsGetEvent: vi.fn(),
 	questionnaireListOrgQuestionnaires: vi.fn()
 }));
 
@@ -94,9 +96,23 @@ describe('saleStopNote', () => {
 					}
 				})) as never);
 
+		const hasBox = (required: boolean | null) =>
+			vi.mocked(eventpublicdetailsGetEvent).mockResolvedValue({
+				data: { checkboxes: required === null ? [] : [{ id: 'b1', text: 'Rules', required }] }
+			} as never);
+
 		beforeEach(() => {
 			vi.mocked(eventintegrationsListListings).mockResolvedValue(ok([listing('Eventbrite', {})]));
 			screenedBy(null);
+			hasBox(null);
+		});
+
+		it('warns for a required checkbox of the event, not for an optional one', async () => {
+			hasBox(true);
+			expect(await ask(draft, 'open')).toContain('Eventbrite');
+			expect(eventpublicdetailsGetEvent).toHaveBeenCalledWith({ path: { event_id: 'e1' } });
+			hasBox(false);
+			expect(await ask(draft, 'open')).toBe('');
 		});
 
 		it('warns for a hidden event', async () => {

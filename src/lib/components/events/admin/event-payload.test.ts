@@ -6,6 +6,7 @@ import {
 	type EventFormPayloadData
 } from './event-payload';
 import { toISOString } from '$lib/utils/datetime';
+import { checkboxRowsFrom } from './checkbox-draft';
 
 const NAME = 'Weekly Game Night';
 const START_ISO = '2026-08-01T18:00:00+02:00';
@@ -369,4 +370,23 @@ describe('check-in lead write semantics', () => {
 			expect(json).not.toHaveProperty('check_in_lead_minutes');
 		});
 	}
+});
+
+describe('event checkboxes (#1610)', () => {
+	const base: EventFormPayloadData = { name: NAME, city_id: CITY_ID };
+	const update = (data: EventFormPayloadData) => buildEditorUpdateData(data, START_ISO).checkboxes;
+	const create = (data: EventFormPayloadData) =>
+		buildRecurringTemplateCreateData(data, NAME, START_ISO, CITY_ID).checkboxes;
+	const rows = checkboxRowsFrom([{ text: '  Rules\n', required: false }]);
+
+	it.each([
+		['update', update],
+		['recurring create', create]
+	])('%s: omits, clears or sends the list', (_name, write) => {
+		expect(write(base)).toBeUndefined();
+		expect(write({ ...base, checkbox_rows: [] })).toEqual([]);
+		expect(write({ ...base, checkbox_rows: rows })).toEqual([
+			{ text: '  Rules\n', required: false }
+		]);
+	});
 });

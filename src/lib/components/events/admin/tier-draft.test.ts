@@ -1,3 +1,4 @@
+import type { TicketTierDetailSchema } from '$lib/api/generated/types.gen';
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
 	stashTierDraft,
@@ -107,5 +108,36 @@ describe('group fields survive the Stripe round-trip', () => {
 		expect(tierSeed(tier, null).requireGuestNames).toBe(true);
 		expect(tierSeed(null, null).peoplePerTicket).toBe(1);
 		expect(tierSeed(null, null).requireGuestNames).toBe(false);
+	});
+});
+
+describe('tier draft checkboxes (#1610)', () => {
+	beforeEach(() => sessionStorage.clear());
+	const stored = [{ id: 'a', text: 'Stored', required: true }];
+	const tier = { id: 't1', checkboxes: stored } as TicketTierDetailSchema;
+
+	it('restores the stashed boxes, also an emptied list and a blank row', () => {
+		for (const checkboxes of [[], [{ text: '', required: false }]]) {
+			stashTierDraft('e1', { ...draft, checkboxes });
+			expect(tierSeed(tier, takeTierDraft('e1')).checkboxes).toEqual(checkboxes);
+		}
+	});
+
+	it('loads an old stash without boxes and falls back to the stored ones', () => {
+		stashTierDraft('e1', draft);
+		const restored = takeTierDraft('e1');
+		expect(restored).toEqual(draft);
+		expect(tierSeed(tier, restored).checkboxes).toBe(stored);
+	});
+
+	it.each([
+		['not a list', 'x'],
+		['a null box', [null]],
+		['a number as text', [{ text: 1, required: true }]],
+		['no "required"', [{ text: 'a' }]],
+		['four boxes', Array(4).fill({ text: 'a', required: true })]
+	])('ignores a malformed value: %s', (_name, checkboxes) => {
+		sessionStorage.setItem('revel:tier-draft:e1', JSON.stringify({ ...draft, checkboxes }));
+		expect(takeTierDraft('e1')).toEqual(draft);
 	});
 });

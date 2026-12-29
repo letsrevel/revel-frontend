@@ -41,6 +41,7 @@
 		Armchair,
 		Pencil,
 		StickyNote,
+		ListChecks,
 		ChevronUp,
 		ChevronDown,
 		ChevronsUpDown
@@ -83,6 +84,8 @@
 		onRenameHolder?: (ticket: AdminTicketSchema) => void;
 		/** Refund an online payment (full/partial). Omit to hide the action. */
 		onRefundTicket?: (ticket: AdminTicketSchema) => void;
+		/** Read the stored checkbox answers of a ticket. Omit to hide the action. */
+		onShowAnswers?: (ticket: AdminTicketSchema) => void;
 	}
 
 	const {
@@ -104,7 +107,8 @@
 		onReseat,
 		onEditNote,
 		onRenameHolder,
-		onRefundTicket
+		onRefundTicket,
+		onShowAnswers
 	}: Props = $props();
 </script>
 
@@ -399,6 +403,12 @@
 												{m['userNote.editAction']()}
 											</DropdownMenu.Item>
 										{/if}
+									{/if}
+									{#if onShowAnswers && ticket.has_checkbox_answers}
+										<DropdownMenu.Item onclick={() => onShowAnswers(ticket)}>
+											<ListChecks class="mr-2 h-4 w-4" aria-hidden="true" />
+											{m['checkboxes.answersTitle']()}
+										</DropdownMenu.Item>
 									{/if}
 									{#if onRenameHolder && ticket.status !== 'checked_in' && ticket.status !== 'cancelled'}
 										<DropdownMenu.Item onclick={() => onRenameHolder(ticket)}>

@@ -63,3 +63,13 @@ describe('MarkdownContent', () => {
 		expect(screen.getByRole('textbox', { name: 'Actual question' })).toBe(input);
 	});
 });
+
+describe('MarkdownContent linksInNewTab', () => {
+	it('opens links in a new tab only when asked', () => {
+		const content = '[a](/a)';
+		const on = render(MarkdownContent, { props: { content, linksInNewTab: true } });
+		expect(on.container.querySelector('a')).toHaveAttribute('target', '_blank');
+		const off = render(MarkdownContent, { props: { content } });
+		expect(off.container.querySelector('a')).not.toHaveAttribute('target');
+	});
+});

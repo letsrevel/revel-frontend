@@ -5,6 +5,7 @@ import type {
 } from '$lib/api/generated/types.gen';
 import { toISOString } from '$lib/utils/datetime';
 import { resolveVisibilitySettings } from '$lib/utils/event-visibility';
+import { checkboxesPayload, type CheckboxRow } from './checkbox-draft';
 
 /**
  * Shape of the editor's `formData` reactive object, as far as the payload
@@ -17,6 +18,7 @@ export type EventFormPayloadData = Partial<EventCreateSchema> & {
 	venue_id?: string | null;
 	location_maps_url?: string | null;
 	location_maps_embed?: string | null;
+	checkbox_rows?: CheckboxRow[];
 };
 
 /**
@@ -54,6 +56,11 @@ function visibilitySettingsForWrite(
  */
 function checkInLeadForWrite(formData: EventFormPayloadData): number | undefined {
 	return formData.check_in_lead_minutes ?? undefined;
+}
+
+/** `undefined` omits the field, which keeps the stored list; `[]` clears it. */
+function checkboxesForWrite(formData: EventFormPayloadData): EventEditSchema['checkboxes'] {
+	return formData.checkbox_rows && checkboxesPayload(formData.checkbox_rows);
 }
 
 /**
@@ -152,7 +159,8 @@ export function buildRecurringTemplateCreateData(
 		venue_id: formData.venue_id ?? null,
 		location_maps_url: formData.location_maps_url ?? null,
 		location_maps_embed: formData.location_maps_embed ?? null,
-		visibility_settings: visibilitySettingsForWrite(formData)
+		visibility_settings: visibilitySettingsForWrite(formData),
+		checkboxes: checkboxesForWrite(formData)
 	};
 }
 
@@ -202,6 +210,7 @@ export function buildEditorUpdateData(
 		venue_id: formData.venue_id || null,
 		location_maps_url: formData.location_maps_url || null,
 		location_maps_embed: formData.location_maps_embed || null,
-		visibility_settings: visibilitySettingsForWrite(formData)
+		visibility_settings: visibilitySettingsForWrite(formData),
+		checkboxes: checkboxesForWrite(formData)
 	};
 }

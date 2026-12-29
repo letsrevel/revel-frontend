@@ -92,6 +92,7 @@ describe('codes of a blocked or stopped sale (#1597)', () => {
 		'event_closed',
 		'event_cancelled',
 		'event_questionnaire',
+		'event_required_checkbox',
 		'sale_stopped',
 		'sale_stop_failed'
 	])('%s has a text that names the platform', (code) => {

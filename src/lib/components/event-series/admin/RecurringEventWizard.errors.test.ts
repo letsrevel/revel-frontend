@@ -9,6 +9,9 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const series = vi.hoisted(() => ({ createRecurringSeries: vi.fn() }));
 vi.mock('./series-requests', () => series);
+vi.mock('$lib/components/forms/MarkdownEditor.svelte', async () => ({
+	default: (await import('$lib/test-utils/MarkdownEditorStub.svelte')).default
+}));
 
 beforeAll(() => {
 	Element.prototype.scrollIntoView = vi.fn();
@@ -49,5 +52,45 @@ describe('RecurringEventWizard: a refused create (be#1996)', () => {
 			.getAllByRole('alert')
 			.find((alert) => alert.getAttribute('aria-live') === 'assertive');
 		expect(banner).toHaveTextContent('Ends too early.');
+	});
+});
+
+describe('RecurringEventWizard: checkboxes (#1610)', () => {
+	it('stays on the event step while a row is blank, then sends the list', async () => {
+		let sent: unknown;
+		series.createRecurringSeries.mockImplementation(async ({ body }: { body: unknown }) => {
+			sent = body;
+			return { id: 's1' };
+		});
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient({ defaultOptions: { mutations: { retry: false } } }),
+				component: RecurringEventWizard,
+				componentProps: {
+					organization: { id: 'o1', slug: 'acme', name: 'Acme' } as OrganizationRetrieveSchema,
+					userCity: null,
+					orgCity: { id: 1, name: 'Vienna' } as CitySchema
+				}
+			}
+		});
+		const fill = (id: string, value: string) =>
+			fireEvent.input(document.getElementById(id) as HTMLInputElement, { target: { value } });
+		await fill('event-name', 'Game night');
+		await fill('event-start', '2030-06-01T18:00');
+		await fill('event-end', '2030-06-01T22:00');
+		await fireEvent.click(screen.getByRole('button', { name: 'Add checkbox' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+		expect(screen.queryByRole('button', { name: 'Create series' })).toBeNull();
+		expect(screen.getByText('Enter a text or remove this checkbox.')).toBeInTheDocument();
+
+		await fireEvent.input(screen.getByRole('textbox', { name: 'Text of checkbox 1' }), {
+			target: { value: 'Rules' }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+		await fireEvent.click(await screen.findByRole('button', { name: 'Create series' }));
+
+		await waitFor(() => expect(sent).toBeDefined());
+		expect(sent).toMatchObject({ event: { checkboxes: [{ text: 'Rules', required: true }] } });
 	});
 });

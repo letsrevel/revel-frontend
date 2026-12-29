@@ -492,3 +492,44 @@ describe('TierForm legacy 0% tier carve-out (BE enforces the zero-rate rule on k
 		expect(document.getElementById('vat-exemption-reason')).toBeRequired();
 	});
 });
+
+describe('TierForm checkboxes (#1610)', () => {
+	const tier = {
+		...pausedOnlineTier,
+		payment_method: 'free',
+		checkboxes: [{ id: 'a', text: 'House rules', required: true }]
+	} as TicketTierDetailSchema;
+
+	beforeEach(() => {
+		vi.mocked(eventadminticketsUpdateTicketTier).mockReset();
+		vi.mocked(eventadminticketsUpdateTicketTier).mockResolvedValue(
+			ok(tier) as unknown as UpdateResult
+		);
+	});
+
+	const body = () => vi.mocked(eventadminticketsUpdateTicketTier).mock.calls[0][0].body;
+	const save = () => screen.getByRole('button', { name: 'Save Changes' });
+
+	it('leaves the list out when it did not change', async () => {
+		renderForm(tier);
+		await userEvent.click(save());
+		await waitFor(() => expect(eventadminticketsUpdateTicketTier).toHaveBeenCalled());
+		expect(body()).not.toHaveProperty('checkboxes');
+	});
+
+	it('sends [] after the last box was removed', async () => {
+		renderForm(tier);
+		await userEvent.click(screen.getByRole('button', { name: 'Remove checkbox 1' }));
+		await userEvent.click(save());
+		await waitFor(() => expect(eventadminticketsUpdateTicketTier).toHaveBeenCalled());
+		expect(body()?.checkboxes).toEqual([]);
+	});
+
+	it('holds the save while a row is blank', async () => {
+		renderForm(tier);
+		await userEvent.click(screen.getByRole('button', { name: 'Add checkbox' }));
+		expect(save()).toBeDisabled();
+		await userEvent.click(screen.getByRole('button', { name: 'Remove checkbox 2' }));
+		expect(save()).toBeEnabled();
+	});
+});

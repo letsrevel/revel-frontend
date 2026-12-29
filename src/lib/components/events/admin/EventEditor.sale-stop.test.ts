@@ -144,7 +144,13 @@ describe('EventEditor outside sale', () => {
 	it.each<[string, unknown, unknown, string]>([
 		['visibility', 'private', 'public', 'input[name="visibility"][value="public"]'],
 		['event_type', 'private', 'public', 'input[name="event_type"][value="public"]'],
-		['is_open_ended', true, false, '']
+		['is_open_ended', true, false, ''],
+		[
+			'checkboxes',
+			[{ id: 'b1', text: 'House rules', required: true }],
+			[{ text: 'House rules', required: false }],
+			'[data-row] input[type="checkbox"]'
+		]
 	])(
 		'unblocks the push after a saved change of %s, not before',
 		async (field, blocked, expected, control) => {
@@ -179,6 +185,14 @@ describe('EventEditor outside sale', () => {
 			expect(await push()).toBeEnabled();
 		}
 	);
+
+	it('does not warn for an event that a saved required checkbox already blocks', async () => {
+		const checkboxes = [{ id: 'b1', text: 'House rules', required: true }];
+		const { container } = mount({ existingEvent: { ...event, checkboxes } });
+		await pickInvitedOnly(container);
+		await new Promise((r) => setTimeout(r, 50));
+		expect(screen.queryByText(/stops the ticket sales/)).toBeNull();
+	});
 
 	it('does not warn while the questionnaires load', async () => {
 		vi.mocked(questionnaireListOrgQuestionnaires).mockReturnValue(

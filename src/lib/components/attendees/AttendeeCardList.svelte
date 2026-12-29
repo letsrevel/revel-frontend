@@ -11,7 +11,7 @@
 	import ErasedHolderBadge from '$lib/components/common/ErasedHolderBadge.svelte';
 	import { getRsvpStatusTone, getRsvpStatusLabel } from '$lib/utils/status-colors';
 	import { formatDateTime } from '$lib/utils/date';
-	import { Edit, Trash2, UserPlus, MoreVertical, Ban } from '@lucide/svelte';
+	import { Edit, Trash2, UserPlus, MoreVertical, Ban, ListChecks } from '@lucide/svelte';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Badge } from '$lib/components/ui/badge';
 	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
@@ -27,6 +27,8 @@
 		onEdit: (rsvp: RsvpDetailSchema) => void;
 		onDelete: (rsvp: RsvpDetailSchema) => void;
 		onBlacklist: (rsvp: RsvpDetailSchema) => void;
+		/** Read the stored checkbox answers of an RSVP. Omit to hide the action. */
+		onShowAnswers?: (rsvp: RsvpDetailSchema) => void;
 	}
 
 	const {
@@ -36,7 +38,8 @@
 		onMakeMember,
 		onEdit,
 		onDelete,
-		onBlacklist
+		onBlacklist,
+		onShowAnswers
 	}: Props = $props();
 </script>
 
@@ -107,6 +110,19 @@
 						>
 							<UserPlus class="h-4 w-4" aria-hidden="true" />
 							{m['makeMemberAction.button']()}
+						</button>
+					{/if}
+					{#if onShowAnswers && rsvp.has_checkbox_answers}
+						<button
+							type="button"
+							onclick={() => onShowAnswers(rsvp)}
+							class="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-secondary px-3 py-2 text-sm font-medium text-secondary-foreground transition-colors hover:bg-secondary/80"
+							aria-label={m['checkboxes.answersOpenFor']({
+								name: staffViewDisplayName(rsvp.user)
+							})}
+						>
+							<ListChecks class="h-4 w-4" aria-hidden="true" />
+							{m['checkboxes.answersTitle']()}
 						</button>
 					{/if}
 					<button

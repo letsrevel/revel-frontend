@@ -2,10 +2,16 @@ import type { QueryClient } from '@tanstack/svelte-query';
 import * as m from '$lib/paraglide/messages.js';
 import {
 	eventintegrationsListListings,
+	eventpublicdetailsGetEvent,
 	questionnaireListOrgQuestionnaires
 } from '$lib/api/generated/sdk.gen';
 import type { EventInListSchema, EventListingSchema } from '$lib/api/generated/types.gen';
-import { hasAdmissionQuestionnaire, stopsSale } from '$lib/utils/sale-stop';
+import {
+	hasAdmissionQuestionnaire,
+	hasRequiredCheckbox,
+	stopsSale,
+	type AccessState
+} from '$lib/utils/sale-stop';
 
 /** Names of the platforms that still sell the event. A stopped listing stays `live`; its report says so. */
 export function livePlatforms(listings: EventListingSchema[]): string[] {
@@ -41,26 +47,37 @@ type StatusEvent = Pick<
 	'id' | 'status' | 'event_type' | 'visibility' | 'event_series'
 > & { organization: { id: string } };
 
-/** Whether the event is screened, by its own questionnaires or those of its series. */
-async function isScreened(event: StatusEvent): Promise<boolean> {
+type AccessExtras = Pick<AccessState, 'hasAdmissionQuestionnaire' | 'hasRequiredCheckbox'>;
+
+/**
+ * What an event of a list does not carry: the questionnaires that screen it (its own or
+ * those of its series), and a required checkbox.
+ */
+async function accessExtras(event: StatusEvent): Promise<AccessExtras> {
 	const organization_id = event.organization.id;
 	const queries: Array<{ event_id: string } | { event_series_id: string }> = [
 		{ event_id: event.id }
 	];
 	if (event.event_series?.id) queries.push({ event_series_id: event.event_series.id });
-	const replies = await Promise.all(
-		queries.map((query) =>
+	const [detail, ...replies] = await Promise.all([
+		eventpublicdetailsGetEvent({ path: { event_id: event.id } }),
+		...queries.map((query) =>
 			questionnaireListOrgQuestionnaires({ query: { organization_id, ...query } })
 		)
-	);
-	return hasAdmissionQuestionnaire(replies.flatMap((reply) => reply.data?.results ?? []));
+	]);
+	return {
+		hasAdmissionQuestionnaire: hasAdmissionQuestionnaire(
+			replies.flatMap((reply) => reply.data?.results ?? [])
+		),
+		hasRequiredCheckbox: hasRequiredCheckbox(detail.data?.checkboxes)
+	};
 }
 
-/** `isScreened` for a dialog that is open. Advisory, like the listings: no retry. */
-export function screenedQueryOptions(event: StatusEvent | null) {
+/** `accessExtras` for a dialog that is open. Advisory, like the listings: no retry. */
+export function accessExtrasQueryOptions(event: StatusEvent | null) {
 	return {
-		queryKey: ['event-admin', event?.id, 'screened'] as const,
-		queryFn: async (): Promise<boolean> => !!event && isScreened(event),
+		queryKey: ['event-admin', event?.id, 'access-extras'] as const,
+		queryFn: async (): Promise<AccessExtras> => (event ? accessExtras(event) : {}),
 		enabled: !!event,
 		staleTime: 0,
 		retry: false
@@ -75,13 +92,14 @@ async function stoppedPlatforms(
 ): Promise<string[]> {
 	const next = { ...event, status };
 	const stops = stopsSale(event, next);
-	// Publishing a draft can also stop the sale through a questionnaire, which the event does not carry.
+	// Publishing a draft can also stop the sale through a questionnaire or a checkbox, which the event does not carry.
 	if (!stops && !(status === 'open' && event.status === 'draft')) return [];
 	const platforms = await queryClient.fetchQuery({
 		...liveListingsQueryOptions(event.id),
 		staleTime: 0
 	});
-	return platforms.length > 0 && (stops || (await isScreened(event))) ? platforms : [];
+	if (platforms.length === 0) return [];
+	return stops || stopsSale(event, { ...next, ...(await accessExtras(event)) }) ? platforms : [];
 }
 
 /**

@@ -20,11 +20,27 @@ function filterClassAttribute(
 }
 
 /**
+ * Make a link open in a new tab. Runs after the attributes are sanitized, so
+ * it overwrites any `target` or `rel` that the author wrote.
+ */
+function openLinkInNewTab(node: Element): void {
+	if (node.nodeName !== 'A' || !node.hasAttribute('href')) return;
+	node.setAttribute('target', '_blank');
+	node.setAttribute('rel', 'noopener noreferrer');
+}
+
+export interface SanitizeOptions {
+	/** Every link opens in a new tab. Off by default. */
+	linksInNewTab?: boolean;
+}
+
+/**
  * Sanitize HTML string to prevent XSS attacks.
  * Uses DOMPurify with a restrictive allowlist.
  */
-export function sanitizeHtml(dirty: string): string {
+export function sanitizeHtml(dirty: string, options: SanitizeOptions = {}): string {
 	DOMPurify.addHook('uponSanitizeAttribute', filterClassAttribute);
+	if (options.linksInNewTab) DOMPurify.addHook('afterSanitizeAttributes', openLinkInNewTab);
 	try {
 		return DOMPurify.sanitize(dirty, {
 			ALLOWED_TAGS: [
@@ -63,6 +79,7 @@ export function sanitizeHtml(dirty: string): string {
 		});
 	} finally {
 		DOMPurify.removeHook('uponSanitizeAttribute');
+		if (options.linksInNewTab) DOMPurify.removeHook('afterSanitizeAttributes');
 	}
 }
 

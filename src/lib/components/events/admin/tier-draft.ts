@@ -4,7 +4,8 @@
  * ticketing tab reopens it prefilled when Stripe sends the owner back.
  */
 
-import type { PurchasableBy, TicketTierDetailSchema } from '$lib/api/generated/types.gen';
+import type { Checkbox, PurchasableBy, TicketTierDetailSchema } from '$lib/api/generated/types.gen';
+import { isCheckboxList } from './checkbox-draft';
 import { toDatetimeLocal } from './tier-form-helpers';
 
 export interface TierDraft {
@@ -34,6 +35,8 @@ export interface TierDraft {
 	peoplePerTicket?: number;
 	/** Optional so older stashes still restore. */
 	requireGuestNames?: boolean;
+	/** Optional so older stashes still restore. */
+	checkboxes?: Checkbox[];
 }
 
 const PURCHASABLE_BY_VALUES: readonly PurchasableBy[] = [
@@ -68,6 +71,7 @@ export function takeTierDraft(eventId: string): TierDraft | null {
 		if (typeof parsed !== 'object' || parsed === null) return null;
 		const d = parsed as Partial<TierDraft>;
 		if (typeof d.name !== 'string' || typeof d.paymentMethod !== 'string') return null;
+		if (d.checkboxes !== undefined && !isCheckboxList(d.checkboxes)) delete d.checkboxes;
 		// A stale or tampered stash must not smuggle an unknown enum value into the form.
 		if (d.purchasableBy !== undefined && !isPurchasableBy(d.purchasableBy)) {
 			return { ...(d as TierDraft), purchasableBy: 'public' };
@@ -123,6 +127,7 @@ export function tierSeed(tier: TicketTierDetailSchema | null, draft: TierDraft |
 		purchasableBy:
 			draft?.purchasableBy ?? (tier?.purchasable_by as TierDraft['purchasableBy']) ?? 'public',
 		peoplePerTicket: draft?.peoplePerTicket ?? tier?.people_per_ticket ?? 1,
-		requireGuestNames: draft?.requireGuestNames ?? tier?.require_guest_names ?? false
+		requireGuestNames: draft?.requireGuestNames ?? tier?.require_guest_names ?? false,
+		checkboxes: draft?.checkboxes ?? tier?.checkboxes
 	};
 }

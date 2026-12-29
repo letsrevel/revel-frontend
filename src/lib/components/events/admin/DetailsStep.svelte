@@ -17,6 +17,8 @@
 	import MarkdownEditor from '$lib/components/forms/MarkdownEditor.svelte';
 	import LocationSection from './LocationSection.svelte';
 	import RsvpFields from './RsvpFields.svelte';
+	import CheckboxListEditor from './CheckboxListEditor.svelte';
+	import type { CheckboxRow } from './checkbox-draft';
 	import CapacityFields from './CapacityFields.svelte';
 	import CheckInFields from './CheckInFields.svelte';
 	import DetailsStepWarnings from './DetailsStepWarnings.svelte';
@@ -45,6 +47,7 @@
 			location_maps_url?: string | null;
 			location_maps_embed?: string | null;
 			seats_held?: number;
+			checkbox_rows?: CheckboxRow[];
 			waitlist_time_window?: string | null;
 			waitlist_batch_size?: number | null;
 			waitlist_cutoff_date?: string | null;
@@ -72,6 +75,7 @@
 				waitlist_batch_size?: number | null;
 				waitlist_cutoff_date?: string | null;
 				waitlist_lottery_mode?: boolean | null;
+				checkbox_rows?: CheckboxRow[];
 			}
 		) => void;
 		onUpdateImages: (data: {
@@ -249,6 +253,18 @@
 			{/if}
 		</div>
 	{/if}
+
+	<!-- Checkboxes: never collapsed, an invalid row blocks the step. -->
+	<div class="space-y-4 rounded-lg border border-border p-4">
+		<h3 class="font-semibold">{m['checkboxes.adminTitle']()}</h3>
+		<CheckboxListEditor
+			rows={formData.checkbox_rows ?? []}
+			onChange={(rows) => onUpdate({ checkbox_rows: rows })}
+			scope="event"
+			idPrefix="template"
+			showErrors={Object.keys(validationErrors).some((key) => key.startsWith('checkboxes'))}
+		/>
+	</div>
 
 	<!-- Capacity Section -->
 	<div class="overflow-hidden rounded-lg border border-border">

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { EventDetailSchema } from '$lib/api/generated/types.gen';
 import { VISIBILITY_DEFAULTS } from '$lib/utils/event-visibility';
 import { buildTemplateEditDiff, type TemplateEditFormValues } from './template-edit-diff';
+import { checkboxRowsFrom } from '$lib/components/events/admin/checkbox-draft';
 
 function makeOriginal(overrides: Partial<EventDetailSchema> = {}): EventDetailSchema {
 	return {
@@ -65,5 +66,24 @@ describe('buildTemplateEditDiff', () => {
 			description: null,
 			address: null
 		});
+	});
+});
+
+describe('buildTemplateEditDiff checkboxes (#1610)', () => {
+	const checkboxes = [{ id: 'a', text: 'Rules\n', required: true }];
+	const original = makeOriginal({ checkboxes });
+	const diff = (rows: TemplateEditFormValues['checkboxes']) =>
+		buildTemplateEditDiff(original, makeValues({ checkboxes: rows }));
+
+	it('leaves an unchanged list out', () => {
+		expect(diff(checkboxRowsFrom(checkboxes))).toEqual({});
+	});
+
+	it('sends a changed list and a cleared one', () => {
+		const [row] = checkboxRowsFrom(checkboxes);
+		expect(diff([{ ...row, required: false }])).toEqual({
+			checkboxes: [{ text: 'Rules\n', required: false }]
+		});
+		expect(diff([])).toEqual({ checkboxes: [] });
 	});
 });
