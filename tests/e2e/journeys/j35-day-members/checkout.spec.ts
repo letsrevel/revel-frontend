@@ -209,11 +209,22 @@ test.describe('J35 buying day memberships for others @p1', () => {
 		await checkout.person(2).fill(mira);
 		await checkout.acceptBoxes();
 		await checkout.fillGuest(buyer.email);
-		await expect(
-			checkout.sheet.dialog.getByText(
-				'They see your email address, so that they know who bought the ticket.'
-			)
-		).toBeVisible();
+		// The project's own input: a tap on phones, a click on desktop.
+		const info = checkout.sheet.dialog.getByRole('button', {
+			name: 'What this person sees about you'
+		});
+		const tip = page.getByTestId('info-tip');
+		await expect(tip).toHaveCount(0);
+		if (testInfo.project.use.hasTouch) await info.tap();
+		else await info.click();
+		await expect(tip).toBeVisible();
+		await expect(tip).toHaveText(
+			'They see your email address, so that they know who bought the ticket.'
+		);
+		await shot(page, testInfo, '26-guest-email-tooltip');
+		await page.keyboard.press('Escape');
+		await expect(tip).toHaveCount(0);
+		await expect(checkout.sheet.dialog).toBeVisible();
 		await expectNoAxeViolations(checkout.sheet.dialog, 'the guest sheet with a person');
 		await shot(page, testInfo, '20-guest-checkout-filled', checkout.sheet.body);
 		await checkout.claim();
@@ -227,8 +238,8 @@ test.describe('J35 buying day memberships for others @p1', () => {
 		await checkout.confirmGuestEmail(extractLink(message, /confirm-action\?token=/));
 		await shot(page, testInfo, '22-guest-confirmed');
 		const { message: toPerson, path } = await personInbox(mira);
-		// This buyer gave no name, so the person sees the buyer's email address.
-		expect(toPerson.Subject).toBe(`Your ticket for ${world.event.name} from ${buyer.email}`);
+		// This buyer gave no name, so the text names the buyer's email address; the subject names nobody.
+		expect(toPerson.Subject).toBe(`Your ticket for ${world.event.name}`);
 		expect(toPerson.Text.replace(/\s+/g, ' ')).toContain(`${buyer.email} bought a ticket for you`);
 		expect(toPerson.HTML).toContain(buyer.email);
 		await shotEmail(page, testInfo, '23-guest-email-person', toPerson);

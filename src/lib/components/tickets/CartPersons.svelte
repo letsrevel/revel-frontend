@@ -5,6 +5,7 @@
 	 * `day_members_allowed` shows only the children.
 	 */
 	import type { Snippet } from 'svelte';
+	import InfoTip from '$lib/components/common/InfoTip.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import PersonFields from '$lib/components/day-member/PersonFields.svelte';
 	import { personErrorText, type Person } from '$lib/day-member/person';
@@ -103,9 +104,15 @@
 {@render children?.()}
 
 {#if positions.length > 0}
-	<div class="space-y-1 text-sm text-muted-foreground">
+	<div class="flex items-start gap-1 text-sm text-muted-foreground">
 		<p>{m['dayMember.personDataHint']()}</p>
-		{#if buyerEmailShown}<p>{m['dayMember.guestEmailShown']()}</p>{/if}
+		{#if buyerEmailShown}
+			<InfoTip
+				label={m['dayMember.guestEmailShownLabel']()}
+				text={m['dayMember.guestEmailShown']()}
+				class="-mt-1.5"
+			/>
+		{/if}
 	</div>
 	{#each positions as position (position)}
 		{@const errors = persons.errorsAt(tierId, position)}

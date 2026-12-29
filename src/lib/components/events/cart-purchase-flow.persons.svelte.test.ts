@@ -173,9 +173,19 @@ describe.each([
 		async (requireTicketNames) => {
 			await openSheet({ isAuthenticated, quantity: 2, requireTicketNames });
 			expect(screen.getByText(m['dayMember.personDataHint']())).toBeInTheDocument();
-			expect(screen.queryAllByText(m['dayMember.guestEmailShown']())).toHaveLength(
-				isAuthenticated || requireTicketNames ? 0 : 1
-			);
+			const info = screen.queryByRole('button', { name: m['dayMember.guestEmailShownLabel']() });
+			if (isAuthenticated || requireTicketNames) {
+				expect(info).not.toBeInTheDocument();
+				return;
+			}
+			expect(info).toHaveAccessibleDescription(m['dayMember.guestEmailShown']());
+			const user = userEvent.setup();
+			await user.click(info as HTMLElement);
+			await screen.findByTestId('info-tip');
+			// Escape closes the tooltip only: the sheet and its input stay.
+			await user.keyboard('{Escape}');
+			await waitFor(() => expect(screen.queryByTestId('info-tip')).not.toBeInTheDocument());
+			expect(screen.getByRole('dialog')).toBeInTheDocument();
 		}
 	);
 

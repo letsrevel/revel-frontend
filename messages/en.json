@@ -13235,6 +13235,7 @@
 		"personEmail": "Email",
 		"personDataHint": "We send this person their ticket by email. You cannot change the name and email after the purchase, so check them now. The person can delete their data until the check-in. If they do not check in, we delete it after the event.",
 		"guestEmailShown": "They see your email address, so that they know who bought the ticket.",
+		"guestEmailShownLabel": "What this person sees about you",
 		"errorNameRequired": "Enter the full name of this person.",
 		"errorNameInvalid": "Use only letters, spaces, dots, hyphens and apostrophes (100 characters at most). Put a space after a dot.",
 		"errorEmailRequired": "Enter the email of this person.",

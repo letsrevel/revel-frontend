@@ -13235,6 +13235,7 @@
 		"personEmail": "Correo electrónico",
 		"personDataHint": "Enviamos a esta persona su entrada por correo. Después de la compra no puedes cambiar el nombre ni el correo, así que compruébalos ahora. La persona puede eliminar sus datos hasta el check-in. Si no hace el check-in, los eliminamos después del evento.",
 		"guestEmailShown": "La persona ve tu correo, para que sepa quién compró la entrada.",
+		"guestEmailShownLabel": "Qué ve de ti esta persona",
 		"errorNameRequired": "Introduce el nombre completo de esta persona.",
 		"errorNameInvalid": "Usa solo letras, espacios, puntos, guiones y apóstrofos (100 caracteres como máximo). Pon un espacio después de un punto.",
 		"errorEmailRequired": "Introduce el correo de esta persona.",
