@@ -378,7 +378,7 @@
 	});
 
 	// An existing "yes" stays visible, but nobody can give a new one (#1597).
-	// The cards then offer a change of an answer, not a new RSVP (#1604).
+	// The card titles then offer a change of an answer (#1604). The login button stays.
 	const noNewYes = $derived(!!event && !acceptsNewYes(event));
 	const hideYes = $derived(noNewYes && currentRsvpAnswer !== 'yes');
 	const heading = $derived(
