@@ -17189,7 +17189,7 @@ export type ConfirmedTicketSchema = {
      * Group Members
      */
     group_members?: Array<GroupMemberSchema>;
-    day_member?: BuyerDayMemberSchema | null;
+    day_member?: TicketDayMemberSummarySchema | null;
     /**
      * Id
      */
@@ -17220,6 +17220,73 @@ export type ConfirmPaymentSchema = {
      * Price Paid
      */
     price_paid?: number | string | null;
+};
+
+/**
+ * StaffTicketSchema
+ *
+ * The ticket in a staff answer: the person of a ticket as in the staff list, without their email (#2072).
+ */
+export type StaffTicketSchema = {
+    event: MinimalEventSchema;
+    tier: TicketTierSchema;
+    status: TicketStatus;
+    /**
+     * Apple Pass Available
+     */
+    apple_pass_available: boolean;
+    /**
+     * Google Pass Available
+     */
+    google_pass_available: boolean;
+    /**
+     * Guest Name
+     */
+    guest_name: string;
+    payment?: MinimalPaymentSchema | null;
+    seat?: MinimalSeatSchema | null;
+    /**
+     * Price Paid
+     */
+    price_paid?: string | null;
+    /**
+     * Discount Amount
+     */
+    discount_amount?: string | null;
+    /**
+     * Pdf Url
+     */
+    pdf_url?: string | null;
+    /**
+     * Pkpass Url
+     */
+    pkpass_url?: string | null;
+    series_pass?: TicketSeriesPassSchema | null;
+    /**
+     * Compliance Lines
+     */
+    compliance_lines: Array<TicketComplianceLineSchema>;
+    /**
+     * Group Size
+     */
+    group_size?: number | null;
+    /**
+     * Group Members
+     */
+    group_members?: Array<GroupMemberSchema>;
+    day_member?: TicketDayMemberSummarySchema | null;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Checked In At
+     */
+    checked_in_at?: string | null;
 };
 
 /**
@@ -39078,7 +39145,7 @@ export type EventadminticketsUnconfirmTicketPaymentResponses = {
     /**
      * OK
      */
-    200: UserTicketSchema;
+    200: StaffTicketSchema;
 };
 
 export type EventadminticketsUnconfirmTicketPaymentResponse = EventadminticketsUnconfirmTicketPaymentResponses[keyof EventadminticketsUnconfirmTicketPaymentResponses];
@@ -45019,6 +45086,84 @@ export type DaymemberpassGetPassResponses = {
 };
 
 export type DaymemberpassGetPassResponse = DaymemberpassGetPassResponses[keyof DaymemberpassGetPassResponses];
+
+export type DaymemberpassDownloadPdfData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Token
+         */
+        token: string;
+    };
+    url: '/api/day-member-pass/pdf';
+};
+
+export type DaymemberpassDownloadPdfErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorDetail;
+    /**
+     * Gone
+     */
+    410: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type DaymemberpassDownloadPdfError = DaymemberpassDownloadPdfErrors[keyof DaymemberpassDownloadPdfErrors];
+
+export type DaymemberpassDownloadPdfResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type DaymemberpassDownloadApplePassData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Token
+         */
+        token: string;
+    };
+    url: '/api/day-member-pass/wallet/apple';
+};
+
+export type DaymemberpassDownloadApplePassErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorDetail;
+    /**
+     * Gone
+     */
+    410: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+    /**
+     * Response
+     *
+     * Service Unavailable
+     */
+    503: WalletPassErrorSchema | ErrorDetail;
+};
+
+export type DaymemberpassDownloadApplePassError = DaymemberpassDownloadApplePassErrors[keyof DaymemberpassDownloadApplePassErrors];
+
+export type DaymemberpassDownloadApplePassResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
 
 export type EventadmindaymembersGetNoticeData = {
     body?: never;
