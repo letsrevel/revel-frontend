@@ -37,12 +37,25 @@
 		await confirmAction();
 	});
 
+	/**
+	 * The request already checked the cart itself. So here these two codes are
+	 * about a ticket that the guest has, not about a missing name or a repeated email.
+	 */
+	function refusalReason(code: string): string {
+		if (code === 'day_member_required') return m['dayMember.ownTicketHeldHint']();
+		if (code === 'day_member_duplicate') return m['dayMember.errorDuplicateHeld']();
+		return apiErrorText(code) ?? '';
+	}
+
 	/** The people were stored with the link, so only a daily limit can pass later. */
 	function personRefusal({ code, index }: DayMemberRefusal): typeof result {
 		const final = code !== 'day_member_limit';
-		const reason = apiErrorText(code) ?? '';
+		const reason = refusalReason(code);
+		// `day_member_required` is about the guest's own ticket: it names no other person.
 		const place =
-			typeof index === 'number' ? m['dayMember.personNumber']({ number: index + 1 }) : null;
+			typeof index === 'number' && code !== 'day_member_required'
+				? m['dayMember.personNumber']({ number: index + 1 })
+				: null;
 		const error = place ? `${place}: ${reason}` : reason;
 		return {
 			success: false,

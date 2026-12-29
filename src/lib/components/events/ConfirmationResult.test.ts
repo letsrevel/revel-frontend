@@ -85,13 +85,25 @@ describe('ConfirmationResult — backend rejections surface the real error', () 
 	it.each([
 		['day_member_refused', () => m['dayMember.errorRefused']()],
 		['day_member_declined', () => m['dayMember.errorDeclined']()],
-		['day_member_duplicate', () => m['dayMember.errorDuplicate']()]
+		// The request already refused an email that is twice in the cart.
+		['day_member_duplicate', () => m['dayMember.errorDuplicateHeld']()]
 	])('names the person of %s and offers no useless retry', async (code, text) => {
 		eventpublicdiscoveryConfirmGuestAction.mockResolvedValue(refused(code));
 		render(ConfirmationResult, { props: { token: 'tok-person' } });
 		const place = m['dayMember.personNumber']({ number: 2 });
 		expect(
 			await screen.findByText(`${place}: ${text()} ${m['dayMember.startAgain']()}`)
+		).toBeInTheDocument();
+		expect(retry()).not.toBeInTheDocument();
+	});
+
+	it('says that the guest has an own ticket, and asks for no name', async () => {
+		eventpublicdiscoveryConfirmGuestAction.mockResolvedValue(refused('day_member_required'));
+		render(ConfirmationResult, { props: { token: 'tok-own' } });
+		expect(
+			await screen.findByText(
+				`${m['dayMember.ownTicketHeldHint']()} ${m['dayMember.startAgain']()}`
+			)
 		).toBeInTheDocument();
 		expect(retry()).not.toBeInTheDocument();
 	});
