@@ -37,6 +37,8 @@
 	import TierFormGrantsSection from './TierFormGrantsSection.svelte';
 	import TierFormVatSection from './TierFormVatSection.svelte';
 	import TierFormGroupSection from './TierFormGroupSection.svelte';
+	import TierFormCheckboxesSection from './TierFormCheckboxesSection.svelte';
+	import { checkboxRowsFrom, checkboxesPayload, checkboxesValid } from './checkbox-draft';
 	import { buildTierPayload } from './tier-form-payload';
 	import {
 		zeroRuleRechecked,
@@ -183,6 +185,7 @@
 	let requireGuestNames = $state(seed.requireGuestNames ?? false);
 	// Day-membership grant ('' = none): forces max tickets to 1, bars member-only audiences.
 	let grantsMembershipTierId = $state(seed.grantsMembershipTierId ?? '');
+	let checkboxList = $state(checkboxRowsFrom(seed.checkboxes));
 	// Venue is read-only: the tier's own when editing, else the event's.
 	const venueId = $state<string | null>(tier?.venue?.id ?? eventVenueId ?? null);
 
@@ -440,7 +443,8 @@
 			visibility,
 			purchasableBy,
 			peoplePerTicket,
-			requireGuestNames
+			requireGuestNames,
+			checkboxes: checkboxesPayload(checkboxList)
 		});
 	}
 
@@ -490,7 +494,8 @@
 			refundPolicy,
 			categoryPricesPayload,
 			peoplePerTicket,
-			requireGuestNames
+			requireGuestNames,
+			checkboxes: checkboxList
 		});
 
 		// Frozen now: the error panel must not re-evaluate it as the user keeps typing.
@@ -684,6 +689,8 @@
 				{isPending}
 			/>
 
+			<TierFormCheckboxesSection bind:rows={checkboxList} {eventId} {isPending} />
+
 			<TierFormActions
 				isEditing={!!tier}
 				tierName={tier?.name ?? ''}
@@ -694,6 +701,7 @@
 					!sectorValid ||
 					!checkInPicksValid(eventContext.start, checkInPicks) ||
 					!deadlineValid ||
+					!checkboxesValid(checkboxList) ||
 					(paymentMethod !== 'free' && allowUserCancellation && !refundPolicyValid)}
 				describedBy={heldBy || undefined}
 				grantInputs={{ grantId: grantsMembershipTierId, purchasableBy, maxTicketsPerUser }}

@@ -17,6 +17,7 @@
 	import DetailsStep from '$lib/components/events/admin/DetailsStep.svelte';
 	import { buildRecurringTemplateCreateData } from '$lib/components/events/admin/event-payload';
 	import RecurrencePicker from './RecurrencePicker.svelte';
+	import type { CheckboxRow } from '$lib/components/events/admin/checkbox-draft';
 	import RecurrenceSummary from './RecurrenceSummary.svelte';
 	import {
 		mutualExclusionGuard,
@@ -69,6 +70,7 @@
 		location_maps_embed?: string | null;
 		organization_logo?: string;
 		organization_cover_art?: string;
+		checkbox_rows?: CheckboxRow[];
 	};
 
 	// Neutral defaults — prop-derived values (city_id, organization logo/cover)

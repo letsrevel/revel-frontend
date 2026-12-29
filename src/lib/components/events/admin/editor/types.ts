@@ -1,4 +1,5 @@
 import type { EventCreateSchema } from '$lib/api/generated/types.gen';
+import type { CheckboxRow } from '../checkbox-draft';
 
 /**
  * The editor's single form-state shape: the create schema plus the fields the
@@ -19,6 +20,8 @@ export type EditorFormData = Partial<EventCreateSchema> & {
 	location_maps_url?: string | null;
 	location_maps_embed?: string | null;
 	seats_held?: number;
+	/** Form state of `checkboxes`; undefined omits the field, which keeps the stored list. */
+	checkbox_rows?: CheckboxRow[];
 	waitlist_time_window?: string | null;
 	waitlist_batch_size?: number | null;
 	waitlist_cutoff_date?: string | null;

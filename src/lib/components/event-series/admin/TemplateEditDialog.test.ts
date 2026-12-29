@@ -612,3 +612,44 @@ describe('TemplateEditDialog', () => {
 		expect(shownWarnings()).toEqual(['B1', 'B5a', 'B5b']);
 	});
 });
+
+describe('TemplateEditDialog checkboxes (#1610)', () => {
+	it('holds Continue on a blank row and patches only the checkboxes', async () => {
+		const user = userEvent.setup();
+		vi.mocked(organizationadminrecurringeventsGetSeriesTemplateEvent).mockResolvedValue({
+			data: makeTemplateEvent({ checkboxes: [{ id: 'a', text: 'Rules', required: true }] })
+		} as never);
+		vi.mocked(organizationadminrecurringeventsUpdateTemplate).mockResolvedValue({
+			data: makeTemplateEvent(),
+			response: new Response()
+		} as never);
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+				component: TemplateEditDialog,
+				componentProps: {
+					open: true,
+					series: makeSeries(),
+					organizationSlug: 'acme',
+					accessToken: 'test-token',
+					onClose: vi.fn()
+				}
+			}
+		});
+		const proceed = () => screen.getByTestId('template-edit-continue');
+
+		await user.click(await screen.findByRole('button', { name: 'Add checkbox' }));
+		expect(proceed()).toBeDisabled();
+		await user.click(screen.getByRole('button', { name: 'Remove checkbox 2' }));
+		await user.click(screen.getByRole('checkbox', { name: 'Required' }));
+		await user.click(proceed());
+		await user.click(screen.getByTestId('template-edit-apply'));
+
+		await waitFor(() =>
+			expect(organizationadminrecurringeventsUpdateTemplate).toHaveBeenCalledTimes(1)
+		);
+		expect(vi.mocked(organizationadminrecurringeventsUpdateTemplate).mock.calls[0][0].body).toEqual(
+			{ checkboxes: [{ text: 'Rules', required: false }] }
+		);
+	});
+});

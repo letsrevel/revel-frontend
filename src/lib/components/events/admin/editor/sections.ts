@@ -31,7 +31,11 @@ export function buildEditorSections(
 			hasError: !!validationErrors.city_id
 		},
 		{ id: 'section-access', label: m['eventEditor.sectionAccess']() },
-		{ id: 'section-attendance', label: m['eventEditor.sectionAttendance']() },
+		{
+			id: 'section-attendance',
+			label: m['eventEditor.sectionAttendance'](),
+			hasError: Object.keys(validationErrors).some((key) => key.startsWith('checkboxes'))
+		},
 		{ id: 'section-page', label: m['eventEditor.sectionPage']() },
 		{ id: 'section-faq', label: m['eventEditor.sectionFaq'](), hasError: faqInvalid },
 		{ id: 'section-extras', label: m['eventEditor.sectionExtras']() }
