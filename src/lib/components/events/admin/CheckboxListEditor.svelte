@@ -111,7 +111,11 @@
 		<p>{m['checkboxes.adminNewOnly']()}</p>
 		<p>{m['checkboxes.adminLinkHint']()}</p>
 		{#if showListingHint}
-			<p>{m['checkboxes.adminListingHint']()}</p>
+			<p>
+				{scope === 'event'
+					? m['checkboxes.adminListingHintEvent']()
+					: m['checkboxes.adminListingHint']()}
+			</p>
 		{/if}
 	</div>
 

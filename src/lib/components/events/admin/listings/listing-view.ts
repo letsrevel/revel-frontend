@@ -6,7 +6,7 @@ import type {
 	TicketTierDetailSchema
 } from '$lib/api/generated/types.gen';
 import type { Tone } from '$lib/components/common/tones';
-import { accessBlocks } from '$lib/utils/sale-stop';
+import { accessBlocks, hasRequiredCheckbox } from '$lib/utils/sale-stop';
 
 export type ListingViewKind =
 	| 'not-connected'
@@ -139,7 +139,8 @@ export type PushBlocker =
 	| 'event_no_tickets'
 	| 'event_closed'
 	| 'event_hidden'
-	| 'event_questionnaire';
+	| 'event_questionnaire'
+	| 'event_required_checkbox';
 
 /**
  * The eligibility rules the backend enforces on push (`check_eligible` in
@@ -150,14 +151,17 @@ export function pushBlockers(
 	event: Pick<
 		EventDetailSchema,
 		'event_type' | 'is_open_ended' | 'requires_ticket' | 'status' | 'visibility'
-	>,
+	> &
+		Partial<Pick<EventDetailSchema, 'checkboxes'>>,
 	hasAdmissionQuestionnaire = false
 ): PushBlocker[] {
 	// A draft or cancelled event is checked only for its type.
 	const typeOnly = event.status === 'draft' || event.status === 'cancelled';
-	const blockers: PushBlocker[] = accessBlocks({ ...event, hasAdmissionQuestionnaire }).filter(
-		(block) => block === 'event_private' || !typeOnly
-	);
+	const blockers: PushBlocker[] = accessBlocks({
+		...event,
+		hasAdmissionQuestionnaire,
+		hasRequiredCheckbox: hasRequiredCheckbox(event.checkboxes)
+	}).filter((block) => block === 'event_private' || !typeOnly);
 	// `end` is always set (the backend fills an operational horizon even for
 	// open-ended events); `is_open_ended` is the flag the mapper checks.
 	if (event.is_open_ended) blockers.push('event_open_ended');

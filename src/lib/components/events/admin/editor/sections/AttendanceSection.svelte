@@ -6,6 +6,7 @@
 	import EditorSection from './EditorSection.svelte';
 	import EditorSubGroup from './EditorSubGroup.svelte';
 	import AttendanceCheckboxes from './AttendanceCheckboxes.svelte';
+	import type { AccessState } from '$lib/utils/sale-stop';
 	import type { EditorFormData, EditorUpdate } from '../types';
 	import AdminWarningList from '$lib/components/admin-warnings/AdminWarningList.svelte';
 	import { compactWarnings, withAction } from '$lib/utils/admin-warnings/types';
@@ -19,6 +20,8 @@
 		/** Saved event id (edit mode). */
 		eventId?: string | null;
 		validationErrors?: Record<string, string>;
+		/** The event as last saved: a required checkbox may stop an outside sale. */
+		savedAccess?: AccessState;
 	}
 
 	const {
@@ -27,7 +30,8 @@
 		isEditMode,
 		onUpdate,
 		eventId = null,
-		validationErrors = {}
+		validationErrors = {},
+		savedAccess
 	}: Props = $props();
 
 	// RsvpFields is not rendered for ticketed events, so a stale RSVP deadline is flagged here.
@@ -86,6 +90,7 @@
 			{formData}
 			{onUpdate}
 			{eventId}
+			{savedAccess}
 			showErrors={!!validationErrors.checkboxes}
 		/>
 	{/if}

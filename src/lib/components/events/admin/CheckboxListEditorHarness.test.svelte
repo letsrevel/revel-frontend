@@ -7,8 +7,15 @@
 		onRows: (rows: CheckboxRow[]) => void;
 		showErrors?: boolean;
 		showListingHint?: boolean;
+		scope?: 'event' | 'tier';
 	}
-	const { initial, onRows, showErrors = false, showListingHint = false }: Props = $props();
+	const {
+		initial,
+		onRows,
+		showErrors = false,
+		showListingHint = false,
+		scope = 'tier'
+	}: Props = $props();
 
 	// svelte-ignore state_referenced_locally
 	let rows = $state(initial);
@@ -20,7 +27,7 @@
 		rows = next;
 		onRows(next);
 	}}
-	scope="tier"
+	{scope}
 	idPrefix="t"
 	{showErrors}
 	{showListingHint}

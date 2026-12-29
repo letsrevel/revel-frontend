@@ -3,6 +3,8 @@
 	import CheckboxListEditor from '../../CheckboxListEditor.svelte';
 	import { createListingHint } from '../../listing-hint.svelte';
 	import EditorSubGroup from './EditorSubGroup.svelte';
+	import SaleStopNotice from '../../listings/SaleStopNotice.svelte';
+	import { hasRequiredCheckbox, stopsSale, type AccessState } from '$lib/utils/sale-stop';
 	import type { EditorFormData, EditorUpdate } from '../types';
 
 	interface Props {
@@ -11,11 +13,20 @@
 		eventId?: string | null;
 		/** A save was refused because of the list. */
 		showErrors?: boolean;
+		/** The event as last saved. */
+		savedAccess?: AccessState;
 	}
 
-	const { formData, onUpdate, eventId = null, showErrors = false }: Props = $props();
+	const { formData, onUpdate, eventId = null, showErrors = false, savedAccess }: Props = $props();
 
 	const listingHint = createListingHint(() => eventId);
+	const stops = $derived(
+		!!savedAccess &&
+			stopsSale(savedAccess, {
+				...savedAccess,
+				hasRequiredCheckbox: hasRequiredCheckbox(formData.checkbox_rows)
+			})
+	);
 </script>
 
 <EditorSubGroup title={m['checkboxes.adminTitle']()}>
@@ -27,4 +38,7 @@
 		showListingHint={listingHint.show}
 		{showErrors}
 	/>
+	{#if eventId}
+		<SaleStopNotice {eventId} active={stops} class="mt-4" />
+	{/if}
 </EditorSubGroup>

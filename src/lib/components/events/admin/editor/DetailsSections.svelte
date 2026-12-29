@@ -175,6 +175,7 @@
 
 	{#if mode === 'edit'}
 		<AttendanceSection
+			{savedAccess}
 			{formData}
 			{selectedVenue}
 			{isEditMode}

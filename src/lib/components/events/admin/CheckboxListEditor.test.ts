@@ -115,6 +115,12 @@ describe('CheckboxListEditor', () => {
 		expect(screen.getByText(m['checkboxes.adminListingHint']())).toBeInTheDocument();
 	});
 
+	it('says for an event that it cannot be on sale on the platform', () => {
+		setup([], { showListingHint: true, scope: 'event' });
+		expect(screen.getByText(m['checkboxes.adminListingHintEvent']())).toBeInTheDocument();
+		expect(screen.queryByText(m['checkboxes.adminListingHint']())).toBeNull();
+	});
+
 	it('has no listing hint by default', () => {
 		setup();
 		expect(screen.queryByText(m['checkboxes.adminListingHint']())).toBeNull();
