@@ -194,6 +194,34 @@ export async function createBuyer(): Promise<ThrowawayUser> {
 	return { ...user, firstName: profile.first_name, lastName: profile.last_name };
 }
 
+/** The buyer answers the admission questionnaire of the event, and the owner approves. */
+export async function passAdmission(
+	buyer: ThrowawayUser,
+	world: DayMemberWorld,
+	orgQuestionnaireId: string
+): Promise<void> {
+	const owner = await ownerApi(world);
+	const base = `/api/questionnaires/${orgQuestionnaireId}`;
+	const { questionnaire } = await owner.get<{ questionnaire: { id: string } }>(base);
+	const url = `/api/events/${world.event.id}/questionnaire/${questionnaire.id}`;
+	const api = await ApiClient.login(buyer.email, buyer.password);
+	const form = await api.get<{ free_text_questions: Array<{ id: string }> }>(url);
+	await api.post(`${url}/submit`, {
+		questionnaire_id: questionnaire.id,
+		status: 'ready',
+		free_text_answers: form.free_text_questions.map(({ id }) => ({
+			question_id: id,
+			answer: 'I like the event.'
+		})),
+		turnstile_token: TURNSTILE_TEST_TOKEN
+	});
+	const submissions = await owner.get<{ results: Array<{ id: string }> }>(`${base}/submissions`);
+	expect(submissions.results).toHaveLength(1);
+	await owner.post(`${base}/submissions/${submissions.results[0].id}/evaluate`, {
+		status: 'approved'
+	});
+}
+
 /** The cart body: the buyer's own ticket (optional) and one ticket for each person. */
 function cart(world: DayMemberWorld, persons: Person[], own: boolean) {
 	return {
@@ -715,10 +743,6 @@ export class DayMemberTierForm {
 
 	get maxTickets(): Locator {
 		return this.dialog.getByLabel('Max Tickets Per User');
-	}
-
-	get limitError(): Locator {
-		return this.dialog.locator('#max-tickets-per-user-error');
 	}
 
 	get notice(): Locator {

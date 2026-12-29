@@ -10,13 +10,15 @@ import {
 	newPerson,
 	ownerApi,
 	pageFor,
+	passAdmission,
 	publicTier,
-	refusal
+	refusal,
+	ticketOf
 } from '../../support/day-members';
 import { shot } from '../../support/screenshots';
 
 // J35 (#1611), journeys (a) and (i): the organizer allows several day-membership
-// tickets per person; an event with a questionnaire stays at one.
+// tickets per person, also for an event with an admission questionnaire.
 
 test.use({ screenshot: 'only-on-failure', trace: 'retain-on-failure' });
 
@@ -74,56 +76,42 @@ test.describe('J35 organizer: tickets for other people @p1', () => {
 		}
 	});
 
-	test('(i) with an admission questionnaire the tier stays at one per person', async ({
+	test('(i) an event with an admission questionnaire can have a limit above 1', async ({
 		browser
 	}, testInfo) => {
 		test.setTimeout(180_000);
 		const world = await createDayMemberWorld({ limit: 1 });
 		await attachAdmissionQuestionnaire(world.event, world.org.owner);
-		const api = await ownerApi(world);
-		const notice = await api.get<{ version: string }>(
-			`/api/event-admin/${world.event.id}/day-member-notice`
-		);
-
-		const refused = await refusal(
-			api.put(`/api/event-admin/${world.event.id}/ticket-tier/${world.tier.id}`, {
-				max_tickets_per_user: 4,
-				day_member_notice_version: notice.version
-			})
-		);
-		expect(refused.status).toBe(400);
-		expect(refused.body).toContain('max_tickets_per_user');
-		expect((await adminTier(world))?.max_tickets_per_user).toBe(1);
 
 		const page = await pageFor(browser, world.org.owner);
 		try {
 			const form = new DayMemberTierForm(page);
 			await form.open(world);
-			await expect(form.maxTickets).toBeEditable();
 			await form.maxTickets.fill('4');
 			await form.confirmNotice(world.org.name).check();
+			await shot(page, testInfo, '04-organizer-questionnaire-event', form.dialog);
 			await form.save.click();
-			await expect(form.limitError).toBeVisible({ timeout: 15_000 });
-			await expect(form.dialog).toBeVisible();
-			await expectNoAxeViolations(form.dialog, 'the tier form with the refusal');
-			await shot(page, testInfo, '04-organizer-questionnaire-refused', form.dialog);
-			expect((await adminTier(world))?.max_tickets_per_user).toBe(1);
+			await expect(form.dialog).toBeHidden({ timeout: 15_000 });
 		} finally {
 			await page.context().close();
 		}
+		expect((await adminTier(world))?.max_tickets_per_user).toBe(4);
+		expect((await publicTier(world.org.owner, world))?.day_members_allowed).toBe(true);
 	});
 
-	test('(i) a questionnaire added later stops entries of other people', async () => {
+	test('(i) a questionnaire added later does not stop entries of other people', async () => {
 		test.setTimeout(150_000);
 		const world = await createDayMemberWorld();
 		const buyer = await createBuyer();
+		const person = newPerson('Mira Example');
+
+		const questionnaire = await attachAdmissionQuestionnaire(world.event, world.org.owner);
 		expect((await publicTier(buyer, world))?.day_members_allowed).toBe(true);
 
-		await attachAdmissionQuestionnaire(world.event, world.org.owner);
-
-		expect((await publicTier(buyer, world))?.day_members_allowed).toBe(false);
-		// The code is not asserted: the eligibility check of the buyer may answer first.
-		const refused = await refusal(buyViaApi(buyer, world, [newPerson('Mira Example')]));
-		expect(refused.status).toBe(400);
+		// The questionnaire is for the buyer: only the buyer answers it.
+		await refusal(buyViaApi(buyer, world, [person]));
+		await passAdmission(buyer, world, questionnaire.id);
+		await buyViaApi(buyer, world, [person]);
+		expect((await ticketOf(buyer, world, person)).day_member?.state).toBe('waiting');
 	});
 });
