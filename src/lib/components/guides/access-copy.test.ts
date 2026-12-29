@@ -14,6 +14,8 @@ const texts = () => ({
 
 // The earlier hint also named tickets ("no effect on tickets"), so look for "sold out".
 const SOLD_OUT = /sold[ -]out|ausverkauft|esaurit|épuisé|agotad|esgot/i;
+const TICKET_TYPE =
+	/ticket type|Ticketkategorie|tipo di biglietto|type de billet|tipo de entrada|tipo de bilhete/i;
 const RSVP_ONLY =
 	/RSVP events only|nur RSVP|solo eventi con RSVP|RSVP uniquement|solo eventos con|apenas eventos com/i;
 
@@ -25,13 +27,14 @@ describe.each([...locales])('capacity option of an invitation, %s', (locale) => 
 		for (const text of [t.formHint, t.listTitle, t.guestCard, t.linkHint]) {
 			expect(text).toMatch(SOLD_OUT);
 		}
+		for (const text of [t.formHint, t.listTitle]) expect(text).toMatch(TICKET_TYPE);
 		expect(t.linkHint).toBe(t.formHint);
 	});
 });
 
 // A ban changes a "yes" to "no", takes the person off the waitlists and keeps the tickets (#1605).
 const TICKETS_STAY =
-	/tickets that they already have stay|vorhandene Tickets bleiben|biglietti che ha già restano|billets qu'elle a déjà restent|entradas que ya tiene se mantienen|bilhetes que já tem mantêm-se/i;
+	/tickets that they already have stay|vorhandene Tickets bleiben|biglietti che ha(?:nno)? già restano|billets qu'elles? (?:a|ont) déjà restent|entradas que ya tienen? se mantienen|bilhetes que já tem mantêm-se/i;
 const YES_TO_NO =
 	/“yes”.+“no”.+waitlists|„Ja“.+„Nein“.+Wartelisten|«sì».+«no».+liste d'attesa|« oui ».+« non ».+listes d'attente|«sí».+«no».+listas de espera|«Sim».+«Não».+listas de espera/;
 
@@ -49,5 +52,6 @@ describe.each([...locales])('ban and blacklist confirmations, %s', (locale) => {
 			expect(text).toMatch(TICKETS_STAY);
 			expect(text).toMatch(YES_TO_NO);
 		}
+		expect(m['blacklistAdminPage.blacklistInfo']()).toMatch(TICKETS_STAY);
 	});
 });
