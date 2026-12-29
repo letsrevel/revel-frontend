@@ -91,7 +91,12 @@ const sentBoxes = (call: number) => checkout.mock.calls[call][0].body.checkboxes
 describe('SeriesPassPurchaseDialog — checkboxes', () => {
 	beforeEach(() => {
 		// The success path hands the browser over to Stripe.
-		vi.stubGlobal('location', { href: 'http://localhost/', search: '', pathname: '/', origin: 'http://localhost' });
+		vi.stubGlobal('location', {
+			href: 'http://localhost/',
+			search: '',
+			pathname: '/',
+			origin: 'http://localhost'
+		});
 	});
 	afterEach(() => {
 		vi.unstubAllGlobals();
