@@ -45,8 +45,8 @@
 		{/snippet}
 	</Popover.Trigger>
 	<span id={textId} class="sr-only">{text}</span>
-	<!-- Above a dialog (z-50). The focus never moves here, so there is nothing to give back:
-	     the reader may already be in another field. -->
+	<!-- Above a dialog (z-50). The focus never moves here, also not by a press on the text.
+	     So nothing gives it back: the reader may already be in another field. -->
 	<Popover.Content
 		role="tooltip"
 		side="top"
@@ -54,6 +54,8 @@
 		trapFocus={false}
 		onOpenAutoFocus={(event) => event.preventDefault()}
 		onCloseAutoFocus={(event) => event.preventDefault()}
+		onmousedown={(event) => event.preventDefault()}
+		hideWhenDetached
 		collisionPadding={16}
 		class="z-[60] w-auto max-w-[min(20rem,calc(100vw-2rem))] px-3 py-1.5 text-sm"
 		data-testid="info-tip"

@@ -45,6 +45,17 @@ describe('InfoTip', () => {
 		await user.tab();
 		await user.keyboard(key);
 		expect(await screen.findByTestId('info-tip')).toHaveTextContent(text);
+		// The library moves the focus one frame later.
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(button()).toHaveFocus();
+	});
+
+	it('stays open, and keeps the focus on the button, when the reader presses the text', async () => {
+		const user = userEvent.setup();
+		await user.click(button());
+		await user.click(await screen.findByTestId('info-tip'));
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(tip()).toBeInTheDocument();
 		expect(button()).toHaveFocus();
 	});
 
