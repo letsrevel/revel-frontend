@@ -37,6 +37,7 @@ import {
 } from '$lib/utils/checkbox-answers';
 import { loadEventCheckboxes, type EventCheckboxes } from '$lib/utils/load-checkboxes';
 import { SheetCheckboxes } from '../tickets/sheet-checkboxes.svelte';
+import { lockFor } from '../tickets/purchase-key';
 
 export interface CartPurchaseFlowDeps {
 	event: EventDetailSchema;
@@ -148,9 +149,21 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 	});
 
 	// Marks, notice and locked answers of the checkboxes in the sheet.
-	const checkboxes = new SheetCheckboxes(() =>
-		liveAuth.isAuthenticated ? cartController.lockedAnswers : guestCartController.lockedAnswers
+	const checkboxes: SheetCheckboxes = new SheetCheckboxes(() =>
+		lockFor(
+			liveAuth.isAuthenticated ? cartController.lockedAnswers : guestCartController.lockedAnswers,
+			screenParams
+		)
 	);
+
+	/** What "Pay" would send now, without answers: the lock compares it. */
+	function screenParams() {
+		const { discountCode, billingInfo } = checkboxes.inputs;
+		const items = buildCartCheckoutItems(null);
+		return liveAuth.isAuthenticated
+			? buildCartCheckoutParams(items, discountCode, billingInfo)
+			: buildGuestCartCheckoutParams(items, guestIdentity, discountCode, billingInfo);
+	}
 
 	// Closing the sheet (confirm, cancel, or the stranded-cart guard above)
 	// discards any inline purchase error — the next open starts clean.
@@ -206,11 +219,11 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		}
 	});
 
-	function buildCartCheckoutItems() {
+	function buildCartCheckoutItems(locked = checkboxes.locked) {
 		return buildCartItems(cart.groups, {
 			requireTicketNames: event.require_ticket_names,
 			defaultName: defaultGuestName(deps.getTicketHolderDefaultName()),
-			locked: checkboxes.locked
+			locked
 		});
 	}
 
@@ -358,6 +371,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		turnstileToken?: string;
 	}) {
 		checkboxes.notice = null;
+		checkboxes.inputs = { discountCode, billingInfo };
 		const items = buildCartCheckoutItems();
 		let refusal: Promise<void> | undefined;
 		const handlers = {
@@ -426,8 +440,8 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 			return liveAuth.isAuthenticated;
 		},
 		checkboxes,
-		/** The buyer cancelled the pending reservation (authenticated only). */
-		releaseReservation: () => cartController.releaseAnswers(),
+		/** A pending reservation is cancelled (authenticated only). */
+		captureRelease: () => cartController.captureRelease(),
 		handleCartBuy,
 		handleSheetConfirm,
 		wouldResumeGuestCheckout

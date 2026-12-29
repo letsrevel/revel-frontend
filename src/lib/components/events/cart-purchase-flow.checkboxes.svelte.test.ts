@@ -23,7 +23,8 @@ const sdk = vi.hoisted(() => ({
 	eventpublicticketsListTiers: vi.fn(),
 	eventpublicdiscoveryCancelCheckout: vi.fn(),
 	eventpublicdiscoveryResumeCheckout: vi.fn(),
-	eventpublicattendanceGetMyEventStatus: vi.fn()
+	eventpublicattendanceGetMyEventStatus: vi.fn(),
+	eventpublicticketsValidateDiscount: vi.fn()
 }));
 vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
@@ -68,12 +69,15 @@ interface Setup {
 	isAuthenticated?: boolean;
 	eventBoxes?: CheckboxSchema[];
 	tierBoxes?: CheckboxSchema[];
+	/** The tier offers invoices: the sheet shows the billing section. */
+	invoicing?: boolean;
 }
 
 function renderHarness({
 	isAuthenticated = true,
 	eventBoxes = [box('e1')],
-	tierBoxes = [box('t1')]
+	tierBoxes = [box('t1')],
+	invoicing = false
 }: Setup): HarnessApi {
 	auth.isAuthenticated = isAuthenticated;
 	const client = new QueryClient({
@@ -87,7 +91,7 @@ function renderHarness({
 			componentProps: {
 				isAuthenticated,
 				eventBoxes,
-				tiers: [tier(tierBoxes)],
+				tiers: [{ ...tier(tierBoxes), invoicing_available: invoicing }],
 				onReady: (ready: HarnessApi) => (api = ready)
 			}
 		}
@@ -282,7 +286,7 @@ describe.each([
 	it('an unknown id: loads again, keeps the ticks, adds none and marks the new box', async () => {
 		const user = userEvent.setup();
 		checkout.mockResolvedValue(refusal('checkbox_required', ['new']));
-		reloadReturns([box('e1'), box('new')], [box('t1')]);
+		reloadReturns([box('e1'), box('new')], [box('t1'), box('t9', false)]);
 		const api = await openSheet({ isAuthenticated });
 
 		await tickAllAndPay(user);
@@ -296,7 +300,7 @@ describe.each([
 		await waitFor(() => expect(added).toHaveFocus());
 		// The page's copies have the new boxes: a tier added later gets them.
 		expect(api.event.checkboxes?.map((b) => b.id)).toEqual(['e1', 'new']);
-		expect(api.tiers[0].checkboxes?.map((b) => b.id)).toEqual(['t1']);
+		expect(api.tiers[0].checkboxes?.map((b) => b.id)).toEqual(['t1', 't9']);
 	});
 
 	it('shows the server text for "checkbox_duplicate"', async () => {
@@ -362,19 +366,169 @@ describe.each([
 		sdk.eventpublicguestGuestCheckoutSession
 	]
 ] as const)('a held payment (%s)', (_who, isAuthenticated, checkout, session) => {
+	const bodyOf = (call: number) => checkout.mock.calls[call][0].body;
 	const reason = () =>
 		isAuthenticated ? m['checkboxes.lockedUser']() : m['checkboxes.lockedGuest']();
 
-	async function failedPayment(sessionResult: unknown = sessionFails(500)) {
+	async function failedPayment(sessionResult: unknown = sessionFails(500), invoicing = false) {
 		const user = userEvent.setup();
 		checkout.mockResolvedValue(reserved);
 		session.mockResolvedValue(sessionResult);
-		const api = await openSheet({ isAuthenticated, tierBoxes: [box('t1'), box('t2', false)] });
+		const api = await openSheet({
+			isAuthenticated,
+			tierBoxes: [box('t1'), box('t2', false)],
+			invoicing
+		});
 		await tickAllAndPay(user);
 		await waitFor(() => expect(session).toHaveBeenCalledTimes(1));
 		await waitFor(() => expect(api.flow.isProcessing).toBe(false));
 		return { user, api };
 	}
+
+	const optionalBox = () => screen.getByRole('checkbox', { name: 'Rule t2' });
+	const expectFree = () => {
+		for (const shown of [tierBox(), eventBox(), optionalBox()]) {
+			expect(shown).not.toHaveAttribute('aria-disabled');
+		}
+	};
+	const expectLocked = () => {
+		for (const shown of [tierBox(), eventBox()]) {
+			expect(shown).toBeChecked();
+			expect(shown).toHaveAttribute('aria-disabled', 'true');
+		}
+		expect(optionalBox()).not.toBeChecked();
+		expect(optionalBox()).toHaveAttribute('aria-disabled', 'true');
+	};
+
+	/** What makes the cart another purchase, and how to go back. */
+	async function changePurchase(api: HarnessApi) {
+		if (isAuthenticated) api.cart.setQuantity(api.tiers[0], 3);
+		else api.flow.guestIdentity.email = 'other@example.com';
+		await waitFor(expectFree);
+	}
+	async function restorePurchase(api: HarnessApi) {
+		if (isAuthenticated) api.cart.setQuantity(api.tiers[0], 2);
+		else api.flow.guestIdentity.email = 'guest@example.com';
+		await waitFor(expectLocked);
+	}
+
+	it('frees the boxes for another purchase and sends the ticks on the screen', async () => {
+		const { user, api } = await failedPayment();
+		await changePurchase(api);
+		await user.click(optionalBox());
+
+		await user.click(payButton());
+
+		await waitFor(() => expect(checkout).toHaveBeenCalledTimes(2));
+		expect(bodyOf(1).items[0].checkboxes).toEqual([
+			{ id: 't1', accepted: true },
+			{ id: 't2', accepted: true }
+		]);
+	});
+
+	it('locks the sent answers again for the held purchase, and "Pay" resumes it', async () => {
+		const { user, api } = await failedPayment();
+		await changePurchase(api);
+		await user.click(optionalBox());
+
+		await restorePurchase(api);
+
+		await user.click(payButton());
+		await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+		expect(checkout).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows another cart unticked and free after the way back from Stripe', async () => {
+		const { api } = await failedPayment({ data: { checkout_url: '#stripe' } });
+		await waitFor(() => expect(api.cart.isEmpty).toBe(true));
+
+		api.cart.setQuantity(api.tiers[0], 1);
+		await api.flow.handleCartBuy();
+		await screen.findByRole('dialog');
+
+		expectFree();
+		expect(tierBox()).not.toBeChecked();
+		expect(eventBox()).not.toBeChecked();
+	});
+
+	it('keeps the first reservation when the server refuses its replacement', async () => {
+		const { user, api } = await failedPayment();
+		await changePurchase(api);
+		checkout.mockResolvedValue({ error: { detail: 'Too many.' }, response: { status: 400 } });
+		await user.click(payButton());
+		await waitFor(() => expect(checkout).toHaveBeenCalledTimes(2));
+		await waitFor(() => expect(api.flow.isProcessing).toBe(false));
+
+		await restorePurchase(api);
+
+		await user.click(payButton());
+		await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+		expect(session.mock.calls[1][0]).toEqual({ path: { reservation_id: 'res-1' } });
+		expect(checkout).toHaveBeenCalledTimes(2);
+	});
+
+	it('frees the boxes when a discount code is applied, and locks them without it', async () => {
+		const { user, api } = await failedPayment();
+		sdk.eventpublicticketsValidateDiscount.mockResolvedValue({ data: { valid: true } });
+		await user.click(screen.getByRole('button', { name: m['cartSheet.discountSection']() }));
+		const code = screen.getByRole('textbox', { name: m['cartSheet.discountSection']() });
+		await user.type(code, 'SAVE{Enter}');
+		await waitFor(expectFree);
+
+		await user.click(payButton());
+		await waitFor(() => expect(checkout).toHaveBeenCalledTimes(2));
+		expect(bodyOf(1).discount_code).toBe('SAVE');
+		expect(api.flow.checkboxes.inputs.discountCode).toBe('SAVE');
+	});
+
+	async function requestInvoice(user: ReturnType<typeof userEvent.setup>, name: string) {
+		await user.click(
+			screen.getByRole('checkbox', { name: m['checkout.billing.requestInvoice']() })
+		);
+		await user.type(
+			screen.getByRole('textbox', { name: new RegExp(m['checkout.billing.billingName']()) }),
+			name
+		);
+	}
+
+	it('frees the boxes when the billing info changes, and sends the screen ticks', async () => {
+		const { user } = await failedPayment(sessionFails(500), true);
+		await requestInvoice(user, 'ACME');
+		await waitFor(expectFree);
+		await user.click(optionalBox());
+
+		await user.click(payButton());
+
+		await waitFor(() => expect(checkout).toHaveBeenCalledTimes(2));
+		expect(bodyOf(1).billing_info).toMatchObject({ billing_name: 'ACME' });
+		expect(bodyOf(1).items[0].checkboxes).toContainEqual({ id: 't2', accepted: true });
+	});
+
+	it('locks again after the way back from Stripe only with the same billing info', async () => {
+		const user = userEvent.setup();
+		checkout.mockResolvedValue(reserved);
+		session.mockResolvedValue({ data: { checkout_url: '#stripe' } });
+		const api = await openSheet({
+			isAuthenticated,
+			tierBoxes: [box('t1'), box('t2', false)],
+			invoicing: true
+		});
+		await requestInvoice(user, 'ACME');
+		await tickAllAndPay(user);
+		await waitFor(() => expect(api.cart.isEmpty).toBe(true));
+
+		api.cart.setQuantity(api.tiers[0], 2);
+		await api.flow.handleCartBuy();
+		await screen.findByRole('dialog');
+		// The invoice section starts closed: "Pay" would not resume.
+		expectFree();
+		await requestInvoice(user, 'ACME');
+
+		await waitFor(expectLocked);
+		await user.click(payButton());
+		await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+		expect(checkout).toHaveBeenCalledTimes(1);
+	});
 
 	it('locks the sent answers and keeps the same reservation', async () => {
 		const { user } = await failedPayment();
@@ -439,16 +593,104 @@ describe.each([
 	});
 
 	if (isAuthenticated) {
-		it('unlocks and unticks when the buyer cancels the reservation', async () => {
-			sdk.eventpublicdiscoveryCancelCheckout.mockResolvedValue({ data: {} });
-			sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue({ data: null });
+		const status = (...pending: string[]) => ({
+			data: {
+				can_purchase_more: true,
+				tickets: pending.map((paymentId) => ({
+					id: paymentId,
+					status: 'pending',
+					payment: { id: paymentId },
+					tier: { payment_method: 'online' }
+				}))
+			}
+		});
+		const gone = { error: { detail: 'gone' }, response: { status: 404 } };
+
+		it.each([
+			['"Cancel"', 'handleCancelReservation', { data: {} }],
+			['"Cancel" (404)', 'handleCancelReservation', gone],
+			['"Resume Payment" (404)', 'handleResumePayment', gone]
+		] as const)('unlocks after %s when no online payment is left', async (_n, action, answer) => {
+			sdk.eventpublicdiscoveryCancelCheckout.mockResolvedValue(answer);
+			sdk.eventpublicdiscoveryResumeCheckout.mockResolvedValue(answer);
+			sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue(status());
 			const { api } = await failedPayment();
 
-			api.tickets.handleCancelReservation('payment-1');
+			api.tickets[action]('payment-b');
 
 			await waitFor(() => expect(api.flow.checkboxes.locked).toBeNull());
 			expect(tierBox()).not.toBeChecked();
 			expect(eventBox()).not.toBeChecked();
+		});
+
+		/** Runs the action and waits for its error or success toast. */
+		async function settle(
+			api: HarnessApi,
+			action: 'handleCancelReservation' | 'handleResumePayment'
+		) {
+			api.tickets[action]('payment-a');
+			await waitFor(() =>
+				expect(toast.success.mock.calls.length + toast.error.mock.calls.length).toBeGreaterThan(1)
+			);
+		}
+
+		it.each([
+			['cancel of another payment', 'handleCancelReservation', { data: {} }],
+			['failed cancel', 'handleCancelReservation', gone],
+			['failed "Resume Payment"', 'handleResumePayment', gone]
+		] as const)('stays locked after a %s with one payment left', async (_n, action, answer) => {
+			sdk.eventpublicdiscoveryCancelCheckout.mockResolvedValue(answer);
+			sdk.eventpublicdiscoveryResumeCheckout.mockResolvedValue(answer);
+			sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue(status('payment-b'));
+			const { api } = await failedPayment();
+
+			await settle(api, action);
+
+			expectLocked();
+			expect(api.flow.checkboxes.locked).not.toBeNull();
+		});
+
+		it.each([
+			['cancel', 'handleCancelReservation', { data: {} }],
+			['failed cancel', 'handleCancelReservation', gone],
+			['failed "Resume Payment"', 'handleResumePayment', gone]
+		] as const)(
+			'releases nothing when the refresh fails after a %s',
+			async (_n, action, answer) => {
+				sdk.eventpublicdiscoveryCancelCheckout.mockResolvedValue(answer);
+				sdk.eventpublicdiscoveryResumeCheckout.mockResolvedValue(answer);
+				sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue({ error: { detail: 'down' } });
+				const { api } = await failedPayment();
+
+				await settle(api, action);
+
+				expectLocked();
+			}
+		);
+
+		it('keeps a reservation that was made while the status was loading', async () => {
+			sdk.eventpublicdiscoveryCancelCheckout.mockResolvedValue({ data: {} });
+			let answer: (value: unknown) => void = () => undefined;
+			sdk.eventpublicattendanceGetMyEventStatus.mockReturnValue(
+				new Promise((resolve) => (answer = resolve))
+			);
+			const { user, api } = await failedPayment();
+			api.tickets.handleCancelReservation('payment-a');
+			await waitFor(() => expect(sdk.eventpublicattendanceGetMyEventStatus).toHaveBeenCalled());
+			await changePurchase(api);
+			checkout.mockResolvedValue({
+				data: { requires_payment: true, reservation_id: 'res-2' }
+			});
+			// The session step of the new reservation refreshes the status too.
+			sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue(status('payment-a'));
+			await user.click(payButton());
+			await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+			await waitFor(() => expect(api.flow.isProcessing).toBe(false));
+
+			answer(status());
+			await waitFor(() => expect(toast.success).toHaveBeenCalled());
+
+			expect(api.flow.checkboxes.locked).not.toBeNull();
 		});
 	}
 });

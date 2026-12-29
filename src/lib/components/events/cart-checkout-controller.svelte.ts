@@ -22,7 +22,7 @@ import type {
 } from '$lib/api/generated/types.gen';
 import { CheckboxRefusedError } from '$lib/utils/checkbox-answers';
 import type { SentAnswers } from '$lib/utils/checkout-session';
-import { sentAnswersOf } from '../tickets/cart-payload';
+import { fingerprintOf, heldAnswersOf } from '../tickets/purchase-key';
 import { createCheckoutMachinery } from './cart-checkout-machinery';
 import * as m from '$lib/paraglide/messages.js';
 import { toast } from 'svelte-sonner';
@@ -135,7 +135,7 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 
 	const checkoutCartMutation = createMutation(() => ({
 		mutationFn: async (params: CartCheckoutParams) => {
-			const fingerprint = JSON.stringify(params); // key order: items, discountCode, billingInfo — always
+			const fingerprint = fingerprintOf(params); // key order: items, discountCode, billingInfo — always
 			const resumed = await resumeHeldCheckout(fingerprint);
 			if (resumed) return resumed;
 			const body: MultiTierCheckoutPayload = {
@@ -173,8 +173,7 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 				if (status === 422) throw checkoutRefusedError(response.error);
 				throw checkoutError(response.error, m['cart.checkoutFailed']());
 			}
-			const answers = sentAnswersOf(params.items, params.checkboxes);
-			return withCheckoutSessionUrl(response.data, fingerprint, answers);
+			return withCheckoutSessionUrl(response.data, fingerprint, heldAnswersOf(params));
 		},
 		onSuccess: handleCheckoutSuccess,
 		onError: (error: Error) => {
@@ -195,7 +194,7 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 		/**
 		 * Pure peek: would `checkoutCart(params)` RESUME a held reservation
 		 * instead of reserving afresh? Rebuilds the fingerprint the exact same
-		 * way the mutation does (`JSON.stringify(params)` — the two must never
+		 * way the mutation does (`fingerprintOf(params)` — the two must never
 		 * drift) and forwards to `reservationRetry.wouldResume`, which makes no
 		 * network call and never consumes the held handle.
 		 *
@@ -205,16 +204,21 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 		 * reacquire the same block for nothing.
 		 */
 		wouldResume: (params: CartCheckoutParams): boolean => {
-			const fingerprint = JSON.stringify(params); // must match mutationFn's fingerprint exactly
-			return reservationRetry.wouldResume(fingerprint);
+			return reservationRetry.wouldResume(fingerprintOf(params));
 		},
 		get lockedAnswers() {
 			return lockedAnswers;
 		},
-		/** The buyer cancelled the reservation: unlock its answers. */
-		releaseAnswers: (): void => {
+		/**
+		 * For a cancelled reservation: call now, then call the result when the
+		 * server shows that it is gone. A newer reservation stays.
+		 */
+		captureRelease: (): (() => void) => {
+			const held = lockedAnswers;
 			// Without boxes the handle stays: the next attempt finds out by itself.
-			if (lockedAnswers) reservationRetry.release();
+			return () => {
+				if (held && held === lockedAnswers) reservationRetry.release();
+			};
 		},
 		get isPending() {
 			return checkoutCartMutation.isPending;

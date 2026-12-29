@@ -13,7 +13,8 @@
 import { createMutation, type QueryClient } from '@tanstack/svelte-query';
 import { eventpublicguestGuestMultiTierCheckout } from '$lib/api';
 import type { GuestCheckoutResponseSchema, GuestMultiTierCheckoutPayload } from '$lib/api';
-import { sentAnswersOf, type GuestCartCheckoutParams } from '../tickets/cart-payload';
+import type { GuestCartCheckoutParams } from '../tickets/cart-payload';
+import { fingerprintOf, heldAnswersOf } from '../tickets/purchase-key';
 import { CheckboxRefusedError } from '$lib/utils/checkbox-answers';
 import type { SentAnswers } from '$lib/utils/checkout-session';
 import { createCheckoutMachinery } from './cart-checkout-machinery';
@@ -133,17 +134,6 @@ export function mapGuestCheckoutError(
 		}
 	}
 	return checkoutError(error, m['cart.checkoutFailed']());
-}
-
-/**
- * Resume fingerprint of a checkout attempt: the params minus the single-use
- * Turnstile token (a fresh token per attempt must not defeat resuming a held
- * reservation). Key order: items, email, first_name, last_name, discountCode,
- * billingInfo, checkboxes — always. mutationFn and wouldResume must both use this.
- */
-function fingerprintOf(params: GuestCartCheckoutParams): string {
-	const { turnstileToken: _token, resumeOnly: _resumeOnly, ...rest } = params;
-	return JSON.stringify(rest);
 }
 
 /** Dependencies the guest cart checkout controller needs from the host component. */
@@ -289,8 +279,7 @@ export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 				if (status === 400) deps.onBadRequest?.();
 				throw mapGuestCheckoutError(response.error, status, params.email);
 			}
-			const answers = sentAnswersOf(params.items, params.checkboxes);
-			return withCheckoutSessionUrl(response.data, fingerprint, answers);
+			return withCheckoutSessionUrl(response.data, fingerprint, heldAnswersOf(params));
 		},
 		onSuccess: (response, params) => handleCheckoutSuccess(response, params.email),
 		onError: (error: Error) => {

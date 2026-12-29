@@ -328,10 +328,25 @@ describe('a held reservation with checkbox answers', () => {
 		expect(hooks.onLockChange).toHaveBeenCalledTimes(1);
 	});
 
-	it('unlocks without a release when other parameters replace the reservation', async () => {
+	it('keeps the handle and the lock when other parameters do not resume it', async () => {
 		const { retry, hooks } = held();
 		await expect(retry.resume('other')).resolves.toBeNull();
+		expect(retry.wouldResume('fp')).toBe(true);
+		expect(hooks.onLockChange).toHaveBeenCalledTimes(1);
+		expect(hooks.onReleased).not.toHaveBeenCalled();
+	});
+
+	it('unlocks without a release when a new reservation replaces it', () => {
+		const { retry, hooks } = held();
+		retry.remember('new-reservation', 'other');
+		expect(retry.wouldResume('fp')).toBe(false);
 		expect(hooks.onLockChange).toHaveBeenLastCalledWith(null);
 		expect(hooks.onReleased).not.toHaveBeenCalled();
+	});
+
+	it('drops a handle without answers when other parameters come, as before', async () => {
+		const { retry } = held(false);
+		await expect(retry.resume('other')).resolves.toBeNull();
+		expect(retry.wouldResume('fp')).toBe(false);
 	});
 });

@@ -64,6 +64,7 @@
 	import * as cartBaHolds from '$lib/components/tickets/cart-ba-holds';
 	import { readTierMapPref, writeTierMapPref } from '$lib/components/tickets/seat-view-toggle';
 	import { toast } from 'svelte-sonner';
+	import { applyLoadedCheckboxes } from '$lib/utils/load-checkboxes';
 
 	const { data }: { data: PageData } = $props();
 
@@ -274,7 +275,7 @@
 		setShowMyTicketModal: (open) => {
 			showMyTicketModal = open;
 		},
-		onReservationCancelled: () => purchaseFlow.releaseReservation()
+		captureReservationRelease: () => purchaseFlow.captureRelease()
 	});
 
 	// BE #902 populates event_remaining on BOTH my-status shapes (status AND
@@ -334,10 +335,7 @@
 		setShowMyTicketModal: (open) => {
 			showMyTicketModal = open;
 		},
-		onCheckboxesReloaded: (loaded) => {
-			event.checkboxes = loaded.event;
-			for (const tier of ticketTiers) tier.checkboxes = loaded.tiers[tier.id] ?? tier.checkboxes;
-		}
+		onCheckboxesReloaded: (loaded) => applyLoadedCheckboxes(event, ticketTiers, loaded)
 	});
 	// After purchaseFlow: the gate reads the same live auth value as the checkout sheet.
 	const waiver = createInvitationWaiver({

@@ -4,9 +4,18 @@
  * of a held reservation. The purchase flow owns it and the sheet shows it.
  */
 import { missingRequired, type CheckboxTicks } from '$lib/utils/checkbox-answers';
-import type { CheckboxSchema } from '$lib/api/generated/types.gen';
+import type { BuyerBillingInfoSchema, CheckboxSchema } from '$lib/api/generated/types.gen';
 import type { SentAnswers } from '$lib/utils/checkout-session';
 import type { EventCart } from './cart.svelte';
+
+/** What the sheet sends besides the cart and the buyer's identity. */
+export interface SheetInputs {
+	/** The applied code; '' = none. */
+	discountCode: string;
+	billingInfo: BuyerBillingInfoSchema | null;
+}
+
+const NO_INPUTS: SheetInputs = { discountCode: '', billingInfo: null };
 
 export class SheetCheckboxes {
 	#getLocked: () => SentAnswers | null;
@@ -16,6 +25,8 @@ export class SheetCheckboxes {
 	notice = $state<string | null>(null);
 	/** Grows each time boxes are marked: the sheet then moves the focus. */
 	focusRequest = $state(0);
+	/** Reported by the open sheet: a part of "the same purchase" for the lock. */
+	inputs = $state.raw<SheetInputs>(NO_INPUTS);
 
 	constructor(getLocked: () => SentAnswers | null = () => null) {
 		this.#getLocked = getLocked;
@@ -77,5 +88,6 @@ export class SheetCheckboxes {
 		this.#tiers = {};
 		this.notice = null;
 		this.focusRequest = 0;
+		this.inputs = NO_INPUTS;
 	}
 }

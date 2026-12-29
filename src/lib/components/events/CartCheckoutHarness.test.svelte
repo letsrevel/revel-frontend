@@ -5,6 +5,7 @@
 	import CheckoutSheet from '$lib/components/tickets/CheckoutSheet.svelte';
 	import { EventCart } from '$lib/components/tickets/cart.svelte';
 	import { CartSeatHoldRegistry } from '$lib/components/tickets/cart-seat-registry.svelte';
+	import { applyLoadedCheckboxes } from '$lib/utils/load-checkboxes';
 	import { createCartPurchaseFlow } from './cart-purchase-flow.svelte';
 	import { createCheckoutController } from './event-checkout-controller.svelte';
 	import type { TierSchemaWithId } from '$lib/types/tickets';
@@ -47,10 +48,7 @@
 			getTicketHolderDefaultName: () => 'Ada',
 			refreshUserStatus: async () => undefined,
 			setShowMyTicketModal: noop,
-			onCheckboxesReloaded: (loaded) => {
-				event.checkboxes = loaded.event;
-				for (const tier of tiers) tier.checkboxes = loaded.tiers[tier.id] ?? tier.checkboxes;
-			}
+			onCheckboxesReloaded: (loaded) => applyLoadedCheckboxes(event, tiers, loaded)
 		});
 		const tickets = createCheckoutController({
 			eventId: 'event-1',
@@ -58,7 +56,7 @@
 			getUserTickets: () => [],
 			setUserStatus: noop,
 			setShowMyTicketModal: noop,
-			onReservationCancelled: () => flow.releaseReservation()
+			captureReservationRelease: () => flow.captureRelease()
 		});
 		return { event, tiers, cart, registry, flow, tickets };
 	}

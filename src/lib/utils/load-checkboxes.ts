@@ -51,3 +51,15 @@ export async function loadEventCheckboxes({
 		)
 	};
 }
+
+/** Writes boxes that were loaded again into the page's copies of the event and tiers. */
+export function applyLoadedCheckboxes(
+	event: { checkboxes?: CheckboxSchema[] },
+	tiers: { id?: string | null; checkboxes?: CheckboxSchema[] }[],
+	loaded: EventCheckboxes
+): void {
+	event.checkboxes = loaded.event;
+	for (const tier of tiers) {
+		if (tier.id) tier.checkboxes = loaded.tiers[tier.id] ?? tier.checkboxes;
+	}
+}

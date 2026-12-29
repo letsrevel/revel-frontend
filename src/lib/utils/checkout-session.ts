@@ -99,6 +99,8 @@ export interface SentAnswers {
 	event: CheckboxTicks;
 	/** By tier id. */
 	tiers: Record<string, CheckboxTicks>;
+	/** The purchase that the answers were sent with (see `purchase-key.ts`). */
+	purchaseKey?: string;
 }
 
 export interface ReservationRetryHooks {
@@ -117,8 +119,10 @@ export interface ReservationRetryHooks {
  * The `fingerprint` is a serialization of the purchase parameters (tier,
  * tickets, amount, billing, …): a retry with DIFFERENT parameters must not
  * resume the old reservation (it was priced/snapshotted at reserve time), so
- * a mismatch drops the handle and the caller reserves afresh — the stale
- * reservation is reclaimed server-side on expiry.
+ * the caller reserves afresh. Without checkbox answers a mismatch drops the
+ * handle — the stale reservation is reclaimed server-side on expiry. With
+ * answers the handle stays until a new reservation replaces it or the server
+ * shows that it is gone: a refused new reserve leaves the old one alive.
  *
  * A reservation with checkbox answers keeps them next to the handle, in memory
  * only. The buyer cannot change those answers while the handle is held, so the
@@ -181,7 +185,7 @@ export function createReservationRetry(
 		async resume(fingerprint: string): Promise<string | null> {
 			if (!held) return null;
 			if (held.fingerprint !== fingerprint) {
-				drop();
+				if (!held.answers) drop();
 				return null;
 			}
 			try {

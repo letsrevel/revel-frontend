@@ -250,6 +250,18 @@
 		!isAuthenticated && identity ? guestIdentityError(identity, requireTicketNames) : null
 	);
 
+	/** The applied discount code and the billing info, as "Pay" would send them. */
+	function sheetInputs() {
+		return {
+			discountCode: appliedDiscountCode,
+			billingInfo: billingSection?.getBillingInfo() ?? null
+		};
+	}
+	// The lock of sent checkbox answers holds only for the same code and billing.
+	$effect(() => {
+		if (open) checkboxes.inputs = sheetInputs();
+	});
+
 	// Turnstile (guests only): the token is single-use, so the widget is reset
 	// after every attempt that leaves the sheet open (see handleConfirm).
 	let turnstileToken = $state('');
@@ -260,10 +272,7 @@
 	// Called from the markup/handlers (not a $derived): billing info isn't reactive.
 	function awaitingTurnstile(): boolean {
 		if (!noToken) return false;
-		return !wouldResume?.({
-			discountCode: appliedDiscountCode,
-			billingInfo: billingSection?.getBillingInfo() ?? null
-		});
+		return !wouldResume?.(sheetInputs());
 	}
 	// Closing unmounts the widget; a token left behind would be stale (spent or expired).
 	$effect(() => {

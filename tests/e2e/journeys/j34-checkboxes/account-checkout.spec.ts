@@ -12,6 +12,7 @@ import {
 	LONG_TEXT_LABEL,
 	tierLegend,
 	trackCheckoutRequests,
+	updateEventCheckboxes,
 	updateTierCheckboxes
 } from '../../support/checkboxes';
 import { authenticateContext } from '../../support/session';
@@ -134,6 +135,11 @@ test.describe('J34 account checkout with checkboxes @p1', () => {
 			{ text: newAge, required: true },
 			{ text: NEWS, required: false }
 		]);
+		const newHouse = 'I accept the new house rules.';
+		const changedEvent = await updateEventCheckboxes(event.id, [
+			{ text: newHouse, required: true },
+			{ text: PHOTOS, required: false }
+		]);
 
 		const refusal = page.waitForResponse(
 			(response) =>
@@ -148,6 +154,8 @@ test.describe('J34 account checkout with checkboxes @p1', () => {
 		await expect(sheet.notice(CHANGED_NOTICE)).toBeVisible();
 		await expect(forTier.box(newAge)).toBeVisible();
 		await expect(forTier.box(AGE)).toHaveCount(0);
+		await expect(forEvent.box(newHouse)).toBeVisible();
+		await expect(forEvent.box(HOUSE_RULES)).toHaveCount(0);
 		await forTier.expectUnticked(2);
 		await forEvent.expectUnticked(2);
 		await expect(firstName).toHaveValue('Robin Example');
@@ -156,7 +164,7 @@ test.describe('J34 account checkout with checkboxes @p1', () => {
 		await shot(page, testInfo, '41-change-sheet-reloaded', sheet.body);
 
 		await forTier.tick(newAge);
-		await forEvent.tick(HOUSE_RULES);
+		await forEvent.tick(newHouse);
 		await shot(page, testInfo, '42-change-sheet-ticked-again', sheet.body);
 		await sheet.confirm('Reserve');
 
@@ -166,6 +174,10 @@ test.describe('J34 account checkout with checkboxes @p1', () => {
 		await shot(page, testInfo, '43-change-success');
 
 		expect(requests).toHaveLength(2);
+		expect(requests[1].checkboxes).toEqual([
+			{ id: changedEvent[0].id, accepted: true },
+			{ id: changedEvent[1].id, accepted: false }
+		]);
 		expect(requests[1].items[0].checkboxes).toEqual([
 			{ id: changed[0].id, accepted: true },
 			{ id: changed[1].id, accepted: false }
