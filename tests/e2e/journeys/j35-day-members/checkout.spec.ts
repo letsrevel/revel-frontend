@@ -219,7 +219,7 @@ test.describe('J35 buying day memberships for others @p1', () => {
 		else await info.click();
 		await expect(tip).toBeVisible();
 		await expect(tip).toHaveText(
-			'They see your email address, so that they know who bought the ticket.'
+			'They see your name, or your email address if we do not have your name, so that they know who bought the ticket.'
 		);
 		await shot(page, testInfo, '26-guest-email-tooltip');
 		await page.keyboard.press('Escape');

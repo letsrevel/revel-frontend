@@ -13236,7 +13236,7 @@
 		"personName": "Nom complet",
 		"personEmail": "E-mail",
 		"personDataHint": "Nous envoyons son billet à cette personne par e-mail. Après l'achat, tu ne peux plus changer le nom et l'e-mail : vérifie-les maintenant. La personne peut supprimer ses données jusqu'à l'enregistrement de son arrivée. Si son arrivée n'est pas enregistrée, nous les supprimons après l'événement.",
-		"guestEmailShown": "Elle voit ton adresse e-mail, pour savoir qui a acheté le billet.",
+		"guestEmailShown": "Elle voit ton nom, ou ton adresse e-mail si nous n'avons pas ton nom, pour savoir qui a acheté le billet.",
 		"guestEmailShownLabel": "Ce que cette personne voit de toi",
 		"errorNameRequired": "Saisis le nom complet de cette personne.",
 		"errorNameInvalid": "Utilise uniquement des lettres, des espaces, des points, des traits d'union et des apostrophes (100 caractères au maximum). Mets une espace après un point.",

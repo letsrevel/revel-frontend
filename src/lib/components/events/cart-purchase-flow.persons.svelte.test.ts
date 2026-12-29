@@ -169,12 +169,12 @@ describe.each([
 	});
 
 	it.each([true, false])(
-		'tells only a guest without a name that the person sees their email (names asked: %s)',
+		'tells every guest what the person sees about them, and no other buyer (names asked: %s)',
 		async (requireTicketNames) => {
 			await openSheet({ isAuthenticated, quantity: 2, requireTicketNames });
 			expect(screen.getByText(m['dayMember.personDataHint']())).toBeInTheDocument();
 			const info = screen.queryByRole('button', { name: m['dayMember.guestEmailShownLabel']() });
-			if (isAuthenticated || requireTicketNames) {
+			if (isAuthenticated) {
 				expect(info).not.toBeInTheDocument();
 				return;
 			}

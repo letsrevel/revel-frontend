@@ -23,12 +23,15 @@
 		/** For the seat of each ticket. */
 		chart: VenueChartSchema | null;
 		isProcessing: boolean;
-		/** A guest who gives no name: the person gets the guest's email address instead. */
-		buyerEmailShown: boolean;
+		/**
+		 * The person sees the guest's stored name, else their email address. A returning
+		 * guest keeps the stored name, whatever they type now, so the note is for every guest.
+		 */
+		isGuest: boolean;
 		/** The holder name of the buyer's own ticket. */
 		children?: Snippet;
 	}
-	const { view, cart, persons, chart, isProcessing, buyerEmailShown, children }: Props = $props();
+	const { view, cart, persons, chart, isProcessing, isGuest, children }: Props = $props();
 
 	const tierId = $derived(view.tier.id);
 	const positions = $derived(personPositions(view));
@@ -106,7 +109,7 @@
 {#if positions.length > 0}
 	<div class="flex items-start gap-1 text-sm text-muted-foreground">
 		<p>{m['dayMember.personDataHint']()}</p>
-		{#if buyerEmailShown}
+		{#if isGuest}
 			<InfoTip
 				label={m['dayMember.guestEmailShownLabel']()}
 				text={m['dayMember.guestEmailShown']()}

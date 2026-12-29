@@ -13234,7 +13234,7 @@
 		"personName": "Vollständiger Name",
 		"personEmail": "E-Mail",
 		"personDataHint": "Wir schicken dieser Person ihr Ticket per E-Mail. Nach dem Kauf kannst du Name und E-Mail-Adresse nicht mehr ändern, prüfe sie also jetzt. Die Person kann ihre Daten bis zum Check-in löschen. Wenn sie nicht eincheckt, löschen wir die Daten nach dem Event.",
-		"guestEmailShown": "Sie sieht deine E-Mail-Adresse, damit sie weiß, wer das Ticket gekauft hat.",
+		"guestEmailShown": "Sie sieht deinen Namen, oder deine E-Mail-Adresse, wenn wir deinen Namen nicht haben, damit sie weiß, wer das Ticket gekauft hat.",
 		"guestEmailShownLabel": "Was diese Person über dich sieht",
 		"errorNameRequired": "Gib den vollständigen Namen dieser Person ein.",
 		"errorNameInvalid": "Verwende nur Buchstaben, Leerzeichen, Punkte, Bindestriche und Apostrophe (höchstens 100 Zeichen). Setze nach einem Punkt ein Leerzeichen.",
