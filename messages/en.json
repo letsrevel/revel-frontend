@@ -9499,7 +9499,7 @@
 	"eventTokenModal.waiveQuestionnaire": "Waive questionnaire requirement",
 	"eventTokenModal.waiveQuestionnaireHint": "Users can RSVP without completing required questionnaires",
 	"eventTokenModal.waivePurchase": "Waive ticket purchase requirement",
-	"eventTokenModal.waivePurchaseHint": "Users get free access even if the ticket tier has a price",
+	"eventTokenModal.waivePurchaseHint": "The person gets one ticket for free while they have no ticket for the event. A guest without an account pays the normal price. A series pass keeps its price.",
 	"eventTokenModal.overrideAttendeeLimit": "May exceed capacity",
 	"eventTokenModal.overrideAttendeeLimitHint": "The person can RSVP to a full event, or buy one ticket when the event or the ticket type is sold out, if they have none. Not for a ticket with a seat, a group ticket, the box office or a series pass. The capacity of a standing area still counts.",
 	"eventTokenModal.waiveMembership": "Waive membership requirement",

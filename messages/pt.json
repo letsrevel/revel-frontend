@@ -9499,7 +9499,7 @@
 	"eventTokenModal.waiveQuestionnaire": "Dispensar questionário obrigatório",
 	"eventTokenModal.waiveQuestionnaireHint": "Quem usa este link pode confirmar presença sem preencher os questionários obrigatórios",
 	"eventTokenModal.waivePurchase": "Dispensar compra de bilhete obrigatória",
-	"eventTokenModal.waivePurchaseHint": "Quem usa este link tem acesso gratuito, mesmo que o tipo de bilhete tenha um preço",
+	"eventTokenModal.waivePurchaseHint": "A pessoa obtém um bilhete grátis enquanto não tiver nenhum bilhete para o evento. Uma pessoa visitante sem conta paga o preço normal. Um passe de série mantém o seu preço.",
 	"eventTokenModal.overrideAttendeeLimit": "Pode exceder a capacidade",
 	"eventTokenModal.overrideAttendeeLimitHint": "A pessoa pode confirmar presença num evento cheio, ou comprar um bilhete quando o evento ou o tipo de bilhete está esgotado, se não tiver nenhum. Não se aplica a um bilhete com lugar atribuído, a um bilhete de grupo, à bilheteira nem a um passe de série. A capacidade de uma zona em pé continua a contar.",
 	"eventTokenModal.waiveMembership": "Dispensar adesão obrigatória",

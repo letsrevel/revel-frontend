@@ -9469,7 +9469,7 @@
 	"eventTokenModal.waiveQuestionnaire": "Dispenser du questionnaire requis",
 	"eventTokenModal.waiveQuestionnaireHint": "Les personnes peuvent répondre sans remplir les questionnaires requis",
 	"eventTokenModal.waivePurchase": "Dispenser de l'achat de billet requis",
-	"eventTokenModal.waivePurchaseHint": "Les personnes obtiennent un accès gratuit même si la catégorie de billet est payante",
+	"eventTokenModal.waivePurchaseHint": "La personne reçoit un billet gratuit tant qu'elle n'a aucun billet pour l'événement. Une personne sans compte paie le prix normal. Un pass de série garde son prix.",
 	"eventTokenModal.overrideAttendeeLimit": "Peut dépasser la capacité",
 	"eventTokenModal.overrideAttendeeLimitHint": "La personne peut envoyer un RSVP à un événement complet, ou acheter un billet quand l'événement ou le type de billet est épuisé, si elle n'en a aucun. Pas pour un billet avec une place assise, ni pour un billet de groupe, au guichet ou pour un pass de série. La capacité d'une zone debout compte toujours.",
 	"eventTokenModal.waiveMembership": "Dispenser de l'adhésion requise",

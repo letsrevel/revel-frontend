@@ -19,7 +19,7 @@ const TICKET_TYPE =
 const RSVP_ONLY =
 	/RSVP events only|nur RSVP|solo eventi con RSVP|RSVP uniquement|solo eventos con|apenas eventos com/i;
 
-describe.each([...locales])('capacity option of an invitation, %s', (locale) => {
+describe.each([...locales])('options of an invitation, %s', (locale) => {
 	it('covers a sold-out ticket and no longer says that it is for RSVP events only', () => {
 		overwriteGetLocale(() => locale);
 		const t = texts();
@@ -29,6 +29,12 @@ describe.each([...locales])('capacity option of an invitation, %s', (locale) => 
 		}
 		for (const text of [t.formHint, t.listTitle]) expect(text).toMatch(TICKET_TYPE);
 		expect(t.linkHint).toBe(t.formHint);
+	});
+
+	it('describes the free ticket of an invitation link with the limits of the guide', () => {
+		overwriteGetLocale(() => locale);
+		const hint = m['eventTokenModal.waivePurchaseHint']();
+		expect(hint.toLowerCase()).toBe(m['accessGuide.invitations.freeTicket']().toLowerCase());
 	});
 });
 

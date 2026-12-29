@@ -9499,7 +9499,7 @@
 	"eventTokenModal.waiveQuestionnaire": "Esenta dall'obbligo del questionario",
 	"eventTokenModal.waiveQuestionnaireHint": "Le persone possono confermare la presenza senza completare i questionari richiesti",
 	"eventTokenModal.waivePurchase": "Esenta dall'obbligo di acquisto del biglietto",
-	"eventTokenModal.waivePurchaseHint": "Le persone ottengono l'accesso gratuito anche se la categoria di biglietto ha un prezzo",
+	"eventTokenModal.waivePurchaseHint": "La persona riceve un biglietto gratis finché non ha un biglietto per l'evento. Chi partecipa come ospite, senza account, paga il prezzo normale. Un pass della serie mantiene il suo prezzo.",
 	"eventTokenModal.overrideAttendeeLimit": "Può superare la capienza",
 	"eventTokenModal.overrideAttendeeLimitHint": "La persona può confermare la presenza a un evento al completo, o comprare un biglietto quando l'evento o il tipo di biglietto è esaurito, se non ne ha. Non per un biglietto con posto assegnato, un biglietto di gruppo, la biglietteria o un pass della serie. La capienza di un'area in piedi vale ancora.",
 	"eventTokenModal.waiveMembership": "Esenta dall'obbligo di iscrizione",

@@ -9499,7 +9499,7 @@
 	"eventTokenModal.waiveQuestionnaire": "Fragebogenpflicht aufheben",
 	"eventTokenModal.waiveQuestionnaireHint": "Nutzer*innen können zu- oder absagen, ohne erforderliche Fragebögen auszufüllen",
 	"eventTokenModal.waivePurchase": "Ticketkaufpflicht aufheben",
-	"eventTokenModal.waivePurchaseHint": "Nutzer*innen erhalten kostenlosen Zugang, auch wenn die Ticketkategorie einen Preis hat",
+	"eventTokenModal.waivePurchaseHint": "Die Person bekommt ein Ticket kostenlos, solange sie kein Ticket für die Veranstaltung hat. Ein Gast ohne Konto zahlt den normalen Preis. Ein Serienpass behält seinen Preis.",
 	"eventTokenModal.overrideAttendeeLimit": "Darf Kapazität überschreiten",
 	"eventTokenModal.overrideAttendeeLimitHint": "Die Person kann bei einer vollen Veranstaltung zusagen oder ein Ticket kaufen, wenn die Veranstaltung oder die Ticketkategorie ausverkauft ist und sie noch keines hat. Nicht für ein Ticket mit Sitzplatz, ein Gruppenticket, die Abendkasse oder einen Serienpass. Die Kapazität eines Stehbereichs gilt trotzdem.",
 	"eventTokenModal.waiveMembership": "Mitgliedschaftspflicht aufheben",

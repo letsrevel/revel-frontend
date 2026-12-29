@@ -9499,7 +9499,7 @@
 	"eventTokenModal.waiveQuestionnaire": "Eximir del cuestionario requerido",
 	"eventTokenModal.waiveQuestionnaireHint": "Se puede confirmar asistencia sin completar los cuestionarios requeridos",
 	"eventTokenModal.waivePurchase": "Eximir del requisito de compra de entrada",
-	"eventTokenModal.waivePurchaseHint": "Se obtiene acceso gratuito aunque el tipo de entrada tenga precio",
+	"eventTokenModal.waivePurchaseHint": "La persona recibe una entrada gratis mientras no tenga ninguna entrada para el evento. Una persona sin cuenta paga el precio normal. Un pase de serie mantiene su precio.",
 	"eventTokenModal.overrideAttendeeLimit": "Puede superar el aforo",
 	"eventTokenModal.overrideAttendeeLimitHint": "La persona puede confirmar asistencia en un evento completo, o comprar una entrada cuando el evento o el tipo de entrada está agotado, si no tiene ninguna. No vale para una entrada con asiento, una entrada de grupo, la taquilla ni un pase de serie. El aforo de una zona de pie sigue contando.",
 	"eventTokenModal.waiveMembership": "Eximir del requisito de membresía",
