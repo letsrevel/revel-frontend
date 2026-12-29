@@ -65,7 +65,12 @@ test.describe('J35 ticket files and cancellation @p1', () => {
 
 		const view = new PassPage(page);
 		await gotoHydrated(page, path);
-		await expect(view.file('Download PDF')).toHaveAttribute('href', pass?.pdf_url ?? 'no url');
+		// The token of each answer has its own time and signature, so only the part before them is equal.
+		const href = (await view.file('Download PDF').getAttribute('href')) ?? '';
+		expect(href.split(':').slice(0, -2)).toEqual(
+			(pass?.pdf_url ?? 'no url').split(':').slice(0, -2)
+		);
+		expect((await fetchWithRetry(href)).status).toBe(200);
 		await expect(view.file('Add to Apple Wallet')).toHaveCount(pass?.apple_wallet_url ? 1 : 0);
 		await expect(view.file('Add to Google Wallet')).toHaveCount(pass?.google_wallet_url ? 1 : 0);
 		await expectNoAxeViolations(view.main, 'the page with the files');

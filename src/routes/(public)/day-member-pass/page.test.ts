@@ -177,6 +177,15 @@ describe('day-member-pass page', () => {
 		);
 	});
 
+	it('keeps the email address of a guest buyer in the notice, as one mail link', () => {
+		const address = 'greta_guest.buyer+e2e@example.net';
+		renderPage({ ...waiting, dataNotice: `We got your data from <${address}>. They bought it.` });
+		expect(screen.getByRole('link', { name: address })).toHaveAttribute(
+			'href',
+			`mailto:${address}`
+		);
+	});
+
 	it('leaves out a missing notice and contact, and keeps the privacy link', () => {
 		renderPage({ ...waiting, dataNotice: null, contactEmail: null });
 		expect(screen.queryByText(m['dayMember.contactLabel']())).not.toBeInTheDocument();
