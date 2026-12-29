@@ -14,12 +14,14 @@ import {
 	resolveCheckoutUrl,
 	CheckoutSessionError,
 	type CheckoutSessionKind,
-	type ReserveResponseLike
+	type ReservationRetryHooks,
+	type ReserveResponseLike,
+	type SentAnswers
 } from '$lib/utils/checkout-session';
 import * as m from '$lib/paraglide/messages.js';
 
 /** Dependencies the shared machinery needs from the owning controller. */
-export interface CheckoutMachineryDeps {
+export interface CheckoutMachineryDeps extends ReservationRetryHooks {
 	eventId: string;
 	queryClient: QueryClient;
 	kind: CheckoutSessionKind;
@@ -47,7 +49,10 @@ export function createCheckoutMachinery<TResponse extends ReserveResponseLike>(
 	// identical retry (same fingerprint) replays only the idempotent session
 	// call instead of re-reserving, which would strand the first reservation
 	// and can trip max_tickets_per_user (PENDING tickets count toward it).
-	const reservationRetry = createReservationRetry(kind);
+	const reservationRetry = createReservationRetry(kind, {
+		onLockChange: deps.onLockChange,
+		onReleased: deps.onReleased
+	});
 
 	// An expired reservation was released server-side — there is no pending
 	// ticket left to "Resume Payment" on, so it gets its own message.
@@ -98,9 +103,13 @@ export function createCheckoutMachinery<TResponse extends ReserveResponseLike>(
 	 * (when provided) refreshes any "Resume Payment" UI, and a retryable error
 	 * is surfaced.
 	 */
-	async function withCheckoutSessionUrl(data: TResponse, fingerprint: string): Promise<TResponse> {
+	async function withCheckoutSessionUrl(
+		data: TResponse,
+		fingerprint: string,
+		answers?: SentAnswers
+	): Promise<TResponse> {
 		if (data.requires_payment && data.reservation_id) {
-			reservationRetry.remember(data.reservation_id, fingerprint);
+			reservationRetry.remember(data.reservation_id, fingerprint, answers);
 		}
 		try {
 			const checkoutUrl = await resolveCheckoutUrl(data, kind);
@@ -108,7 +117,7 @@ export function createCheckoutMachinery<TResponse extends ReserveResponseLike>(
 		} catch (error) {
 			if (error instanceof CheckoutSessionError) {
 				if (error.expired) {
-					reservationRetry.clear();
+					reservationRetry.release();
 				}
 				if (onSessionFailure) {
 					await onSessionFailure();

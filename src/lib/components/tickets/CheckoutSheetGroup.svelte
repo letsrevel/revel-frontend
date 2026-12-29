@@ -10,6 +10,8 @@
 	import { Label } from '$lib/components/ui/label';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { Info } from '@lucide/svelte';
+	import CheckboxAnswers from '$lib/components/common/CheckboxAnswers.svelte';
+	import type { SheetCheckboxes } from './sheet-checkboxes.svelte';
 	import GuestNameInputs from './GuestNameInputs.svelte';
 	import PwycInput from './PwycInput.svelte';
 	import CancellationPolicySummary from './CancellationPolicySummary.svelte';
@@ -59,6 +61,9 @@
 		 * `group.tier.payment_method !== 'online'` in addition to `isGuest`. */
 		isGuest: boolean;
 		onPwycKeydown: (e: KeyboardEvent) => void;
+		/** Marks and locked answers of this group's checkboxes. */
+		checkboxes?: SheetCheckboxes;
+		isAuthenticated?: boolean;
 	}
 
 	const {
@@ -71,7 +76,9 @@
 		discountedPrice,
 		registry,
 		isGuest,
-		onPwycKeydown
+		onPwycKeydown,
+		checkboxes,
+		isAuthenticated = !isGuest
 	}: Props = $props();
 
 	// Group tickets: `guestNames` is indexed per PERSON (quantity groups x people).
@@ -286,6 +293,21 @@
 			</Alert>
 		{/if}
 	{/if}
+
+	<CheckboxAnswers
+		legend={m['checkboxes.legendTier']({ tierName: group.tier.name })}
+		boxes={group.tier.checkboxes ?? []}
+		ticks={group.checkboxTicks ?? {}}
+		errorIds={checkboxes?.tierErrors(group.tier.id)}
+		locked={checkboxes?.locked?.tiers[group.tier.id]}
+		lockedReason={isAuthenticated ? m['checkboxes.lockedUser']() : m['checkboxes.lockedGuest']()}
+		disabled={isProcessing}
+		idPrefix="cart-tier-{group.tier.id}-checkbox"
+		onToggle={(id, accepted) => {
+			cart.toggleTierCheckbox(group.tier.id, id, accepted);
+			if (accepted) checkboxes?.unmarkTier(group.tier.id, id);
+		}}
+	/>
 
 	<!-- Cancellation & refund terms (#931). The buyer agrees to these at
 	     purchase — the policy is snapshotted onto the ticket — so they have to

@@ -17,19 +17,25 @@ import type {
 	CheckoutGroupSchema,
 	MultiTierCheckoutPayload,
 	BatchCheckoutResponse,
-	BuyerBillingInfoSchema
+	BuyerBillingInfoSchema,
+	CheckboxAnswerInput
 } from '$lib/api/generated/types.gen';
+import { CheckboxRefusedError } from '$lib/utils/checkbox-answers';
+import type { SentAnswers } from '$lib/utils/checkout-session';
+import { sentAnswersOf } from '../tickets/cart-payload';
 import { createCheckoutMachinery } from './cart-checkout-machinery';
 import * as m from '$lib/paraglide/messages.js';
 import { toast } from 'svelte-sonner';
 import { CheckoutRefusedError, checkoutError, checkoutRefusedError } from './checkout-error';
-import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
+import { extractApiErrorDetail, isCheckboxError } from '$lib/utils/api-error-detail';
 import { readAttributionFromCurrentUrl } from '$lib/utils/attribution';
 
 export interface CartCheckoutParams {
 	items: CheckoutGroupSchema[];
 	discountCode?: string;
 	billingInfo?: BuyerBillingInfoSchema;
+	/** Answers to the event's checkboxes; absent when the event has none. */
+	checkboxes?: CheckboxAnswerInput[];
 }
 
 /** Dependencies the cart checkout controller needs from the host component. */
@@ -43,6 +49,8 @@ export interface CartCheckoutDeps {
 	setShowMyTicketModal: (open: boolean) => void;
 	/** Called after any fully-successful purchase (clear the cart). */
 	onPurchaseComplete: () => void;
+	/** The server dropped the reservation that held these checkbox answers. */
+	onAnswersReleased?: (answers: SentAnswers) => void;
 }
 
 /**
@@ -56,6 +64,9 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 	const { eventId, queryClient, refreshUserStatus, setShowMyTicketModal, onPurchaseComplete } =
 		deps;
 
+	// Checkbox answers of the held reservation: the buyer cannot change these.
+	let lockedAnswers = $state.raw<SentAnswers | null>(null);
+
 	// Shared reserve → checkout-session machinery (see cart-checkout-machinery.ts):
 	// resume/reserve/session-chaining semantics are byte-identical to before this
 	// was extracted, just no longer defined inline. On a retryable session
@@ -66,7 +77,9 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 			eventId,
 			queryClient,
 			kind: 'user',
-			onSessionFailure: refreshUserStatus
+			onSessionFailure: refreshUserStatus,
+			onLockChange: (answers) => (lockedAnswers = answers),
+			onReleased: deps.onAnswersReleased
 		});
 
 	/**
@@ -132,13 +145,16 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 				// Campaign tags read off the URL at reserve time — never stored anywhere
 				// (#880). Not part of the resume fingerprint: a resumed reservation was
 				// already stamped at first reserve.
-				attribution: readAttributionFromCurrentUrl()
+				attribution: readAttributionFromCurrentUrl(),
+				...(params.checkboxes ? { checkboxes: params.checkboxes } : {})
 			};
 			const response = await eventpublicticketsMultiTierCheckout({
 				path: { event_id: eventId },
 				body
 			});
 			if (response.error) {
+				// Before every status rule: these codes share statuses with other bodies.
+				if (isCheckboxError(response.error)) throw new CheckboxRefusedError(response.error);
 				const status = response.response?.status;
 				if (status === 404) {
 					// Stale cart: a tier vanished or became invisible (spec §5).
@@ -157,7 +173,8 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 				if (status === 422) throw checkoutRefusedError(response.error);
 				throw checkoutError(response.error, m['cart.checkoutFailed']());
 			}
-			return withCheckoutSessionUrl(response.data, fingerprint);
+			const answers = sentAnswersOf(params.items, params.checkboxes);
+			return withCheckoutSessionUrl(response.data, fingerprint, answers);
 		},
 		onSuccess: handleCheckoutSuccess,
 		onError: (error: Error) => {
@@ -165,6 +182,8 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 			// role="alert" on every path (the direct "Buy" opens the sheet for
 			// it), so a toast on top would only announce it twice.
 			if (error instanceof CheckoutRefusedError) return;
+			// The sheet shows a checkbox refusal at the boxes.
+			if (error instanceof CheckboxRefusedError) return;
 			toast.error(m['cart.checkoutFailed'](), { description: error.message, duration: 6000 });
 		}
 	}));
@@ -188,6 +207,14 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 		wouldResume: (params: CartCheckoutParams): boolean => {
 			const fingerprint = JSON.stringify(params); // must match mutationFn's fingerprint exactly
 			return reservationRetry.wouldResume(fingerprint);
+		},
+		get lockedAnswers() {
+			return lockedAnswers;
+		},
+		/** The buyer cancelled the reservation: unlock its answers. */
+		releaseAnswers: (): void => {
+			// Without boxes the handle stays: the next attempt finds out by itself.
+			if (lockedAnswers) reservationRetry.release();
 		},
 		get isPending() {
 			return checkoutCartMutation.isPending;

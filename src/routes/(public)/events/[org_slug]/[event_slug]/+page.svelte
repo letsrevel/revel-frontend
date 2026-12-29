@@ -273,7 +273,8 @@
 		},
 		setShowMyTicketModal: (open) => {
 			showMyTicketModal = open;
-		}
+		},
+		onReservationCancelled: () => purchaseFlow.releaseReservation()
 	});
 
 	// BE #902 populates event_remaining on BOTH my-status shapes (status AND
@@ -291,7 +292,8 @@
 	const cart = new EventCart({
 		remainingFor: (tierId) => tierRemainingTickets?.find((t) => t.tier_id === tierId),
 		eventRemaining: () => eventRemaining,
-		eventMaxTicketsPerUser: () => event.max_tickets_per_user ?? null
+		eventMaxTicketsPerUser: () => event.max_tickets_per_user ?? null,
+		eventCheckboxes: () => event.checkboxes
 	});
 
 	// Cart-lifetime seat-hold ownership (#853 PR 3): one SeatHoldController per
@@ -331,6 +333,10 @@
 		refreshUserStatus,
 		setShowMyTicketModal: (open) => {
 			showMyTicketModal = open;
+		},
+		onCheckboxesReloaded: (loaded) => {
+			event.checkboxes = loaded.event;
+			for (const tier of ticketTiers) tier.checkboxes = loaded.tiers[tier.id] ?? tier.checkboxes;
 		}
 	});
 	// After purchaseFlow: the gate reads the same live auth value as the checkout sheet.
@@ -671,6 +677,7 @@
 		wouldResume={purchaseFlow.wouldResumeGuestCheckout}
 		buyerName={ticketHolderDefaultName}
 		onChooseAnotherTier={handleGetTicketsClick}
+		checkboxes={purchaseFlow.checkboxes}
 	/>
 {/if}
 

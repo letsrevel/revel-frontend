@@ -1,0 +1,497 @@
+/**
+ * The buyer's checkboxes through the whole checkout (#1610): the purchase flow,
+ * both controllers and the sheet. Only the API client is a mock.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, waitFor, cleanup } from '@testing-library/svelte';
+import { userEvent } from '@testing-library/user-event';
+import { QueryClient } from '@tanstack/svelte-query';
+import type { ComponentProps } from 'svelte';
+import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
+import CartCheckoutHarness from './CartCheckoutHarness.test.svelte';
+import type { TierSchemaWithId } from '$lib/types/tickets';
+import type { CheckboxSchema } from '$lib/api/generated/types.gen';
+import * as m from '$lib/paraglide/messages.js';
+
+const sdk = vi.hoisted(() => ({
+	eventpublicticketsMultiTierCheckout: vi.fn(),
+	eventpublicguestGuestMultiTierCheckout: vi.fn(),
+	eventpublicticketsCheckoutSession: vi.fn(),
+	eventpublicguestGuestCheckoutSession: vi.fn(),
+	seriespassSeriesPassCheckoutSession: vi.fn(),
+	eventpublicdetailsGetEvent: vi.fn(),
+	eventpublicticketsListTiers: vi.fn(),
+	eventpublicdiscoveryCancelCheckout: vi.fn(),
+	eventpublicdiscoveryResumeCheckout: vi.fn(),
+	eventpublicattendanceGetMyEventStatus: vi.fn()
+}));
+vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
+	...sdk
+}));
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn() }));
+vi.mock('svelte-sonner', () => ({ toast }));
+const invalidateAll = vi.hoisted(() => vi.fn());
+vi.mock('$app/navigation', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$app/navigation')>()),
+	invalidateAll
+}));
+
+const auth = $state({ isAuthenticated: false });
+vi.mock('$lib/stores/auth.svelte', () => ({
+	authStore: {
+		get isAuthenticated() {
+			return auth.isAuthenticated;
+		},
+		accessToken: null,
+		user: null
+	}
+}));
+
+const box = (id: string, required = true): CheckboxSchema => ({ id, text: `Rule ${id}`, required });
+
+const tier = (checkboxes: CheckboxSchema[] = [box('t1')]): TierSchemaWithId => ({
+	id: 'tier-1',
+	event_id: 'event-1',
+	name: 'Entry',
+	price: '10.00',
+	currency: 'EUR',
+	total_available: null,
+	seat_assignment_mode: 'none',
+	payment_method: 'online',
+	checkboxes
+});
+
+type HarnessApi = Parameters<ComponentProps<typeof CartCheckoutHarness>['onReady']>[0];
+
+interface Setup {
+	isAuthenticated?: boolean;
+	eventBoxes?: CheckboxSchema[];
+	tierBoxes?: CheckboxSchema[];
+}
+
+function renderHarness({
+	isAuthenticated = true,
+	eventBoxes = [box('e1')],
+	tierBoxes = [box('t1')]
+}: Setup): HarnessApi {
+	auth.isAuthenticated = isAuthenticated;
+	const client = new QueryClient({
+		defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
+	});
+	let api: HarnessApi | undefined;
+	render(QueryClientTestWrapper, {
+		props: {
+			client,
+			component: CartCheckoutHarness,
+			componentProps: {
+				isAuthenticated,
+				eventBoxes,
+				tiers: [tier(tierBoxes)],
+				onReady: (ready: HarnessApi) => (api = ready)
+			}
+		}
+	});
+	if (!api) throw new Error('harness not ready');
+	return api;
+}
+
+/** Two tickets in the cart, the sheet open, the guest's identity filled. */
+async function openSheet(setup: Setup = {}) {
+	const api = renderHarness(setup);
+	api.cart.setQuantity(api.tiers[0], 2);
+	if (setup.isAuthenticated === false) {
+		api.flow.guestIdentity.email = 'guest@example.com';
+		api.flow.guestIdentity.firstName = 'Ada';
+		api.flow.guestIdentity.lastName = 'Lovelace';
+	}
+	await api.flow.handleCartBuy();
+	await screen.findByRole('dialog');
+	return api;
+}
+
+const eventBox = () => screen.getByRole('checkbox', { name: 'Rule e1' });
+const tierBox = () => screen.getByRole('checkbox', { name: 'Rule t1' });
+const payButton = () => screen.getByRole('button', { name: m['cartSheet.payNow']() });
+
+async function tickAllAndPay(user: ReturnType<typeof userEvent.setup>) {
+	await user.click(tierBox());
+	await user.click(eventBox());
+	await user.click(payButton());
+}
+
+const refusal = (code: string, ids: string[] = [], status = 400) => ({
+	error: { detail: 'Server says no.', code, checkbox_ids: ids },
+	response: { status }
+});
+
+function reloadReturns(eventBoxes: CheckboxSchema[], tierBoxes: CheckboxSchema[]) {
+	sdk.eventpublicdetailsGetEvent.mockResolvedValue({ data: { checkboxes: eventBoxes } });
+	sdk.eventpublicticketsListTiers.mockResolvedValue({
+		data: [{ id: 'tier-1', price: '99.00', checkboxes: tierBoxes }]
+	});
+}
+
+const reserved = { data: { requires_payment: true, reservation_id: 'res-1' } };
+const sessionFails = (status: number) => ({ error: { detail: 'no' }, response: { status } });
+
+beforeEach(() => {
+	vi.clearAllMocks();
+});
+afterEach(cleanup);
+
+describe.each([
+	['account', true, sdk.eventpublicticketsMultiTierCheckout],
+	['guest', false, sdk.eventpublicguestGuestMultiTierCheckout]
+] as const)('checkout with checkboxes (%s)', (_who, isAuthenticated, checkout) => {
+	const bodyOf = (call = 0) => checkout.mock.calls[call][0].body;
+
+	it.each([
+		['event boxes only', [box('e1')], []],
+		['tier boxes only', [], [box('t1')]]
+	])('direct "Buy" opens the sheet with %s', async (_name, eventBoxes, tierBoxes) => {
+		const api = renderHarness({ isAuthenticated, eventBoxes, tierBoxes });
+		api.cart.setQuantity(api.tiers[0], 1);
+		await api.flow.handleCartBuy();
+		await screen.findByRole('dialog');
+		expect(screen.getByRole('checkbox', { name: /^Rule/ })).not.toBeChecked();
+		expect(checkout).not.toHaveBeenCalled();
+	});
+
+	it('marks a missing tick, moves the focus to the first and sends nothing', async () => {
+		const user = userEvent.setup();
+		await openSheet({ isAuthenticated });
+
+		expect(payButton()).toBeEnabled();
+		await user.click(payButton());
+
+		expect(tierBox()).toHaveAttribute('aria-invalid', 'true');
+		expect(eventBox()).toHaveAttribute('aria-invalid', 'true');
+		await waitFor(() => expect(tierBox()).toHaveFocus());
+		expect(checkout).not.toHaveBeenCalled();
+
+		await user.click(tierBox());
+		expect(tierBox()).not.toHaveAttribute('aria-invalid');
+		await user.click(payButton());
+		await waitFor(() => expect(eventBox()).toHaveFocus());
+		expect(checkout).not.toHaveBeenCalled();
+	});
+
+	it('Enter in a PWYC field marks the missing tick and sends nothing', async () => {
+		const user = userEvent.setup();
+		const api = renderHarness({ isAuthenticated });
+		api.tiers[0].price_type = 'pwyc';
+		api.cart.setQuantity(api.tiers[0], 1);
+		api.cart.setPwycAmount('tier-1', '10');
+		if (!isAuthenticated) {
+			Object.assign(api.flow.guestIdentity, { email: 'g@example.com', firstName: 'Ada' });
+			api.flow.guestIdentity.lastName = 'Lovelace';
+		}
+		await api.flow.handleCartBuy();
+		await screen.findByRole('dialog');
+
+		await user.type(screen.getByRole('textbox', { name: /amount/i }), '{Enter}');
+
+		await waitFor(() => expect(tierBox()).toHaveFocus());
+		expect(tierBox()).toHaveAttribute('aria-invalid', 'true');
+		expect(checkout).not.toHaveBeenCalled();
+	});
+
+	it('sends the ticks of the event and of the tier', async () => {
+		const user = userEvent.setup();
+		checkout.mockResolvedValue({ data: {} });
+		await openSheet({ isAuthenticated, tierBoxes: [box('t1'), box('t2', false)] });
+
+		await tickAllAndPay(user);
+
+		await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1));
+		expect(bodyOf().checkboxes).toEqual([{ id: 'e1', accepted: true }]);
+		expect(bodyOf().items[0].checkboxes).toEqual([
+			{ id: 't1', accepted: true },
+			{ id: 't2', accepted: false }
+		]);
+	});
+
+	it('sends no key at all without checkboxes', async () => {
+		checkout.mockResolvedValue({ data: {} });
+		const api = renderHarness({ isAuthenticated, eventBoxes: [], tierBoxes: [] });
+		api.cart.setQuantity(api.tiers[0], 1);
+		if (!isAuthenticated) api.flow.guestIdentity.email = 'guest@example.com';
+		await api.flow.handleSheetConfirm({ discountCode: '', billingInfo: null });
+		expect(Object.keys(bodyOf())).not.toContain('checkboxes');
+		expect(Object.keys(bodyOf().items[0])).toEqual(['tier_id', 'tickets']);
+	});
+
+	// 403, 404 and 422 have their own meaning: the code must win over each.
+	it.each([400, 409, 403, 404, 422])(
+		'"checkbox_required" (status %i) with nothing left to mark: the server text, no toast',
+		async (status) => {
+			const user = userEvent.setup();
+			checkout.mockResolvedValue(refusal('checkbox_required', ['t1'], status));
+			await openSheet({ isAuthenticated });
+
+			await tickAllAndPay(user);
+			await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1));
+
+			// The server wants a tick that this page has: nothing to mark, so say why.
+			expect(await screen.findByText('Server says no.')).toBeInTheDocument();
+			expect(sdk.eventpublicdetailsGetEvent).not.toHaveBeenCalled();
+			expect(toast.error).not.toHaveBeenCalled();
+			expect(invalidateAll).not.toHaveBeenCalled();
+		}
+	);
+
+	it('marks the named box that has no tick', async () => {
+		checkout.mockResolvedValue(refusal('checkbox_required', ['e1']));
+		const api = await openSheet({ isAuthenticated });
+		api.cart.toggleTierCheckbox('tier-1', 't1', true);
+		// Past the sheet's own gate, as a client with a wrong state would be.
+		await api.flow.handleSheetConfirm({ discountCode: '', billingInfo: null });
+
+		await waitFor(() => expect(eventBox()).toHaveFocus());
+		expect(eventBox()).toHaveAttribute('aria-invalid', 'true');
+		expect(tierBox()).not.toHaveAttribute('aria-invalid');
+		expect(screen.queryByText('Server says no.')).not.toBeInTheDocument();
+	});
+
+	it.each([400, 409])(
+		'"checkbox_changed" (status %i): loads again, unticks all, keeps the cart',
+		async (status) => {
+			const user = userEvent.setup();
+			checkout.mockResolvedValue(refusal('checkbox_changed', ['t1'], status));
+			reloadReturns([box('e1')], [box('t1')]);
+			const api = await openSheet({ isAuthenticated });
+			api.cart.setGuestName('tier-1', 0, 'Grace');
+
+			await tickAllAndPay(user);
+
+			expect(await screen.findByText(m['checkboxes.changed']())).toHaveAttribute('role', 'alert');
+			expect(tierBox()).not.toBeChecked();
+			expect(eventBox()).not.toBeChecked();
+			expect(api.cart.quantityFor('tier-1')).toBe(2);
+			expect(api.cart.groups[0].guestNames[0]).toBe('Grace');
+			expect(api.cart.groups[0].tier.price).toBe('10.00');
+			expect(sdk.eventpublicdetailsGetEvent).toHaveBeenCalledWith(
+				expect.objectContaining({ headers: { 'X-Event-Token': 'invite-token' } })
+			);
+			expect(toast.error).not.toHaveBeenCalled();
+			expect(invalidateAll).not.toHaveBeenCalled();
+		}
+	);
+
+	it('an unknown id: loads again, keeps the ticks, adds none and marks the new box', async () => {
+		const user = userEvent.setup();
+		checkout.mockResolvedValue(refusal('checkbox_required', ['new']));
+		reloadReturns([box('e1'), box('new')], [box('t1')]);
+		const api = await openSheet({ isAuthenticated });
+
+		await tickAllAndPay(user);
+
+		expect(await screen.findByText(m['checkboxes.updated']())).toBeInTheDocument();
+		expect(tierBox()).toBeChecked();
+		expect(eventBox()).toBeChecked();
+		const added = screen.getByRole('checkbox', { name: 'Rule new' });
+		expect(added).not.toBeChecked();
+		expect(added).toHaveAttribute('aria-invalid', 'true');
+		await waitFor(() => expect(added).toHaveFocus());
+		// The page's copies have the new boxes: a tier added later gets them.
+		expect(api.event.checkboxes?.map((b) => b.id)).toEqual(['e1', 'new']);
+		expect(api.tiers[0].checkboxes?.map((b) => b.id)).toEqual(['t1']);
+	});
+
+	it('shows the server text for "checkbox_duplicate"', async () => {
+		const user = userEvent.setup();
+		checkout.mockResolvedValue(refusal('checkbox_duplicate', ['t1']));
+		await openSheet({ isAuthenticated });
+
+		await tickAllAndPay(user);
+
+		expect(await screen.findByText('Server says no.')).toBeInTheDocument();
+		expect(sdk.eventpublicdetailsGetEvent).not.toHaveBeenCalled();
+		expect(toast.error).not.toHaveBeenCalled();
+	});
+
+	it('a failed reload changes nothing, and the next try loads again', async () => {
+		const user = userEvent.setup();
+		checkout.mockResolvedValue(refusal('checkbox_changed'));
+		sdk.eventpublicdetailsGetEvent.mockResolvedValue({ error: { detail: 'down' } });
+		sdk.eventpublicticketsListTiers.mockResolvedValue({ data: [] });
+		const api = await openSheet({ isAuthenticated });
+
+		await tickAllAndPay(user);
+
+		expect(await screen.findByText(m['checkboxes.reloadFailed']())).toBeInTheDocument();
+		expect(tierBox()).toBeChecked();
+		expect(eventBox()).toBeChecked();
+
+		reloadReturns([box('e1')], [box('t1')]);
+		await waitFor(() => expect(api.flow.isProcessing).toBe(false));
+		await user.click(await screen.findByRole('button', { name: m['cartSheet.payNow']() }));
+		expect(await screen.findByText(m['checkboxes.changed']())).toBeInTheDocument();
+	});
+
+	it('a late reload writes nothing into a cart that was emptied', async () => {
+		const user = userEvent.setup();
+		checkout.mockResolvedValue(refusal('checkbox_changed'));
+		let answer: (value: unknown) => void = () => undefined;
+		sdk.eventpublicdetailsGetEvent.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+		sdk.eventpublicticketsListTiers.mockResolvedValue({ data: [] });
+		const api = await openSheet({ isAuthenticated });
+		await tickAllAndPay(user);
+		await waitFor(() => expect(sdk.eventpublicdetailsGetEvent).toHaveBeenCalled());
+		expect(api.flow.isProcessing).toBe(true);
+
+		api.cart.clear();
+		api.cart.setQuantity(api.tiers[0], 1);
+		api.cart.toggleTierCheckbox('tier-1', 't1', true);
+		answer({ data: { checkboxes: [box('late')] } });
+
+		await waitFor(() => expect(api.flow.isProcessing).toBe(false));
+		expect(api.cart.groups[0].checkboxTicks).toEqual({ t1: true });
+		expect(api.event.checkboxes?.map((b) => b.id)).toEqual(['e1']);
+		expect(api.flow.checkboxes.notice).toBeNull();
+	});
+});
+
+describe.each([
+	['account', true, sdk.eventpublicticketsMultiTierCheckout, sdk.eventpublicticketsCheckoutSession],
+	[
+		'guest',
+		false,
+		sdk.eventpublicguestGuestMultiTierCheckout,
+		sdk.eventpublicguestGuestCheckoutSession
+	]
+] as const)('a held payment (%s)', (_who, isAuthenticated, checkout, session) => {
+	const reason = () =>
+		isAuthenticated ? m['checkboxes.lockedUser']() : m['checkboxes.lockedGuest']();
+
+	async function failedPayment(sessionResult: unknown = sessionFails(500)) {
+		const user = userEvent.setup();
+		checkout.mockResolvedValue(reserved);
+		session.mockResolvedValue(sessionResult);
+		const api = await openSheet({ isAuthenticated, tierBoxes: [box('t1'), box('t2', false)] });
+		await tickAllAndPay(user);
+		await waitFor(() => expect(session).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(api.flow.isProcessing).toBe(false));
+		return { user, api };
+	}
+
+	it('locks the sent answers and keeps the same reservation', async () => {
+		const { user } = await failedPayment();
+
+		const locked = tierBox();
+		expect(locked).toHaveAttribute('aria-disabled', 'true');
+		expect(locked).toHaveAccessibleDescription(expect.stringContaining(reason()));
+		await user.click(locked);
+		expect(locked).toBeChecked();
+
+		await user.click(payButton());
+		await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+		expect(checkout).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows and sends the sent ticks again after the way back from Stripe', async () => {
+		const { user, api } = await failedPayment({ data: { checkout_url: '#stripe' } });
+		// The redirect emptied the cart; the page cache brings the page back.
+		await waitFor(() => expect(api.cart.isEmpty).toBe(true));
+
+		api.cart.setQuantity(api.tiers[0], 2);
+		await api.flow.handleCartBuy();
+		await screen.findByRole('dialog');
+
+		expect(tierBox()).toBeChecked();
+		expect(eventBox()).toBeChecked();
+		expect(screen.getByRole('checkbox', { name: 'Rule t2' })).not.toBeChecked();
+		await user.click(payButton());
+		await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+		// Same fingerprint: the ticks alone never start a second reservation.
+		expect(checkout).toHaveBeenCalledTimes(1);
+	});
+
+	it('unlocks and unticks when the server says that the reservation is gone', async () => {
+		const { user, api } = await failedPayment();
+		session.mockResolvedValue(sessionFails(404));
+
+		await user.click(payButton());
+
+		await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+		await waitFor(() => expect(api.flow.isProcessing).toBe(false));
+		// The old ticks never start a new reservation.
+		expect(checkout).toHaveBeenCalledTimes(1);
+		expect(await screen.findByText(m['eventPage.paymentStartFailedExpired']())).toBeInTheDocument();
+		expect(api.flow.checkboxes.locked).toBeNull();
+		expect(tierBox()).not.toHaveAttribute('aria-disabled');
+		expect(tierBox()).not.toBeChecked();
+		expect(eventBox()).not.toBeChecked();
+
+		// Another "Pay" asks for the ticks first.
+		await user.click(payButton());
+		expect(tierBox()).toHaveAttribute('aria-invalid', 'true');
+		expect(checkout).toHaveBeenCalledTimes(1);
+	});
+
+	it('unlocks when the new reservation expires before the payment starts', async () => {
+		const { api } = await failedPayment(sessionFails(404));
+		expect(api.flow.checkboxes.locked).toBeNull();
+		expect(tierBox()).not.toBeChecked();
+	});
+
+	if (isAuthenticated) {
+		it('unlocks and unticks when the buyer cancels the reservation', async () => {
+			sdk.eventpublicdiscoveryCancelCheckout.mockResolvedValue({ data: {} });
+			sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue({ data: null });
+			const { api } = await failedPayment();
+
+			api.tickets.handleCancelReservation('payment-1');
+
+			await waitFor(() => expect(api.flow.checkboxes.locked).toBeNull());
+			expect(tierBox()).not.toBeChecked();
+			expect(eventBox()).not.toBeChecked();
+		});
+	}
+});
+
+// Only an account has a direct "Buy": a guest always goes through the sheet.
+describe('direct "Buy" refused', () => {
+	it('a refused direct "Buy" opens the sheet with the new box marked', async () => {
+		sdk.eventpublicticketsMultiTierCheckout.mockResolvedValue(refusal('checkbox_required', ['e1']));
+		reloadReturns([box('e1')], []);
+		const api = renderHarness({ isAuthenticated: true, eventBoxes: [], tierBoxes: [] });
+		api.cart.setQuantity(api.tiers[0], 1);
+
+		await api.flow.handleCartBuy();
+
+		await screen.findByRole('dialog');
+		await waitFor(() => expect(eventBox()).toHaveFocus());
+		expect(eventBox()).toHaveAttribute('aria-invalid', 'true');
+		expect(screen.getByText(m['checkboxes.updated']())).toBeInTheDocument();
+		expect(toast.error).not.toHaveBeenCalled();
+	});
+});
+
+describe('sign-in in the page', () => {
+	it('removes the ticks with the cart', async () => {
+		const user = userEvent.setup();
+		const api = await openSheet({ isAuthenticated: false });
+		await user.click(eventBox());
+
+		auth.isAuthenticated = true;
+
+		await waitFor(() => expect(api.cart.isEmpty).toBe(true));
+		expect(api.cart.eventTicks).toEqual({});
+	});
+});
+
+describe('the sheet', () => {
+	it('clears the notice and the marks when it closes', async () => {
+		const user = userEvent.setup();
+		const api = await openSheet();
+		await user.click(payButton());
+		api.flow.checkboxes.notice = 'Changed.';
+
+		api.flow.showCheckoutSheet = false;
+
+		await waitFor(() => expect(api.flow.checkboxes.notice).toBeNull());
+		expect(api.flow.checkboxes.hasMarks).toBe(false);
+	});
+});

@@ -14,6 +14,7 @@ import {
 	eventpublicguestGuestCheckoutSession,
 	seriespassSeriesPassCheckoutSession
 } from '$lib/api';
+import type { CheckboxTicks } from '$lib/utils/checkbox-answers';
 import { extractErrorMessage } from '$lib/utils/errors';
 
 /** Which checkout-session endpoint to hit (they differ by auth and URL). */
@@ -93,6 +94,20 @@ export async function createCheckoutSession(
 	return response.data.checkout_url;
 }
 
+/** The checkbox answers that a reservation was made with. Ids and ticks only. */
+export interface SentAnswers {
+	event: CheckboxTicks;
+	/** By tier id. */
+	tiers: Record<string, CheckboxTicks>;
+}
+
+export interface ReservationRetryHooks {
+	/** The answers of the held reservation changed; `null` = nothing is locked. */
+	onLockChange?: (answers: SentAnswers | null) => void;
+	/** The server says that the reservation with these answers is gone. */
+	onReleased?: (answers: SentAnswers) => void;
+}
+
 /**
  * Tracks a reservation whose session step is pending or failed, so that an
  * IDENTICAL retry replays only the (idempotent) session call instead of
@@ -104,20 +119,42 @@ export async function createCheckoutSession(
  * resume the old reservation (it was priced/snapshotted at reserve time), so
  * a mismatch drops the handle and the caller reserves afresh — the stale
  * reservation is reclaimed server-side on expiry.
+ *
+ * A reservation with checkbox answers keeps them next to the handle, in memory
+ * only. The buyer cannot change those answers while the handle is held, so the
+ * handle also survives a successful `resume` (the buyer can come back from
+ * Stripe again).
  */
-export function createReservationRetry(kind: CheckoutSessionKind) {
-	let held: { reservationId: string; fingerprint: string } | null = null;
+export function createReservationRetry(
+	kind: CheckoutSessionKind,
+	hooks: ReservationRetryHooks = {}
+) {
+	let held: { reservationId: string; fingerprint: string; answers?: SentAnswers } | null = null;
+
+	function drop(): void {
+		const locked = !!held?.answers;
+		held = null;
+		if (locked) hooks.onLockChange?.(null);
+	}
+
+	/** The server says that the held reservation is gone (404, or cancelled). */
+	function release(): void {
+		const answers = held?.answers;
+		drop();
+		if (answers) hooks.onReleased?.(answers);
+	}
 
 	return {
 		/** Record a reservation the moment the reserve step returns it. */
-		remember(reservationId: string, fingerprint: string): void {
-			held = { reservationId, fingerprint };
+		remember(reservationId: string, fingerprint: string, answers?: SentAnswers): void {
+			held = { reservationId, fingerprint, answers };
+			hooks.onLockChange?.(answers ?? null);
 		},
 
 		/** Drop the handle (e.g. when the owning dialog closes). */
-		clear(): void {
-			held = null;
-		},
+		clear: drop,
+
+		release,
 
 		/**
 		 * Pure peek: would `resume(fingerprint)` attempt to resume this handle?
@@ -138,21 +175,26 @@ export function createReservationRetry(kind: CheckoutSessionKind) {
 		 *
 		 * @throws CheckoutSessionError on a still-retryable session failure
 		 *         (the handle is kept for the next attempt).
+		 *         Also when a reservation with checkbox answers is gone (`expired`):
+		 *         the boxes are then unticked and the buyer answers again.
 		 */
 		async resume(fingerprint: string): Promise<string | null> {
 			if (!held) return null;
 			if (held.fingerprint !== fingerprint) {
-				held = null;
+				drop();
 				return null;
 			}
 			try {
 				const checkoutUrl = await createCheckoutSession(kind, held.reservationId);
-				held = null;
+				if (!held?.answers) held = null;
 				return checkoutUrl;
 			} catch (error) {
 				if (error instanceof CheckoutSessionError && error.expired) {
-					held = null;
-					return null;
+					// With answers, a new reservation needs new ticks: stop here, so that
+					// the old ones are never sent again without the buyer.
+					const hadAnswers = !!held?.answers;
+					release();
+					if (!hadAnswers) return null;
 				}
 				throw error;
 			}

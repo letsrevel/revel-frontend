@@ -277,3 +277,61 @@ describe('createReservationRetry', () => {
 		expect(eventpublicguestGuestCheckoutSession).not.toHaveBeenCalled();
 	});
 });
+
+describe('a held reservation with checkbox answers', () => {
+	const answers = { event: { e1: true }, tiers: {} };
+	const ok = { data: { checkout_url: 'https://stripe.test/s/abc' }, response: { status: 200 } };
+	const gone = { error: { detail: 'gone' }, response: { status: 404 } };
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+	});
+
+	function held(withAnswers = true) {
+		const hooks = { onLockChange: vi.fn(), onReleased: vi.fn() };
+		const retry = createReservationRetry('user', hooks);
+		retry.remember(RESERVATION_ID, 'fp', withAnswers ? answers : undefined);
+		return { retry, hooks };
+	}
+
+	it('keeps the handle and the lock after a resume, for the way back from Stripe', async () => {
+		mockResult(eventpublicticketsCheckoutSession, ok);
+		const { retry, hooks } = held();
+		await retry.resume('fp');
+		expect(retry.wouldResume('fp')).toBe(true);
+		expect(hooks.onLockChange).toHaveBeenLastCalledWith(answers);
+		expect(hooks.onReleased).not.toHaveBeenCalled();
+	});
+
+	it('drops the handle after a resume when there are no answers, as before', async () => {
+		mockResult(eventpublicticketsCheckoutSession, ok);
+		const { retry } = held(false);
+		await retry.resume('fp');
+		expect(retry.wouldResume('fp')).toBe(false);
+	});
+
+	it('releases on a 404, and does not ask for a new reservation with the old ticks', async () => {
+		mockResult(eventpublicticketsCheckoutSession, gone);
+		const { retry, hooks } = held();
+		await expect(retry.resume('fp')).rejects.toMatchObject({ expired: true });
+		expect(hooks.onLockChange).toHaveBeenLastCalledWith(null);
+		expect(hooks.onReleased).toHaveBeenCalledWith(answers);
+	});
+
+	it('stays locked on a failure that can be retried', async () => {
+		mockResult(eventpublicticketsCheckoutSession, {
+			error: { detail: 'later' },
+			response: { status: 500 }
+		});
+		const { retry, hooks } = held();
+		await expect(retry.resume('fp')).rejects.toThrow(CheckoutSessionError);
+		expect(hooks.onLockChange).toHaveBeenCalledTimes(1);
+	});
+
+	it('unlocks without a release when other parameters replace the reservation', async () => {
+		const { retry, hooks } = held();
+		await expect(retry.resume('other')).resolves.toBeNull();
+		expect(hooks.onLockChange).toHaveBeenLastCalledWith(null);
+		expect(hooks.onReleased).not.toHaveBeenCalled();
+	});
+});

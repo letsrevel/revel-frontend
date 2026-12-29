@@ -20,6 +20,8 @@ export interface CheckoutControllerDeps {
 	setUserStatus: (status: UserEventStatus) => void;
 	/** Show / hide the "my ticket" modal. */
 	setShowMyTicketModal: (open: boolean) => void;
+	/** The buyer cancelled a reservation: its checkbox answers are free again. */
+	onReservationCancelled?: () => void;
 }
 
 /**
@@ -92,6 +94,8 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 			return response.data;
 		},
 		onSuccess: async () => {
+			deps.onReservationCancelled?.();
+
 			// Close the modal
 			setShowMyTicketModal(false);
 

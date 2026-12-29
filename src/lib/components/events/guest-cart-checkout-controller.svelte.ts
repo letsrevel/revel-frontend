@@ -13,12 +13,18 @@
 import { createMutation, type QueryClient } from '@tanstack/svelte-query';
 import { eventpublicguestGuestMultiTierCheckout } from '$lib/api';
 import type { GuestCheckoutResponseSchema, GuestMultiTierCheckoutPayload } from '$lib/api';
-import type { GuestCartCheckoutParams } from '../tickets/cart-payload';
+import { sentAnswersOf, type GuestCartCheckoutParams } from '../tickets/cart-payload';
+import { CheckboxRefusedError } from '$lib/utils/checkbox-answers';
+import type { SentAnswers } from '$lib/utils/checkout-session';
 import { createCheckoutMachinery } from './cart-checkout-machinery';
 import * as m from '$lib/paraglide/messages.js';
 import { toast } from 'svelte-sonner';
 import { CheckoutRefusedError, checkoutError, checkoutRefusedError } from './checkout-error';
-import { extractApiErrorDetail, isGuestActionError } from '$lib/utils/api-error-detail';
+import {
+	extractApiErrorDetail,
+	isCheckboxError,
+	isGuestActionError
+} from '$lib/utils/api-error-detail';
 import { getEligibilityRefusalMessage } from '$lib/utils/eligibility';
 import { readAttributionFromCurrentUrl } from '$lib/utils/attribution';
 
@@ -77,6 +83,7 @@ export function mapGuestCheckoutError(
 	status: number | undefined,
 	email?: string
 ): Error {
+	if (isCheckboxError(error)) return new CheckboxRefusedError(error);
 	if (status === 404) {
 		// Stale cart: a tier vanished or became invisible (spec §5).
 		return new Error(m['cart.staleCart'](), { cause: error });
@@ -133,7 +140,7 @@ export function mapGuestCheckoutError(
  * Resume fingerprint of a checkout attempt: the params minus the single-use
  * Turnstile token (a fresh token per attempt must not defeat resuming a held
  * reservation). Key order: items, email, first_name, last_name, discountCode,
- * billingInfo — always. mutationFn and wouldResume must both use this.
+ * billingInfo, checkboxes — always. mutationFn and wouldResume must both use this.
  */
 function fingerprintOf(params: GuestCartCheckoutParams): string {
 	const { turnstileToken: _token, resumeOnly: _resumeOnly, ...rest } = params;
@@ -163,6 +170,8 @@ export interface GuestCartCheckoutDeps {
 	/** Called on any 400 refusal; the host uses it to re-load the Turnstile site
 	 * key when the page rendered without one (backend still enforces the check). */
 	onBadRequest?: () => void;
+	/** The server dropped the reservation that held these checkbox answers. */
+	onAnswersReleased?: (answers: SentAnswers) => void;
 }
 
 /**
@@ -176,6 +185,9 @@ export interface GuestCartCheckoutDeps {
 export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 	const { eventId, eventToken, queryClient, onPurchaseComplete, onEmailConfirmationPending } = deps;
 
+	// Checkbox answers of the held reservation: the buyer cannot change these.
+	let lockedAnswers = $state.raw<SentAnswers | null>(null);
+
 	// Shared reserve → checkout-session machinery (see cart-checkout-machinery.ts).
 	// Guests have no "my status" to refresh on a retryable session failure, so
 	// `onSessionFailure` is omitted — the reservation-retry handle still lets an
@@ -184,7 +196,9 @@ export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 		createCheckoutMachinery<GuestCheckoutResponseSchema>({
 			eventId,
 			queryClient,
-			kind: 'guest'
+			kind: 'guest',
+			onLockChange: (answers) => (lockedAnswers = answers),
+			onReleased: deps.onAnswersReleased
 		});
 
 	/**
@@ -258,6 +272,7 @@ export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 				discount_code: params.discountCode || undefined,
 				billing_info: params.billingInfo || undefined,
 				attribution: readAttributionFromCurrentUrl(),
+				...(params.checkboxes ? { checkboxes: params.checkboxes } : {}),
 				...(params.turnstileToken ? { turnstile_token: params.turnstileToken } : {})
 			};
 			const response = await eventpublicguestGuestMultiTierCheckout({
@@ -266,6 +281,8 @@ export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 				...(eventToken ? { headers: { 'X-Event-Token': eventToken } } : {})
 			});
 			if (response.error) {
+				// Before every status rule: these codes share statuses with other bodies.
+				if (isCheckboxError(response.error)) throw new CheckboxRefusedError(response.error);
 				const status = response.response?.status;
 				if (status === 404) {
 					queryClient.invalidateQueries({ queryKey: ['event-status', eventId] });
@@ -273,7 +290,8 @@ export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 				if (status === 400) deps.onBadRequest?.();
 				throw mapGuestCheckoutError(response.error, status, params.email);
 			}
-			return withCheckoutSessionUrl(response.data, fingerprint);
+			const answers = sentAnswersOf(params.items, params.checkboxes);
+			return withCheckoutSessionUrl(response.data, fingerprint, answers);
 		},
 		onSuccess: (response, params) => handleCheckoutSuccess(response, params.email),
 		onError: (error: Error) => {
@@ -289,6 +307,8 @@ export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 			// role="alert" on every path (the direct "Buy" opens the sheet for
 			// it), so a toast on top would only announce it twice.
 			if (error instanceof CheckoutRefusedError) return;
+			// The sheet shows a checkbox refusal at the boxes.
+			if (error instanceof CheckboxRefusedError) return;
 			toast.error(m['cart.checkoutFailed'](), { description: error.message, duration: 6000 });
 		}
 	}));
@@ -313,6 +333,9 @@ export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 		wouldResume: (params: GuestCartCheckoutParams): boolean => {
 			const fingerprint = fingerprintOf(params);
 			return reservationRetry.wouldResume(fingerprint);
+		},
+		get lockedAnswers() {
+			return lockedAnswers;
 		},
 		get isPending() {
 			return checkoutCartMutation.isPending;
