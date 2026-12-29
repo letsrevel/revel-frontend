@@ -6403,8 +6403,9 @@ export const eventpublicattendanceBookmarkEvent = <ThrowOnError extends boolean 
  *
  * Allows users to join the event waitlist when the event is at capacity. Users will be
  * notified when spots become available. Returns 400 if the event doesn't have an open
- * waitlist, 409 if the event has available capacity (the FE should refresh and let the
- * user register directly), or a 4xx eligibility error if some other gate blocks the user.
+ * waitlist or you already have a place, 409 if the event has available capacity (the FE should
+ * refresh and let the user register directly), or a 4xx eligibility error if some other gate
+ * blocks the user.
  */
 export const eventpublicattendanceJoinWaitlist = <ThrowOnError extends boolean = false>(options: Options<EventpublicattendanceJoinWaitlistData, ThrowOnError>): RequestResult<EventpublicattendanceJoinWaitlistResponses, EventpublicattendanceJoinWaitlistErrors, ThrowOnError> => (options.client ?? client).post<EventpublicattendanceJoinWaitlistResponses, EventpublicattendanceJoinWaitlistErrors, ThrowOnError>({
     security: [{
