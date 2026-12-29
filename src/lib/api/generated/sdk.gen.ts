@@ -7856,6 +7856,9 @@ export const eventadminticketsTicketRefundContext = <ThrowOnError extends boolea
  *
  * Outside the check-in window the answer is a 400 with a ``code`` and the window times.
  * Send ``force=true`` to check in anyway; it covers the window only.
+ *
+ * A ticket for another person answers 409 when staff must act first: see ``confirm_person`` and
+ * ``without_membership``.
  */
 export const eventadminticketsCheckInTicket = <ThrowOnError extends boolean = false>(options: Options<EventadminticketsCheckInTicketData, ThrowOnError>): RequestResult<EventadminticketsCheckInTicketResponses, EventadminticketsCheckInTicketErrors, ThrowOnError> => (options.client ?? client).post<EventadminticketsCheckInTicketResponses, EventadminticketsCheckInTicketErrors, ThrowOnError>({
     security: [{

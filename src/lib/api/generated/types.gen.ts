@@ -17527,6 +17527,12 @@ export type DayMemberCheckInErrorSchema = {
      * Markdown texts that the check-in accepts
      */
     texts?: Array<string>;
+    /**
+     * Banned
+     *
+     * The person is banned: they can come in, but get no membership
+     */
+    banned?: boolean;
 };
 
 /**
