@@ -133,9 +133,7 @@
 	let body = $state<HTMLDivElement>();
 	async function focusFirstMarked(): Promise<void> {
 		await tick();
-		body
-			?.querySelector<HTMLElement>('input[aria-invalid="true"], [data-person-focus]')
-			?.focus();
+		body?.querySelector<HTMLElement>('input[aria-invalid="true"], [data-person-focus]')?.focus();
 	}
 	let focusedRequest = 0;
 	$effect(() => {
