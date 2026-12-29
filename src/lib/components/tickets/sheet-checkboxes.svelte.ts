@@ -82,12 +82,19 @@ export class SheetCheckboxes {
 		this.#tiers = { ...this.#tiers, [tierId]: this.tierErrors(tierId).filter((o) => o !== id) };
 	}
 
-	/** The sheet closed: the next open starts clean. */
+	/**
+	 * The sheet closed: the next open starts clean. The inputs stay: a cancel in
+	 * the ticket window compares the held purchase with them while it is closed.
+	 */
 	reset(): void {
 		this.#event = [];
 		this.#tiers = {};
 		this.notice = null;
 		this.focusRequest = 0;
+	}
+
+	/** The cart is empty: its purchase is over. */
+	forgetInputs(): void {
 		this.inputs = NO_INPUTS;
 	}
 }

@@ -111,7 +111,7 @@
 	let reservationId: string | null = null;
 
 	// The checkboxes of all covered events and ticket types (#1610), from the quote.
-	// A reservation keeps the answers it was made with, so they are then locked. The
+	// A reservation keeps the answers it was made with (also none), so they are then locked. The
 	// quote can lose its boxes meanwhile (sold out): the locked ones stay on the page.
 	let quoteBoxes = $derived(quote.checkboxes ?? []);
 	const boxAnswers = new CheckboxFormState();
@@ -145,6 +145,17 @@
 		return handled;
 	}
 
+	/** The server says that the reservation is gone: its answers are free, and unticked. */
+	function releaseReservation(): void {
+		const hadBoxes = !!sent?.boxes.length;
+		reservationId = null;
+		sent = null;
+		if (!hadBoxes) return;
+		boxAnswers.reset();
+		boxAnswers.notice = m['checkboxes.updated']();
+		boxAnswers.focusPending = true;
+	}
+
 	function confirm(): void {
 		if (sent) {
 			checkoutMutation.mutate(null);
@@ -176,15 +187,10 @@
 					return { checkout_url: await createCheckoutSession('series-pass', reservationId) };
 				} catch (error) {
 					if (error instanceof CheckoutSessionError && error.expired) {
+						// A new reservation needs new ticks: never send the old ones again.
+						if (sent?.boxes.length) throw error;
 						reservationId = null;
-						if (sent) {
-							// A new reservation needs new ticks: never send the old ones again.
-							sent = null;
-							boxAnswers.reset();
-							boxAnswers.notice = m['checkboxes.updated']();
-							boxAnswers.focusPending = true;
-							throw error;
-						}
+						sent = null;
 					} else {
 						throw error;
 					}
@@ -235,7 +241,7 @@
 			const data = response.data;
 			if (data.requires_payment && data.reservation_id) {
 				reservationId = data.reservation_id;
-				sent = answered;
+				sent = answered ?? { boxes: [], ticks: {} };
 				return { ...data, checkout_url: await createCheckoutSession('series-pass', reservationId) };
 			}
 			return data;
@@ -277,6 +283,11 @@
 				return;
 			}
 			if (error instanceof CheckoutSessionError) {
+				if (error.expired) {
+					releaseReservation();
+					toast.error(m['eventPage.paymentStartFailedExpired']());
+					return;
+				}
 				// Reserve succeeded but the Stripe session didn't: the pass is still
 				// held server-side and the retry button reuses the reservation.
 				toast.error(m['seriesPass.paymentStartFailed']());
@@ -331,7 +342,7 @@
 				boxes={shownBoxes}
 				disabled={checkoutMutation.isPending}
 				locked={sent?.ticks}
-				lockedReason={m['checkboxes.lockedUser']()}
+				lockedReason={m['checkboxes.lockedGuest']()}
 			/>
 
 			{#if refusal}

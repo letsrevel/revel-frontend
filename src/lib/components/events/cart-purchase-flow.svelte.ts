@@ -151,7 +151,9 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 	// (e.g. the last held seat expiring) must close it rather than show an
 	// empty checkout form.
 	$effect(() => {
-		if (cart.isEmpty) showCheckoutSheet = false;
+		if (!cart.isEmpty) return;
+		showCheckoutSheet = false;
+		checkboxes.forgetInputs();
 	});
 
 	// Marks, notice and locked answers of the checkboxes in the sheet.

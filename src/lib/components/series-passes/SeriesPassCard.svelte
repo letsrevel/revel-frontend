@@ -97,9 +97,8 @@
 	);
 
 	const isButtonDisabled = $derived.by(() => {
-		const loading = quoteQuery.isLoading;
-		const error = quoteQuery.error;
-		return loading || !!error || hasMissingQuestionnaires;
+		// A failed reload keeps the last quote, and the checkout checks it again.
+		return !quote || hasMissingQuestionnaires;
 	});
 
 	function handleBuyClick() {

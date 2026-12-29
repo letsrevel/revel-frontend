@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import SeriesPassCard from './SeriesPassCard.svelte';
+import * as m from '$lib/paraglide/messages.js';
 import type { CheckboxSchema, SeriesPassSchema } from '$lib/api/generated/types.gen';
 
 const quoteCall = vi.hoisted(() => vi.fn());
@@ -67,13 +68,17 @@ const sessionFails = (status: number) => ({
 	response: { ok: false, status }
 });
 
+let client: QueryClient;
+
 /** Open the dialog from the card, so that the quote comes through the real query. */
 async function openDialog() {
+	client = new QueryClient({
+		// The stale time of the app: a reload must not take the cached quote.
+		defaultOptions: { mutations: { retry: false }, queries: { retry: false, staleTime: 60_000 } }
+	});
 	render(QueryClientTestWrapper, {
 		props: {
-			client: new QueryClient({
-				defaultOptions: { mutations: { retry: false }, queries: { retry: false } }
-			}),
+			client,
 			component: SeriesPassCard,
 			componentProps: { pass, seriesId: 'series-1', isAuthenticated: true }
 		}
@@ -208,7 +213,7 @@ describe('SeriesPassPurchaseDialog — checkboxes', () => {
 		expect(
 			await screen.findByText('We could not load the checkboxes again. Please try again.')
 		).toBeInTheDocument();
-		expect(box(RULES.text)).toBeInTheDocument();
+		expect(box(RULES.text)).toBeChecked();
 	});
 
 	it('shows another 409 of this route as before, without a reload', async () => {
@@ -239,11 +244,33 @@ describe('SeriesPassPurchaseDialog — checkboxes', () => {
 		await waitFor(() => expect(pay()).toBeEnabled());
 		await userEvent.click(box(PHOTOS.text));
 		expect(box(PHOTOS.text)).not.toBeChecked();
-		expect(screen.getByText(/These answers belong to your reservation/)).toBeInTheDocument();
+		expect(screen.getByText(/You can change them when the reservation ends\./)).toBeInTheDocument();
 
 		session.mockResolvedValueOnce({ data: { checkout_url: 'https://stripe.test/2' } });
 		await userEvent.click(pay());
 		await waitFor(() => expect(window.location.href).toBe('https://stripe.test/2'));
+		expect(checkout).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the sent answers on the page when the quote changes during the reservation', async () => {
+		answerQuote([RULES, PHOTOS]);
+		checkout.mockResolvedValue(reserved);
+		session.mockResolvedValueOnce(sessionFails(500));
+		const dialog = await openDialog();
+		await userEvent.click(box(RULES.text));
+		await userEvent.click(pay());
+		await waitFor(() => expect(box(RULES.text)).toHaveAttribute('aria-disabled', 'true'));
+		await waitFor(() => expect(pay()).toBeEnabled());
+
+		answerQuote([NEW_RULES], { remaining_events: 1 });
+		await client.invalidateQueries();
+		await within(dialog).findByText(/\b1\b/);
+		expect(box(RULES.text)).toBeChecked();
+		expect(screen.queryByRole('checkbox', { name: NEW_RULES.text })).not.toBeInTheDocument();
+
+		session.mockResolvedValueOnce({ data: { checkout_url: 'https://stripe.test/3' } });
+		await userEvent.click(pay());
+		await waitFor(() => expect(window.location.href).toBe('https://stripe.test/3'));
 		expect(checkout).toHaveBeenCalledTimes(1);
 	});
 
@@ -262,7 +289,73 @@ describe('SeriesPassPurchaseDialog — checkboxes', () => {
 		await screen.findByText(UPDATED);
 		expect(box(RULES.text)).not.toHaveAttribute('aria-disabled');
 		expect(box(RULES.text)).not.toBeChecked();
+		expect(toastError).toHaveBeenLastCalledWith(m['eventPage.paymentStartFailedExpired']());
 		// The old answers are not sent again without the buyer.
 		expect(checkout).toHaveBeenCalledTimes(1);
+	});
+
+	it('frees the boxes when the first payment session says that the reservation is gone', async () => {
+		answerQuote([RULES]);
+		checkout.mockResolvedValue(reserved);
+		session.mockResolvedValueOnce(sessionFails(404));
+		await openDialog();
+		await userEvent.click(box(RULES.text));
+		await userEvent.click(pay());
+		await screen.findByText(UPDATED);
+		expect(box(RULES.text)).not.toHaveAttribute('aria-disabled');
+		expect(box(RULES.text)).not.toBeChecked();
+		expect(toastError).toHaveBeenLastCalledWith(m['eventPage.paymentStartFailedExpired']());
+	});
+
+	it('shows no new box while a reservation without boxes is held', async () => {
+		answerQuote([]);
+		checkout.mockResolvedValue(reserved);
+		session.mockResolvedValueOnce(sessionFails(500));
+		const dialog = await openDialog();
+		await userEvent.click(pay());
+		await waitFor(() => expect(toastError).toHaveBeenCalled());
+		await waitFor(() => expect(pay()).toBeEnabled());
+
+		answerQuote([RULES], { remaining_events: 1 });
+		await client.invalidateQueries();
+		await within(dialog).findByText(/\b1\b/);
+		expect(within(dialog).queryByRole('checkbox')).not.toBeInTheDocument();
+	});
+
+	it('reserves again at once when a reservation without boxes is gone', async () => {
+		answerQuote([]);
+		checkout.mockResolvedValue(reserved);
+		session.mockResolvedValueOnce(sessionFails(500)).mockResolvedValueOnce(sessionFails(404));
+		await openDialog();
+		await userEvent.click(pay());
+		await waitFor(() => expect(toastError).toHaveBeenCalled());
+		await waitFor(() => expect(pay()).toBeEnabled());
+		session.mockResolvedValueOnce({ data: { checkout_url: 'https://stripe.test/4' } });
+		await userEvent.click(pay());
+		await waitFor(() => expect(window.location.href).toBe('https://stripe.test/4'));
+		expect(checkout).toHaveBeenCalledTimes(2);
+	});
+
+	it('moves the focus to the notice when the missing box is not in the new quote', async () => {
+		answerQuote([PHOTOS]);
+		checkout.mockResolvedValue(refused(400, 'checkbox_required', ['rules']));
+		await openDialog();
+		await userEvent.click(pay());
+		const notice = await screen.findByText(UPDATED);
+		await waitFor(() => expect(notice).toHaveFocus());
+	});
+
+	it('keeps the buy button of the card usable after a failed reload of the quote', async () => {
+		answerQuote([RULES]);
+		checkout.mockResolvedValue(refused(409, 'checkbox_changed', ['rules']));
+		await openDialog();
+		await userEvent.click(box(RULES.text));
+		quoteCall.mockResolvedValue({ error: { detail: 'down' } });
+		await userEvent.click(pay());
+		await screen.findByText('We could not load the checkboxes again. Please try again.');
+		await waitFor(() => expect(pay()).toBeEnabled());
+		await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+		expect(screen.getByRole('button', { name: 'Get season pass' })).toBeEnabled();
 	});
 });

@@ -692,6 +692,56 @@ describe.each([
 			}
 		);
 
+		// The ticket window opens with the sheet closed.
+		it.each(['discount code', 'billing info'] as const)(
+			'unticks after a cancel with the sheet closed, when the purchase had a %s',
+			async (kind) => {
+				sdk.eventpublicdiscoveryCancelCheckout.mockResolvedValue({ data: {} });
+				sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue(status());
+				sdk.eventpublicticketsValidateDiscount.mockResolvedValue({ data: { valid: true } });
+				checkout.mockResolvedValue(reserved);
+				session.mockResolvedValue(sessionFails(500));
+				const user = userEvent.setup();
+				const api = await openSheet({
+					isAuthenticated,
+					tierBoxes: [box('t1'), box('t2', false)],
+					invoicing: true
+				});
+				if (kind === 'discount code') {
+					await user.click(screen.getByRole('button', { name: m['cartSheet.discountSection']() }));
+					await user.type(
+						screen.getByRole('textbox', { name: m['cartSheet.discountSection']() }),
+						'SAVE{Enter}'
+					);
+					await waitFor(() => expect(api.flow.checkboxes.inputs.discountCode).toBe('SAVE'));
+				} else {
+					await requestInvoice(user, 'ACME');
+				}
+				await tickAllAndPay(user);
+				await waitFor(() => expect(session).toHaveBeenCalledTimes(1));
+				await waitFor(() => expect(api.flow.isProcessing).toBe(false));
+				expect(api.flow.checkboxes.locked).not.toBeNull();
+
+				api.flow.showCheckoutSheet = false;
+				await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+				await settle(api, 'handleCancelReservation');
+				await api.flow.handleCartBuy();
+				await screen.findByRole('dialog');
+
+				for (const shown of [tierBox(), eventBox(), optionalBox()]) {
+					expect(shown).not.toBeChecked();
+					expect(shown).not.toHaveAttribute('aria-disabled');
+				}
+			}
+		);
+
+		it('forgets the discount code of a purchase when the cart is empty', async () => {
+			const { api } = await failedPayment();
+			api.flow.checkboxes.inputs = { discountCode: 'SAVE', billingInfo: null };
+			api.cart.clear();
+			await waitFor(() => expect(api.flow.checkboxes.inputs.discountCode).toBe(''));
+		});
+
 		it('keeps the ticks of another purchase when the reservation is gone', async () => {
 			sdk.eventpublicdiscoveryCancelCheckout.mockResolvedValue({ data: {} });
 			sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue(status());

@@ -87,7 +87,10 @@ export class CheckboxFormState {
 			this.notice = m['checkboxes.changed']();
 		} else {
 			this.ticks = keepTicksFor(fresh, this.ticks);
-			this.errorIds = error.checkboxIds.filter((id) => this.ticks[id] !== true);
+			// Only boxes that are on the page now: a mark on another one would take the focus nowhere.
+			this.errorIds = fresh
+				.map((box) => box.id)
+				.filter((id) => error.checkboxIds.includes(id) && this.ticks[id] !== true);
 			this.notice = m['checkboxes.updated']();
 		}
 		this.focusPending = true;
