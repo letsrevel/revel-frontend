@@ -356,7 +356,7 @@ export async function ticketOf(
 	return ticket;
 }
 
-/** The tickets that the staff search finds for this text: the person's name, not their email. */
+/** The tickets that the staff search finds for this text: the person's name or email. */
 export async function staffSearch(world: DayMemberWorld, text: string): Promise<number> {
 	const api = await ownerApi(world);
 	const page = await api.get<{ results: unknown[] }>(
@@ -788,14 +788,22 @@ export class DoorPage {
 		await this.scanner.getByRole('button', { name: 'Check in' }).click();
 	}
 
-	/** "Check In" on the list row (a table row, or a card on phones) of this person. */
-	async openFromList(fullName: string): Promise<void> {
-		await this.page
+	/** Type into the search field of the ticket list. */
+	async search(text: string): Promise<void> {
+		await this.page.getByPlaceholder('Search by holder name, email, or tier...').fill(text);
+	}
+
+	/** The list row (a table row, or a card on phones) of this person. */
+	row(fullName: string): Locator {
+		return this.page
 			.locator('tr, div.md\\:hidden > div.rounded-lg')
 			.filter({ hasText: `This ticket is for ${fullName}.` })
-			.filter({ visible: true })
-			.getByRole('button', { name: 'Check In', exact: true })
-			.click();
+			.filter({ visible: true });
+	}
+
+	/** "Check In" on the list row of this person. */
+	async openFromList(fullName: string): Promise<void> {
+		await this.row(fullName).getByRole('button', { name: 'Check In', exact: true }).click();
 	}
 
 	async checkIn(): Promise<void> {

@@ -262,6 +262,12 @@ test.describe('J35 check-in of a day member @p1', () => {
 			const door = new DoorPage(staff);
 			const warning = `${banned.fullName} is banned from ${world.org.name}. This person does not become a member.`;
 			await door.open(world);
+			// Staff find the ticket by the person's email, and only that one.
+			await expect(door.row(clean.fullName)).toBeVisible({ timeout: 15_000 });
+			await door.search(banned.email);
+			await expect(door.row(clean.fullName)).toHaveCount(0, { timeout: 15_000 });
+			await expect(door.row(banned.fullName)).toBeVisible();
+			await shot(staff, testInfo, '62-door-search-by-email');
 			// The list row knows no ban: the window must load it before it opens.
 			await door.openFromList(banned.fullName);
 			await expect(door.bannedWarning).toHaveText(warning, { timeout: 15_000 });
