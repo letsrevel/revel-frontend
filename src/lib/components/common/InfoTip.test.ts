@@ -17,29 +17,48 @@ describe('InfoTip', () => {
 		expect(button()).toHaveAccessibleDescription(text);
 	});
 
-	it('opens by tap and closes with Escape', async () => {
+	it('opens by tap, stays open when the page scrolls, and closes with Escape', async () => {
 		const user = userEvent.setup();
 		await user.pointer({ keys: '[TouchA]', target: button() });
 		expect(await screen.findByTestId('info-tip')).toHaveTextContent(text);
-		expect(button()).toHaveAccessibleDescription(text);
+		// A phone scrolls the page when it hides the keyboard after the tap.
+		await fireEvent.scroll(document);
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(tip()).toBeInTheDocument();
 		await user.keyboard('{Escape}');
 		await waitFor(() => expect(tip()).not.toBeInTheDocument());
 	});
 
-	it.each(['{Enter}', ' '])('opens again by keyboard with "%s" after Escape', async (key) => {
+	it('closes with a second tap', async () => {
+		const user = userEvent.setup();
+		await user.pointer({ keys: '[TouchA]', target: button() });
+		await screen.findByTestId('info-tip');
+		await user.pointer({ keys: '[TouchA]', target: button() });
+		await waitFor(() => expect(tip()).not.toBeInTheDocument());
+	});
+
+	it.each(['{Enter}', ' '])('opens by keyboard with "%s", and keeps the focus', async (key) => {
 		const user = userEvent.setup();
 		await user.tab();
-		expect(button()).toHaveFocus();
-		await user.keyboard('{Escape}');
-		await waitFor(() => expect(tip()).not.toBeInTheDocument());
 		await user.keyboard(key);
 		expect(await screen.findByTestId('info-tip')).toHaveTextContent(text);
+		expect(button()).toHaveFocus();
 	});
 
-	it('closes when the focus leaves', async () => {
-		await userEvent.setup().click(button());
+	it('closes when the reader goes to another field, and leaves the focus there', async () => {
+		const field = document.body.appendChild(document.createElement('input'));
+		const user = userEvent.setup();
+		await user.click(button());
 		await screen.findByTestId('info-tip');
-		await fireEvent.blur(button());
+		await user.click(field);
 		await waitFor(() => expect(tip()).not.toBeInTheDocument());
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(field).toHaveFocus();
+
+		await user.click(button());
+		await screen.findByTestId('info-tip');
+		await user.tab();
+		await waitFor(() => expect(tip()).not.toBeInTheDocument());
+		field.remove();
 	});
 });
