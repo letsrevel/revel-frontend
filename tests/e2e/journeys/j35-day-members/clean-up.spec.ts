@@ -73,7 +73,7 @@ test.describe('J35 clean-up after the event @p1', () => {
 		const buyerPage = await pageFor(browser, buyer);
 		try {
 			const tickets = new BuyerTicketsPage(buyerPage);
-			await tickets.openTicketWith('Needs a person');
+			await tickets.openTicket('Needs a person');
 			await expect(tickets.dialog).not.toContainText(noShow.email);
 			await shot(buyerPage, testInfo, '71-buyer-after-clean-up', tickets.dialog);
 		} finally {

@@ -124,16 +124,20 @@ test.describe('J35 the person deletes their data @p1', () => {
 		const buyerPage = await pageFor(browser, buyer);
 		try {
 			const tickets = new BuyerTicketsPage(buyerPage);
-			const form = await tickets.openTicketWith('Needs a person');
+			await tickets.openTicket('Needs a person');
 			await expectNoAxeViolations(tickets.dialog, 'the ticket without a person');
 			await shot(buyerPage, testInfo, '35-buyer-needs-person', tickets.dialog);
 
-			await tickets.enterPerson(form, mira);
+			const form = await tickets.openPersonForm();
+			await form.fill(mira);
+			await tickets.save();
 			await expect(form.error('declined')).toBeVisible({ timeout: 15_000 });
 			await shot(buyerPage, testInfo, '36-buyer-declined-address', tickets.dialog);
 
-			await tickets.enterPerson(form, jonas);
+			await form.fill(jonas);
+			await tickets.save();
 			await expect(tickets.text('Waiting for the check-in')).toBeVisible({ timeout: 15_000 });
+			await expect(tickets.text(`This ticket is for ${jonas.fullName}.`)).toBeVisible();
 			await shot(buyerPage, testInfo, '37-buyer-new-person', tickets.dialog);
 		} finally {
 			await buyerPage.context().close();

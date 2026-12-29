@@ -1,6 +1,7 @@
 import { test, expect } from '../../support/fixtures';
 import { expectNoAxeViolations } from '../../support/checkboxes';
 import {
+	BUYER_LINK,
 	buyerTickets,
 	buyViaApi,
 	CHECK_IN_SENTENCE,
@@ -14,9 +15,10 @@ import {
 	personInbox,
 	PHOTOS,
 	refusal,
-	shotEmail
+	shotEmail,
+	waitForEmailWithLink
 } from '../../support/day-members';
-import { listEmailIds } from '../../support/mailpit';
+import { extractLink, listEmailIds } from '../../support/mailpit';
 import { registerEntry, registerPath } from '../../support/member-register';
 import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 import { shot } from '../../support/screenshots';
@@ -57,22 +59,25 @@ test.describe('J35 buying day memberships for others @p1', () => {
 			await checkout.acceptBoxes();
 
 			await checkout.claim();
-			await expect(checkout.persons.error('nameRequired')).toBeVisible();
-			await expect(checkout.persons.error('emailRequired')).toBeVisible();
+			await expect(checkout.ownTicket).toBeChecked();
+			for (const number of [2, 3]) {
+				await expect(checkout.person(number).error('nameRequired')).toBeVisible();
+				await expect(checkout.person(number).error('emailRequired')).toBeVisible();
+			}
 			await expectNoAxeViolations(checkout.sheet.dialog, 'the sheet with missing persons');
 			await shot(page, testInfo, '10-checkout-missing', checkout.sheet.body);
 
-			await checkout.persons.fill(newPerson('Lena Placeholder'), 0);
+			await checkout.person(2).fill(newPerson('Lena Placeholder'));
 			const twin = newPerson('Jonas Sample');
-			await checkout.persons.fill(twin, 1);
-			await checkout.persons.email(0).fill(twin.email);
+			await checkout.person(3).fill(twin);
+			await checkout.person(2).email.fill(twin.email);
 			await checkout.claim();
-			await expect(checkout.persons.error('duplicate')).toBeVisible();
+			await expect(checkout.person(3).error('duplicate')).toBeVisible();
 			await shot(page, testInfo, '11-checkout-duplicate', checkout.sheet.body);
 
-			await checkout.persons.email(0).fill(second.email);
+			await checkout.person(2).email.fill(second.email);
 			await checkout.claim();
-			await expect(checkout.persons.error('isBuyer')).toBeVisible();
+			await expect(checkout.person(2).error('isBuyer')).toBeVisible();
 			await shot(page, testInfo, '12-checkout-own-email', checkout.sheet.body);
 			expect(await buyerTickets(second, world)).toHaveLength(0);
 		} finally {
@@ -92,13 +97,13 @@ test.describe('J35 buying day memberships for others @p1', () => {
 		try {
 			const checkout = new DayMemberCheckoutPage(page, world.tier.name);
 			await checkout.open(world.event.path, 3);
-			await checkout.persons.fill(persons[0], 0);
-			await checkout.persons.fill(persons[1], 1);
+			await checkout.person(2).fill(persons[0]);
+			await checkout.person(3).fill(persons[1]);
 			await checkout.acceptBoxes();
 			await expectNoAxeViolations(checkout.sheet.dialog, 'the sheet with two persons');
 			await shot(page, testInfo, '13-checkout-filled', checkout.sheet.body);
 			await checkout.claim();
-			await expect(checkout.done).toBeHidden({ timeout: 20_000 });
+			await expect(checkout.sheet.dialog).toBeHidden({ timeout: 20_000 });
 			await shot(page, testInfo, '14-checkout-done');
 
 			const tickets = await buyerTickets(buyer, world);
@@ -152,5 +157,106 @@ test.describe('J35 buying day memberships for others @p1', () => {
 		} finally {
 			await staff.context().close();
 		}
+	});
+
+	test('(b) a buyer who does not come buys one ticket for another person', async ({
+		browser
+	}, testInfo) => {
+		test.setTimeout(180_000);
+		const world = await createDayMemberWorld();
+		const buyer = await createBuyer();
+		const mira = newPerson('Mira Example');
+
+		const page = await pageFor(browser, buyer);
+		try {
+			const checkout = new DayMemberCheckoutPage(page, world.tier.name);
+			await checkout.open(world.event.path, 1);
+			await expect(checkout.ownTicket).toBeChecked();
+			await expect(checkout.personGroups).toHaveCount(0);
+
+			await checkout.ownTicket.uncheck();
+			await expect(checkout.personGroups).toHaveCount(1);
+			await checkout.person(1).fill(mira);
+			await checkout.acceptBoxes();
+			await expectNoAxeViolations(checkout.sheet.dialog, 'the sheet without an own ticket');
+			await shot(page, testInfo, '18-checkout-not-for-me', checkout.sheet.body);
+			await checkout.claim();
+			await expect(checkout.sheet.dialog).toBeHidden({ timeout: 20_000 });
+			await shot(page, testInfo, '19-checkout-not-for-me-done');
+		} finally {
+			await page.context().close();
+		}
+
+		const tickets = await buyerTickets(buyer, world);
+		expect(tickets).toHaveLength(1);
+		expect(tickets[0].day_member).toMatchObject({ state: 'waiting', email: mira.email });
+		await personInbox(mira);
+		expect(await dayRegister(world)).toHaveLength(0);
+	});
+
+	test('(b) a buyer without a login enters a person and confirms by email', async ({
+		page
+	}, testInfo) => {
+		test.setTimeout(240_000);
+		const world = await createDayMemberWorld({ event: { can_attend_without_login: true } });
+		const buyer = newPerson('Greta Guestbuyer');
+		const mira = newPerson('Mira Example');
+
+		const checkout = new DayMemberCheckoutPage(page, world.tier.name);
+		await checkout.open(world.event.path, 2, { guest: true });
+		await expect(checkout.ownTicket).toBeChecked();
+		await checkout.person(2).fill(mira);
+		await checkout.acceptBoxes();
+		await checkout.fillGuest(buyer.email, 'Greta', 'Guestbuyer');
+		await expectNoAxeViolations(checkout.sheet.dialog, 'the guest sheet with a person');
+		await shot(page, testInfo, '20-guest-checkout-filled', checkout.sheet.body);
+		await checkout.claim();
+		await expect(checkout.checkYourEmail).toBeVisible({ timeout: 20_000 });
+		await shot(page, testInfo, '21-guest-check-email');
+
+		// The buyer's email is the positive control: nothing went to the person yet.
+		const message = await waitForEmailWithLink(buyer.email, /confirm-action\?token=/);
+		expect(await listEmailIds({ to: mira.email })).toHaveLength(0);
+
+		await checkout.confirmGuestEmail(extractLink(message, /confirm-action\?token=/));
+		await shot(page, testInfo, '22-guest-confirmed');
+		const { message: toPerson } = await personInbox(mira);
+		expect(toPerson.Subject).toContain(`Your ticket for ${world.event.name} from`);
+		await shotEmail(page, testInfo, '23-guest-email-person', toPerson);
+		const toBuyer = await waitForEmailWithLink(buyer.email, BUYER_LINK);
+		expect(toBuyer.Text).not.toContain(mira.email);
+		await shotEmail(page, testInfo, '24-guest-email-buyer', toBuyer);
+	});
+
+	// No payment is made, so this needs no `stripe listen`; the organization must be
+	// connected to Stripe (the seed organization), as for j34 online-payment.
+	test('a held online payment locks the people', async ({ browser }, testInfo) => {
+		test.setTimeout(180_000);
+		const world = await createDayMemberWorld({ online: true });
+		const buyer = await createBuyer();
+		const mira = newPerson('Mira Example');
+
+		const page = await pageFor(browser, buyer);
+		try {
+			const checkout = new DayMemberCheckoutPage(page, world.tier.name);
+			await checkout.failPaymentStart();
+			await checkout.open(world.event.path, 2);
+			await checkout.person(2).fill(mira);
+			await checkout.acceptBoxes();
+			await checkout.sheet.confirm('Pay Now');
+
+			await expect(checkout.paymentError).toBeVisible({ timeout: 20_000 });
+			await expect(checkout.lockedNote).toBeVisible();
+			await expect(checkout.ownTicket).toBeDisabled();
+			await expect(checkout.person(2).name).toBeDisabled();
+			await expect(checkout.person(2).email).toBeDisabled();
+			await expect(checkout.person(2).email).toHaveValue(mira.email);
+			await expectNoAxeViolations(checkout.sheet.dialog, 'the sheet with locked people');
+			await shot(page, testInfo, '25-checkout-locked', checkout.sheet.body);
+		} finally {
+			await page.context().close();
+		}
+		// Nothing is paid, so the person got no email.
+		expect(await listEmailIds({ to: mira.email })).toHaveLength(0);
 	});
 });

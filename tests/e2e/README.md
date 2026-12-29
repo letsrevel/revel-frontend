@@ -58,23 +58,24 @@ shows the lower part of a dialog that scrolls. The numbers keep the journey orde
 ## Day membership journeys (`j35-day-members`, #1611)
 
 A buyer buys day-membership tickets for other people. Each test makes its own organization, event
-and buyer. It needs Mailpit and a backend with be#2071 and be#2072: an older backend **fails**
-these specs, it does not skip them. No Stripe: the tiers are free.
+and buyer (one test uses the seed organization, see below). It needs Mailpit and a backend with be#2071 and be#2072: an older backend **fails**
+these specs, it does not skip them. The other tiers are free.
 
 - `clean-up.spec.ts` runs `erase_day_members --event <id> --ignore-retention` with `uv` in the
   backend checkout. `E2E_BACKEND_DIR` names the folder (default `../revel-backend`, as in the
   Makefile). It must use the database of the running backend.
 - The persons' addresses have no `+tag` (`isolatedEmail()`), because the backend drops tags when
   it counts the emails to one address (3 in 24 h).
-- Page objects and arrange helpers are in `support/day-members.ts`. `TODO(#1611)` there marks a
-  name that was assumed before its screen was built.
+- Page objects and arrange helpers are in `support/day-members.ts`.
+- The test of the locked people (`checkout.spec.ts`) sells an online ticket, so it uses the seed
+  organization that is connected to Stripe. It makes no payment and needs no `stripe listen`.
 
 `E2E_SCREENSHOT_DIR` works as for `j34-checkboxes`; the emails are pictured too:
 
 | Numbers | Journey |
 | --- | --- |
 | 01-09 | organizer: limit and notice, questionnaire event (`organizer.spec.ts`) |
-| 10-19 | checkout, emails, register before the check-in (`checkout.spec.ts`) |
+| 10-29 | checkout with and without a login, emails, locked people (`checkout.spec.ts`) |
 | 30-49 | person's page, delete, another person (`person-page.spec.ts`) |
 | 50-69 | check-in by own code and buyer's copy, banned person (`check-in.spec.ts`) |
 | 70-79 | clean-up (`clean-up.spec.ts`) |

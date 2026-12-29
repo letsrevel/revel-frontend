@@ -38,14 +38,24 @@ test.describe('J35 organizer: tickets for other people @p1', () => {
 			await form.open(world);
 			await expect(form.maxTickets).toBeEditable();
 			await form.maxTickets.fill('4');
-			await expect(form.notice).toBeVisible();
-			await expect(form.confirmNotice).not.toBeChecked();
-			// TODO(#1611): assumed that Save is disabled until the notice is confirmed.
-			await expect(form.save).toBeDisabled();
+			const confirm = form.confirmNotice(world.org.name);
+			await expect(form.noticeHeading).toBeVisible();
+			// The text of the notice comes from the API.
+			await expect(form.notice).toContainText('controller');
+			await expect(confirm).not.toBeChecked();
+
+			// Save stays enabled: without the tick the box asks for it.
+			await expect(form.save).toBeEnabled();
+			await form.save.click();
+			await expect(form.missingTick).toBeVisible();
+			await expect(confirm).toBeFocused();
+			await expect(form.dialog).toBeVisible();
+			expect((await adminTier(world))?.max_tickets_per_user).toBe(1);
 			await expectNoAxeViolations(form.dialog, 'the tier form with the notice');
 			await shot(page, testInfo, '01-organizer-tier-notice', form.dialog);
 
-			await form.confirmNotice.check();
+			await confirm.check();
+			await expect(form.missingTick).toBeHidden();
 			await shot(page, testInfo, '02-organizer-tier-confirmed', form.dialog);
 			await form.save.click();
 			await expect(form.dialog).toBeHidden({ timeout: 15_000 });
@@ -57,6 +67,7 @@ test.describe('J35 organizer: tickets for other people @p1', () => {
 
 			await form.open(world);
 			await expect(form.maxTickets).toHaveValue('4');
+			await expect(form.confirmedNote).toBeVisible();
 			await shot(page, testInfo, '03-organizer-tier-reloaded', form.dialog);
 		} finally {
 			await page.context().close();
@@ -90,9 +101,9 @@ test.describe('J35 organizer: tickets for other people @p1', () => {
 			await form.open(world);
 			await expect(form.maxTickets).toBeEditable();
 			await form.maxTickets.fill('4');
-			await form.confirmNotice.check();
+			await form.confirmNotice(world.org.name).check();
 			await form.save.click();
-			await expect(form.error).toBeVisible({ timeout: 15_000 });
+			await expect(form.limitError).toBeVisible({ timeout: 15_000 });
 			await expect(form.dialog).toBeVisible();
 			await expectNoAxeViolations(form.dialog, 'the tier form with the refusal');
 			await shot(page, testInfo, '04-organizer-questionnaire-refused', form.dialog);

@@ -18,10 +18,10 @@ import {
 	personInbox,
 	readPass,
 	refusal,
+	RegisterPersonPage,
 	ticketOf
 } from '../../support/day-members';
-import { openPersonSheet, registerEntry, registerPath } from '../../support/member-register';
-import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
+import { gotoHydrated } from '../../support/navigation';
 import { shot } from '../../support/screenshots';
 
 // J35 (#1611), journeys (e) and (h): the check-in writes the membership, by the
@@ -47,17 +47,27 @@ test.describe('J35 check-in of a day member @p1', () => {
 		try {
 			const door = new DoorPage(staff);
 			await door.open(world);
+			const checkIns: string[] = [];
+			staff.on('request', (request) => {
+				const path = decodeURIComponent(new URL(request.url()).pathname);
+				if (request.method() === 'POST' && path.endsWith('/check-in')) checkIns.push(path);
+			});
 			await door.scan(code);
 			await expect(door.confirm).toBeVisible({ timeout: 15_000 });
-			await expect(door.confirm.getByText(mira.fullName).first()).toBeVisible();
+			// The name of the person; the buyer shows only as the purchaser.
+			await expect(door.confirm.getByText(mira.fullName, { exact: true })).toBeVisible();
+			await expect(door.confirm).not.toContainText(buyer.email);
+			await expect(door.makesMember).toContainText(mira.fullName);
 			await expectNoAxeViolations(door.confirm, 'the check-in window of a day member');
 			await shot(staff, testInfo, '50-door-own-code', door.confirm);
 			await door.checkIn();
 			await expect(door.confirm).toBeHidden({ timeout: 15_000 });
-			await expect(door.question).toHaveCount(0);
+			await expect.poll(async () => (await dayRegister(world)).length).toBe(1);
+			await expect(door.anyQuestion).toHaveCount(0);
+			expect(checkIns, 'one check-in, by the own code').toHaveLength(1);
+			expect(checkIns[0]).toContain(`/tickets/${code}/check-in`);
 			await shot(staff, testInfo, '51-door-own-code-checked-in');
 
-			await expect.poll(async () => (await dayRegister(world)).length).toBe(1);
 			const [entry] = await dayRegister(world);
 			expect(entry).toMatchObject({
 				full_name: mira.fullName,
@@ -65,19 +75,17 @@ test.describe('J35 check-in of a day member @p1', () => {
 				acceptance_method: 'check_in'
 			});
 			expect(entry.accepted_at).toEqual(expect.any(String));
-			expect(entry.accepted_checkboxes).toEqual([
-				expect.objectContaining({ accepted: true, accepted_via: 'check_in' })
-			]);
 
-			await gotoHydrated(staff, registerPath(world.org.slug, 'day'));
-			await waitForClientAuth(staff);
-			await expect(registerEntry(staff, mira.fullName)).toBeVisible({ timeout: 15_000 });
-			const sheet = await openPersonSheet(staff, mira.fullName);
-			// TODO(#1611): where the register shows the accepted texts, and in which words.
-			await expect(sheet.getByText(HOUSE_RULES).first()).toBeVisible();
-			await expect(sheet.getByText(/informed by staff/i)).toHaveCount(0);
-			await expectNoAxeViolations(sheet, 'the register entry of a day member');
-			await shot(staff, testInfo, '52-register-own-code', sheet);
+			const register = new RegisterPersonPage(staff);
+			await register.open(world, mira.fullName);
+			await expect(register.acceptance).toContainText('Accepted at the check-in on');
+			await expectNoAxeViolations(register.sheet, 'the register entry of a day member');
+			await shot(staff, testInfo, '52-register-own-code', register.sheet);
+			const answers = await register.openAnswers(mira.fullName);
+			await expect(answers).toContainText(HOUSE_RULES);
+			await expect(answers.getByText('Accepted', { exact: true })).toBeVisible();
+			await expectNoAxeViolations(answers, 'the checkbox answers of a day member');
+			await shot(staff, testInfo, '53-register-own-code-answers', answers);
 		} finally {
 			await staff.context().close();
 		}
@@ -87,7 +95,7 @@ test.describe('J35 check-in of a day member @p1', () => {
 		await expect(pass.heading('Your day membership is confirmed')).toBeVisible();
 		await expect(pass.qrCode).toHaveCount(0);
 		await expectNoAxeViolations(pass.main, 'the confirmed page');
-		await shot(page, testInfo, '53-person-page-confirmed');
+		await shot(page, testInfo, '54-person-page-confirmed');
 		expect(await readPass(path)).toMatchObject({ full_name: null, email: null, code: null });
 		expect((await refusal(checkInViaApi(world, code))).status).toBeGreaterThanOrEqual(400);
 	});
@@ -114,23 +122,35 @@ test.describe('J35 check-in of a day member @p1', () => {
 		try {
 			const door = new DoorPage(staff);
 			await door.open(world);
+
+			// From the list row: the question comes, and staff can step back.
+			await door.openFromList(jonas.fullName);
+			await expect(door.confirm).toBeVisible({ timeout: 15_000 });
+			await expect(door.confirm.getByText(jonas.fullName, { exact: true })).toBeVisible();
+			await door.checkIn();
+			const question = door.question(jonas.fullName);
+			await expect(question).toBeVisible({ timeout: 15_000 });
+			await expect(question).toContainText(world.org.name);
+			await expect(door.doNotCheckIn).toBeFocused();
+			await expectNoAxeViolations(question, 'the question about the person');
+			await shot(staff, testInfo, '55-door-list-question', question);
+			await door.doNotCheckIn.click();
+			await expect(door.anyQuestion).toBeHidden();
+			expect(await dayRegister(world)).toHaveLength(0);
+
+			// From the scanner, with the buyer's copy.
 			await door.scan(ticket.id);
 			await expect(door.confirm).toBeVisible({ timeout: 15_000 });
 			await door.checkIn();
-			await expect(door.question).toBeVisible({ timeout: 15_000 });
-			await expect(door.question).toContainText(jonas.fullName);
-			await expect(door.question).toContainText(world.org.name);
-			await expect(door.confirmPerson).toBeVisible();
-			await expect(door.confirmPerson).not.toBeFocused();
-			await expectNoAxeViolations(door.question, 'the question about the person');
-			await shot(staff, testInfo, '54-door-buyer-copy-question', door.question);
+			await expect(question).toBeVisible({ timeout: 15_000 });
+			await expect(door.doNotCheckIn).toBeFocused();
 			await door.showTexts.click();
-			await expect(door.question.getByText(HOUSE_RULES).first()).toBeVisible();
-			await shot(staff, testInfo, '55-door-buyer-copy-texts', door.question);
+			await expect(question.getByText(HOUSE_RULES)).toBeVisible();
+			await shot(staff, testInfo, '56-door-buyer-copy-texts', question);
 			expect(await dayRegister(world)).toHaveLength(0);
 
 			await door.confirmPerson.click();
-			await expect(door.question).toBeHidden({ timeout: 15_000 });
+			await expect(door.anyQuestion).toBeHidden({ timeout: 15_000 });
 			await expect.poll(async () => (await dayRegister(world)).length).toBe(1);
 			const [entry] = await dayRegister(world);
 			expect(entry).toMatchObject({
@@ -138,17 +158,20 @@ test.describe('J35 check-in of a day member @p1', () => {
 				email: jonas.email,
 				acceptance_method: 'check_in_staff'
 			});
-			expect(entry.accepted_checkboxes).toEqual([
-				expect.objectContaining({ accepted_via: 'check_in_staff' })
-			]);
 
-			await gotoHydrated(staff, registerPath(world.org.slug, 'day'));
-			await waitForClientAuth(staff);
-			const sheet = await openPersonSheet(staff, jonas.fullName);
-			// TODO(#1611): words of the register for `check_in_staff`.
-			await expect(sheet.getByText(/informed by staff/i).first()).toBeVisible();
-			await expectNoAxeViolations(sheet, 'the register entry checked in by staff');
-			await shot(staff, testInfo, '56-register-buyer-copy', sheet);
+			const register = new RegisterPersonPage(staff);
+			await register.open(world, jonas.fullName);
+			await expect(register.acceptance).toContainText('Checked in on');
+			await expect(register.acceptance).toContainText('informed by staff');
+			await expect(register.periods).not.toContainText(/accepted|ticked/i);
+			await expectNoAxeViolations(register.sheet, 'the register entry checked in by staff');
+			await shot(staff, testInfo, '57-register-buyer-copy', register.sheet);
+			const answers = await register.openAnswers(jonas.fullName);
+			await expect(answers).toContainText(HOUSE_RULES);
+			await expect(answers).toContainText('informed by staff');
+			await expect(answers).not.toContainText(/accepted|ticked/i);
+			await expectNoAxeViolations(answers, 'the checkbox answers checked in by staff');
+			await shot(staff, testInfo, '58-register-buyer-copy-answers', answers);
 		} finally {
 			await staff.context().close();
 		}
@@ -187,10 +210,10 @@ test.describe('J35 check-in of a day member @p1', () => {
 		const buyerPage = await pageFor(browser, buyers[0]);
 		try {
 			const tickets = new BuyerTicketsPage(buyerPage);
-			await tickets.openTicketWith(banned.email);
+			await tickets.openTicket(`This ticket is for ${banned.fullName}.`);
 			await expect(tickets.text('Waiting for the check-in')).toBeVisible();
-			await expect(tickets.dialog.getByText(/banned/i)).toHaveCount(0);
-			await shot(buyerPage, testInfo, '57-buyer-view-of-banned-person', tickets.dialog);
+			await expect(tickets.dialog).not.toContainText(/banned/i);
+			await shot(buyerPage, testInfo, '59-buyer-view-of-banned-person', tickets.dialog);
 		} finally {
 			await buyerPage.context().close();
 		}
@@ -207,9 +230,12 @@ test.describe('J35 check-in of a day member @p1', () => {
 			await door.open(world);
 			await door.scan(code);
 			await expect(door.confirm).toBeVisible({ timeout: 15_000 });
-			await expect(door.bannedWarning).toBeVisible();
+			await expect(door.bannedWarning).toHaveText(
+				`${banned.fullName} is banned from ${world.org.name}. This person does not become a member.`
+			);
+			await expect(door.makesMember).toHaveCount(0);
 			await expectNoAxeViolations(door.confirm, 'the check-in window of a banned person');
-			await shot(staff, testInfo, '58-door-banned', door.confirm);
+			await shot(staff, testInfo, '60-door-banned', door.confirm);
 			await door.checkIn();
 			await expect(door.confirm).toBeHidden({ timeout: 15_000 });
 		} finally {

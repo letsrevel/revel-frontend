@@ -1,9 +1,7 @@
 /**
  * Day memberships bought for other people (#1611): arrange helpers and page
  * objects for journeys/j35-day-members. Texts are those of messages/en.json.
- *
- * `TODO(#1611)` marks a name or a layout of a screen that is not built yet.
- * Correct it here only; the specs hold no locator.
+ * The specs hold no locator.
  */
 import { execFile } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -19,6 +17,7 @@ import {
 	deleteDefaultTier,
 	isolatedEmail,
 	TURNSTILE_TEST_TOKEN,
+	uniqueName,
 	type CreatedEvent,
 	type CreatedOrg,
 	type ThrowawayUser
@@ -27,9 +26,12 @@ import { extractLink, waitForEmail, type MailpitMessage } from './mailpit';
 import {
 	createDayMembershipTier,
 	listRegisterEntries,
+	openPersonSheet,
+	registerPath,
 	type RegisterRecord
 } from './member-register';
 import { gotoHydrated, waitForClientAuth } from './navigation';
+import { PERSONAS } from './personas';
 import { shot } from './screenshots';
 import { authenticateContext } from './session';
 
@@ -96,17 +98,36 @@ export async function publicTier(
 }
 
 /**
+ * The seed organization that is connected to Stripe (and has a verified contact
+ * email): the only one that can sell an online ticket.
+ */
+async function stripeOrganization(): Promise<CreatedOrg> {
+	const { email, password } = PERSONAS.owner;
+	const owner = { email, password, firstName: '', lastName: '' };
+	const slug = 'revel-events-collective';
+	const api = await ApiClient.login(email, password);
+	const org = await api.get<{ id: string; name: string }>(`/api/organizations/${slug}`);
+	return { id: org.id, slug, name: org.name, owner, defaultTierId: '' };
+}
+
+/**
  * A new organization with a day-membership tier, an event whose check-in is
  * open, and one free ticket tier that grants the membership. With `limit` above
  * 1 the notice is confirmed through the API, and the arrange FAILS when the
  * backend does not know the feature (be#2072).
  */
 export async function createDayMemberWorld(
-	options: { limit?: number; event?: Record<string, unknown> } = {}
+	options: { limit?: number; event?: Record<string, unknown>; online?: boolean } = {}
 ): Promise<DayMemberWorld> {
-	const { limit = 4 } = options;
-	const org = await createOrganization({ publicVisibility: true });
-	const membershipTier = await createDayMembershipTier(org.owner, org.slug, 'Day member');
+	const { limit = 4, online = false } = options;
+	const org = online
+		? await stripeOrganization()
+		: await createOrganization({ publicVisibility: true });
+	const membershipTier = await createDayMembershipTier(
+		org.owner,
+		org.slug,
+		uniqueName('Day member')
+	);
 	const event = await createTicketedEvent({
 		owner: org.owner,
 		orgSlug: org.slug,
@@ -129,8 +150,8 @@ export async function createDayMemberWorld(
 		event.id,
 		{
 			name: 'Day ticket',
-			payment_method: 'free',
-			price: '0.00',
+			payment_method: online ? 'online' : 'free',
+			price: online ? '10.00' : '0.00',
 			grants_membership_tier_id: membershipTier.id,
 			max_tickets_per_user: limit,
 			checkboxes: [
@@ -493,22 +514,22 @@ export class PassPage {
 	}
 }
 
-/** The name and email fields and their messages: built (`PersonFields`). */
+/** The name and email fields of one person, with their messages (`PersonFields`). */
 export class PersonForm {
 	constructor(readonly root: Locator) {}
 
-	name(index = 0): Locator {
-		return this.root.getByLabel('Full name', { exact: true }).nth(index);
+	get name(): Locator {
+		return this.root.getByLabel('Full name', { exact: true });
 	}
 
-	email(index = 0): Locator {
-		return this.root.getByLabel('Email', { exact: true }).nth(index);
+	get email(): Locator {
+		return this.root.getByLabel('Email', { exact: true });
 	}
 
-	async fill(person: Person, index = 0): Promise<void> {
-		await this.name(index).fill(person.fullName);
-		await this.email(index).fill(person.email);
-		await expect(this.email(index)).toHaveValue(person.email);
+	async fill(person: Person): Promise<void> {
+		await this.name.fill(person.fullName);
+		await this.email.fill(person.email);
+		await expect(this.email).toHaveValue(person.email);
 	}
 
 	error(kind: 'nameRequired' | 'emailRequired' | 'duplicate' | 'isBuyer' | 'declined'): Locator {
@@ -519,7 +540,7 @@ export class PersonForm {
 			isBuyer: 'This is your own email. Enter the email of the other person.',
 			declined: 'This person deleted their data. Enter another person.'
 		};
-		return this.root.getByText(texts[kind]).first();
+		return this.root.getByText(texts[kind]);
 	}
 }
 
@@ -544,27 +565,37 @@ export class GuestBuyerPage {
 	}
 }
 
-/** The checkout sheet with tickets for other people. */
+/** The checkout sheet with tickets for other people (`CartPersons`). */
 export class DayMemberCheckoutPage {
 	readonly sheet: CheckoutSheetPage;
-	readonly persons: PersonForm;
 
 	constructor(
 		private readonly page: Page,
 		private readonly tierName: string
 	) {
 		this.sheet = new CheckoutSheetPage(page);
-		// TODO(#1611): assumed that the sheet uses `PersonFields`, so the other
-		// people are the "Full name" and "Email" fields, in ticket order.
-		this.persons = new PersonForm(this.sheet.dialog);
 	}
 
-	async open(path: string, quantity: number): Promise<void> {
+	/** Put the tickets in the cart. The sheet opens also for one ticket. */
+	async open(path: string, quantity: number, options: { guest?: boolean } = {}): Promise<void> {
 		await gotoHydrated(this.page, path);
-		await waitForClientAuth(this.page);
-		// TODO(#1611): assumed that with `quantity` tickets the first is the
-		// buyer's own and each other one has person fields without a further click.
+		if (!options.guest) await waitForClientAuth(this.page);
 		await this.sheet.openFromCart(this.tierName, quantity);
+	}
+
+	get ownTicket(): Locator {
+		return this.sheet.dialog.getByRole('checkbox', { name: 'This ticket is for me' });
+	}
+
+	/** The fields of ticket `number` (1-based, as the sheet counts the tickets). */
+	person(number: number): PersonForm {
+		return new PersonForm(
+			this.sheet.dialog.getByRole('group', { name: `Person for ticket ${number}`, exact: true })
+		);
+	}
+
+	get personGroups(): Locator {
+		return this.sheet.dialog.getByRole('group', { name: /^Person for ticket \d+$/ });
 	}
 
 	async acceptBoxes(): Promise<void> {
@@ -575,46 +606,92 @@ export class DayMemberCheckoutPage {
 		await this.sheet.confirm('Claim');
 	}
 
-	get done(): Locator {
-		// TODO(#1611): the sheet closes after a free checkout.
-		return this.sheet.dialog;
+	/** Fill the guest's own data and wait until the sheet accepts it (bot check). */
+	async fillGuest(email: string, firstName: string, lastName: string): Promise<void> {
+		const dialog = this.sheet.dialog;
+		await expect(async () => {
+			await dialog.getByLabel('Email address').fill(email);
+			await dialog.getByLabel('First name').fill(firstName);
+			await dialog.getByLabel('Last name').fill(lastName);
+			await expect(dialog.getByLabel('Email address')).toHaveValue(email, { timeout: 2_000 });
+			await expect(this.sheet.button('Claim')).toBeEnabled({ timeout: 5_000 });
+		}).toPass({ timeout: 30_000 });
+	}
+
+	get checkYourEmail(): Locator {
+		return this.page.getByRole('dialog', { name: 'Check your email!' });
+	}
+
+	/** Open an emailed confirmation link; the page has its own "Try Again". */
+	async confirmGuestEmail(link: string): Promise<void> {
+		await this.page.goto(link);
+		await expect(async () => {
+			const retry = this.page.getByRole('button', { name: 'Try Again' });
+			if (await retry.isVisible()) await retry.click();
+			await expect(this.page.getByRole('heading', { name: 'Ticket Confirmed!' })).toBeVisible({
+				timeout: 10_000
+			});
+		}).toPass({ timeout: 45_000 });
+	}
+
+	/** Make the request for the Stripe session fail: the reservation stays held. */
+	async failPaymentStart(): Promise<void> {
+		await this.page.route('**/api/events/reservations/*/checkout-session', (route) =>
+			route.abort('failed')
+		);
+	}
+
+	get paymentError(): Locator {
+		return this.sheet.dialog
+			.getByRole('alert')
+			.filter({ hasText: 'the payment could not be started' });
+	}
+
+	get lockedNote(): Locator {
+		return this.sheet.dialog.getByText(/A payment for these tickets is open/);
 	}
 }
 
 /** The buyer's tickets in the dashboard, with the person of each ticket. */
 export class BuyerTicketsPage {
 	readonly dialog: Locator;
+	readonly panel: Locator;
 
 	constructor(readonly page: Page) {
-		this.dialog = page.getByRole('dialog', { name: 'Your Ticket' });
+		// The title of the ticket window names the person, not "Your Ticket".
+		this.dialog = page.getByRole('dialog', {
+			name: /^(This ticket is for .+\.|Tickets for other people)$/
+		});
+		this.panel = this.dialog.getByTestId('ticket-person-panel');
 	}
 
 	/**
-	 * Open the ticket window and page to the ticket that shows `text`.
-	 * TODO(#1611): assumed that the state and the person form are in this window.
+	 * Open the window of the ticket whose card shows `cardText`:
+	 * "This ticket is for {name}." or "Needs a person".
 	 */
-	async openTicketWith(text: string): Promise<PersonForm> {
+	async openTicket(cardText: string): Promise<void> {
 		await gotoHydrated(this.page, '/dashboard/tickets');
 		await waitForClientAuth(this.page);
-		await this.page.getByRole('button', { name: 'View ticket and QR code' }).first().click();
+		await this.page
+			.locator('div.group')
+			.filter({ hasText: cardText })
+			.getByRole('button', { name: 'View ticket and QR code' })
+			.click();
 		await expect(this.dialog).toBeVisible();
-		await expect(async () => {
-			if (!(await this.dialog.getByText(text).first().isVisible())) {
-				await this.dialog.getByRole('button', { name: 'Next ticket' }).click({ timeout: 2_000 });
-			}
-			await expect(this.dialog.getByText(text).first()).toBeVisible({ timeout: 2_000 });
-		}).toPass({ timeout: 30_000 });
-		return new PersonForm(this.dialog);
 	}
 
 	text(value: string): Locator {
-		return this.dialog.getByText(value).first();
+		return this.panel.getByText(value);
 	}
 
-	async enterPerson(form: PersonForm, person: Person): Promise<void> {
-		// TODO(#1611): with no person, the form is assumed to be open already.
-		await form.fill(person);
-		await this.dialog.getByRole('button', { name: 'Save and send the ticket' }).click();
+	/** Press "Enter a person", which opens the form. */
+	async openPersonForm(): Promise<PersonForm> {
+		await this.panel.getByRole('button', { name: 'Enter a person' }).click();
+		return new PersonForm(this.panel);
+	}
+
+	async save(): Promise<void> {
+		await this.panel.getByRole('button', { name: 'Save and send the ticket' }).click();
 	}
 }
 
@@ -640,43 +717,45 @@ export class DayMemberTierForm {
 		return this.dialog.getByLabel('Max Tickets Per User');
 	}
 
-	get notice(): Locator {
-		// TODO(#1611): the notice is the markdown of the API; its heading is assumed visible.
-		return this.dialog.getByText('Day memberships for other people').first();
+	get limitError(): Locator {
+		return this.dialog.locator('#max-tickets-per-user-error');
 	}
 
-	get confirmNotice(): Locator {
-		// TODO(#1611): label of the confirmation box.
-		return this.dialog.getByRole('checkbox', { name: /^I confirm/ });
+	get notice(): Locator {
+		return this.dialog.getByTestId('day-member-notice');
+	}
+
+	get noticeHeading(): Locator {
+		return this.notice.getByRole('heading', {
+			name: 'Read this before you allow more than one ticket'
+		});
+	}
+
+	get confirmedNote(): Locator {
+		return this.dialog.getByTestId('day-member-notice-confirmed');
+	}
+
+	confirmNotice(organizationName: string): Locator {
+		return this.dialog.getByRole('checkbox', { name: `I confirm this for ${organizationName}.` });
+	}
+
+	get missingTick(): Locator {
+		return this.notice.getByText('Read the notice and confirm it before you save.');
 	}
 
 	get save(): Locator {
 		return this.dialog.getByRole('button', { name: 'Save Changes' });
 	}
-
-	get error(): Locator {
-		// TODO(#1611): where the refusal of the limit shows (field alert or toast).
-		return this.dialog
-			.getByRole('alert')
-			.or(this.page.locator('[data-sonner-toast][data-type="error"]'))
-			.first();
-	}
 }
 
-/** The door: the scanner, the check-in window and the question about the person. */
+/** The door: the scanner, the ticket list, the check-in window and the question. */
 export class DoorPage {
 	readonly scanner: Locator;
 	readonly confirm: Locator;
-	readonly question: Locator;
 
 	constructor(readonly page: Page) {
 		this.scanner = page.getByRole('dialog', { name: 'Scan QR Code' });
 		this.confirm = page.getByRole('dialog', { name: 'Check In Attendee' });
-		// TODO(#1611): the question that follows 409 `day_member_confirm_person`.
-		this.question = page
-			.getByRole('dialog')
-			.or(page.getByRole('alertdialog'))
-			.filter({ hasText: /makes (you|them) a day member/i });
 	}
 
 	async open(world: DayMemberWorld): Promise<void> {
@@ -691,25 +770,79 @@ export class DoorPage {
 		await this.scanner.getByRole('button', { name: 'Check in' }).click();
 	}
 
+	/** "Check In" on the list row (a table row, or a card on phones) of this person. */
+	async openFromList(fullName: string): Promise<void> {
+		await this.page
+			.locator('tr, div.md\\:hidden > div.rounded-lg')
+			.filter({ hasText: `This ticket is for ${fullName}.` })
+			.filter({ visible: true })
+			.getByRole('button', { name: 'Check In', exact: true })
+			.click();
+	}
+
 	async checkIn(): Promise<void> {
 		await this.confirm.getByRole('button', { name: 'Check In', exact: true }).click();
 	}
 
-	get confirmPerson(): Locator {
-		// TODO(#1611): name of the button that sends `confirm_person`.
-		return this.question.getByRole('button', { name: /confirm|check in/i });
-	}
-
-	get showTexts(): Locator {
-		return this.question.getByRole('button', { name: 'Show texts' });
+	get makesMember(): Locator {
+		return this.confirm.getByTestId('checkin-makes-member');
 	}
 
 	get bannedWarning(): Locator {
-		// TODO(#1611): wording of the ban warning at the door.
-		return this.confirm.getByText(/banned/i).first();
+		return this.confirm.getByTestId('door-person-banned');
+	}
+
+	/** Any question about a person, whoever it names. */
+	get anyQuestion(): Locator {
+		return this.page.getByRole('dialog', { name: /^Confirm the name:/ });
+	}
+
+	question(fullName: string): Locator {
+		return this.page.getByRole('dialog', { name: `Confirm the name: ${fullName}` });
+	}
+
+	get confirmPerson(): Locator {
+		return this.anyQuestion.getByRole('button', { name: 'Name confirmed, check in' });
+	}
+
+	get doNotCheckIn(): Locator {
+		return this.anyQuestion.getByRole('button', { name: 'Do not check in' });
+	}
+
+	get showTexts(): Locator {
+		// A <summary>: it has no role of its own.
+		return this.anyQuestion.locator('summary').filter({ hasText: 'Show texts' });
 	}
 
 	get notFound(): Locator {
 		return this.scanner.getByText('Ticket not found for this event');
+	}
+}
+
+/** The register entry of one person: the periods and the checkbox answers. */
+export class RegisterPersonPage {
+	sheet!: Locator;
+
+	constructor(readonly page: Page) {}
+
+	async open(world: DayMemberWorld, fullName: string): Promise<void> {
+		await gotoHydrated(this.page, registerPath(world.org.slug, 'day'));
+		await waitForClientAuth(this.page);
+		this.sheet = await openPersonSheet(this.page, fullName);
+	}
+
+	get periods(): Locator {
+		return this.sheet.getByTestId('person-periods');
+	}
+
+	get acceptance(): Locator {
+		return this.sheet.getByTestId('person-period-acceptance');
+	}
+
+	async openAnswers(fullName: string): Promise<Locator> {
+		await this.sheet.getByTestId('person-period-answers').click();
+		const dialog = this.page.getByRole('dialog', { name: `Checkbox answers of ${fullName}` });
+		await expect(dialog).toBeVisible();
+		return dialog;
 	}
 }
