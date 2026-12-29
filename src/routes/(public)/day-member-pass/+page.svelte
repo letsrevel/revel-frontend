@@ -93,7 +93,9 @@
 						<p>
 							{view === 'deleted' ? m['dayMember.deletedBody']() : m['dayMember.cancelledBody']()}
 						</p>
-						{#if view === 'deleted'}
+						<!-- Only after the person's own deletion: the clean-up also gives `deleted`, and
+						     then there is no hash. The API does not tell the two apart. -->
+						{#if result === 'deleted'}
 							<p class="text-sm text-muted-foreground">{m['dayMember.deleteHashNote']()}</p>
 						{/if}
 						{#if summary}

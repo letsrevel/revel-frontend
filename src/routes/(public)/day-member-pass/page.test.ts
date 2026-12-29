@@ -211,12 +211,18 @@ describe('day-member-pass page', () => {
 		expect(document.querySelector('a[href*="register"], a[href*="login"]')).toBeNull();
 	});
 
-	it.each([
-		['waiting', waiting],
-		['deleted', ended('deleted')]
-	])('says on the %s view that a hash of the email stays', (_name, pass) => {
-		renderPage(pass);
+	it('says that a hash of the email stays, before and right after the own deletion', async () => {
+		const view = renderPage();
 		expect(screen.getByText(m['dayMember.deleteHashNote']())).toBeInTheDocument();
+		await view.rerender(props(ended('deleted'), 'deleted'));
+		expect(heading()).toHaveTextContent(m['dayMember.deletedTitle']());
+		expect(screen.getByText(m['dayMember.deleteHashNote']())).toBeInTheDocument();
+	});
+
+	it('says nothing about a hash later: the clean-up also gives "deleted", and keeps none', () => {
+		renderPage(ended('deleted'));
+		expect(screen.getByText(m['dayMember.deletedBody']())).toBeInTheDocument();
+		expect(screen.queryByText(m['dayMember.deleteHashNote']())).not.toBeInTheDocument();
 	});
 
 	it('asks once, moves focus to the question, and back on cancel', async () => {
