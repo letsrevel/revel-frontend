@@ -22,8 +22,7 @@ const wireMember = {
 	full_name: NAME,
 	email: EMAIL,
 	email_status: 'sent',
-	can_change: true,
-	changes_left: 2
+	can_change: true
 };
 
 const wireView = {

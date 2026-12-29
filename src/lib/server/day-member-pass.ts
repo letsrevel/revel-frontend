@@ -37,6 +37,10 @@ export interface WaitingPass extends EventSummary {
 	dataNotice: string | null;
 	/** The organizer's verified contact, else the support address. */
 	contactEmail: string | null;
+	/** Plain links to the ticket files. They hold the token: never log them. */
+	pdfUrl: string | null;
+	appleWalletUrl: string | null;
+	googleWalletUrl: string | null;
 }
 
 /** The end states carry no personal data, whatever the backend sends. */
@@ -99,7 +103,10 @@ async function toView(body: DayMemberPassSchema): Promise<DayMemberPass> {
 				texts: body.texts ?? [],
 				deleteAfter: body.delete_after,
 				dataNotice: body.data_notice || null,
-				contactEmail: body.organization_contact_email || null
+				contactEmail: body.organization_contact_email || null,
+				pdfUrl: webUrl(body.pdf_url),
+				appleWalletUrl: webUrl(body.apple_wallet_url),
+				googleWalletUrl: webUrl(body.google_wallet_url)
 			};
 	}
 	log.warning('day_member_pass_unreadable');

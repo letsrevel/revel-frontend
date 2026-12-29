@@ -3078,10 +3078,6 @@ export type BuyerDayMemberSchema = {
      * Can Change
      */
     can_change: boolean;
-    /**
-     * Changes Left
-     */
-    changes_left: number;
 };
 
 /**
@@ -21580,6 +21576,24 @@ export type DayMemberPassSchema = {
      * Delete After
      */
     delete_after?: string | null;
+    /**
+     * Pdf Url
+     *
+     * The ticket as a PDF. The link needs no login
+     */
+    pdf_url?: string | null;
+    /**
+     * Apple Wallet Url
+     *
+     * Null when Apple Wallet is not set up
+     */
+    apple_wallet_url?: string | null;
+    /**
+     * Google Wallet Url
+     *
+     * Null when Google Wallet is not set up
+     */
+    google_wallet_url?: string | null;
 };
 
 /**
@@ -36008,7 +36022,7 @@ export type EventpublicdiscoveryConfirmGuestActionErrors = {
      *
      * Bad Request
      */
-    400: EventUserEligibility | ErrorDetail | CheckboxErrorSchema;
+    400: EventUserEligibility | ErrorDetail | CheckboxErrorSchema | DayMemberErrorSchema;
     /**
      * Unauthorized
      */
@@ -36025,6 +36039,12 @@ export type EventpublicdiscoveryConfirmGuestActionErrors = {
      * Unprocessable Content
      */
     422: ErrorDetail | RequestValidationError;
+    /**
+     * Response
+     *
+     * Too Many Requests
+     */
+    429: DayMemberErrorSchema | ErrorDetail;
 };
 
 export type EventpublicdiscoveryConfirmGuestActionError = EventpublicdiscoveryConfirmGuestActionErrors[keyof EventpublicdiscoveryConfirmGuestActionErrors];

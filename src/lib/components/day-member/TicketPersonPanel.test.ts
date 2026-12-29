@@ -24,7 +24,6 @@ const member = (over: Partial<BuyerDayMemberSchema> = {}): BuyerDayMemberSchema 
 	email: 'bea@example.com',
 	email_status: 'sent',
 	can_change: true,
-	changes_left: 3,
 	...over
 });
 const nobody = member({

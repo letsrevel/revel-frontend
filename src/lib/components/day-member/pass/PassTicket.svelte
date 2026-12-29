@@ -5,6 +5,7 @@
 	import { formatDate, formatEventDate } from '$lib/utils/date';
 	import type { WaitingPass } from '$lib/server/day-member-pass';
 	import * as m from '$lib/paraglide/messages.js';
+	import PassFiles from './PassFiles.svelte';
 	import PassQrCode from './PassQrCode.svelte';
 
 	interface Props {
@@ -65,6 +66,7 @@
 		<section class="flex flex-col items-center gap-3" aria-labelledby="pass-qr-title">
 			<h2 id="pass-qr-title" class="text-lg font-extrabold">{m['dayMember.qrTitle']()}</h2>
 			<PassQrCode dataUrl={pass.qrDataUrl} />
+			<PassFiles {pass} />
 		</section>
 
 		<p class="rounded-lg border bg-muted p-4 text-sm">{notice}</p>

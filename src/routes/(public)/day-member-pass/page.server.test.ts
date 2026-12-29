@@ -27,7 +27,10 @@ const waiting = {
 	texts: ['**Rules**'],
 	delete_after: '2027-06-03T00:00:00Z',
 	data_notice: 'Notice text',
-	organization_contact_email: 'contact@example.org'
+	organization_contact_email: 'contact@example.org',
+	pdf_url: 'https://api.example.org/pdf?token=file-link',
+	apple_wallet_url: 'https://api.example.org/apple?token=file-link',
+	google_wallet_url: 'https://pay.google.com/gp/v/save/file-link'
 };
 
 function respond(status: number, body?: unknown): void {
@@ -71,7 +74,10 @@ describe('day-member-pass load', () => {
 			eventLocationUrl: 'https://maps.example.org/x',
 			texts: ['**Rules**'],
 			dataNotice: 'Notice text',
-			contactEmail: 'contact@example.org'
+			contactEmail: 'contact@example.org',
+			pdfUrl: waiting.pdf_url,
+			appleWalletUrl: waiting.apple_wallet_url,
+			googleWalletUrl: waiting.google_wallet_url
 		});
 		const url = new URL(sent()[0].url);
 		expect(url.pathname).toBe('/api/day-member-pass');
@@ -116,7 +122,16 @@ describe('day-member-pass load', () => {
 			const { pass } = await runLoad();
 			expect(pass.state).toBe(state);
 			const text = JSON.stringify(pass);
-			for (const secret of ['Ada', 'ada@', 'guest:', 'Rules', 'Hall 1', 'Notice', 'contact@']) {
+			for (const secret of [
+				'Ada',
+				'ada@',
+				'guest:',
+				'Rules',
+				'Hall 1',
+				'Notice',
+				'contact@',
+				'file-link'
+			]) {
 				expect(text).not.toContain(secret);
 			}
 		}
@@ -127,6 +142,24 @@ describe('day-member-pass load', () => {
 		async (url) => {
 			respond(200, { ...waiting, event_location_url: url });
 			expect((await runLoad()).pass).toMatchObject({ eventLocationUrl: null });
+		}
+	);
+
+	it.each([[null], [undefined], ['javascript:alert(1)'], ['/relative']])(
+		'gives no file links for %s',
+		async (url) => {
+			respond(200, {
+				...waiting,
+				pdf_url: url,
+				apple_wallet_url: url,
+				google_wallet_url: url
+			});
+			expect((await runLoad()).pass).toMatchObject({
+				state: 'waiting',
+				pdfUrl: null,
+				appleWalletUrl: null,
+				googleWalletUrl: null
+			});
 		}
 	);
 

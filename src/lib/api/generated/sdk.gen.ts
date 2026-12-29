@@ -6064,6 +6064,8 @@ export const eventpublicdiscoveryDeleteInvitationRequest = <ThrowOnError extends
  * Returns 403 if the tier's purchase rule or sale window rejects the buyer at confirmation time.
  * Returns 422 if the tier was switched to a payment channel blocked where the event is held
  * after the token was minted (``CountryComplianceError``).
+ * A cart with tickets for other people (#2072) is checked again: a ``day_member_*`` code, 400 or 429. When
+ * their data is no longer available, 400: start the purchase again.
  */
 export const eventpublicdiscoveryConfirmGuestAction = <ThrowOnError extends boolean = false>(options: Options<EventpublicdiscoveryConfirmGuestActionData, ThrowOnError>): RequestResult<EventpublicdiscoveryConfirmGuestActionResponses, EventpublicdiscoveryConfirmGuestActionErrors, ThrowOnError> => (options.client ?? client).post<EventpublicdiscoveryConfirmGuestActionResponses, EventpublicdiscoveryConfirmGuestActionErrors, ThrowOnError>({
     security: [{

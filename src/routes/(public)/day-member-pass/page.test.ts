@@ -36,7 +36,10 @@ const waiting: WaitingPass = {
 	texts: ['**Rules of the club**'],
 	deleteAfter: '2027-06-03T12:00:00Z',
 	dataNotice: 'We keep your **data** safe.',
-	contactEmail: 'contact@example.org'
+	contactEmail: 'contact@example.org',
+	pdfUrl: 'https://api.example.org/day-member-pass/pdf?token=t',
+	appleWalletUrl: 'https://api.example.org/day-member-pass/apple?token=t',
+	googleWalletUrl: 'https://pay.google.com/gp/v/save/x'
 };
 
 const ended = (state: 'confirmed' | 'deleted' | 'cancelled'): DayMemberPass => ({
@@ -100,10 +103,38 @@ describe('day-member-pass page', () => {
 		);
 	});
 
+	const files = [
+		['Download PDF', 'pdfUrl'],
+		['Add to Apple Wallet', 'appleWalletUrl'],
+		['Add to Google Wallet', 'googleWalletUrl']
+	] as const;
+
+	it.each(files)('gives a plain link for "%s" that sends no referrer', (name, key) => {
+		renderPage();
+		const link = screen.getByRole('link', { name });
+		expect(link).toHaveAttribute('href', waiting[key]);
+		expect(link.getAttribute('rel')?.split(' ')).toEqual(
+			expect.arrayContaining(['external', 'noreferrer'])
+		);
+	});
+
+	it.each(files)('leaves out only "%s" when it has no URL', (name, key) => {
+		renderPage({ ...waiting, [key]: null });
+		const shown = files.filter(([label]) => screen.queryByRole('link', { name: label }));
+		expect(shown.map(([label]) => label)).toEqual(
+			files.map(([label]) => label).filter((label) => label !== name)
+		);
+	});
+
+	it('says in the question that saved files stop working too', () => {
+		renderPage();
+		expect(screen.getByText(/also in a file or wallet pass that you saved/)).toBeInTheDocument();
+	});
+
 	it('says so when there is no QR code', () => {
 		renderPage({ ...waiting, qrDataUrl: null });
 		expect(screen.getByRole('alert')).toHaveTextContent(m['dayMember.qrFailed']());
-		expect(screen.queryByRole('img')).not.toBeInTheDocument();
+		expect(screen.queryByRole('img', { name: m['dayMember.qrAlt']() })).not.toBeInTheDocument();
 	});
 
 	it.each(['throttled', 'error'] as const)(
