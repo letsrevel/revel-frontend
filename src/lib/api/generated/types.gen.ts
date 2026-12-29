@@ -3335,6 +3335,52 @@ export type TicketGuestNameUpdateSchema = {
 };
 
 /**
+ * DayMemberErrorCode
+ *
+ * Stable discriminators for a refusal about the person of a ticket. Renaming a value is a breaking change.
+ */
+export type DayMemberErrorCode = 'day_member_required' | 'day_member_not_allowed' | 'day_member_duplicate' | 'day_member_is_buyer' | 'day_member_declined' | 'day_member_limit' | 'day_member_confirmed' | 'day_member_missing' | 'day_member_not_informed' | 'day_member_confirm_person' | 'day_member_notice_required' | 'day_member_contact_required';
+
+/**
+ * DayMemberErrorSchema
+ *
+ * Refusal about the person of a ticket. ``detail`` is translated and must never be matched on.
+ *
+ * ``tier_id`` and ``index`` (the position in ``tickets`` of that tier) name the first refused ticket of a cart.
+ */
+export type DayMemberErrorSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    code: DayMemberErrorCode;
+    /**
+     * Tier Id
+     */
+    tier_id?: string | null;
+    /**
+     * Index
+     */
+    index?: number | null;
+};
+
+/**
+ * DayMemberInput
+ *
+ * The other person who will use a ticket.
+ */
+export type DayMemberInput = {
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
  * DashboardInvitationRequestFilterSchema
  *
  * Attendee dashboard invitation-request filters, with the optional white-label organization scope (#1154).
@@ -14355,6 +14401,10 @@ export type EventTicketTierSchema = {
      * Checkboxes
      */
     checkboxes?: Array<CheckboxSchema>;
+    /**
+     * Day Members Allowed
+     */
+    day_members_allowed?: boolean;
 };
 
 /**
@@ -14551,6 +14601,10 @@ export type TicketPurchaseItem = {
      * Seat ID for USER_CHOICE seat assignment mode
      */
     seat_id?: string | null;
+    /**
+     * The other person who will use this ticket; null = the buyer's own ticket
+     */
+    day_member?: DayMemberInput | null;
 };
 
 /**
@@ -15862,6 +15916,22 @@ export type RefundPreviewCurrencyLine = {
 };
 
 /**
+ * DayMemberNoticeConfirmationSchema
+ *
+ * The confirmation of the notice for one ticket tier.
+ */
+export type DayMemberNoticeConfirmationSchema = {
+    /**
+     * Version
+     */
+    version: string;
+    /**
+     * Confirmed At
+     */
+    confirmed_at: string;
+};
+
+/**
  * ExternalSalesSchema
  *
  * Sold count on one external listing platform, for the organizer's combined view (spec §11).
@@ -15991,6 +16061,7 @@ export type TicketTierDetailSchema = {
      * Checkboxes
      */
     checkboxes?: Array<CheckboxSchema>;
+    day_member_notice?: DayMemberNoticeConfirmationSchema | null;
     /**
      * Id
      */
@@ -16160,6 +16231,10 @@ export type RefundPolicyInput = {
  */
 export type TicketTierCreateSchema = {
     /**
+     * Day Member Notice Version
+     */
+    day_member_notice_version?: string | null;
+    /**
      * Checkboxes
      *
      * Up to 3 checkboxes that a buyer or RSVP answers, in display order; markdown text. Omitted or null keeps the stored list; an empty list clears it.
@@ -16311,6 +16386,10 @@ export type TicketTierCreateSchema = {
  * TicketTierUpdateSchema
  */
 export type TicketTierUpdateSchema = {
+    /**
+     * Day Member Notice Version
+     */
+    day_member_notice_version?: string | null;
     /**
      * Checkboxes
      *
@@ -21277,6 +21356,195 @@ export type MemberRegisterInviteClaimErrorSchema = {
 };
 
 /**
+ * DayMemberPassSchema
+ *
+ * The page behind the link in the person's email. Personal data is set only in the state ``waiting``.
+ */
+export type DayMemberPassSchema = {
+    state: DayMemberPassState;
+    /**
+     * Event Name
+     */
+    event_name: string;
+    /**
+     * Event Start
+     */
+    event_start: string;
+    /**
+     * Event Timezone
+     */
+    event_timezone: string;
+    /**
+     * Event Location
+     */
+    event_location?: string | null;
+    /**
+     * Event Location Url
+     */
+    event_location_url?: string | null;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Organization Contact Email
+     */
+    organization_contact_email?: string | null;
+    /**
+     * Tier Name
+     */
+    tier_name: string;
+    /**
+     * Full Name
+     */
+    full_name?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Code
+     *
+     * Content of the QR code: `guest:<uuid>`
+     */
+    code?: string | null;
+    /**
+     * Texts
+     *
+     * Markdown texts that a check-in accepts
+     */
+    texts?: Array<string>;
+    /**
+     * Data Notice
+     *
+     * Markdown
+     */
+    data_notice?: string | null;
+    /**
+     * Delete After
+     */
+    delete_after?: string | null;
+};
+
+/**
+ * DayMemberPassState
+ *
+ * The state of the person's page.
+ */
+export type DayMemberPassState = 'waiting' | 'confirmed' | 'deleted' | 'cancelled';
+
+/**
+ * BuyerDayMemberSchema
+ *
+ * The person of a ticket, for its buyer.
+ */
+export type BuyerDayMemberSchema = {
+    state: BuyerDayMemberState;
+    /**
+     * Full Name
+     */
+    full_name?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    email_status?: DayMemberEmailStatus | null;
+    /**
+     * Can Change
+     */
+    can_change: boolean;
+    /**
+     * Changes Left
+     */
+    changes_left: number;
+};
+
+/**
+ * BuyerDayMemberState
+ *
+ * The state of the person of a ticket, as the buyer sees it.
+ */
+export type BuyerDayMemberState = 'waiting' | 'needs_person' | 'checked_in' | 'cancelled';
+
+/**
+ * DayMemberEmailStatus
+ *
+ * What happened to the email to the person. ``not_sent`` never says why.
+ */
+export type DayMemberEmailStatus = 'queued' | 'sent' | 'not_sent';
+
+/**
+ * DayMemberTicketSchema
+ *
+ * One ticket on the page of a buyer without a login.
+ */
+export type DayMemberTicketSchema = {
+    /**
+     * Ticket Id
+     */
+    ticket_id: string;
+    /**
+     * Tier Name
+     */
+    tier_name: string;
+    day_member: BuyerDayMemberSchema;
+};
+
+/**
+ * DayMemberTicketsSchema
+ *
+ * The tickets for other people of a buyer without a login.
+ */
+export type DayMemberTicketsSchema = {
+    /**
+     * Event Name
+     */
+    event_name: string;
+    /**
+     * Event Start
+     */
+    event_start: string;
+    /**
+     * Event Timezone
+     */
+    event_timezone: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Tickets
+     */
+    tickets: Array<DayMemberTicketSchema>;
+};
+
+/**
+ * DayMemberNoticeSchema
+ *
+ * The notice that an organizer confirms before buyers can enter other people.
+ */
+export type DayMemberNoticeSchema = {
+    /**
+     * Version
+     */
+    version: string;
+    /**
+     * Text
+     *
+     * Markdown
+     */
+    text: string;
+};
+
+/**
  * OwnershipTransferTokenSchema
  *
  * The raw token of a link in an ownership transfer email.
@@ -25431,6 +25699,56 @@ export type DashboardUpdateTicketGuestNameResponses = {
 };
 
 export type DashboardUpdateTicketGuestNameResponse = DashboardUpdateTicketGuestNameResponses[keyof DashboardUpdateTicketGuestNameResponses];
+
+export type DashboardSetTicketDayMemberData = {
+    body: DayMemberInput;
+    path: {
+        /**
+         * Ticket Id
+         */
+        ticket_id: string;
+    };
+    query?: never;
+    url: '/api/dashboard/tickets/{ticket_id}/day-member';
+};
+
+export type DashboardSetTicketDayMemberErrors = {
+    /**
+     * Bad Request
+     */
+    400: DayMemberErrorSchema;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: DayMemberErrorSchema;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: DayMemberErrorSchema;
+};
+
+export type DashboardSetTicketDayMemberError = DashboardSetTicketDayMemberErrors[keyof DashboardSetTicketDayMemberErrors];
+
+export type DashboardSetTicketDayMemberResponses = {
+    /**
+     * OK
+     */
+    200: UserTicketSchema;
+};
+
+export type DashboardSetTicketDayMemberResponse = DashboardSetTicketDayMemberResponses[keyof DashboardSetTicketDayMemberResponses];
 
 export type DashboardDashboardInvitationRequestsData = {
     body?: never;
@@ -36527,7 +36845,7 @@ export type EventpublicticketsMultiTierCheckoutErrors = {
      *
      * Bad Request
      */
-    400: EventUserEligibility | ErrorDetail | CheckboxErrorSchema;
+    400: EventUserEligibility | ErrorDetail | CheckboxErrorSchema | DayMemberErrorSchema;
     /**
      * Unauthorized
      */
@@ -36550,6 +36868,12 @@ export type EventpublicticketsMultiTierCheckoutErrors = {
      * Unprocessable Content
      */
     422: ErrorDetail | RequestValidationError;
+    /**
+     * Response
+     *
+     * Too Many Requests
+     */
+    429: DayMemberErrorSchema | ErrorDetail;
 };
 
 export type EventpublicticketsMultiTierCheckoutError = EventpublicticketsMultiTierCheckoutErrors[keyof EventpublicticketsMultiTierCheckoutErrors];
@@ -44584,6 +44908,201 @@ export type MemberregisterinvitesClaimInviteResponses = {
 };
 
 export type MemberregisterinvitesClaimInviteResponse = MemberregisterinvitesClaimInviteResponses[keyof MemberregisterinvitesClaimInviteResponses];
+
+export type DaymemberpassDeleteDataData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Token
+         */
+        token: string;
+    };
+    url: '/api/day-member-pass';
+};
+
+export type DaymemberpassDeleteDataErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: DayMemberErrorSchema;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type DaymemberpassDeleteDataError = DaymemberpassDeleteDataErrors[keyof DaymemberpassDeleteDataErrors];
+
+export type DaymemberpassDeleteDataResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DaymemberpassDeleteDataResponse = DaymemberpassDeleteDataResponses[keyof DaymemberpassDeleteDataResponses];
+
+export type DaymemberpassGetPassData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Token
+         */
+        token: string;
+    };
+    url: '/api/day-member-pass';
+};
+
+export type DaymemberpassGetPassErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type DaymemberpassGetPassError = DaymemberpassGetPassErrors[keyof DaymemberpassGetPassErrors];
+
+export type DaymemberpassGetPassResponses = {
+    /**
+     * OK
+     */
+    200: DayMemberPassSchema;
+};
+
+export type DaymemberpassGetPassResponse = DaymemberpassGetPassResponses[keyof DaymemberpassGetPassResponses];
+
+export type DaymemberticketsGetTicketsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Token
+         */
+        token: string;
+    };
+    url: '/api/day-member-tickets';
+};
+
+export type DaymemberticketsGetTicketsErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type DaymemberticketsGetTicketsError = DaymemberticketsGetTicketsErrors[keyof DaymemberticketsGetTicketsErrors];
+
+export type DaymemberticketsGetTicketsResponses = {
+    /**
+     * OK
+     */
+    200: DayMemberTicketsSchema;
+};
+
+export type DaymemberticketsGetTicketsResponse = DaymemberticketsGetTicketsResponses[keyof DaymemberticketsGetTicketsResponses];
+
+export type DaymemberticketsSetPersonData = {
+    body: DayMemberInput;
+    path: {
+        /**
+         * Ticket Id
+         */
+        ticket_id: string;
+    };
+    query: {
+        /**
+         * Token
+         */
+        token: string;
+    };
+    url: '/api/day-member-tickets/{ticket_id}';
+};
+
+export type DaymemberticketsSetPersonErrors = {
+    /**
+     * Bad Request
+     */
+    400: DayMemberErrorSchema;
+    /**
+     * Not Found
+     */
+    404: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: DayMemberErrorSchema;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+    /**
+     * Too Many Requests
+     */
+    429: DayMemberErrorSchema;
+};
+
+export type DaymemberticketsSetPersonError = DaymemberticketsSetPersonErrors[keyof DaymemberticketsSetPersonErrors];
+
+export type DaymemberticketsSetPersonResponses = {
+    /**
+     * OK
+     */
+    200: DayMemberTicketSchema;
+};
+
+export type DaymemberticketsSetPersonResponse = DaymemberticketsSetPersonResponses[keyof DaymemberticketsSetPersonResponses];
+
+export type EventadmindaymembersGetNoticeData = {
+    body?: never;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/event-admin/{event_id}/day-member-notice';
+};
+
+export type EventadmindaymembersGetNoticeErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type EventadmindaymembersGetNoticeError = EventadmindaymembersGetNoticeErrors[keyof EventadmindaymembersGetNoticeErrors];
+
+export type EventadmindaymembersGetNoticeResponses = {
+    /**
+     * OK
+     */
+    200: DayMemberNoticeSchema;
+};
+
+export type EventadmindaymembersGetNoticeResponse = EventadmindaymembersGetNoticeResponses[keyof EventadmindaymembersGetNoticeResponses];
 
 export type OwnershiptransfersConfirmTransferData = {
     body: OwnershipTransferTokenSchema;
