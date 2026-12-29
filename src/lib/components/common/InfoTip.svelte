@@ -24,26 +24,31 @@
 </script>
 
 <Popover.Root bind:open>
-	<!-- No `aria-haspopup`: there is nothing to reach in the popover, only the text. -->
-	<Popover.Trigger
-		type="button"
-		openOnHover
-		openDelay={200}
-		aria-label={label}
-		aria-describedby={textId}
-		aria-haspopup={undefined}
-		onblur={() => (open = false)}
-		class={cn(
-			'inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-			className
-		)}
-	>
-		<Info class="h-4 w-4" aria-hidden="true" />
+	<Popover.Trigger openOnHover openDelay={200} onblur={() => (open = false)}>
+		{#snippet child({ props })}
+			<!-- The popover says "dialog" and "expanded", but there is nothing to reach in it. -->
+			<button
+				{...props}
+				type="button"
+				aria-label={label}
+				aria-describedby={textId}
+				aria-haspopup={undefined}
+				aria-expanded={undefined}
+				aria-controls={undefined}
+				class={cn(
+					'inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+					className
+				)}
+			>
+				<Info class="h-4 w-4" aria-hidden="true" />
+			</button>
+		{/snippet}
 	</Popover.Trigger>
 	<span id={textId} class="sr-only">{text}</span>
 	<!-- Above a dialog (z-50). The focus never moves here, so there is nothing to give back:
 	     the reader may already be in another field. -->
 	<Popover.Content
+		role="tooltip"
 		side="top"
 		align="center"
 		trapFocus={false}

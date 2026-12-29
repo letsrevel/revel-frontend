@@ -21,6 +21,9 @@ describe('InfoTip', () => {
 		const user = userEvent.setup();
 		await user.pointer({ keys: '[TouchA]', target: button() });
 		expect(await screen.findByTestId('info-tip')).toHaveTextContent(text);
+		// By attribute: jsdom has no layout, so it counts the open popover as hidden.
+		expect(tip()).toHaveAttribute('role', 'tooltip');
+		expect(button()).not.toHaveAttribute('aria-haspopup');
 		// A phone scrolls the page when it hides the keyboard after the tap.
 		await fireEvent.scroll(document);
 		await new Promise((resolve) => setTimeout(resolve, 50));
