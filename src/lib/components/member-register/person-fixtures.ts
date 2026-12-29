@@ -24,6 +24,7 @@ export function makeRecord(
 		can_invite: false,
 		invite_blocked_reason: null,
 		has_duplicate_claim: false,
+		name_check_pending: false,
 		merged_into_id: null,
 		linked_via: 'invite',
 		linked_at: '2026-02-01T10:00:00Z',

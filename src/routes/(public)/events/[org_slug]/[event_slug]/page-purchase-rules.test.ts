@@ -541,3 +541,45 @@ describe('event page schedule place (#1552)', () => {
 		expect(props.place).toBe(place);
 	});
 });
+
+describe('event page purchase rules: viewer stock (#1597)', () => {
+	const sector = { id: 'sector-1', name: 'Floor', kind: 'standing' as const };
+	const waived = tier('Entry', { total_available: 0, capacity_waived: true, sector });
+
+	it.each<[string, Viewer, boolean]>([
+		['a signed-in viewer', user, false],
+		['a guest with a link', linkHolder, true]
+	])('sells one ticket of a sold-out tier to %s', async (_name, viewer, guestCheckout) => {
+		await visit({ viewer, tiers: [waived], guestCheckout });
+		expect(mapButton()).toBeEnabled();
+		await expectCanBuy('Entry');
+		expect(addButton('Entry')).toBeDisabled();
+		expect(screen.queryByText(m['tierCard.soldOut']())).not.toBeInTheDocument();
+	});
+
+	// A ticket holder with a waitlist offer: my-status says 1, and the flag decides.
+	const status: EventUserStatusResponse = {
+		tickets: [],
+		can_purchase_more: true,
+		remaining_tickets: [{ tier_id: 'Entry', remaining: 1, sold_out: false, can_purchase: true }]
+	};
+
+	it('sells the ticket of a waitlist offer', async () => {
+		await visit({ viewer: { ...user, status }, tiers: [waived] });
+		await expectCanBuy('Entry');
+	});
+
+	it('keeps the tier sold out without the flag, also when my-status says 1', async () => {
+		await visit({ viewer: { ...user, status }, tiers: [{ ...waived, capacity_waived: false }] });
+		expect(screen.getByRole('button', { name: m['tierCardAdmin.soldOut']() })).toBeDisabled();
+		expect(addButton('Entry')).not.toBeInTheDocument();
+		expect(mapButton()).not.toBeInTheDocument();
+	});
+
+	it('refuses a second tier in the cart', async () => {
+		await visit({ viewer: user, tiers: [waived, tier('Other')] });
+		await expectCanBuy('Entry');
+		expect(screen.getByText(m['cart.oneTicketOnly']())).toBeInTheDocument();
+		expect(addButton('Other')).not.toBeInTheDocument();
+	});
+});

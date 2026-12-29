@@ -2781,6 +2781,12 @@ export type TicketTierSchema = {
      */
     can_purchase?: boolean;
     /**
+     * Capacity Waived
+     *
+     * The tier or the event is sold out, but this viewer's invitation, invitation link or waitlist offer still allows one ticket of this tier.
+     */
+    capacity_waived?: boolean;
+    /**
      * Invoicing Available
      */
     invoicing_available?: boolean;
@@ -6167,9 +6173,40 @@ export type MembershipRequestFilterSchema = {
 };
 
 /**
- * PaginatedResponseSchema[OrganizationMembershipRequestRetrieve]
+ * OrganizationMembershipRequestAdminSchema
+ *
+ * A membership request as staff read it.
  */
-export type PaginatedResponseSchemaOrganizationMembershipRequestRetrieve = {
+export type OrganizationMembershipRequestAdminSchema = {
+    user: MinimalRevelUserSchema;
+    plan?: MembershipRequestPlanSchema | null;
+    status: MembershipRequestStatus;
+    tier?: MembershipTierSchema | null;
+    questionnaire_submission?: MembershipApplicationSubmissionInfo | null;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Message
+     */
+    message?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Similar Blacklist Entries
+     *
+     * Similar names on the blacklist, for a pending request. It informs only: approval stays possible.
+     */
+    similar_blacklist_entries: Array<SimilarBlacklistEntrySchema>;
+};
+
+/**
+ * PaginatedResponseSchema[OrganizationMembershipRequestAdminSchema]
+ */
+export type PaginatedResponseSchemaOrganizationMembershipRequestAdminSchema = {
     /**
      * Count
      */
@@ -6185,7 +6222,23 @@ export type PaginatedResponseSchemaOrganizationMembershipRequestRetrieve = {
     /**
      * Results
      */
-    results: Array<OrganizationMembershipRequestRetrieve>;
+    results: Array<OrganizationMembershipRequestAdminSchema>;
+};
+
+/**
+ * SimilarBlacklistEntrySchema
+ *
+ * A blacklist entry without an account whose name is similar to the applicant's name.
+ */
+export type SimilarBlacklistEntrySchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -11609,6 +11662,12 @@ export type MembershipRecordSchema = {
     member_status?: MembershipStatus | null;
     subscription?: RegisterSubscriptionSummarySchema | null;
     /**
+     * Name Check Pending
+     *
+     * The name in this unlinked entry is similar to a name on the blacklist.
+     */
+    name_check_pending: boolean;
+    /**
      * Id
      */
     id?: string | null;
@@ -12706,6 +12765,30 @@ export type EventFilterSchema = {
 };
 
 /**
+ * AccessRuleTopic
+ *
+ * The topics of the access rules, in the order of the page.
+ */
+export type AccessRuleTopic = 'events' | 'members' | 'questionnaires' | 'invitations' | 'bans' | 'sales' | 'ended-events' | 'staff' | 'series-passes' | 'other-ways-in';
+
+/**
+ * AccessRulesSchema
+ *
+ * The rules of one topic. ``text`` is Markdown, and null in the list of topics.
+ */
+export type AccessRulesSchema = {
+    topic: AccessRuleTopic;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Text
+     */
+    text?: string | null;
+};
+
+/**
  * EventTokenPreviewSchema
  *
  * Token preview for the unauthenticated pre-claim page: the token details without the issuer.
@@ -12796,6 +12879,10 @@ export type EventTokenRejectionSchema = {
      * Reason
      */
     reason: 'expired' | 'used_up';
+    /**
+     * Event Id
+     */
+    event_id: string;
     /**
      * Event Name
      */
@@ -21382,7 +21469,7 @@ export type ConnectionStatus = 'pending' | 'active' | 'revoked' | 'error';
  *
  * Spec §9. Keep values stable — they are a contract with the frontend.
  */
-export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'ownership_change_pending' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_group' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'tier_below_online_minimum' | 'import_failed';
+export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'ownership_change_pending' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_group' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'tier_below_online_minimum' | 'import_failed' | 'event_hidden' | 'event_closed' | 'event_cancelled' | 'event_questionnaire' | 'sale_stopped' | 'sale_stop_failed';
 
 /**
  * IntegrationErrorSchema
@@ -26505,7 +26592,7 @@ export type OrganizationadminmembershiprequestsListMembershipRequestsResponses =
     /**
      * OK
      */
-    200: PaginatedResponseSchemaOrganizationMembershipRequestRetrieve;
+    200: PaginatedResponseSchemaOrganizationMembershipRequestAdminSchema;
 };
 
 export type OrganizationadminmembershiprequestsListMembershipRequestsResponse = OrganizationadminmembershiprequestsListMembershipRequestsResponses[keyof OrganizationadminmembershiprequestsListMembershipRequestsResponses];
@@ -34393,6 +34480,35 @@ export type EventpublicdiscoveryListEventsResponses = {
 
 export type EventpublicdiscoveryListEventsResponse = EventpublicdiscoveryListEventsResponses[keyof EventpublicdiscoveryListEventsResponses];
 
+export type EventpublicdiscoveryAccessRulesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        topic?: AccessRuleTopic | null;
+    };
+    url: '/api/events/access-rules';
+};
+
+export type EventpublicdiscoveryAccessRulesErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type EventpublicdiscoveryAccessRulesError = EventpublicdiscoveryAccessRulesErrors[keyof EventpublicdiscoveryAccessRulesErrors];
+
+export type EventpublicdiscoveryAccessRulesResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<AccessRulesSchema>;
+};
+
+export type EventpublicdiscoveryAccessRulesResponse = EventpublicdiscoveryAccessRulesResponses[keyof EventpublicdiscoveryAccessRulesResponses];
+
 export type EventpublicdiscoveryCalendarEventsData = {
     body?: never;
     path?: never;
@@ -34466,6 +34582,10 @@ export type EventpublicdiscoveryCalendarEventsData = {
          * Year (e.g., 2025)
          */
         year?: number | null;
+        /**
+         * Search
+         */
+        search?: string | null;
     };
     url: '/api/events/calendar';
 };
@@ -34601,6 +34721,10 @@ export type EventpublicdiscoveryDeleteInvitationRequestData = {
 };
 
 export type EventpublicdiscoveryDeleteInvitationRequestErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorDetail;
     /**
      * Unauthorized
      */

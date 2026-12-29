@@ -17,6 +17,7 @@ export type RegisterBadgeId =
 	| 'invite-invited'
 	| 'linked'
 	| 'linked-auto'
+	| 'name-check'
 	| 'duplicate-claim'
 	| 'ended'
 	| 'reason-not-recorded';
@@ -123,6 +124,9 @@ export function getRecordBadges(record: MembershipRecordSchema): RegisterBadge[]
 			tone: 'success',
 			label: m['memberRegister.badgeLinkedAuto']()
 		});
+	}
+	if (record.name_check_pending) {
+		badges.push({ id: 'name-check', tone: 'info', label: m['memberRegister.badgeNameCheck']() });
 	}
 	if (record.has_duplicate_claim) {
 		badges.push({

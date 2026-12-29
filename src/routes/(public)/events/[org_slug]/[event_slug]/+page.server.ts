@@ -7,6 +7,7 @@ import { resolveLang } from '$lib/seo/server';
 import { log } from '$lib/server/logger';
 import { throwIfTransientUpstream, throwIfUnexpectedClientError } from '$lib/server/upstream';
 import { getTurnstileSiteKey } from '$lib/server/features';
+import { endedInvitationEventId } from '$lib/server/ended-invitation';
 import {
 	eventpublicdetailsGetEventBySlugs,
 	eventpublicattendanceGetMyEventStatus,
@@ -77,7 +78,16 @@ export const load: PageServerLoad = async ({
 		if (!eventResponse.data) {
 			throwIfTransientUpstream(eventResponse.response);
 			if (eventResponse.response?.status === 410) {
-				throw error(410, m['serverErrors.common.invitationLinkInvalid']());
+				const message = m['serverErrors.common.invitationLinkInvalid']();
+				// A guest who said yes can still say "no" or "maybe" from the error page (#1597).
+				// The guest endpoint refuses signed-in people.
+				const eventId =
+					locals.user || !eventToken ? null : await endedInvitationEventId(fetch, eventToken);
+				if (!eventId) throw error(410, message);
+				throw error(410, {
+					message,
+					endedInvitation: { eventId, turnstileSiteKey: await turnstileSiteKeyPromise }
+				});
 			}
 			throwIfUnexpectedClientError(
 				'event_upstream_client_error',

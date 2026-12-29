@@ -8,7 +8,9 @@ import {
 import type { EventTokenRejectionSchema } from '$lib/api/generated/types.gen';
 import { extractErrorMessage } from '$lib/utils/errors';
 import { throwIfTransientUpstream } from '$lib/server/upstream';
+import { endedInvitationTakesAnswer } from '$lib/server/ended-invitation';
 import { forgetPendingToken, PENDING_EVENT_TOKEN_COOKIE } from '$lib/server/token-claim';
+import { getTurnstileSiteKey } from '$lib/server/features';
 import { safeReturnUrl } from '$lib/utils/safe-redirect';
 
 export const load: PageServerLoad = async ({ params, fetch, url, cookies }) => {
@@ -24,11 +26,15 @@ export const load: PageServerLoad = async ({ params, fetch, url, cookies }) => {
 	// fields (revel-backend#681) — render guidance instead of a dead 404.
 	if (response.response?.status === 410 && response.error) {
 		forgetPendingToken(cookies, PENDING_EVENT_TOKEN_COOKIE, tokenId);
+		const rejection = response.error as unknown as EventTokenRejectionSchema;
+		const eventId = rejection.event_id;
 		return {
 			token: null,
-			rejection: response.error as unknown as EventTokenRejectionSchema,
+			rejection,
+			answerEventId: eventId && (await endedInvitationTakesAnswer(fetch, eventId)) ? eventId : null,
 			tokenId,
-			canAttendWithoutLogin: false
+			canAttendWithoutLogin: false,
+			turnstileSiteKey: await getTurnstileSiteKey(fetch)
 		};
 	}
 
@@ -75,7 +81,9 @@ export const load: PageServerLoad = async ({ params, fetch, url, cookies }) => {
 	return {
 		token: response.data,
 		rejection: null,
+		answerEventId: null,
 		tokenId,
-		canAttendWithoutLogin
+		canAttendWithoutLogin,
+		turnstileSiteKey: null
 	};
 };

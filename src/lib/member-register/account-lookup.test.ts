@@ -28,6 +28,7 @@ function rec(id: string, extra: Partial<MembershipRecordSchema> = {}): Membershi
 		can_invite: false,
 		invite_blocked_reason: null,
 		has_duplicate_claim: false,
+		name_check_pending: false,
 		user_id: 'u1',
 		...extra
 	};

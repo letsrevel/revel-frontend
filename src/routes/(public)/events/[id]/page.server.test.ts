@@ -345,3 +345,56 @@ describe('event [id] loader — "Powered by Revel" flag', () => {
 		expect(result.showPoweredBy).toBe(expected);
 	});
 });
+
+describe('event [id] loader — ended invitation link (#1597)', () => {
+	const gone = (status: number) =>
+		({
+			data: undefined,
+			error: { detail: 'x' },
+			response: new Response(null, { status })
+		}) as never;
+
+	async function thrown(signedIn: boolean): Promise<{ status: number; body: object }> {
+		return load(loadEvent({ signedIn })).then(
+			() => {
+				throw new Error('expected an error');
+			},
+			(err) => err
+		);
+	}
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		getTurnstileSiteKey.mockResolvedValue('site-key');
+	});
+
+	it('gives a guest the event id and the site key on a 410', async () => {
+		getEvent.mockResolvedValue(gone(410));
+
+		const err = await thrown(false);
+
+		expect(err.status).toBe(410);
+		expect(err.body).toEqual({
+			message: expect.any(String),
+			endedInvitation: { eventId: 'event-1', turnstileSiteKey: 'site-key' }
+		});
+	});
+
+	it('adds nothing for a signed-in person', async () => {
+		getEvent.mockResolvedValue(gone(410));
+
+		const err = await thrown(true);
+
+		expect(err.status).toBe(410);
+		expect(err.body).not.toHaveProperty('endedInvitation');
+	});
+
+	it('adds nothing on a 404', async () => {
+		getEvent.mockResolvedValue(gone(404));
+
+		const err = await thrown(false);
+
+		expect(err.status).toBe(404);
+		expect(err.body).not.toHaveProperty('endedInvitation');
+	});
+});

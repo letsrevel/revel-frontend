@@ -15,6 +15,8 @@
 		selectedStatus: 'yes' | 'maybe' | 'no';
 		selectedNote: string;
 		isPending: boolean;
+		/** False: the event takes no new "yes" (#1597). An existing "yes" stays visible. */
+		allowYes: boolean;
 		onSubmit: () => void;
 		onCancel: () => void;
 	}
@@ -25,6 +27,7 @@
 		selectedStatus = $bindable(),
 		selectedNote = $bindable(),
 		isPending,
+		allowYes,
 		onSubmit,
 		onCancel
 	}: Props = $props();
@@ -64,18 +67,20 @@
 						{m['attendeesAdmin.editModalNewStatus']()}
 					</span>
 					<div class="space-y-2" role="radiogroup" aria-labelledby="edit-rsvp-status-label">
-						<label
-							class="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 hover:bg-muted/50"
-						>
-							<input
-								type="radio"
-								name="status"
-								value="yes"
-								bind:group={selectedStatus}
-								class="h-4 w-4 text-success focus:ring-success"
-							/>
-							<span class="text-sm font-medium">{m['attendeesAdmin.editModalYesLabel']()}</span>
-						</label>
+						{#if allowYes || rsvp.status === 'yes'}
+							<label
+								class="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 hover:bg-muted/50"
+							>
+								<input
+									type="radio"
+									name="status"
+									value="yes"
+									bind:group={selectedStatus}
+									class="h-4 w-4 text-success focus:ring-success"
+								/>
+								<span class="text-sm font-medium">{m['attendeesAdmin.editModalYesLabel']()}</span>
+							</label>
+						{/if}
 						<label
 							class="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 hover:bg-muted/50"
 						>

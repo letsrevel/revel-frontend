@@ -1,4 +1,13 @@
 {
+	"listings.saleStopTitle": "La vente sur {platform} s'arrête",
+	"listings.saleStopWarning": "Ce changement arrête la vente de billets sur {platform}. Les billets déjà vendus sont conservés.",
+	"integrations.error.sale_stop_failed": "Revel n'a pas pu arrêter la vente. Des billets sont toujours en vente sur {platform}. Revel va réessayer.",
+	"integrations.error.sale_stopped": "Revel a arrêté la vente de billets sur {platform}. Les billets déjà vendus sont conservés.",
+	"integrations.error.event_questionnaire": "Un événement avec un questionnaire d'admission ne peut pas être en vente sur {platform}.",
+	"integrations.error.event_cancelled": "L'événement est annulé, il ne peut donc pas être en vente sur {platform}.",
+	"integrations.error.event_closed": "Un événement fermé ne peut pas être en vente sur {platform}.",
+	"integrations.error.event_hidden": "Seuls les événements dont la page est publique ou non répertoriée peuvent être en vente sur {platform}.",
+	"memberRegister.badgeNameCheck": "En attente de vérification du nom",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"orgVisibilityPrompt": {
 		"title": "Rends ton organisation visible",
@@ -1472,6 +1481,8 @@
 		]
 	},
 	"errorPage": {
+		"changeAnswerHint": "Si tu as répondu oui à un événement avec ce lien, tu peux encore changer ta réponse.",
+		"changeAnswer": "Changer ta réponse",
 		"defaultMessage": "Une erreur est survenue",
 		"error404_title": "Page introuvable",
 		"error404_description": "Désolé, nous n'avons pas trouvé la page que tu cherches.",
@@ -2385,6 +2396,8 @@
 		"loadingVersion": "Chargement..."
 	},
 	"guest_attendance": {
+		"rsvp_answer_received_title": "Réponse reçue",
+		"change_answer_description": "Si tu avais répondu oui, saisis la même adresse e-mail. Si ta réponse peut être enregistrée, tu recevras un e-mail avec un lien pour la confirmer.",
 		"rsvp_title": "S'inscrire sans compte",
 		"rsvp_description": "Saisis tes informations pour t'inscrire à cet événement. Tu recevras un e-mail de confirmation.",
 		"ticket_title": "Obtenir des billets sans compte",
@@ -3132,6 +3145,8 @@
 		"noRequests": "Aucune demande en attente"
 	},
 	"membershipRequestCard": {
+		"similarNamesHint": "Tu peux quand même approuver cette demande.",
+		"similarNames": "Noms similaires sur la liste noire : {names}",
 		"first": "Prénom :",
 		"last": "Nom :",
 		"preferred": "Préféré :",
@@ -6878,6 +6893,7 @@
 		"noTickets": "Aucun billet trouvé"
 	},
 	"tierCard": {
+		"oneForYou": "1 billet pour toi",
 		"salesPaused": "Ventes en pause",
 		"overEventCapacity": "Au-delà de la capacité de l'événement",
 		"overEventCapacityNote": "Événement limité à {capacity} : {capacity} billets au maximum peuvent être vendus",
@@ -10749,6 +10765,7 @@
 	"accountSecurityPage.identities_unlinkCancel": "Annuler",
 	"accountSecurityPage.identities_unlinkSuccess": "{provider} délié.",
 	"cart": {
+		"oneTicketOnly": "Un billet d'une catégorie épuisée doit être le seul billet du panier. Retire les autres billets pour choisir celui-ci.",
 		"addOne": "Ajouter un {tierName}",
 		"removeOne": "Retirer un {tierName}",
 		"quantityFor": "Quantité pour {tierName}",

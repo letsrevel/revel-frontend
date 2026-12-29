@@ -133,7 +133,41 @@ describe('createEventQuestionnaires', () => {
 		expect(ctx.linked.seriesQuestionnaires).toEqual([]);
 	});
 
-	it('drops the reply of a superseded series', async () => {
+	it('keeps the list of the saved series after another one is picked (#1597)', async () => {
+		ctx = setup({ eventId: 'e1', seriesId: 's1' });
+		replies[0].resolve([]);
+		replies[1].resolve(['q-s1']);
+		await settle();
+		ctx.edit({ event_series_id: 's2' });
+		replies[2].resolve(['q-s2']);
+		await settle();
+		expect(ids(ctx.linked.forSeries('s1'))).toEqual(['q-s1']);
+		expect(ids(ctx.linked.forSeries('s2'))).toEqual(['q-s2']);
+	});
+
+	it('waits for the saved series and keeps its late reply (#1597)', async () => {
+		ctx = setup({ eventId: 'e1', seriesId: 's1' });
+		replies[0].resolve([]);
+		ctx.edit({ event_series_id: null });
+		await settle();
+		expect(ctx.linked.ready).toBe(false);
+		replies[1].resolve(['q-s1']);
+		await settle();
+		expect(ctx.linked.ready).toBe(true);
+		expect(ids(ctx.linked.forSeries('s1'))).toEqual(['q-s1']);
+	});
+
+	it('drops an older reply for the same series', async () => {
+		ctx = setup({ eventId: 'e1', seriesId: 's1' });
+		ctx.reload();
+		replies[3].resolve(['new']);
+		await settle();
+		replies[1].resolve(['old']);
+		await settle();
+		expect(ids(ctx.linked.seriesQuestionnaires)).toEqual(['new']);
+	});
+
+	it('does not show the reply of a series that is no longer picked', async () => {
 		ctx = setup({ eventId: 'e1', seriesId: 's1' });
 		replies[0].resolve([]);
 		ctx.edit({ event_series_id: 's2' });

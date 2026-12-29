@@ -44,6 +44,7 @@ function record(extra: Partial<MembershipRecordSchema> = {}): MembershipRecordSc
 		can_invite: true,
 		invite_blocked_reason: null,
 		has_duplicate_claim: false,
+		name_check_pending: false,
 		...extra
 	};
 }

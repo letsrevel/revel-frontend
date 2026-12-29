@@ -40,3 +40,13 @@ export function membersOnlyEventUnreachable(
 		message: () => m['adminWarnings.eventB3Message']()
 	};
 }
+
+/** The unsaved change stops the sale of the live listings on `platform` (#1597). */
+export function saleStopsWarning(platform: string): AdminWarning {
+	return {
+		id: 'sale-stop',
+		level: 'warn',
+		title: () => m['listings.saleStopTitle']({ platform }),
+		message: () => m['listings.saleStopWarning']({ platform })
+	};
+}

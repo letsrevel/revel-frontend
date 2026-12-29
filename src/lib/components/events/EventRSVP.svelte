@@ -13,6 +13,7 @@
 	} from '$lib/utils/eligibility';
 	import { extractApiErrorDetail, isErrorDetail } from '$lib/utils/api-error-detail';
 	import { cn } from '$lib/utils/cn';
+	import { acceptsNewYes } from '$lib/utils/rsvp-availability';
 	import RSVPButtons from './RSVPButtons.svelte';
 	import RsvpNoteDialog from './RsvpNoteDialog.svelte';
 	import ConfirmDialog from '../common/ConfirmDialog.svelte';
@@ -376,6 +377,9 @@
 		return null;
 	});
 
+	// An existing "yes" stays visible, but nobody can give a new one (#1597).
+	const hideYes = $derived(!!event && !acceptsNewYes(event) && currentRsvpAnswer !== 'yes');
+
 	const hasExistingRsvp = $derived.by(() => {
 		if (!userStatus) return false;
 		// New format: UserEventStatusResponse with rsvp field
@@ -573,6 +577,7 @@
 					isLoading={rsvpMutation.isPending}
 					isEligible={true}
 					disabled={false}
+					{hideYes}
 				/>
 			</div>
 		{/if}

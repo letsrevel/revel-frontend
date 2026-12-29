@@ -179,3 +179,13 @@ describe('RSVPButtons', () => {
 		expect(noButton).toHaveAttribute('aria-pressed', 'false');
 	});
 });
+
+describe('RSVPButtons with hideYes (#1597)', () => {
+	it('does not render the yes button', () => {
+		render(RSVPButtons, { props: { onSelect: vi.fn(), hideYes: true } });
+
+		expect(screen.queryByRole('button', { name: /yes/i })).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /maybe/i })).toBeEnabled();
+		expect(screen.getByRole('button', { name: /no/i })).toBeEnabled();
+	});
+});

@@ -54,7 +54,12 @@
 		eventId: string;
 		listing: EventListingSchema;
 		/** The saved event: the eligibility pre-check mirrors what the backend will evaluate. */
-		event: Pick<EventDetailSchema, 'event_type' | 'is_open_ended' | 'requires_ticket'>;
+		event: Pick<
+			EventDetailSchema,
+			'event_type' | 'is_open_ended' | 'requires_ticket' | 'status' | 'visibility'
+		>;
+		/** False while the questionnaires load. */
+		hasAdmissionQuestionnaire?: boolean;
 		isOwner: boolean;
 		/** The event's Revel tiers: sold counts on both sides, and `sales_paused` per tier. */
 		tiers: Pick<
@@ -71,6 +76,7 @@
 		eventId,
 		listing,
 		event,
+		hasAdmissionQuestionnaire = false,
 		isOwner,
 		tiers,
 		pendingSlow,
@@ -82,7 +88,7 @@
 	const view = $derived(listingView(listing));
 	// Whenever a push is offered, not only before the first one: an event made
 	// private after listing must not round-trip a 400 on "Update listing".
-	const blockers = $derived(view.canPush ? pushBlockers(event) : []);
+	const blockers = $derived(view.canPush ? pushBlockers(event, hasAdmissionQuestionnaire) : []);
 	const headingId = $derived(`listing-${listing.provider}`);
 	const sold = $derived(soldTotals(tiers, listing.provider));
 	const showTiers = $derived(

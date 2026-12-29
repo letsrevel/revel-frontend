@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { AccessState } from '$lib/utils/sale-stop';
 	import type {
 		CitySchema,
 		EventSeriesRetrieveSchema,
@@ -58,6 +59,8 @@
 		disabled: boolean;
 		/** Saved event status; unset while creating. */
 		status?: string;
+		/** The event as last saved, for the outside-sale warning; unset while creating or loading. */
+		savedAccess?: AccessState;
 		/** The inline slug edit gave the event a new ETag (#1400). */
 		onEtag?: (etag: string) => void;
 		/** The editor's held ETag: the inline slug change checks it first (see EssentialsStepSlugEditor). */
@@ -97,6 +100,7 @@
 		faq,
 		disabled,
 		status,
+		savedAccess,
 		onEtag,
 		heldEtag = null,
 		onSlugConflict,
@@ -165,6 +169,7 @@
 		{organizationSlug}
 		{accessToken}
 		{status}
+		{savedAccess}
 		acceptMembershipRequests={organization.accept_membership_requests}
 	/>
 

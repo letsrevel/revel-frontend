@@ -16,10 +16,21 @@
 		organizationSlug: string;
 		eventId: string;
 		/** The saved event, for the eligibility pre-check on the cards. */
-		event: Pick<EventDetailSchema, 'event_type' | 'is_open_ended' | 'requires_ticket'>;
+		event: Pick<
+			EventDetailSchema,
+			'event_type' | 'is_open_ended' | 'requires_ticket' | 'status' | 'visibility'
+		>;
+		/** False while the questionnaires load: no blocker is claimed then. */
+		hasAdmissionQuestionnaire?: boolean;
 		isOwner: boolean;
 	}
-	const { organizationSlug, eventId, event, isOwner }: Props = $props();
+	const {
+		organizationSlug,
+		eventId,
+		event,
+		hasAdmissionQuestionnaire = false,
+		isOwner
+	}: Props = $props();
 
 	const queryClient = useQueryClient();
 	const queryKey = $derived(['event-admin', eventId, 'listings'] as const);
@@ -115,6 +126,7 @@
 				{eventId}
 				{listing}
 				{event}
+				{hasAdmissionQuestionnaire}
 				{isOwner}
 				{tiers}
 				pendingSlow={slowProviders.includes(listing.provider)}

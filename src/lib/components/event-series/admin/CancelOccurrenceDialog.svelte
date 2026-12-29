@@ -13,6 +13,7 @@
 	} from '$lib/api/generated/types.gen';
 	import { invalidateSeries } from '$lib/queries/event-series';
 	import { formatEventDate } from '$lib/utils/date';
+	import SaleStopNotice from '$lib/components/events/admin/listings/SaleStopNotice.svelte';
 
 	interface Props {
 		open: boolean;
@@ -66,6 +67,7 @@
 	);
 
 	const canConfirm = $derived(selectedDate.length > 0);
+	const selectedEventId = $derived(occurrences.find((o) => o.start === selectedDate)?.id ?? '');
 
 	// Re-seed every time the dialog opens. Diffing against `initialDate` at open
 	// time (rather than binding state directly to it) lets the dashboard reopen
@@ -202,6 +204,9 @@
 					{m['recurringEvents.cancelOccurrenceDialog.body']()}
 				</p>
 			</div>
+
+			<!-- Cancelling stops an outside sale (#1597). -->
+			<SaleStopNotice eventId={selectedEventId} active={open && !!selectedEventId} />
 
 			{#if errorBanner}
 				<div

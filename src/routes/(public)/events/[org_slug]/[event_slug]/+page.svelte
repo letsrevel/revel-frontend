@@ -47,6 +47,7 @@
 	import { onMount } from 'svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { EventCart } from '$lib/components/tickets/cart.svelte';
+	import { viewerTiers } from '$lib/components/tickets/viewer-tiers';
 	import { cartTotal, cartTotalArgs } from '$lib/components/tickets/checkout-total';
 	import { discountApplicable } from '$lib/components/tickets/cart-discount';
 	import CartSummaryBar from '$lib/components/tickets/CartSummaryBar.svelte';
@@ -143,6 +144,9 @@
 		return undefined;
 	});
 
+	// The tiers with this viewer's stock (#1597). Use these, not `ticketTiers`.
+	const offeredTiers = $derived(viewerTiers(ticketTiers));
+
 	// Holder-name default for ticket purchase forms. Name fields only — the
 	// backend's display_name bottoms out at username (= email), which must
 	// never be written into guest_name (BE 8b12be6c).
@@ -170,7 +174,7 @@
 	// Map-first entry point (#679): only when a purchasable tier sells a venue sector.
 	// The seat map offers only what the tier cards do: no online tiers where the
 	// event's country rules block card payment (#1001).
-	const mapTiers = $derived(withoutBlockedOnlineTiers(ticketTiers, event.compliance));
+	const mapTiers = $derived(withoutBlockedOnlineTiers(offeredTiers, event.compliance));
 	const hasSeatingMap = $derived(eventHasSeatingMap(mapTiers, tierRemainingTickets));
 
 	function openMyTicketModal() {
@@ -415,7 +419,7 @@
 {#snippet tierList(headingId: string)}
 	<TicketTierList
 		{headingId}
-		tiers={ticketTiers}
+		tiers={offeredTiers}
 		isAuthenticated={data.isAuthenticated}
 		hasTicket={!!userTicket}
 		{userStatus}

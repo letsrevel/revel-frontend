@@ -14,6 +14,8 @@ import {
 } from './venue-overview';
 import { formatMoney, formatMoneyRange } from '$lib/utils/format';
 
+import { viewerTiers } from '$lib/components/tickets/viewer-tiers';
+
 const eur = (amount: number): string => formatMoney(amount, 'EUR');
 const eurRange = (min: number, max: number): string => formatMoneyRange(min, max, 'EUR');
 
@@ -368,5 +370,15 @@ describe('switchTargetsFor', () => {
 		expect(target.label).toContain(`Platea, ${eur(45)}`);
 		expect(target.label).toContain('Platea BA');
 		expect(target.lines).toHaveLength(2);
+	});
+});
+
+// #1597: the map caps a waived seated tier at one seat.
+describe('a waived, sold-out seated tier on the map', () => {
+	const [waived] = viewerTiers([sectorTier('s1', { total_available: 0, capacity_waived: true })]);
+
+	it('is on offer and takes exactly one seat', () => {
+		expect(eventHasSeatingMap([waived], undefined, NOW)).toBe(true);
+		expect(tierMaxSelectable(waived, undefined, 10)).toBe(1);
 	});
 });

@@ -85,3 +85,16 @@ describe('integrationErrorFromResponse', () => {
 		expect(info.message).toBe('Something went wrong with Eventbrite. Try again in a moment.');
 	});
 });
+
+describe('codes of a blocked or stopped sale (#1597)', () => {
+	it.each([
+		'event_hidden',
+		'event_closed',
+		'event_cancelled',
+		'event_questionnaire',
+		'sale_stopped',
+		'sale_stop_failed'
+	])('%s has a text that names the platform', (code) => {
+		expect(integrationErrorMessage(code, 'Eventbrite')).toContain('Eventbrite');
+	});
+});

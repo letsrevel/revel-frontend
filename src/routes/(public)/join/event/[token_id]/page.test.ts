@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
-import { eventpublicdiscoveryClaimInvitation } from '$lib/api/generated/sdk.gen';
+import {
+	eventpublicdiscoveryClaimInvitation,
+	eventpublicguestGuestRsvp
+} from '$lib/api/generated/sdk.gen';
 import * as m from '$lib/paraglide/messages.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
@@ -9,7 +12,8 @@ import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelt
 import type { EventTokenSchema } from '$lib/api/generated/types.gen';
 
 vi.mock('$lib/api/generated/sdk.gen', () => ({
-	eventpublicdiscoveryClaimInvitation: vi.fn()
+	eventpublicdiscoveryClaimInvitation: vi.fn(),
+	eventpublicguestGuestRsvp: vi.fn()
 }));
 
 const gotoMock = vi.hoisted(() => vi.fn());
@@ -178,8 +182,41 @@ describe('join event page — link no longer works', () => {
 		reason: 'used_up',
 		event_name: 'Test Event',
 		event_slug: 'test-event',
-		organization_slug: 'test-org'
+		organization_slug: 'test-org',
+		event_id: 'event-1'
 	};
+	const changeAnswer = () => screen.queryByRole('button', { name: m['errorPage.changeAnswer']() });
+
+	it('lets a guest change an earlier answer for the event of the link (#1597)', async () => {
+		vi.mocked(eventpublicguestGuestRsvp).mockResolvedValue({ data: { message: 'ok' } } as never);
+		authState.isAuthenticated = false;
+		renderPage({ token: null, rejection, answerEventId: 'event-1', turnstileSiteKey: null });
+
+		const user = userEvent.setup();
+		await user.click(changeAnswer() as HTMLElement);
+		await user.type(screen.getByLabelText(m['guest_attendance.email_label']()), 'a@example.com');
+		await user.type(screen.getByLabelText(m['guest_attendance.first_name_label']()), 'Alex');
+		await user.type(screen.getByLabelText(m['guest_attendance.last_name_label']()), 'Doe');
+		await user.keyboard('{Enter}');
+
+		await vi.waitFor(() => expect(eventpublicguestGuestRsvp).toHaveBeenCalled());
+		expect(vi.mocked(eventpublicguestGuestRsvp).mock.calls[0][0].path).toEqual({
+			event_id: 'event-1',
+			answer: 'no'
+		});
+	});
+
+	it('does not offer it to a signed-in person', () => {
+		authState.isAuthenticated = true;
+		renderPage({ token: null, rejection, answerEventId: 'event-1', turnstileSiteKey: null });
+		expect(changeAnswer()).toBeNull();
+	});
+
+	it('does not offer it when the event takes no guest answers', () => {
+		authState.isAuthenticated = false;
+		renderPage({ token: null, rejection, answerEventId: null, turnstileSiteKey: null });
+		expect(changeAnswer()).toBeNull();
+	});
 
 	it('offers the event and the event list to a signed-in person', () => {
 		authState.isAuthenticated = true;

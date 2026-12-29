@@ -6,6 +6,7 @@ import type {
 	TicketTierDetailSchema
 } from '$lib/api/generated/types.gen';
 import type { Tone } from '$lib/components/common/tones';
+import { accessBlocks } from '$lib/utils/sale-stop';
 
 export type ListingViewKind =
 	| 'not-connected'
@@ -132,18 +133,31 @@ export function listingView(listing: EventListingSchema): ListingView {
 	}
 }
 
-export type PushBlocker = 'event_private' | 'event_open_ended' | 'event_no_tickets';
+export type PushBlocker =
+	| 'event_private'
+	| 'event_open_ended'
+	| 'event_no_tickets'
+	| 'event_closed'
+	| 'event_hidden'
+	| 'event_questionnaire';
 
 /**
- * The three eligibility rules the backend enforces on push (`mapper.py`),
- * evaluated up front on the saved event so the button explains itself instead
- * of failing with a 400.
+ * The eligibility rules the backend enforces on push (`check_eligible` in
+ * `mapper.py`), evaluated up front on the saved event so the button explains
+ * itself instead of failing with a 400.
  */
 export function pushBlockers(
-	event: Pick<EventDetailSchema, 'event_type' | 'is_open_ended' | 'requires_ticket'>
+	event: Pick<
+		EventDetailSchema,
+		'event_type' | 'is_open_ended' | 'requires_ticket' | 'status' | 'visibility'
+	>,
+	hasAdmissionQuestionnaire = false
 ): PushBlocker[] {
-	const blockers: PushBlocker[] = [];
-	if (event.event_type !== 'public') blockers.push('event_private');
+	// A draft or cancelled event is checked only for its type.
+	const typeOnly = event.status === 'draft' || event.status === 'cancelled';
+	const blockers: PushBlocker[] = accessBlocks({ ...event, hasAdmissionQuestionnaire }).filter(
+		(block) => block === 'event_private' || !typeOnly
+	);
 	// `end` is always set (the backend fills an operational horizon even for
 	// open-ended events); `is_open_ended` is the flag the mapper checks.
 	if (event.is_open_ended) blockers.push('event_open_ended');
@@ -156,11 +170,15 @@ export interface GroupedReport {
 	problems: SyncReportEntry[];
 	/** Tiers the mapper left out, each with its rule. */
 	skipped: SyncReportEntry[];
-	/** Advisory: missing cover image, classes created on the platform. */
+	/** Advisory: missing cover image, classes created on the platform, a stopped sale. */
 	notes: SyncReportEntry[];
 }
 
-const NOTE_CODES = new Set<SyncReportEntry['code']>(['image_missing', 'remote_only_tier']);
+const NOTE_CODES = new Set<SyncReportEntry['code']>([
+	'image_missing',
+	'remote_only_tier',
+	'sale_stopped'
+]);
 
 export function groupReport(entries: SyncReportEntry[]): GroupedReport {
 	const grouped: GroupedReport = { problems: [], skipped: [], notes: [] };

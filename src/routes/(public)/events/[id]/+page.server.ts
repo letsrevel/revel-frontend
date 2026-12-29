@@ -82,7 +82,14 @@ export const load: PageServerLoad = async ({
 		if (!eventResponse.data) {
 			throwIfTransientUpstream(eventResponse.response);
 			if (eventResponse.response?.status === 410) {
-				throw error(410, m['serverErrors.common.invitationLinkInvalid']());
+				const message = m['serverErrors.common.invitationLinkInvalid']();
+				// The guest endpoint refuses signed-in people.
+				if (locals.user) throw error(410, message);
+				// A guest who said yes can still say "no" or "maybe" from the error page.
+				throw error(410, {
+					message,
+					endedInvitation: { eventId: id, turnstileSiteKey: await turnstileSiteKeyPromise }
+				});
 			}
 			throw error(404, m['serverErrors.common.eventNotFound']());
 		}

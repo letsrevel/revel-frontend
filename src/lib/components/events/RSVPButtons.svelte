@@ -9,6 +9,8 @@
 		isLoading?: boolean;
 		isEligible?: boolean;
 		disabled?: boolean;
+		/** Do not render the yes button (the event takes no new "yes"). */
+		hideYes?: boolean;
 		class?: string;
 	}
 
@@ -18,6 +20,7 @@
 		isLoading = false,
 		isEligible = true,
 		disabled = false,
+		hideYes = false,
 		class: className
 	}: Props = $props();
 
@@ -121,23 +124,25 @@
 	)}
 >
 	<!-- Yes Button -->
-	<button
-		type="button"
-		onclick={() => handleClick('yes')}
-		disabled={disabled || !isEligible || isLoading}
-		aria-label={m['rsvp.yes_label']()}
-		aria-pressed={isButtonSelected('yes')}
-		class={getButtonClasses('yes')}
-	>
-		{#if isButtonLoading('yes')}
-			<Loader2 class="h-5 w-5 animate-spin" aria-hidden="true" />
-		{:else if !isEligible}
-			<Lock class="h-5 w-5" aria-hidden="true" />
-		{:else}
-			<Check class="h-5 w-5" aria-hidden="true" />
-		{/if}
-		<span>{m['rsvp.yes_button']()}</span>
-	</button>
+	{#if !hideYes}
+		<button
+			type="button"
+			onclick={() => handleClick('yes')}
+			disabled={disabled || !isEligible || isLoading}
+			aria-label={m['rsvp.yes_label']()}
+			aria-pressed={isButtonSelected('yes')}
+			class={getButtonClasses('yes')}
+		>
+			{#if isButtonLoading('yes')}
+				<Loader2 class="h-5 w-5 animate-spin" aria-hidden="true" />
+			{:else if !isEligible}
+				<Lock class="h-5 w-5" aria-hidden="true" />
+			{:else}
+				<Check class="h-5 w-5" aria-hidden="true" />
+			{/if}
+			<span>{m['rsvp.yes_button']()}</span>
+		</button>
+	{/if}
 
 	<!-- Maybe Button -->
 	<button

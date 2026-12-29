@@ -45,6 +45,7 @@
 	import NextStepCard from './editor/NextStepCard.svelte';
 	import type { NavTab } from './editor/EditorSectionNav.svelte';
 	import { mergeLoadedResources } from './editor/resource-merge';
+	import { hasAdmissionQuestionnaire, type AccessState } from '$lib/utils/sale-stop';
 
 	interface Props {
 		organization: OrganizationRetrieveSchema;
@@ -234,6 +235,33 @@
 	});
 	const isDirty = $derived(
 		baseline !== null && buildDirtySnapshot(captureState()) !== buildDirtySnapshot(baseline)
+	);
+
+	// The event as last saved, for the outside-sale checks. Unknown while questionnaires load.
+	const savedForm = $derived(baseline?.formData as EditorFormData | undefined);
+	const savedAccess = $derived.by((): AccessState | undefined => {
+		const form = savedForm;
+		if (!form || !linked.ready) return undefined;
+		return {
+			status: existingEvent?.status,
+			event_type: form.event_type,
+			visibility: form.visibility,
+			hasAdmissionQuestionnaire: hasAdmissionQuestionnaire([
+				...linked.questionnaires,
+				...linked.forSeries(form.event_series_id)
+			])
+		};
+	});
+	// A save does not reload `existingEvent`, so the push blockers read the saved form.
+	// The other two cannot go stale: a save never changes `requires_ticket`, and a status
+	// change reloads the event.
+	const listedEvent = $derived(
+		existingEvent && {
+			...existingEvent,
+			event_type: savedForm?.event_type ?? existingEvent.event_type,
+			visibility: savedForm?.visibility ?? existingEvent.visibility,
+			is_open_ended: savedForm?.is_open_ended ?? existingEvent.is_open_ended
+		}
 	);
 
 	// Section anchors for the nav; an incomplete schedule row (flagged by a failed
@@ -492,6 +520,7 @@
 		{faq}
 		disabled={isSaving || slugSaving}
 		status={existingEvent?.status}
+		{savedAccess}
 		onEtag={(next) => (etag = next)}
 		heldEtag={etag}
 		onSlugConflict={() => (conflict = true)}
@@ -622,11 +651,12 @@
 				     the bottom bar below xl. Save stays hidden: Listings saves its own rows. -->
 				<div class={onPublish ? 'grid gap-8 xl:grid-cols-[minmax(0,48rem)_18rem]' : undefined}>
 					<div class="min-w-0">
-						{#if eventId && existingEvent}
+						{#if eventId && listedEvent}
 							<ListingsStep
 								{eventId}
 								organizationSlug={organization.slug}
-								event={existingEvent}
+								event={listedEvent}
+								hasAdmissionQuestionnaire={savedAccess?.hasAdmissionQuestionnaire}
 								{isOwner}
 							/>
 						{/if}

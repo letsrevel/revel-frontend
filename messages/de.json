@@ -1,4 +1,13 @@
 {
+	"listings.saleStopTitle": "Der Verkauf auf {platform} stoppt",
+	"listings.saleStopWarning": "Diese Änderung stoppt den Ticketverkauf auf {platform}. Bereits verkaufte Tickets bleiben bestehen.",
+	"integrations.error.sale_stop_failed": "Revel konnte den Verkauf nicht stoppen. Auf {platform} werden noch Tickets verkauft. Revel versucht es erneut.",
+	"integrations.error.sale_stopped": "Revel hat den Ticketverkauf auf {platform} gestoppt. Bereits verkaufte Tickets bleiben bestehen.",
+	"integrations.error.event_questionnaire": "Ein Event mit einem Zulassungsfragebogen kann nicht auf {platform} verkauft werden.",
+	"integrations.error.event_cancelled": "Das Event ist abgesagt und kann deshalb nicht auf {platform} verkauft werden.",
+	"integrations.error.event_closed": "Ein geschlossenes Event kann nicht auf {platform} verkauft werden.",
+	"integrations.error.event_hidden": "Nur Events mit öffentlicher oder nicht gelisteter Seite können auf {platform} verkauft werden.",
+	"memberRegister.badgeNameCheck": "Wartet auf Namensprüfung",
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"orgVisibilityPrompt": {
 		"title": "Sichtbarkeit deiner Organisation festlegen",
@@ -1681,6 +1690,8 @@
 		]
 	},
 	"errorPage": {
+		"changeAnswerHint": "Wenn du über diesen Link für ein Event zugesagt hast, kannst du deine Antwort noch ändern.",
+		"changeAnswer": "Antwort ändern",
 		"defaultMessage": "Ein Fehler ist aufgetreten",
 		"error404_title": "Seite nicht gefunden",
 		"error404_description": "Entschuldigung, wir konnten die gesuchte Seite nicht finden.",
@@ -2594,6 +2605,8 @@
 		"loadingVersion": "Wird geladen..."
 	},
 	"guest_attendance": {
+		"rsvp_answer_received_title": "Antwort erhalten",
+		"change_answer_description": "Wenn du schon zugesagt hast, gib dieselbe E-Mail-Adresse ein. Wenn deine Antwort gespeichert werden kann, bekommst du eine E-Mail mit einem Link zum Bestätigen.",
 		"rsvp_title": "RSVP ohne Konto",
 		"rsvp_description": "Gib deine Daten ein, um dich für diese Veranstaltung anzumelden. Du erhältst eine Bestätigungs-E-Mail.",
 		"ticket_title": "Tickets ohne Konto erhalten",
@@ -3341,6 +3354,8 @@
 		"noRequests": "Keine ausstehenden Anfragen"
 	},
 	"membershipRequestCard": {
+		"similarNamesHint": "Du kannst diese Anfrage trotzdem genehmigen.",
+		"similarNames": "Ähnliche Namen auf der Sperrliste: {names}",
 		"first": "Vorname:",
 		"last": "Nachname:",
 		"preferred": "Bevorzugt:",
@@ -6908,6 +6923,7 @@
 		"noTickets": "Keine Tickets gefunden"
 	},
 	"tierCard": {
+		"oneForYou": "1 Ticket für dich",
 		"salesPaused": "Verkauf pausiert",
 		"overEventCapacity": "Über der Veranstaltungskapazität",
 		"overEventCapacityNote": "Veranstaltung auf {capacity} begrenzt: höchstens {capacity} können verkauft werden",
@@ -10749,6 +10765,7 @@
 	"accountSecurityPage.identities_unlinkCancel": "Abbrechen",
 	"accountSecurityPage.identities_unlinkSuccess": "{provider} entknüpft.",
 	"cart": {
+		"oneTicketOnly": "Ein Ticket einer ausverkauften Kategorie muss das einzige Ticket im Warenkorb sein. Entferne die anderen Tickets, um dieses zu wählen.",
 		"addOne": "Ein {tierName} hinzufügen",
 		"removeOne": "Ein {tierName} entfernen",
 		"quantityFor": "Anzahl für {tierName}",

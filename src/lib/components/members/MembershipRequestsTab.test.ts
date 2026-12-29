@@ -8,7 +8,7 @@ import MembershipRequestsTab from './MembershipRequestsTab.svelte';
 import type {
 	MembershipTierSchema,
 	OrganizationAdminDetailSchema,
-	OrganizationMembershipRequestRetrieve
+	OrganizationMembershipRequestAdminSchema
 } from '$lib/api/generated/types.gen';
 
 vi.mock('$lib/api/generated/sdk.gen', () => ({
@@ -43,6 +43,7 @@ const pendingRequest = {
 	id: 'req-1',
 	status: 'pending',
 	message: 'Please let me in',
+	similar_blacklist_entries: [],
 	created_at: '2026-07-20T10:00:00Z',
 	user: {
 		id: 'user-1',
@@ -55,7 +56,7 @@ const pendingRequest = {
 		profile_picture_thumbnail_url: null,
 		profile_picture_preview_url: null
 	}
-} as unknown as OrganizationMembershipRequestRetrieve;
+} as unknown as OrganizationMembershipRequestAdminSchema;
 
 /**
  * One page of the list endpoint. `count` is the *total* across pages, not the
@@ -63,7 +64,7 @@ const pendingRequest = {
  * render its pager, so the page-reset test can actually reach page 2.
  */
 function listResponse(
-	results: OrganizationMembershipRequestRetrieve[],
+	results: OrganizationMembershipRequestAdminSchema[],
 	{ count = results.length, next = null as string | null } = {}
 ) {
 	return {
@@ -592,7 +593,7 @@ describe('MembershipRequestsTab force approve', () => {
 		const tieredRequest = {
 			...pendingRequest,
 			tier: { id: 't1', name: 'Gold' }
-		} as unknown as OrganizationMembershipRequestRetrieve;
+		} as unknown as OrganizationMembershipRequestAdminSchema;
 		vi.mocked(organizationadminmembershiprequestsListMembershipRequests).mockResolvedValue(
 			listResponse([tieredRequest]) as never
 		);
@@ -646,7 +647,7 @@ describe('MembershipRequestsTab approve tier resolution', () => {
 		const tieredRequest = {
 			...pendingRequest,
 			tier: { id: 't1', name: 'Gold' }
-		} as unknown as OrganizationMembershipRequestRetrieve;
+		} as unknown as OrganizationMembershipRequestAdminSchema;
 		vi.mocked(organizationadminmembershiprequestsListMembershipRequests).mockResolvedValue(
 			listResponse([tieredRequest]) as never
 		);
@@ -688,7 +689,7 @@ describe('MembershipRequestsTab plan-bearing approval', () => {
 			...pendingRequest,
 			tier: { id: 'tier-2', name: 'Silver' },
 			plan: { id: 'p1', name: 'Yearly', payment_method: method }
-		}) as unknown as OrganizationMembershipRequestRetrieve;
+		}) as unknown as OrganizationMembershipRequestAdminSchema;
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -744,7 +745,7 @@ describe('MembershipRequestsTab plan-bearing approval', () => {
 		const tierOnly = {
 			...pendingRequest,
 			tier: { id: 'tier-1', name: 'Gold' }
-		} as unknown as OrganizationMembershipRequestRetrieve;
+		} as unknown as OrganizationMembershipRequestAdminSchema;
 		vi.mocked(organizationadminmembershiprequestsListMembershipRequests).mockResolvedValue(
 			listResponse([tierOnly]) as never
 		);
@@ -892,7 +893,7 @@ describe('MembershipRequestsTab approve and link', () => {
 			...pendingRequest,
 			tier: { id: 'tier-1', name: 'Gold' },
 			plan: { id: 'p1', name: 'Yearly', payment_method: 'offline' }
-		} as unknown as OrganizationMembershipRequestRetrieve;
+		} as unknown as OrganizationMembershipRequestAdminSchema;
 		vi.mocked(organizationadminmembershiprequestsListMembershipRequests).mockResolvedValue(
 			listResponse([planned]) as never
 		);

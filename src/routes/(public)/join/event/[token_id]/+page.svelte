@@ -19,6 +19,7 @@
 	import { backendMessage } from '$lib/utils/api-error-detail';
 	import { forgetPendingEventToken } from '$lib/utils/pending-event-token';
 	import Sticker from '$lib/components/brand/Sticker.svelte';
+	import EndedInvitationAnswer from '$lib/components/events/EndedInvitationAnswer.svelte';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import { getImageUrl } from '$lib/utils/url';
 
@@ -283,6 +284,14 @@
 						<Button size="lg" variant="ghost" class="w-full" href={notNowHref}>
 							{m['authLinks.notNow']()}
 						</Button>
+					{/if}
+					{#if data.answerEventId && !isAuthenticated}
+						<div class="border-t pt-6">
+							<EndedInvitationAnswer
+								eventId={data.answerEventId}
+								turnstileSiteKey={data.turnstileSiteKey}
+							/>
+						</div>
 					{/if}
 				</CardContent>
 			</Card>

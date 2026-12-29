@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A ticket card now offers one ticket of a sold-out tier to a person who may exceed the capacity, for example with an invitation. (#1597)
+  - This ticket must be the only one in the cart.
+- The page of an ended invitation link now lets a guest change an earlier answer to "no" or "maybe". (#1597)
+- Membership requests now show the blacklist entries with a similar name. (#1597)
+  - Staff can still approve the request.
+- A member register entry now shows when its automatic link waits for the name check. (#1597)
+- Organizers now see a warning before a change to one event stops its ticket sale on an outside platform. (#1597)
+  - It shows for a new visibility, type, series or admission questionnaire in the event editor, and before they publish, close or cancel the event.
+  - Tickets that are already sold stay.
+- The report of an outside listing now explains why Revel stopped the sale, or that it could not stop it. (#1597)
+
+### Changed
+- A cancelled or finished event no longer offers a new "yes", also not to staff on the attendee page. (#1597)
+  - An existing "yes" stays visible, and an existing answer can still change to "no" or "maybe".
+  - Staff can no longer add an RSVP to such an event.
+- After a guest answers "no" or "maybe", the title of the confirmation is now "Answer received", because an email comes only if the answer can be saved. (#1597)
+- The frontend now needs backend 3.38.0 or later. (#1597)
+
+### Fixed
+- A person with a waitlist offer now sees the ticket that they can still buy, instead of "Sold out". (#1597)
+
 ## [2.68.0] - 2026-12-27
 
 ### Added

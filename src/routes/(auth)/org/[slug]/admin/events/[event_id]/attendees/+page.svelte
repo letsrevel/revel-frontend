@@ -39,6 +39,7 @@
 	import AttendeeFilters from '$lib/components/attendees/AttendeeFilters.svelte';
 	import AttendeeTable from '$lib/components/attendees/AttendeeTable.svelte';
 	import AttendeeCardList from '$lib/components/attendees/AttendeeCardList.svelte';
+	import { acceptsNewYes } from '$lib/utils/rsvp-availability';
 	import EditRsvpDialog from '$lib/components/attendees/EditRsvpDialog.svelte';
 	import CreateRsvpDialog from '$lib/components/attendees/CreateRsvpDialog.svelte';
 	import type {
@@ -85,6 +86,7 @@
 
 	// Create RSVP (on behalf of a member) modal state
 	let showCreateRsvpModal = $state(false);
+	const takesNewYes = $derived(acceptsNewYes(data.event));
 
 	// Computed: Has multiple pages
 	const hasMultiplePages = $derived(!!data.nextPage || !!data.previousPage);
@@ -459,10 +461,13 @@
 			{m['attendeesAdmin.backToEvents']()}
 		</a>
 		{#snippet headerActions()}
-			<Button variant="outline" size="sm" onclick={() => (showCreateRsvpModal = true)}>
-				<UserPlus class="h-4 w-4" aria-hidden="true" />
-				{m['attendeesAdmin.createButton']()}
-			</Button>
+			<!-- The backend refuses every new RSVP on a cancelled or finished event (#1597). -->
+			{#if takesNewYes}
+				<Button variant="outline" size="sm" onclick={() => (showCreateRsvpModal = true)}>
+					<UserPlus class="h-4 w-4" aria-hidden="true" />
+					{m['attendeesAdmin.createButton']()}
+				</Button>
+			{/if}
 			<a
 				href={resolve('/(auth)/org/[slug]/admin/events/[event_id]/edit', {
 					slug: organization.slug,
@@ -583,6 +588,7 @@
 	bind:selectedStatus
 	bind:selectedNote
 	isPending={updateRsvpMutation.isPending}
+	allowYes={takesNewYes}
 	onSubmit={submitRsvpUpdate}
 	onCancel={closeEditModal}
 />

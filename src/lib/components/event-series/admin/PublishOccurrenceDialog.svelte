@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
+	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { Dialog, DialogContent, DialogHeader, DialogTitle } from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
@@ -9,7 +9,10 @@
 	import { eventadmincoreUpdateEventStatus } from '$lib/api/generated/sdk.gen';
 	import type { EventInListSchema } from '$lib/api/generated/types.gen';
 	import { invalidateSeries } from '$lib/queries/event-series';
+	import { screenedQueryOptions } from '$lib/queries/live-listings';
 	import { formatEventDate } from '$lib/utils/date';
+	import { stopsSale } from '$lib/utils/sale-stop';
+	import SaleStopNotice from '$lib/components/events/admin/listings/SaleStopNotice.svelte';
 	import OrgVisibilityPublishDialog from '$lib/components/organization/OrgVisibilityPublishDialog.svelte';
 	import {
 		createOrgVisibilityPrompt,
@@ -43,6 +46,17 @@
 	}: Props = $props();
 
 	const queryClient = useQueryClient();
+
+	// The event does not carry its questionnaires, and those of its series count too.
+	const screened = createQuery(() => screenedQueryOptions(open ? event : null));
+	const stops = $derived(
+		!!event &&
+			stopsSale(event, {
+				...event,
+				status: 'open',
+				hasAdmissionQuestionnaire: screened.data ?? false
+			})
+	);
 
 	let errorBanner = $state<string | null>(null);
 
@@ -161,6 +175,8 @@
 					{m['recurringEvents.publishOccurrenceDialog.body']()}
 				</p>
 			</div>
+
+			<SaleStopNotice eventId={event?.id ?? ''} active={open && stops} />
 
 			{#if errorBanner}
 				<div

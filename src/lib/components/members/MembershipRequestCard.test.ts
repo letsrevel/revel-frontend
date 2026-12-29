@@ -1,15 +1,17 @@
 import { render, screen, within } from '@testing-library/svelte';
-import { describe, it, expect } from 'vitest';
+import { userEvent } from '@testing-library/user-event';
+import { describe, it, expect, vi } from 'vitest';
 import MembershipRequestCard from './MembershipRequestCard.svelte';
 import type {
 	MembershipRequestStatus,
-	OrganizationMembershipRequestRetrieve
+	OrganizationMembershipRequestAdminSchema
 } from '$lib/api/generated/types.gen';
 
 const baseRequest = {
 	id: 'req-1',
 	status: 'pending',
 	message: 'Please let me in',
+	similar_blacklist_entries: [],
 	created_at: '2026-07-20T10:00:00Z',
 	user: {
 		id: 'user-1',
@@ -22,16 +24,16 @@ const baseRequest = {
 		profile_picture_thumbnail_url: null,
 		profile_picture_preview_url: null
 	}
-} as unknown as OrganizationMembershipRequestRetrieve;
+} as unknown as OrganizationMembershipRequestAdminSchema;
 
 function makeRequest(
-	overrides: Partial<OrganizationMembershipRequestRetrieve>
-): OrganizationMembershipRequestRetrieve {
-	return { ...baseRequest, ...overrides } as OrganizationMembershipRequestRetrieve;
+	overrides: Partial<OrganizationMembershipRequestAdminSchema>
+): OrganizationMembershipRequestAdminSchema {
+	return { ...baseRequest, ...overrides } as OrganizationMembershipRequestAdminSchema;
 }
 
 function renderCard(
-	request: OrganizationMembershipRequestRetrieve,
+	request: OrganizationMembershipRequestAdminSchema,
 	props: { showActions?: boolean } = {}
 ) {
 	return render(MembershipRequestCard, {
@@ -52,7 +54,7 @@ describe('MembershipRequestCard card semantics', () => {
 		renderCard(
 			makeRequest({
 				user: { ...baseRequest.user, preferred_name: 'Ada' }
-			} as Partial<OrganizationMembershipRequestRetrieve>)
+			} as Partial<OrganizationMembershipRequestAdminSchema>)
 		);
 		expect(screen.getByRole('article', { name: 'Ada' })).toBeInTheDocument();
 	});
@@ -63,7 +65,7 @@ describe('MembershipRequestCard card semantics', () => {
 			makeRequest({
 				id: 'req-2',
 				user: { ...baseRequest.user, id: 'user-2', first_name: 'Grace', last_name: 'Hopper' }
-			} as Partial<OrganizationMembershipRequestRetrieve>)
+			} as Partial<OrganizationMembershipRequestAdminSchema>)
 		);
 
 		const grace = screen.getByRole('article', { name: 'Grace Hopper' });
@@ -227,7 +229,7 @@ describe('MembershipRequestCard plan context', () => {
 
 	it('shows the plan name, price and an offline badge', () => {
 		renderCard(
-			makeRequest({ plan: plan('offline') } as Partial<OrganizationMembershipRequestRetrieve>)
+			makeRequest({ plan: plan('offline') } as Partial<OrganizationMembershipRequestAdminSchema>)
 		);
 		const card = screen.getByRole('article', { name: 'Ada Lovelace' });
 		expect(within(card).getByText('Gold')).toBeInTheDocument();
@@ -237,7 +239,7 @@ describe('MembershipRequestCard plan context', () => {
 
 	it('shows the online badge for online plans', () => {
 		renderCard(
-			makeRequest({ plan: plan('online') } as Partial<OrganizationMembershipRequestRetrieve>)
+			makeRequest({ plan: plan('online') } as Partial<OrganizationMembershipRequestAdminSchema>)
 		);
 		expect(screen.getByText('Online · Stripe')).toBeInTheDocument();
 	});
@@ -264,8 +266,67 @@ describe('MembershipRequestCard calendar plan', () => {
 					period_alignment: 'calendar',
 					calendar_start_month: 1
 				}
-			} as Partial<OrganizationMembershipRequestRetrieve>)
+			} as Partial<OrganizationMembershipRequestAdminSchema>)
 		);
 		expect(screen.getByTestId('plan-alignment')).toHaveTextContent('Calendar year from January');
+	});
+});
+
+const similar = [
+	{ id: 'b1', name: 'Ada Lovelace' },
+	{ id: 'b2', name: 'Ada Lovelase' }
+];
+const similarText = 'Similar names on the blacklist: Ada Lovelace, Ada Lovelase';
+const similarHint = 'You can still approve this request.';
+
+describe('MembershipRequestCard similar blacklist names', () => {
+	it('shows the names and the hint on the card, not as an alert', () => {
+		renderCard(makeRequest({ similar_blacklist_entries: similar }));
+		const card = screen.getByRole('article', { name: 'Ada Lovelace' });
+		expect(within(card).getByText(similarText)).toBeInTheDocument();
+		expect(within(card).getByText(similarHint)).toBeInTheDocument();
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('keeps Approve on the card enabled and working', async () => {
+		const onApprove = vi.fn();
+		const request = makeRequest({ similar_blacklist_entries: similar });
+		render(MembershipRequestCard, { props: { request, orgSlug: 'test-org', onApprove } });
+		expect(screen.getByText(similarText)).toBeInTheDocument();
+		const approve = screen.getByRole('button', { name: 'Approve request from Ada Lovelace' });
+		expect(approve).toBeEnabled();
+		await userEvent.click(approve);
+		expect(onApprove).toHaveBeenCalledWith(request);
+	});
+
+	it('shows the names in the details dialog, where Approve still works', async () => {
+		const user = userEvent.setup();
+		const onApprove = vi.fn();
+		const request = makeRequest({ similar_blacklist_entries: similar });
+		render(MembershipRequestCard, { props: { request, orgSlug: 'test-org', onApprove } });
+		await user.click(
+			screen.getByRole('button', { name: 'View request details from Ada Lovelace' })
+		);
+
+		const dialog = await screen.findByRole('dialog');
+		expect(within(dialog).getByText(similarText)).toBeInTheDocument();
+		expect(within(dialog).getByText(similarHint)).toBeInTheDocument();
+		expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+		const approve = within(dialog).getByRole('button', { name: 'Approve' });
+		expect(approve).toBeEnabled();
+		await user.click(approve);
+		expect(onApprove).toHaveBeenCalledWith(request);
+	});
+
+	it('leaves the hint out when the request cannot be approved', () => {
+		renderCard(makeRequest({ similar_blacklist_entries: similar }), { showActions: false });
+		expect(screen.getByText(similarText)).toBeInTheDocument();
+		expect(screen.queryByText(similarHint)).not.toBeInTheDocument();
+	});
+
+	it.each([[[]], [undefined]])('renders nothing for %j', (entries) => {
+		renderCard(makeRequest({ similar_blacklist_entries: entries }));
+		expect(screen.queryByTestId('similar-blacklist-names')).not.toBeInTheDocument();
+		expect(screen.queryByText(/Similar names on the blacklist/)).not.toBeInTheDocument();
 	});
 });
