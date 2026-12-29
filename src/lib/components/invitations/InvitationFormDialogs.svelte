@@ -11,6 +11,7 @@
 	import { staffViewDisplayName } from '$lib/utils/user-display';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import AccessGuideLink from '$lib/components/guides/AccessGuideLink.svelte';
 	import EmailTagInput from '$lib/components/forms/EmailTagInput.svelte';
 
 	interface Props {
@@ -406,11 +407,13 @@
 								type="checkbox"
 								name="overrides_max_attendees"
 								value="true"
+								aria-describedby="edit-capacity-hint"
 								bind:checked={editFormData.overrides_max_attendees}
 								class="h-4 w-4 rounded border-input text-primary focus:ring-2 focus:ring-primary focus:ring-offset-2"
 							/>
 							<span class="text-sm">{m['eventInvitationsAdmin.overrideMaxAttendees']()}</span>
 						</label>
+						{@render capacityHint('edit-capacity-hint')}
 					</div>
 
 					<!-- Ticket tier selection -->
@@ -552,11 +555,13 @@
 							type="checkbox"
 							name="overrides_max_attendees"
 							value="true"
+							aria-describedby="bulk-capacity-hint"
 							bind:checked={bulkEditFormData.overrides_max_attendees}
 							class="h-4 w-4 rounded border-input text-primary focus:ring-2 focus:ring-primary focus:ring-offset-2"
 						/>
 						<span class="text-sm">{m['eventInvitationsAdmin.overrideMaxAttendees']()}</span>
 					</label>
+					{@render capacityHint('bulk-capacity-hint')}
 				</div>
 
 				<!-- Ticket tier selection -->
@@ -630,11 +635,21 @@
 				type="checkbox"
 				name="overrides_max_attendees"
 				value="true"
+				aria-describedby="create-capacity-hint"
 				class="h-4 w-4 rounded border-input text-primary focus:ring-2 focus:ring-primary focus:ring-offset-2"
 			/>
 			<span class="text-sm">{m['eventInvitationsAdmin.overrideMaxAttendees']()}</span>
 		</label>
+		{@render capacityHint('create-capacity-hint')}
 	</div>
+{/snippet}
+
+<!-- The limits of the option above it, then the guide: always last in the group. -->
+{#snippet capacityHint(id: string)}
+	<p {id} class="pl-6 text-xs text-muted-foreground">
+		{m['eventInvitationsAdmin.overrideMaxAttendeesHint']()}
+	</p>
+	<AccessGuideLink {organizationSlug} topic="invitation" />
 {/snippet}
 
 {#snippet tierCheckboxes(selectedIds: string[], onUpdate: (ids: string[]) => void)}

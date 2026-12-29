@@ -164,6 +164,15 @@ describe('TemplateEditDialog', () => {
 		return (last?.body ?? {}) as Record<string, unknown>;
 	}
 
+	it('links to the access guide next to the visibility and the type (#1603)', async () => {
+		renderDialog(makeTemplateEvent());
+		await waitForLoaded();
+		expect(screen.getByRole('link', { name: /Who can get in/ })).toHaveAttribute(
+			'href',
+			'/org/acme/admin/guides/access'
+		);
+	});
+
 	// --- 1. Seeding ---------------------------------------------------------
 
 	it('seeds the address-visibility select and pronoun checkbox from the relocated fields', async () => {

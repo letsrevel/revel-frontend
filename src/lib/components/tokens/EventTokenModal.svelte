@@ -17,11 +17,13 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import AccessGuideLink from '$lib/components/guides/AccessGuideLink.svelte';
 	import DateTimePicker from '$lib/components/forms/DateTimePicker.svelte';
 	import { AlertCircle, Loader2, ChevronDown, ChevronRight } from '@lucide/svelte';
 
 	interface Props {
 		open: boolean;
+		organizationSlug: string;
 		token?: EventTokenSchema | null;
 		isLoading?: boolean;
 		ticketTiers?: TicketTierDetailSchema[];
@@ -33,6 +35,7 @@
 
 	const {
 		open,
+		organizationSlug,
 		token = null,
 		isLoading = false,
 		ticketTiers = [],
@@ -260,6 +263,7 @@
 							<p class="text-xs text-muted-foreground">
 								{m['eventTokenModal.advancedDescription']()}
 							</p>
+							<AccessGuideLink {organizationSlug} topic="invitation" />
 
 							<!-- Waives Questionnaire -->
 							<div class="flex items-start space-x-2">
@@ -303,13 +307,14 @@
 									type="checkbox"
 									id="overrides-max-attendees"
 									bind:checked={overridesMaxAttendees}
+									aria-describedby="overrides-max-attendees-hint"
 									class="mt-0.5 h-4 w-4 rounded border-input"
 								/>
 								<div class="flex-1">
 									<Label for="overrides-max-attendees" class="font-normal">
 										{m['eventTokenModal.overrideAttendeeLimit']()}
 									</Label>
-									<p class="text-xs text-muted-foreground">
+									<p id="overrides-max-attendees-hint" class="text-xs text-muted-foreground">
 										{m['eventTokenModal.overrideAttendeeLimitHint']()}
 									</p>
 								</div>

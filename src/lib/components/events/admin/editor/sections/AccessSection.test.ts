@@ -64,6 +64,16 @@ beforeEach(() => {
 	resetDismissedForTests();
 });
 
+describe('AccessSection access guide (#1603)', () => {
+	it.each(['create', 'edit'])('links to the guide in %s mode', (mode) => {
+		renderSection({ mode });
+		expect(screen.getByRole('link', { name: /Who can get in/ })).toHaveAttribute(
+			'href',
+			'/org/acme/admin/guides/access'
+		);
+	});
+});
+
 describe('AccessSection series questionnaires (#1330)', () => {
 	it('shows B5b for a published admission questionnaire of the series', () => {
 		renderSection({ seriesQuestionnaires: [questionnaire('q-series')] });

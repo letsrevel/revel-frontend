@@ -4,17 +4,19 @@
 	import { cn } from '$lib/utils/cn';
 	import { formatDateTimeReadback } from '$lib/utils/date';
 	import { Calendar, Eye, Users, Ticket } from '@lucide/svelte';
+	import AccessGuideLink from '$lib/components/guides/AccessGuideLink.svelte';
 	import AccessExplanation from './editor/sections/AccessExplanation.svelte';
 
 	interface Props {
 		formData: Partial<EventCreateSchema> & { requires_ticket?: boolean; venue_id?: string | null };
 		validationErrors: Record<string, string>;
+		organizationSlug: string;
 		onUpdate: (
 			data: Partial<EventCreateSchema> & { requires_ticket?: boolean; venue_id?: string | null }
 		) => void;
 	}
 
-	const { formData, validationErrors, onUpdate }: Props = $props();
+	const { formData, validationErrors, organizationSlug, onUpdate }: Props = $props();
 
 	// Unambiguous textual readbacks for the native datetime inputs; '' when the
 	// value is empty or unparseable, so the hint is gated on the rendered text.
@@ -361,6 +363,7 @@
 
 		<!-- Dynamic explanation based on selected combination -->
 		<AccessExplanation visibility={formData.visibility} eventType={formData.event_type} />
+		<AccessGuideLink {organizationSlug} topic="event" />
 	</div>
 
 	<!-- Requires Ticket -->

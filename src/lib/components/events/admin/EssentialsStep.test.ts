@@ -13,6 +13,7 @@ describe('EssentialsStep', () => {
 			requires_ticket: false
 		},
 		validationErrors: {},
+		organizationSlug: 'acme',
 		onUpdate: vi.fn()
 	};
 
