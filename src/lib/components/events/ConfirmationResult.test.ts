@@ -100,9 +100,7 @@ describe('ConfirmationResult — backend rejections surface the real error', () 
 		eventpublicdiscoveryConfirmGuestAction.mockResolvedValue(refused('day_member_limit', 429));
 		const view = render(ConfirmationResult, { props: { token: 'tok-limit' } });
 		const place = m['dayMember.personNumber']({ number: 2 });
-		expect(
-			await screen.findByText(`${place}: ${m['dayMember.errorLimit']()}`)
-		).toBeInTheDocument();
+		expect(await screen.findByText(`${place}: ${m['dayMember.errorLimit']()}`)).toBeInTheDocument();
 		expect(retry()).toBeInTheDocument();
 		view.unmount();
 		eventpublicdiscoveryConfirmGuestAction.mockResolvedValue(errorResult(400, { detail: 'Nope' }));

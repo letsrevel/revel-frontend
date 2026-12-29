@@ -62,7 +62,7 @@ describe('TicketPersonPanel', () => {
 	});
 
 	it('says that the data is deleted, and offers no action', () => {
-		render(TicketPersonPanel, { props: { dayMember: nobody } });
+		render(TicketPersonPanel, { props: { dayMember: { ...nobody, email_status: 'sent' } } });
 		expect(screen.getByText('Data deleted')).toBeInTheDocument();
 		expect(screen.getByText(/name and email of this person were deleted/)).toBeInTheDocument();
 		expect(screen.queryByText(/The email with the ticket/)).not.toBeInTheDocument();
@@ -107,10 +107,14 @@ describe('a ticket for another person in the buyer views', () => {
 		expect(screen.getByTestId('ticket-person-panel')).not.toHaveTextContent('Bea Rossi');
 	});
 
-	it.each(views)('%s names a ticket whose person is deleted neutrally', (_name, component) => {
+	it.each(views)('%s says that the data of the person is deleted', (_name, component) => {
 		mount(component, props(component, ticket(nobody)));
 		expect(screen.getByText('Data deleted')).toBeInTheDocument();
-		expect(screen.queryByText('Your Ticket')).not.toBeInTheDocument();
+	});
+
+	it('names the window of a ticket without a person neutrally', () => {
+		mount(MyTicketModal, props(MyTicketModal, ticket(nobody)));
+		expect(screen.getByRole('dialog', { name: 'Ticket for another person' })).toBeInTheDocument();
 	});
 });
 
