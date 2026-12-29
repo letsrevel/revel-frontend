@@ -19,8 +19,13 @@ function setup(extra: Record<string, unknown> = {}) {
 }
 
 describe('PersonChangeForm', () => {
+	it('says nothing about an old QR code when the ticket has no person', () => {
+		setup({ current: { fullName: null, email: null } });
+		expect(screen.queryByText(m['dayMember.changeHint']())).not.toBeInTheDocument();
+	});
+
 	it('shows the hint and the changes left, and Cancel only with onCancel', () => {
-		setup();
+		setup({ current: initial });
 		expect(screen.getByText(m['dayMember.changeHint']())).toBeInTheDocument();
 		expect(screen.getByText(m['dayMember.changesLeft']({ count: 2 }))).toBeInTheDocument();
 		expect(cancel()).not.toBeInTheDocument();

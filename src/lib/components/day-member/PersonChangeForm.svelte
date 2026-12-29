@@ -153,7 +153,9 @@
 	</p>
 
 	<div class="space-y-1 text-sm text-muted-foreground">
-		<p>{m['dayMember.changeHint']()}</p>
+		{#if current?.email}
+			<p>{m['dayMember.changeHint']()}</p>
+		{/if}
 		<p>{m['dayMember.changesLeft']({ count: changesLeft })}</p>
 	</div>
 

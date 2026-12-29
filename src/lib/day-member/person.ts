@@ -43,7 +43,9 @@ export interface PersonErrors {
 	form?: PersonErrorCode;
 }
 
-const NAME_PATTERN = /^[\p{L}\p{M} .'-]+$/u;
+const NAME_PATTERN = /^(?=.*\p{L})[\p{L}\p{M} .'-]+$/u;
+/** "x.com" or "J.Smith": mail clients make a link of it. "J.R. Smith" passes. */
+const LINK_LIKE = /\.[\p{L}\p{M}]{2}/u;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
 /** The values to send: trimmed, with the typographic apostrophe as `'`. */
@@ -73,7 +75,11 @@ export function checkPerson(person: Person): PersonErrors {
 
 	if (!fullName) errors.fullName = 'name_required';
 	// Count characters, not UTF-16 units.
-	else if ([...fullName].length > NAME_MAX_LENGTH || !NAME_PATTERN.test(fullName)) {
+	else if (
+		[...fullName].length > NAME_MAX_LENGTH ||
+		!NAME_PATTERN.test(fullName) ||
+		LINK_LIKE.test(fullName)
+	) {
 		errors.fullName = 'name_invalid';
 	}
 

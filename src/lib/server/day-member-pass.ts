@@ -1,17 +1,13 @@
 /**
  * HTTP calls of the public day member pass page (BE #2072, API shape section 5).
  *
- * TODO(#1611): replace with the generated functions. The view types below stay,
- * so the page does not change.
- *
  * The token, name, email and code never go into a log line. A thrown error is
  * logged by its class name only, because its message can carry the request URL.
  * No Authorization header: the person has no login.
  */
-import { client } from '$lib/api/generated/client.gen';
+import { daymemberpassDeleteData, daymemberpassGetPass } from '$lib/api/generated/sdk.gen';
+import type { DayMemberPassSchema } from '$lib/api/generated/types.gen';
 import { log } from '$lib/server/logger';
-
-const URL_PATH = '/api/day-member-pass';
 
 interface EventSummary {
 	eventName: string;
@@ -46,26 +42,7 @@ export type DayMemberPass =
 
 export type DeleteOutcome = 'deleted' | 'confirmed' | 'not_found' | 'throttled' | 'error';
 
-interface PassResponse {
-	state: string;
-	event_name: string;
-	event_start: string;
-	event_timezone: string;
-	event_location: string | null;
-	event_location_url: string | null;
-	organization_name: string;
-	organization_slug: string;
-	tier_name: string;
-	full_name: string | null;
-	email: string | null;
-	code: string | null;
-	texts: string[] | null;
-	delete_after: string | null;
-	data_notice: string | null;
-	organization_contact_email: string | null;
-}
-
-function webUrl(value: string | null): string | null {
+function webUrl(value: string | null | undefined): string | null {
 	if (!value) return null;
 	try {
 		const { protocol } = new URL(value);
@@ -75,7 +52,7 @@ function webUrl(value: string | null): string | null {
 	}
 }
 
-function toView(body: PassResponse): DayMemberPass {
+function toView(body: DayMemberPassSchema): DayMemberPass {
 	const summary: EventSummary = {
 		eventName: body.event_name,
 		eventStart: body.event_start,
@@ -93,7 +70,7 @@ function toView(body: PassResponse): DayMemberPass {
 			return {
 				state: 'waiting',
 				...summary,
-				eventLocation: body.event_location,
+				eventLocation: body.event_location ?? null,
 				eventLocationUrl: webUrl(body.event_location_url),
 				tierName: body.tier_name,
 				fullName: body.full_name,
@@ -118,9 +95,9 @@ export async function getDayMemberPass(
 	token: string
 ): Promise<DayMemberPass> {
 	try {
-		const res = await client.get<PassResponse>({ url: URL_PATH, query: { token }, fetch });
+		const res = await daymemberpassGetPass({ query: { token }, fetch });
 		const status = res.response?.status;
-		if (status === 200 && res.data) return toView(res.data as PassResponse);
+		if (status === 200 && res.data) return toView(res.data);
 		if (status === 404) return { state: 'not_found' };
 		if (status === 429) return { state: 'throttled' };
 		log.warning('day_member_pass_load_unexpected', { status });
@@ -135,7 +112,7 @@ export async function deleteDayMemberPass(
 	token: string
 ): Promise<DeleteOutcome> {
 	try {
-		const res = await client.delete({ url: URL_PATH, query: { token }, fetch });
+		const res = await daymemberpassDeleteData({ query: { token }, fetch });
 		const status = res.response?.status;
 		if (status === 204) return 'deleted';
 		const code = (res.error as { code?: unknown } | undefined)?.code;

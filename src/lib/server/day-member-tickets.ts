@@ -2,10 +2,9 @@
  * HTTP calls of the buyer-without-login page (#1611). The token is the only
  * credential: no Authorization header, and neither the token nor the person
  * ever reaches a log line.
- *
- * TODO(#1611): replace with the generated functions
  */
-import { client } from '$lib/api/generated/client.gen';
+import { daymemberticketsGetTickets, daymemberticketsSetPerson } from '$lib/api/generated/sdk.gen';
+import type { BuyerDayMemberSchema } from '$lib/api/generated/types.gen';
 import {
 	apiPersonErrors,
 	type DayMember,
@@ -43,30 +42,12 @@ export type SaveDayMemberResult =
 	| { outcome: 'throttled' }
 	| { outcome: 'error' };
 
-interface WireDayMember {
-	state: string;
-	full_name: string | null;
-	email: string | null;
-	email_status?: string | null;
-	can_change: boolean;
-	changes_left: number;
-}
-
-interface WireView {
-	event_name: string;
-	event_start: string;
-	event_timezone: string;
-	organization_name: string;
-	organization_slug: string;
-	tickets: { ticket_id: string; tier_name: string; day_member: WireDayMember | null }[];
-}
-
-function toDayMember(wire: WireDayMember | null | undefined): DayMember | null {
+function toDayMember(wire: BuyerDayMemberSchema | null | undefined): DayMember | null {
 	if (!wire) return null;
 	return {
 		state: wire.state,
-		fullName: wire.full_name,
-		email: wire.email,
+		fullName: wire.full_name ?? null,
+		email: wire.email ?? null,
 		emailStatus: wire.email_status ?? null,
 		canChange: wire.can_change,
 		changesLeft: wire.changes_left
@@ -79,10 +60,10 @@ export async function fetchDayMemberTickets(
 ): Promise<DayMemberTicketsResult> {
 	let status: number | undefined;
 	try {
-		const res = await client.get({ url: '/api/day-member-tickets', query: { token }, fetch });
+		const res = await daymemberticketsGetTickets({ query: { token }, fetch });
 		status = res.response?.status;
 		if (status === 200 && res.data) {
-			const wire = res.data as WireView;
+			const wire = res.data;
 			return {
 				status: 'ok',
 				view: {
@@ -130,18 +111,15 @@ export async function saveDayMember(
 ): Promise<SaveDayMemberResult> {
 	let status: number | undefined;
 	try {
-		const res = await client.put({
-			url: '/api/day-member-tickets/{ticket_id}',
+		const res = await daymemberticketsSetPerson({
 			path: { ticket_id: ticketId },
 			query: { token },
 			body: { full_name: person.fullName, email: person.email },
-			headers: { 'Content-Type': 'application/json' },
 			fetch
 		});
 		status = res.response?.status;
 		if (status === 200) {
-			const wire = res.data as { day_member?: WireDayMember | null } | undefined;
-			return { outcome: 'saved', dayMember: toDayMember(wire?.day_member) };
+			return { outcome: 'saved', dayMember: toDayMember(res.data?.day_member) };
 		}
 		const errors = apiPersonErrors((res.error as { code?: unknown } | undefined)?.code);
 		if (errors) return { outcome: 'invalid', errors };

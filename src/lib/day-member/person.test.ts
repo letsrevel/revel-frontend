@@ -16,6 +16,7 @@ describe('checkPerson', () => {
 		'Zoë Ångström',
 		'José María Núñez-O’Brien',
 		"D'Angelo Jr.",
+		'J.R. Smith',
 		'Zoe\u0308',
 		'山田 太郎',
 		'a'.repeat(100)
@@ -23,12 +24,18 @@ describe('checkPerson', () => {
 		expect(checkPerson({ ...ok, fullName })).toEqual({});
 	});
 
-	it.each(['R2 D2', 'http://example.com', 'Ada <b>', 'a'.repeat(101)])(
-		'refuses the name %s',
-		(fullName) => {
-			expect(checkPerson({ ...ok, fullName })).toEqual({ fullName: 'name_invalid' });
-		}
-	);
+	it.each([
+		'R2 D2',
+		'http://example.com',
+		'www.example.com',
+		'x.com',
+		'J.Smith',
+		'.-',
+		'Ada <b>',
+		'a'.repeat(101)
+	])('refuses the name %s', (fullName) => {
+		expect(checkPerson({ ...ok, fullName })).toEqual({ fullName: 'name_invalid' });
+	});
 
 	it('requires both fields', () => {
 		expect(checkPerson({ fullName: '  ', email: ' ' })).toEqual({
