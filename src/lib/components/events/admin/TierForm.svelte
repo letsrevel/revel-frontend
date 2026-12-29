@@ -383,7 +383,7 @@
 		accessToken,
 		grantId: grantsMembershipTierId,
 		maxTickets: maxTicketsPerUser,
-		confirmation: tier?.day_member_notice,
+		confirmation: tier?.max_tickets_per_user === 1 ? null : tier?.day_member_notice,
 		saveError: tierCreateMutation.error || tierUpdateMutation.error
 	}));
 

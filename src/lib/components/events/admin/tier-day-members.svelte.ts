@@ -34,7 +34,7 @@ export interface DayMemberInputs {
 	grantId: string;
 	/** Raw state of the limit input; a number input may hand back a number or null. */
 	maxTickets: string | number | null | undefined;
-	/** The stored confirmation of the tier being edited. */
+	/** The stored confirmation that still counts: none when the stored limit is 1. */
 	confirmation: DayMemberNoticeConfirmationSchema | null | undefined;
 	saveError: unknown;
 }

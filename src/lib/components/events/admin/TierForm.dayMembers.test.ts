@@ -215,6 +215,17 @@ describe('TierForm day memberships for other people (#1611): notice', () => {
 		expect(eventadmindaymembersGetNotice).not.toHaveBeenCalled();
 	});
 
+	it('asks again when the limit goes up from 1, also with an old confirmation', async () => {
+		renderForm(tierFixture({ max_tickets_per_user: 1, day_member_notice: confirmation() }));
+		await setLimit('3');
+		await userEvent.click(await confirmBox());
+		expect(screen.queryByTestId('day-member-notice-confirmed')).not.toBeInTheDocument();
+		await save();
+
+		await waitFor(() => expect(updates()).toHaveLength(1));
+		expect(lastBody().day_member_notice_version).toBe('v1');
+	});
+
 	it('offers a retry when the notice does not load, and blocks the save', async () => {
 		vi.mocked(eventadmindaymembersGetNotice).mockResolvedValueOnce(refused({ detail: 'x' }));
 		renderForm(tierFixture({ max_tickets_per_user: 3 }));
