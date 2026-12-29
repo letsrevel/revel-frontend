@@ -51,10 +51,13 @@ interface Options {
  * Instantiate once at component init — it uses runes — and bind the dialogs in
  * the page template to the returned accessors.
  */
-/** Any dialog of the page, also one that this flow does not own; one that fades out does not count. */
+/**
+ * Any open dialog of the page, also one that this flow does not own. One that
+ * fades out does not count, nor the closed mobile menu, which stays in the DOM.
+ */
 function otherDialogOpen(): boolean {
 	return !!document.querySelector(
-		':is([role="dialog"], [role="alertdialog"]):not([data-state="closed"])'
+		':is([role="dialog"], [role="alertdialog"]):not([data-state="closed"], [inert])'
 	);
 }
 

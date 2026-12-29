@@ -62,7 +62,7 @@ function renderForm(tier: TicketTierDetailSchema | null, extra: Record<string, u
 }
 
 const picker = () => screen.getByLabelText(/grants membership/i) as HTMLSelectElement;
-const maxInput = () => document.getElementById('max-tickets-per-user') as HTMLInputElement;
+const maxInput = () => document.getElementById('tier-max-tickets-per-user') as HTMLInputElement;
 
 function lastUpdateBody(): Record<string, unknown> {
 	const calls = vi.mocked(eventadminticketsUpdateTicketTier).mock.calls;

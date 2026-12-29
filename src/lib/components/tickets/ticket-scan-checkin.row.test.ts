@@ -170,6 +170,22 @@ describe('check-in from a list row', () => {
 		expect(flow.showCheckInDialog).toBe(false);
 	});
 
+	it('opens although the closed mobile menu is in the page', async () => {
+		const respond = holdLookup();
+		const flow = make();
+		const load = flow.openCheckInFromRow(row());
+		// `MobileNav` keeps its closed menu in the DOM: a dialog that is inert.
+		const menu = document.createElement('div');
+		menu.setAttribute('role', 'dialog');
+		menu.setAttribute('aria-hidden', 'true');
+		menu.setAttribute('inert', '');
+		document.body.append(menu);
+		respond(detail());
+		await load;
+		menu.remove();
+		expect(flow.showCheckInDialog).toBe(true);
+	});
+
 	it('does not replace the dialog of another ticket', async () => {
 		const respond = holdLookup();
 		const flow = make();

@@ -12,7 +12,7 @@ import type {
 import { extractFieldErrors } from '$lib/utils/errors';
 import { hasGrant } from './tier-grants';
 
-export const LIMIT_INPUT_ID = 'max-tickets-per-user';
+export const LIMIT_INPUT_ID = 'tier-max-tickets-per-user';
 export const NOTICE_SECTION_ID = 'day-member-notice';
 export const NOTICE_CHECKBOX_ID = 'day-member-notice-confirm';
 

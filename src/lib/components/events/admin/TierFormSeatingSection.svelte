@@ -82,9 +82,9 @@
 	const limitDescribedBy = $derived(
 		[
 			// "Leave empty" is wrong with a grant: the empty limit is refused then.
-			grantsMembership ? '' : 'max-tickets-per-user-help',
-			grantsMembership ? 'max-tickets-per-user-grant-help' : '',
-			limitMessage ? 'max-tickets-per-user-error' : ''
+			grantsMembership ? '' : 'tier-max-tickets-per-user-help',
+			grantsMembership ? 'tier-max-tickets-per-user-grant-help' : '',
+			limitMessage ? 'tier-max-tickets-per-user-error' : ''
 		]
 			.filter(Boolean)
 			.join(' ')
@@ -143,11 +143,11 @@
 
 	<!-- Max Tickets Per User -->
 	<div>
-		<Label for="max-tickets-per-user">
+		<Label for="tier-max-tickets-per-user">
 			{m['tierForm.seatingConfig.maxTickets']()}
 		</Label>
 		<Input
-			id="max-tickets-per-user"
+			id="tier-max-tickets-per-user"
 			type="number"
 			min="1"
 			bind:value={maxTicketsPerUser}
@@ -158,19 +158,19 @@
 		/>
 		{#if grantsMembership}
 			<p
-				id="max-tickets-per-user-grant-help"
+				id="tier-max-tickets-per-user-grant-help"
 				class="mt-1 text-xs text-muted-foreground"
 				data-testid="max-tickets-grant-help"
 			>
 				{m['dayMember.adminLimitHelp']()}
 			</p>
 		{:else}
-			<p id="max-tickets-per-user-help" class="mt-1 text-xs text-muted-foreground">
+			<p id="tier-max-tickets-per-user-help" class="mt-1 text-xs text-muted-foreground">
 				{m['tierForm.seatingConfig.maxTicketsHelp']()}
 			</p>
 		{/if}
 		{#if limitMessage}
-			<p id="max-tickets-per-user-error" class="mt-1 text-sm text-destructive" role="alert">
+			<p id="tier-max-tickets-per-user-error" class="mt-1 text-sm text-destructive" role="alert">
 				{limitMessage}
 			</p>
 		{/if}

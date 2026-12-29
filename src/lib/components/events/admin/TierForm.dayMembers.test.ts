@@ -72,7 +72,7 @@ const refused = (error: unknown) =>
 	({ data: undefined, error, response: { ok: false, status: 400 } }) as never;
 const notice = (version: string, text: string) => ok({ version, text });
 
-const maxInput = () => document.getElementById('max-tickets-per-user') as HTMLInputElement;
+const maxInput = () => document.getElementById('tier-max-tickets-per-user') as HTMLInputElement;
 const confirmBox = () => screen.findByRole('checkbox', { name: 'I confirm this for Acme Club.' });
 const save = () => userEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 const updates = () => vi.mocked(eventadminticketsUpdateTicketTier).mock.calls;

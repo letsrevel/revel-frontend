@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A ticket type that grants a day membership no longer has a fixed limit of one ticket for each person. (#1611)
 
 ### Fixed
+- The label of the ticket limit in the ticket type form now belongs to its own field. (#1611)
 - A refused "yes" to an event without tickets now always shows the reason. (#1610)
   - The dialog and the note stay open, unless the person can no longer attend the event.
 - After a step back from the payment page, the event page now shows the pending ticket without a reload. (#1610)
