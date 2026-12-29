@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { locales, overwriteGetLocale } from '$lib/paraglide/runtime.js';
+import { afterAll, describe, expect, it } from 'vitest';
+import { getLocale, locales, overwriteGetLocale } from '$lib/paraglide/runtime.js';
 import * as m from '$lib/paraglide/messages.js';
+
+// The Paraglide runtime is shared by the test files of a worker: put the getter back.
+const originalGetLocale = getLocale;
+afterAll(() => overwriteGetLocale(originalGetLocale));
 
 // Since backend 3.36 the option also covers one ticket of a sold-out event (#1603).
 const texts = () => ({
