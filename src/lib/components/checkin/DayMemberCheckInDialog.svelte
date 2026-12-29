@@ -51,7 +51,10 @@
 	});
 	const shown = $derived(question ?? lastQuestion);
 	const error = $derived(shown?.error);
-	const person = $derived(shown?.attempt.preview?.person);
+	const person = $derived(shown?.attempt.preview?.person ?? error?.person);
+	// No person at all = a card or pass scan, with no ticket to read: staff must still
+	// say what the check-in means. A person without the flag = unknown ban standing.
+	const mayNotJoin = $derived(!!person && person.banned !== false);
 	const organization = $derived(error?.organizationName ?? organizationName ?? '');
 
 	let cancelEl = $state<HTMLButtonElement | null>(null);
@@ -81,7 +84,7 @@
 				<DialogDescription class="text-foreground">
 					{#if error.code === 'day_member_confirm_person'}
 						<!-- A banned person does not become a member, so the sentence would be wrong. -->
-						{person?.banned
+						{mayNotJoin
 							? m['checkInWindow.description']()
 							: m['dayMember.doorConfirmTell']({ organization })}
 					{:else if error.code === 'day_member_missing'}

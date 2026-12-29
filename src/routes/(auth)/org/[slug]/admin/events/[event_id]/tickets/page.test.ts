@@ -149,3 +149,57 @@ describe('admin tickets page: stored checkbox answers', () => {
 		);
 	});
 });
+
+describe('admin tickets page: a ticket of another person', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	const person = { state: 'waiting', full_name: 'Kim Person' };
+	const open = () => {
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient(),
+				component: TicketsPage,
+				componentProps: {
+					data: {
+						...data,
+						tickets: [
+							{ ...ticket, status: 'active', day_member: person, has_checkbox_answers: true }
+						]
+					}
+				}
+			}
+		});
+		return userEvent.setup();
+	};
+
+	it('shows the ban warning for a check-in from the row', async () => {
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			data: {
+				...ticket,
+				status: 'active',
+				day_member: { ...person, informed: true, banned: true, name_check: false }
+			}
+		} as never);
+		const user = open();
+
+		const [checkIn] = await screen.findAllByRole('button', { name: /^check in$/i });
+		await user.click(checkIn);
+
+		const dialog = await screen.findByRole('dialog');
+		expect(within(dialog).getByTestId('door-person-banned')).toBeInTheDocument();
+		expect(within(dialog).queryByTestId('checkin-makes-member')).not.toBeInTheDocument();
+	});
+
+	it.each([
+		['table', 0],
+		['card list', 1]
+	])('does not offer to rename the holder in the %s', async (_name, index) => {
+		const user = open();
+		const more = await screen.findAllByRole('button', { name: /more actions/i });
+		expect(more).toHaveLength(2);
+		await user.click(more[index]);
+		// The menu is open: it has its other action.
+		await screen.findByText('Checkbox answers');
+		expect(screen.queryByText('Rename holder')).not.toBeInTheDocument();
+	});
+});

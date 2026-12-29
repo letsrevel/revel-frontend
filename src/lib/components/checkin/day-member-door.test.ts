@@ -104,6 +104,12 @@ describe('DayMemberCheckInDialog', () => {
 		expect(screen.queryByText(/makes you a day member/)).not.toBeInTheDocument();
 	});
 
+	it('does not promise a membership when the ban standing is unknown', () => {
+		openQuestion('day_member_confirm_person', { person: { banned: undefined } });
+		expect(screen.getByRole('dialog')).toHaveTextContent('You can still check this person in.');
+		expect(screen.queryByText(/makes you a day member/)).not.toBeInTheDocument();
+	});
+
 	it('cannot be closed while the request runs, and announces a failure', async () => {
 		const { onCancel, view } = openQuestion('day_member_confirm_person', {
 			props: { pending: true }
@@ -194,6 +200,14 @@ describe('CheckInDialog for a ticket of another person', () => {
 			expect(callout.querySelector('svg')).not.toBeNull();
 		}
 		expect(screen.queryByTestId('checkin-makes-member')).not.toBeInTheDocument();
+	});
+
+	it('does not promise a membership when the ban standing is unknown', () => {
+		open({ state: 'waiting', full_name: 'Kim Person' });
+		expect(screen.queryByTestId('checkin-makes-member')).not.toBeInTheDocument();
+		expect(screen.getByTestId('checkin-person-unknown')).toHaveTextContent(
+			'You can still check this person in.'
+		);
 	});
 
 	it('says that an expired ticket creates no membership, and never uses the buyer as the person', () => {

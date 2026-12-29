@@ -2,7 +2,6 @@ import * as m from '$lib/paraglide/messages.js';
 import { createMutation } from '@tanstack/svelte-query';
 import { invalidateAll } from '$app/navigation';
 import { toast } from 'svelte-sonner';
-import { eventadminticketsGetTicket } from '$lib/api';
 import type { MemberScanResponseSchema } from '$lib/api/generated/types.gen';
 import { needsPaymentConfirmation } from '$lib/utils/ticket-helpers';
 import { isSeriesPassCode } from '$lib/utils/series-pass-qr';
@@ -29,6 +28,7 @@ import {
 } from './checkin-request';
 import { createCheckInQuestion } from './checkin-question.svelte';
 import { toCheckInTicket, type CheckInDialogTicket } from './checkin-adapter';
+import { addPersonToRefusal, fetchDoorTicket } from './door-ticket-lookup';
 
 interface Options {
 	/** Event id for the event-admin ticket endpoints. */
@@ -84,8 +84,12 @@ export function createTicketScanCheckIn(opts: Options) {
 	/** Set while a specific ticket row inside the member report is being resolved. */
 	let pendingMemberTicketId = $state<string | null>(null);
 
-	/** Bumped on every lookup start and scanner close, so a stale lookup can be spotted. */
+	/** Bumped on every lookup, dialog open and scanner close, to spot a stale lookup. */
 	let lookupToken = 0;
+	/** A list row's ticket detail is loading. */
+	let rowLookupPending = $state(false);
+
+	const target = () => ({ eventId: opts.getEventId(), accessToken: opts.getAccessToken() });
 
 	const checkInTicketMutation = createMutation(() => ({
 		// `code` is a ticket UUID, a series-pass payload (`series:<uuid>`), the own code
@@ -94,15 +98,15 @@ export function createTicketScanCheckIn(opts: Options) {
 		// holder's ticket for this event; membership cards are report-only unless
 		// the member holds exactly one non-cancelled ticket.
 		// `fromScan`: the caller shows its own error, so `onError` skips the toast.
-		mutationFn: (attempt: CheckInAttempt & { fromScan?: boolean }) =>
-			requestCheckIn(
-				{
-					eventId: opts.getEventId(),
-					accessToken: opts.getAccessToken(),
-					timeZone: opts.getTimeZone?.()
-				},
-				attempt
-			),
+		mutationFn: async (attempt: CheckInAttempt & { fromScan?: boolean }) => {
+			const at = { ...target(), timeZone: opts.getTimeZone?.() };
+			try {
+				return await requestCheckIn(at, attempt);
+			} catch (err) {
+				await addPersonToRefusal(err, attempt, at);
+				throw err;
+			}
+		},
 		// Read at the start: staff can leave the page before the answer.
 		onMutate: () => opts.getOrganizationName?.(),
 		onSuccess: (data, variables, organizationName) => {
@@ -278,10 +282,7 @@ export function createTicketScanCheckIn(opts: Options) {
 		const ownCode = isDayMemberCode(code);
 		const lookupCode = ownCode ? normalizeDayMemberCode(code) : code;
 		const token = ++lookupToken;
-		const response = await eventadminticketsGetTicket({
-			path: { event_id: opts.getEventId(), ticket_id: lookupCode },
-			headers: { Authorization: `Bearer ${opts.getAccessToken()}` }
-		});
+		const response = await fetchDoorTicket(target(), lookupCode);
 
 		// The scanner was closed (or reopened for a newer lookup) meanwhile: drop it.
 		if (token !== lookupToken) return;
@@ -304,11 +305,33 @@ export function createTicketScanCheckIn(opts: Options) {
 	 * records how the person came in.
 	 */
 	function openCheckIn(ticket: Parameters<typeof toCheckInTicket>[0], code?: string): void {
+		lookupToken++;
 		ticketToCheckIn = toCheckInTicket(ticket);
 		dialogCode = code ?? ticketToCheckIn.id;
 		checkInDialogError = null;
 		checkInWindowWarning = null;
 		showCheckInDialog = true;
+	}
+
+	/**
+	 * Check in from a list row. The row of a ticket for another person lacks the ban
+	 * and name flags, so its detail is loaded first. A late answer is dropped when
+	 * staff moved on: it must not replace what is on the screen.
+	 */
+	async function openCheckInFromRow(row: Parameters<typeof toCheckInTicket>[0]): Promise<void> {
+		if (!row.day_member || !row.id) return openCheckIn(row);
+		if (rowLookupPending) return;
+		rowLookupPending = true;
+		const token = ++lookupToken;
+		const response = await fetchDoorTicket(target(), row.id).catch(() => null);
+		rowLookupPending = false;
+		if (token !== lookupToken || showQRScanner || promptSlotTaken() || memberReport) return;
+		if (!response?.data || response.error) {
+			const reason = lookupFailureMessage(response?.response?.status, response?.error);
+			toast.error(reason ?? m['eventTicketsAdmin.checkInError']());
+			return;
+		}
+		openCheckIn(response.data);
 	}
 
 	function submitCheckIn(pricePaid?: string, submitOpts?: { force?: boolean }): void {
@@ -347,10 +370,7 @@ export function createTicketScanCheckIn(opts: Options) {
 		if (pendingMemberTicketId) return;
 		pendingMemberTicketId = ticketId;
 		try {
-			const response = await eventadminticketsGetTicket({
-				path: { event_id: opts.getEventId(), ticket_id: ticketId },
-				headers: { Authorization: `Bearer ${opts.getAccessToken()}` }
-			});
+			const response = await fetchDoorTicket(target(), ticketId);
 
 			if (response.error || !response.data) {
 				toast.error(m['eventTicketsAdmin.checkInError']());
@@ -444,8 +464,12 @@ export function createTicketScanCheckIn(opts: Options) {
 		get pendingMemberTicketId() {
 			return pendingMemberTicketId;
 		},
+		get rowLookupPending() {
+			return rowLookupPending;
+		},
 		handleQRScan,
 		openCheckIn,
+		openCheckInFromRow,
 		submitCheckIn,
 		closeCheckIn,
 		checkInMemberTicket,

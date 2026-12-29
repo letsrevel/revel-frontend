@@ -391,6 +391,11 @@
 						<ComplianceCallout tone="info" role={null} testId="checkin-person-expired">
 							<p>{m['dayMember.doorExpired']()}</p>
 						</ComplianceCallout>
+					{:else if person.state === 'waiting' && person.banned === undefined}
+						<!-- The ban standing is unknown: do not promise a membership. -->
+						<ComplianceCallout tone="info" role={null} testId="checkin-person-unknown">
+							<p>{m['checkInWindow.description']()}</p>
+						</ComplianceCallout>
 					{:else if person.state === 'waiting' && !person.banned && organizationName}
 						<ComplianceCallout tone="info" role={null} testId="checkin-makes-member">
 							<p>

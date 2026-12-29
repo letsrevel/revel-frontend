@@ -474,13 +474,13 @@
 				tickets={data.tickets}
 				orderBy={selectedOrderBy}
 				onSort={handleSort}
-				checkInPending={scanCheckIn.checkInPending}
+				checkInPending={scanCheckIn.checkInPending || scanCheckIn.rowLookupPending}
 				confirmPaymentPending={confirmPaymentMutation.isPending}
 				cancelTicketPending={cancelRefund.cancelTicketPending}
 				addMemberPending={memberAdmin.addMemberPending}
 				unconfirmPaymentPending={unconfirmPaymentMutation.isPending}
 				tiersLoading={memberAdmin.tiersLoading}
-				onCheckIn={scanCheckIn.openCheckIn}
+				onCheckIn={scanCheckIn.openCheckInFromRow}
 				onConfirmPayment={handleConfirmPayment}
 				onMakeMember={memberAdmin.openMakeMemberModal}
 				onCancelTicket={cancelRefund.openCancel}
@@ -496,13 +496,13 @@
 			<!-- Mobile Cards -->
 			<TicketCardList
 				tickets={data.tickets}
-				checkInPending={scanCheckIn.checkInPending}
+				checkInPending={scanCheckIn.checkInPending || scanCheckIn.rowLookupPending}
 				confirmPaymentPending={confirmPaymentMutation.isPending}
 				cancelTicketPending={cancelRefund.cancelTicketPending}
 				addMemberPending={memberAdmin.addMemberPending}
 				unconfirmPaymentPending={unconfirmPaymentMutation.isPending}
 				tiersLoading={memberAdmin.tiersLoading}
-				onCheckIn={scanCheckIn.openCheckIn}
+				onCheckIn={scanCheckIn.openCheckInFromRow}
 				onConfirmPayment={handleConfirmPayment}
 				onMakeMember={memberAdmin.openMakeMemberModal}
 				onCancelTicket={cancelRefund.openCancel}

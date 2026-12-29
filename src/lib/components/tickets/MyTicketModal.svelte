@@ -12,6 +12,7 @@
 	import PendingDownloadsNotice from './PendingDownloadsNotice.svelte';
 	import CancelTicketDialog from './CancelTicketDialog.svelte';
 	import RenameTicketHolderDialog from './RenameTicketHolderDialog.svelte';
+	import { canRenameHolder } from './ticket-rename';
 	import TicketComplianceLines from './TicketComplianceLines.svelte';
 	import PendingPaymentBanner from './PendingPaymentBanner.svelte';
 	import TicketPersonPanel from '$lib/components/day-member/TicketPersonPanel.svelte';
@@ -185,12 +186,7 @@
 		return true;
 	});
 
-	// Rename gate: the backend 409s once checked-in or cancelled.
-	const canRenameHolder = $derived.by(() => {
-		// A ticket for another person has no holder name: their name is its person.
-		if (!ticket?.id || ticket.day_member) return false;
-		return ticket.status !== 'checked_in' && ticket.status !== 'cancelled';
-	});
+	const renamable = $derived(canRenameHolder(ticket));
 
 	let showRenameDialog = $state(false);
 	const holderName = $derived(ticket?.day_member ? null : ticket?.guest_name);
@@ -416,9 +412,9 @@
 				{/if}
 
 				<!-- Ticket Holder & Seat Info -->
-				{#if holderName || canRenameHolder || hasSeatInfo || pricePaidDisplay || entryWindow}
+				{#if holderName || renamable || hasSeatInfo || pricePaidDisplay || entryWindow}
 					<dl class="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm">
-						{#if holderName || canRenameHolder}
+						{#if holderName || renamable}
 							<div class="flex items-center gap-2">
 								<dt class="sr-only">{m['myTicketModal.ticketHolder']()}</dt>
 								<User class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -428,7 +424,7 @@
 									{#if holderName}
 										<span class="font-medium">{holderName}</span>
 									{/if}
-									{#if canRenameHolder}
+									{#if renamable}
 										<Button
 											type="button"
 											variant="ghost"

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { canRenameHolder } from './ticket-rename';
 	import { canBlacklistHolder } from '$lib/utils/blacklist-request';
 	import { openInNewTab } from '$lib/utils/open-external';
 	import * as m from '$lib/paraglide/messages.js';
@@ -414,7 +415,7 @@
 											{m['checkboxes.answersTitle']()}
 										</DropdownMenu.Item>
 									{/if}
-									{#if onRenameHolder && ticket.status !== 'checked_in' && ticket.status !== 'cancelled'}
+									{#if onRenameHolder && canRenameHolder(ticket)}
 										<DropdownMenu.Item onclick={() => onRenameHolder(ticket)}>
 											<Pencil class="mr-2 h-4 w-4" aria-hidden="true" />
 											{m['ticketTable.renameHolder']?.() ?? 'Rename holder'}

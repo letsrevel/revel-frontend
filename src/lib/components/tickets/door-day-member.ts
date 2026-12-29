@@ -26,6 +26,8 @@ export class DayMemberCheckInError extends Error {
 	readonly organizationName: string | null;
 	readonly texts: readonly string[];
 	readonly silent = true as const;
+	/** The person of the ticket, when it was loaded after the refusal. */
+	person?: DoorDayMember;
 
 	constructor(body: DayMemberCheckInErrorSchema & { code: DayMemberCheckInCode }) {
 		super(body.code);
