@@ -44,9 +44,20 @@
 		 * Whether to render inline (no block elements like <p>)
 		 */
 		inline?: boolean;
+		/**
+		 * Whether every link opens in a new tab (e.g. inside a form that the
+		 * reader must not leave)
+		 */
+		linksInNewTab?: boolean;
 	}
 
-	const { content, class: className, ariaLabel, inline = false }: Props = $props();
+	const {
+		content,
+		class: className,
+		ariaLabel,
+		inline = false,
+		linksInNewTab = false
+	}: Props = $props();
 
 	/**
 	 * Determine if we have valid content to display
@@ -60,7 +71,7 @@
 		if (!hasContent || !content) return '';
 		try {
 			const raw = inline ? markdownParser.parseInline(content) : markdownParser.parse(content);
-			return sanitizeHtml(typeof raw === 'string' ? raw : String(raw));
+			return sanitizeHtml(typeof raw === 'string' ? raw : String(raw), { linksInNewTab });
 		} catch {
 			// If parsing fails, return the raw content escaped
 			return content.replace(/</g, '&lt;').replace(/>/g, '&gt;');
