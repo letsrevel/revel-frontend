@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.70.0] - 2026-12-29
+
 ### Added
 - Organizers can now read the guide "Who can get in" in the organization admin, in all six languages. (#1603)
   - It explains who can open an event, who can take part, and what an invitation can allow.
