@@ -119,6 +119,12 @@ describe('a ticket for another person in the buyer views', () => {
 });
 
 describe('TicketPersonSummary', () => {
+	it('says that the ticket of a cancelled event is cancelled, when the name is gone', () => {
+		// The buyer's ticket stays active then, so the card says it nowhere else.
+		render(TicketPersonSummary, { props: { dayMember: { ...nobody, state: 'cancelled' } } });
+		expect(screen.getByText('Cancelled')).toBeInTheDocument();
+	});
+
 	it('names the person', () => {
 		render(TicketPersonSummary, { props: { dayMember: member() } });
 		expect(screen.getByText('This ticket is for Bea Rossi.')).toBeInTheDocument();
