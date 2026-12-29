@@ -13152,7 +13152,7 @@
 		"linksNewTab": "Links open in a new tab.",
 		"missing": "Tick this box to continue.",
 		"changed": "The organizer changed the checkboxes. Please read them and tick them again.",
-		"updated": "There are new checkboxes to answer. Please read them before you continue.",
+		"updated": "The checkboxes were updated. Please check them before you continue.",
 		"reloadFailed": "We could not load the checkboxes again. Please try again.",
 		"lockedUser": "These answers belong to your reservation and cannot be changed. To change them, cancel the reservation and buy again.",
 		"lockedGuest": "These answers belong to your reservation and cannot be changed. You can change them when the reservation ends.",

@@ -139,11 +139,11 @@ itself does not type-check.
   Django admin, so a staff/debug read route is what a directly *observed*
   forwarder verdict would need. Deliberately not a skip — the payment paths are
   the last coverage we can afford to lose silently, and the healthy skip
-  baseline stays **6**, all on mobile-chrome: 3 desktop-only `isMobile` skips,
+  baseline is **9**, all on mobile-chrome: 6 desktop-only `isMobile` skips
+  (3 of them in `j34-checkboxes/online-payment.spec.ts`),
   the 2 chromium-only single-use referral-invite tests, and the chromium-only
   Stripe Connect onboarding test (each run creates a real Stripe test account).
-  `j22 invoicing-mode` adds a 7th only when live VIES is down.
-  `j34-checkboxes/online-payment.spec.ts` adds 3 (mobile-chrome).
+  `j22 invoicing-mode` adds one more only when live VIES is down.
   `j15 suppressed-address` adds 4 (2 tests × 2 projects) only on a backend
   older than revel-backend#1045, which lacks the email webhook secret.
 - **Check-in**: use the QR scanner modal's manual-entry path (no camera in CI).

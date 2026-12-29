@@ -400,7 +400,9 @@ describe.each([
 		await screen.findByRole('dialog');
 
 		expect(tierBox()).toBeChecked();
+		expect(tierBox()).toHaveAttribute('aria-disabled', 'true');
 		expect(eventBox()).toBeChecked();
+		expect(eventBox()).toHaveAttribute('aria-disabled', 'true');
 		expect(screen.getByRole('checkbox', { name: 'Rule t2' })).not.toBeChecked();
 		await user.click(payButton());
 		await waitFor(() => expect(session).toHaveBeenCalledTimes(2));

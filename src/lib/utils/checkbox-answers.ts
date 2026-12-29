@@ -50,6 +50,11 @@ export function keepTicksFor(
 	return Object.fromEntries(Object.entries(ticks).filter(([id]) => ids.has(id)));
 }
 
+/** The editor saves an empty line as a paragraph that holds only `&nbsp;`. */
+function isBlankParagraph(token: { type: string; raw: string }): boolean {
+	return token.type === 'paragraph' && token.raw.replace(/&nbsp;|\u00a0/g, '').trim() === '';
+}
+
 /**
  * Is this text too long to be the label of its checkbox? True above the
  * character limit, or when the markdown is more than one plain paragraph (a
@@ -57,7 +62,7 @@ export function keepTicksFor(
  */
 export function isLongCheckboxText(text: string): boolean {
 	if (text.trim().length > LONG_CHECKBOX_TEXT_LIMIT) return true;
-	const blocks = blockLexer.lexer(text).filter((token) => token.type !== 'space');
+	const blocks = blockLexer.lexer(text).filter((token) => token.type !== 'space' && !isBlankParagraph(token));
 	return blocks.length > 1 || blocks.some((block) => block.type !== 'paragraph');
 }
 
@@ -88,8 +93,13 @@ export function checkboxRefusalAction(
 ): CheckboxRefusalAction {
 	if (error.code === 'checkbox_changed') return 'reload-untick';
 	if (error.code !== 'checkbox_required') return 'show';
-	const required = new Set((shownBoxes ?? []).filter((box) => box.required).map((box) => box.id));
+	// An event and a tier can show the same text, so the same id, and only one of
+	// them as required here. Then the other one changed: this page is out of date.
+	const isRequiredHere = (id: string): boolean => {
+		const same = (shownBoxes ?? []).filter((box) => box.id === id);
+		return same.length > 0 && same.every((box) => box.required);
+	};
 	// No id to mark means that this page does not know what is missing.
-	const canMark = error.checkboxIds.length > 0 && error.checkboxIds.every((id) => required.has(id));
+	const canMark = error.checkboxIds.length > 0 && error.checkboxIds.every(isRequiredHere);
 	return canMark ? 'mark' : 'reload-keep';
 }

@@ -61,6 +61,7 @@ describe('isLongCheckboxText', () => {
 		['one line', 'I accept the [rules](https://example.com/rules).'],
 		['a single line break', 'first\nsecond'],
 		['a trailing blank line', 'first\n\n'],
+		['two empty lines from the editor', 'I agree.\n\n\n\n&nbsp;'],
 		['a raw link', '<a href="/rules">rules</a> apply']
 	])('is short for %s', (_name, text) => {
 		expect(isLongCheckboxText(text)).toBe(false);
@@ -107,5 +108,15 @@ describe('checkboxRefusalAction', () => {
 		['checkbox_duplicate', ['rules'], 'show']
 	] as const)('%s %j gives %s', (code, ids, action) => {
 		expect(checkboxRefusalAction(refusal(code, [...ids]), boxes)).toBe(action);
+	});
+
+	it('loads again when the same text is optional in one of the two places', () => {
+		const eventAndTier = [
+			{ id: 'rules', text: 'I accept the rules', required: false },
+			{ id: 'rules', text: 'I accept the rules', required: true }
+		];
+		expect(checkboxRefusalAction(refusal('checkbox_required', ['rules']), eventAndTier)).toBe(
+			'reload-keep'
+		);
 	});
 });

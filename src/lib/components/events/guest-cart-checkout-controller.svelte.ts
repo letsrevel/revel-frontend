@@ -83,7 +83,6 @@ export function mapGuestCheckoutError(
 	status: number | undefined,
 	email?: string
 ): Error {
-	if (isCheckboxError(error)) return new CheckboxRefusedError(error);
 	if (status === 404) {
 		// Stale cart: a tier vanished or became invisible (spec §5).
 		return new Error(m['cart.staleCart'](), { cause: error });

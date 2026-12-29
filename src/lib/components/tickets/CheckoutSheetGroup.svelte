@@ -4,7 +4,7 @@
 	 * tiers — the zone picker and accessible-seating checkbox. Extracted from
 	 * `CheckoutSheet.svelte` to keep that file under the line budget; all
 	 * writes go through `cart.setGuestName`/`setPwycAmount`/`setZone`/
-	 * `setAccessible` — this component never mutates `group` directly. */
+	 * `setAccessible`/`toggleTierCheckbox` — this component never mutates `group` directly. */
 	import * as m from '$lib/paraglide/messages.js';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Label } from '$lib/components/ui/label';

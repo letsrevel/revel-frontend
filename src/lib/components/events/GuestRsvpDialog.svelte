@@ -359,7 +359,7 @@
 			</DialogFooter>
 		{:else}
 			<!-- Form State -->
-			<form onsubmit={handleSubmit}>
+			<form class="min-w-0" onsubmit={handleSubmit}>
 				<div class="space-y-4 py-2">
 					<!-- Email Field -->
 					<div class="space-y-2">

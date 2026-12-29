@@ -132,14 +132,10 @@ test.describe('J34 online payment with checkboxes @p1', () => {
 		}).toPass({ timeout: 45_000 });
 		await page.locator('body[data-hydrated="true"]').waitFor({ state: 'attached' });
 
-		// A cached page shows the sheet again; a new page shows the pending ticket.
-		await expect(sheet.dialog.or(resumeButton(page)).first()).toBeVisible({ timeout: 20_000 });
-		if (await sheet.dialog.isVisible()) {
-			await expect(forTier.box(NEWS)).toHaveAttribute('aria-disabled', 'true');
-			await forTier.box(NEWS).focus();
-			await page.keyboard.press('Space');
-			await expect(forTier.box(NEWS)).not.toBeChecked();
-		}
+		// Playwright starts Chromium without the back/forward cache, so this is a new
+		// page with the pending ticket. The cached page, where the sheet is still open
+		// with locked boxes, is covered by cart-purchase-flow.checkboxes.svelte.test.ts.
+		await expect(resumeButton(page).first()).toBeVisible({ timeout: 20_000 });
 		await shot(page, testInfo, '91-online-back-from-stripe');
 		expect(requests, 'no request after the back button').toHaveLength(1);
 		expect(requests[0].checkboxes).toEqual(answers(false).event);

@@ -1,9 +1,10 @@
 <script lang="ts">
 	/** Multi-group checkout sheet (#853 PR 2): the sole place where names, PWYC
 	 * amounts, discount code, and billing info come together for a cart with
-	 * several tiers. Per-group data (names/PWYC amount) lives on `cart` — it
-	 * survives a close — so writes go through `cart.setGuestName`/
-	 * `setPwycAmount` only. Only the discount input/results and the
+	 * several tiers. Per-group data (names/PWYC amount/checkbox ticks) and
+	 * the event ticks live on `cart` — they survive a close — so writes go
+	 * through `cart.setGuestName`/`setPwycAmount`/`toggleEventCheckbox`/
+	 * `toggleTierCheckbox` only. Only the discount input/results and the
 	 * accordion-open flags are sheet-local (see `EventCart.needsSheet`). */
 	import { tick, untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
