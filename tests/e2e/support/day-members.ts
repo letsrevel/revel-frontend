@@ -356,7 +356,7 @@ export async function ticketOf(
 	return ticket;
 }
 
-/** The tickets that the staff search finds for this text: the person's name or email. */
+/** The tickets that the staff search finds for this text: the person's name or full email. */
 export async function staffSearch(world: DayMemberWorld, text: string): Promise<number> {
 	const api = await ownerApi(world);
 	const page = await api.get<{ results: unknown[] }>(

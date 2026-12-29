@@ -46,6 +46,8 @@ test.describe('J35 clean-up after the event @p1', () => {
 		await checkInViaApi(world, cameCode);
 		expect(await staffSearch(world, noShow.fullName)).toBe(1);
 		expect(await staffSearch(world, noShow.email)).toBe(1);
+		// Only the full address finds the person: a part of it must not tell staff whose it is.
+		expect(await staffSearch(world, noShow.email.slice(0, -1))).toBe(0);
 
 		expect(await eraseDayMembers(world.event.id)).toMatch(/Changed rows: [1-9]/);
 
