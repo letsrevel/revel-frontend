@@ -35,13 +35,14 @@ import {
 	checkboxRefusalAction,
 	CheckboxRefusedError
 } from '$lib/utils/checkbox-answers';
-import { loadEventCheckboxes, type EventCheckboxes } from '$lib/utils/load-checkboxes';
+import type { EventCheckboxes } from '$lib/utils/load-checkboxes';
 import type { SentAnswers } from '$lib/utils/checkout-session';
 import { SheetCheckboxes } from '../tickets/sheet-checkboxes.svelte';
 import { lockFor } from '../tickets/purchase-key';
 import { SheetPersons } from '../tickets/sheet-persons.svelte';
 import { lockPersons, needsSheetForPersons } from '../tickets/cart-persons';
 import { DayMemberRefusedError, needsTierReload } from './day-member-refusal';
+import { createTierReload } from './tier-reload.svelte';
 
 export interface CartPurchaseFlowDeps {
 	event: EventDetailSchema;
@@ -91,7 +92,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 	// Guards the BA-hold round-trip: neither controller's isPending covers it.
 	let holdingSeats = $state(false);
 	// Loading the checkboxes again after a refusal; blocks a second confirm.
-	let reloading = $state(false);
+	const tierReload = createTierReload(cart, eventId, deps.eventToken);
 
 	// Shared "purchase handed off" routine: flags the seat-hold registry BEFORE
 	// clearing the cart so `CartSeatGroupHolds`' destroy handler (fired by the
@@ -264,26 +265,6 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		return buildCheckboxAnswers(cart.eventCheckboxes, { ...cart.eventTicks, ...locked?.event });
 	}
 
-	/** Loads the boxes and tiers again. An emptied cart takes nothing from a late answer. */
-	async function reloadTiers(): Promise<EventCheckboxes | 'stale' | 'failed'> {
-		const epoch = cart.epoch;
-		// A sign-in empties the cart too.
-		const stale = () => cart.epoch !== epoch || cart.isEmpty;
-		reloading = true;
-		try {
-			const loaded = await loadEventCheckboxes({
-				eventId,
-				eventToken: deps.eventToken,
-				withTiers: true
-			});
-			return stale() ? 'stale' : loaded;
-		} catch {
-			return stale() ? 'stale' : 'failed';
-		} finally {
-			reloading = false;
-		}
-	}
-
 	/** A sale refused because of a person: show it at the fields (#1611). */
 	async function handlePersonRefusal({ refusal, message }: DayMemberRefusedError): Promise<void> {
 		showCheckoutSheet = true;
@@ -292,7 +273,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		const general = !found || !!found.general;
 		cartPurchaseError = general ? new Error(message) : null;
 		if (!needsTierReload(refusal, general)) return;
-		const loaded = await reloadTiers();
+		const loaded = await tierReload.run();
 		if (loaded === 'stale' || loaded === 'failed') return;
 		deps.onCheckboxesReloaded(loaded);
 		cart.applyCheckboxes(loaded, { untick: false });
@@ -324,7 +305,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 			return;
 		}
 
-		const loaded = await reloadTiers();
+		const loaded = await tierReload.run();
 		if (loaded === 'stale') return;
 		if (loaded === 'failed') {
 			showCheckoutSheet = true;
@@ -492,7 +473,12 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 			return cartPurchaseError;
 		},
 		get isProcessing() {
-			return cartController.isPending || guestCartController.isPending || holdingSeats || reloading;
+			return (
+				cartController.isPending ||
+				guestCartController.isPending ||
+				holdingSeats ||
+				tierReload.pending
+			);
 		},
 		/** Live truth (SSR seed OR observed sign-in, lowered by an in-place
 		 * logout after session confirmation — see live-auth.svelte.ts) — what
