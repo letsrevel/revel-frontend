@@ -111,7 +111,8 @@
 		"Normal",
 		"Events:",
 		"FAQ",
-		"Person {number}"
+		"Person {number}",
+		"optional"
 	],
 	"fr": [
 		"Guide",
