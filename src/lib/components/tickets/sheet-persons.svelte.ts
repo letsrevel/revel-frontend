@@ -18,6 +18,8 @@ import {
 export interface SheetPersonsActions {
 	/** Signed in or not: chooses the text for a person on a held ticket. */
 	holder?: () => TicketHolder;
+	/** An account whose email address is not verified: it buys only for itself. */
+	unverified?: () => boolean;
 	/** Opens the buyer's tickets; offered at a person on a held ticket. */
 	showTickets?: () => void;
 }
@@ -80,7 +82,12 @@ export class SheetPersons {
 		refusal: Parameters<typeof apiCartPersonErrors>[0]
 	): CartPersonErrors | null {
 		const holder = this.#actions.holder?.();
-		const errors = apiCartPersonErrors(refusal, this.groupsOf(cart), holder);
+		const errors = apiCartPersonErrors(
+			refusal,
+			this.groupsOf(cart),
+			holder,
+			this.#actions.unverified?.()
+		);
 		if (!errors) return null;
 		if (errors.ownTicketHeld) cart.setOwnTicket(errors.ownTicketHeld, false);
 		this.#show(errors);

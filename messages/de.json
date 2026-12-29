@@ -13249,6 +13249,7 @@
 		"errorLimit": "Du kannst heute keine weiteren Personen eintragen. Bitte versuche es morgen erneut.",
 		"errorRefused": "Dieses Ticket kann nicht für diese Person gekauft werden. Sie kann sich an die Organisation wenden oder ihr eigenes Ticket kaufen.",
 		"errorNotAllowed": "Für dieses Ticket kannst du keine anderen Personen eintragen.",
+		"errorVerifyEmail": "Verifiziere deine E-Mail-Adresse, bevor du ein Ticket für eine andere Person kaufst.",
 		"errorOwnTicketHeld": "Du hast bereits ein eigenes Ticket dieser Art. Trage für jedes Ticket eine Person ein.",
 		"ownTicket": "Dieses Ticket ist für mich",
 		"ownTicketHeldHint": "Du hast bereits ein eigenes Ticket dieser Art, deshalb ist jedes neue Ticket für eine andere Person.",

@@ -13249,6 +13249,7 @@
 		"errorLimit": "Hoy no puedes añadir más personas. Inténtalo de nuevo mañana.",
 		"errorRefused": "No se puede comprar esta entrada para esta persona. Puede contactar con la organización o comprar su propia entrada.",
 		"errorNotAllowed": "No puedes añadir a otras personas para esta entrada.",
+		"errorVerifyEmail": "Verifica tu correo antes de comprar una entrada para otra persona.",
 		"errorOwnTicketHeld": "Ya tienes tu propia entrada de este tipo. Introduce una persona para cada entrada.",
 		"ownTicket": "Esta entrada es para mí",
 		"ownTicketHeldHint": "Ya tienes tu propia entrada de este tipo, así que cada entrada nueva es para otra persona.",

@@ -26,6 +26,8 @@ export type PersonErrorCode =
 	| 'refused'
 	| 'limit'
 	| 'not_allowed'
+	/** The buyer has an account with an unverified email address. */
+	| 'verify_email'
 	| 'save_failed';
 
 /** One error per place: the two fields, and `form` for a refusal that is about neither. */
@@ -48,7 +50,20 @@ export function normalizePerson(person: Person): Person {
 	};
 }
 
-const emailKey = (email: string): string => email.trim().toLowerCase();
+const DOT_INSENSITIVE_DOMAINS = new Set(['gmail.com', 'googlemail.com']);
+
+/**
+ * Two addresses with the same key reach the same mailbox. Exactly the rule of the
+ * backend (`normalize_email_for_matching`): a "+tag" and, for Gmail, dots do not count.
+ */
+export function mailboxKey(email: string): string {
+	const key = email.trim().toLowerCase();
+	const at = key.lastIndexOf('@');
+	const domain = key.slice(at + 1);
+	if (at < 1 || !domain) return key;
+	const local = key.slice(0, at).split('+')[0];
+	return `${DOT_INSENSITIVE_DOMAINS.has(domain) ? local.replaceAll('.', '') : local}@${domain}`;
+}
 
 export function checkPerson(person: Person): PersonErrors {
 	const { fullName, email } = normalizePerson(person);
@@ -76,8 +91,8 @@ export function hasPersonErrors(errors: PersonErrors): boolean {
 
 /** True when this is the buyer's own email. */
 export function isBuyerEmail(email: string, buyerEmail: string | null | undefined): boolean {
-	const key = emailKey(email);
-	return !!key && key === emailKey(buyerEmail ?? '');
+	const key = mailboxKey(email);
+	return !!key && key === mailboxKey(buyerEmail ?? '');
 }
 
 const ERROR_TEXTS: Record<PersonErrorCode, () => string> = {
@@ -93,6 +108,7 @@ const ERROR_TEXTS: Record<PersonErrorCode, () => string> = {
 	refused: () => m['dayMember.errorRefused'](),
 	limit: () => m['dayMember.errorLimit'](),
 	not_allowed: () => m['dayMember.errorNotAllowed'](),
+	verify_email: () => m['dayMember.errorVerifyEmail'](),
 	save_failed: () => m['dayMember.errorSave']()
 };
 

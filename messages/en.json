@@ -13249,6 +13249,7 @@
 		"errorLimit": "You cannot enter more people today. Please try again tomorrow.",
 		"errorRefused": "This ticket cannot be bought for this person. They can contact the organizer or buy their own ticket.",
 		"errorNotAllowed": "You cannot enter other people for this ticket.",
+		"errorVerifyEmail": "Verify your email address before you buy a ticket for another person.",
 		"errorOwnTicketHeld": "You already have your own ticket of this type. Enter a person for each ticket.",
 		"ownTicket": "This ticket is for me",
 		"ownTicketHeldHint": "You already have your own ticket of this type, so each new ticket is for another person.",

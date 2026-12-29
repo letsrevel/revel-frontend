@@ -9,13 +9,19 @@
  * event-level shared budget (BE #901) additionally shrinks as OTHER groups
  * grow. Everything else relies on the API's 400s.
  */
+import { untrack } from 'svelte';
 import type { TierSchemaWithId } from '$lib/types/tickets';
 import type { CheckboxSchema, TierRemainingTicketsSchema } from '$lib/api/generated/types.gen';
 import { keepTicksFor, type CheckboxTicks } from '$lib/utils/checkbox-answers';
 import type { EventCheckboxes } from '$lib/utils/load-checkboxes';
 import type { SentAnswers } from '$lib/utils/checkout-session';
 import type { Person } from '$lib/day-member/person';
-import { applyLockedPersons, newGroupPersons, type LockedPersons } from './cart-persons';
+import {
+	applyLockedPersons,
+	newGroupPersons,
+	personsForSeats,
+	type LockedPersons
+} from './cart-persons';
 
 export const MAX_TICKETS_PER_GROUP = 50;
 export const MAX_CART_GROUPS = 20;
@@ -304,6 +310,10 @@ export class EventCart {
 			return;
 		}
 		if (existing) {
+			// Untracked: an effect calls this, and must not run again for what it writes here.
+			untrack(() => {
+				if (existing.persons.length > 0) existing.persons = personsForSeats(existing, seatIds);
+			});
 			existing.seatIds = seatIds;
 			existing.quantity = seatIds.length;
 			return;

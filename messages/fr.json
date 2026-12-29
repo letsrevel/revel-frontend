@@ -13251,6 +13251,7 @@
 		"errorLimit": "Tu ne peux plus saisir d'autres personnes aujourd'hui. Réessaie demain.",
 		"errorRefused": "Ce billet ne peut pas être acheté pour cette personne. Elle peut contacter l'équipe organisatrice ou acheter son propre billet.",
 		"errorNotAllowed": "Tu ne peux pas saisir d'autres personnes pour ce billet.",
+		"errorVerifyEmail": "Vérifie ton adresse e-mail avant d'acheter un billet pour une autre personne.",
 		"errorOwnTicketHeld": "Tu as déjà ton propre billet de ce type. Saisis une personne pour chaque billet.",
 		"ownTicket": "Ce billet est pour moi",
 		"ownTicketHeldHint": "Tu as déjà ton propre billet de ce type, donc chaque nouveau billet est pour une autre personne.",

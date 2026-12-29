@@ -13259,6 +13259,7 @@
 		"errorLimit": "Oggi non puoi inserire altre persone. Riprova domani.",
 		"errorRefused": "Non è possibile comprare questo biglietto per questa persona. La persona può contattare chi organizza l'evento o comprare il proprio biglietto.",
 		"errorNotAllowed": "Non puoi inserire altre persone per questo biglietto.",
+		"errorVerifyEmail": "Verifica il tuo indirizzo email prima di comprare un biglietto per un'altra persona.",
 		"errorOwnTicketHeld": "Hai già il tuo biglietto di questo tipo. Inserisci una persona per ogni biglietto.",
 		"ownTicket": "Questo biglietto è per me",
 		"ownTicketHeldHint": "Hai già il tuo biglietto di questo tipo, quindi ogni nuovo biglietto è per un'altra persona.",

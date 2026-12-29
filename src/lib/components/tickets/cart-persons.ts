@@ -4,13 +4,14 @@
  * On a tier that allows day members, ticket 0 may be the buyer's own; each
  * other ticket needs a person. `persons` is indexed by ticket position and is
  * never cut or shifted: a change of the quantity or of `ownTicket` only changes
- * which positions are read. Names and emails stay in memory: never store them.
+ * which positions are read. Only a change of the picked seats moves persons. Names and emails stay in memory: never store them.
  */
 import {
 	apiPersonErrors,
 	checkPerson,
 	hasPersonErrors,
 	isBuyerEmail,
+	mailboxKey,
 	normalizePerson,
 	type Person,
 	type PersonErrorCode,
@@ -78,6 +79,31 @@ export function withPerson(
 	return next;
 }
 
+/**
+ * The persons after a change of the picked seats: each one stays with their seat.
+ * Who lost the seat gets the next new one, and waits behind the others until then.
+ * With an own ticket, the buyer has the first seat.
+ */
+export function personsForSeats(
+	group: Pick<PersonGroup, 'persons' | 'ownTicket'> & { seatIds: readonly string[] },
+	seatIds: readonly string[]
+): Person[] {
+	const first = group.ownTicket ? 1 : 0;
+	const kept = new Map<number, Person>();
+	const waiting: Person[] = [];
+	for (let i = first; i < group.persons.length; i += 1) {
+		const person = personAt(group.persons, i);
+		const seat = group.seatIds[i];
+		const at = seat === undefined ? -1 : seatIds.indexOf(seat);
+		if (at >= first) kept.set(at, person);
+		else if (person.fullName || person.email) waiting.push(person);
+	}
+	const seated = seatIds.map((_, i) =>
+		i < first ? personAt(group.persons, i) : (kept.get(i) ?? waiting.shift() ?? personAt([], i))
+	);
+	return [...seated, ...waiting];
+}
+
 function noErrors(): CartPersonErrors {
 	return { byTier: {}, first: null, general: null, ownTicketHeld: null };
 }
@@ -89,7 +115,7 @@ function addError(result: CartPersonErrors, place: PersonPlace, errors: PersonEr
 }
 
 /**
- * Checks every position that needs a person. An email is unique in the whole
+ * Checks every position that needs a person. A mailbox is unique in the whole
  * cart: the later use gets the error.
  */
 export function checkCartPersons(
@@ -103,7 +129,7 @@ export function checkCartPersons(
 		for (const position of personPositions(group)) {
 			const person = personAt(group.persons, position);
 			const errors = checkPerson(person);
-			const email = normalizePerson(person).email.toLowerCase();
+			const email = mailboxKey(person.email);
 			if (!errors.email) {
 				if (isBuyerEmail(email, buyerEmail)) errors.email = 'is_buyer';
 				else if (seen.has(email)) errors.email = 'duplicate';
@@ -146,14 +172,13 @@ export interface RefusedPlace {
 /** Who reads the refusal: an account has a ticket window, a guest has none. */
 export type TicketHolder = 'user' | 'guest';
 
-/** True when no other ticket of the cart has the email of this position. */
+/** True when no other ticket of the cart has the mailbox of this position. */
 function isOnceInCart(
 	groups: readonly PersonGroup[],
 	group: PersonGroup,
 	position: number
 ): boolean {
-	const emailAt = (g: PersonGroup, at: number) =>
-		normalizePerson(personAt(g.persons, at)).email.toLowerCase();
+	const emailAt = (g: PersonGroup, at: number) => mailboxKey(personAt(g.persons, at).email);
 	const email = emailAt(group, position);
 	const uses = groups.flatMap((g) => personPositions(g).filter((at) => emailAt(g, at) === email));
 	return !!email && uses.length === 1;
@@ -173,11 +198,14 @@ export function apiCartPersonErrors(
 		places?: readonly RefusedPlace[];
 	},
 	groups: readonly PersonGroup[],
-	holder?: TicketHolder
+	holder?: TicketHolder,
+	/** The API has one code for "not on this tier" and "verify your address first". */
+	unverified = false
 ): CartPersonErrors | null {
 	if (refusal.places) return placedErrors(refusal.places, groups);
 	const errors = apiPersonErrors(refusal.code);
 	if (!errors) return null;
+	if (unverified && errors.form === 'not_allowed') errors.form = 'verify_email';
 
 	const result = noErrors();
 	const group = groups.find((g) => g.tier.id === refusal.tier_id);

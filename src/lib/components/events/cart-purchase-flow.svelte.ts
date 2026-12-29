@@ -200,6 +200,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		() => (liveAuth.isAuthenticated ? (authStore.user?.email ?? null) : guestIdentity.email),
 		{
 			holder: () => (liveAuth.isAuthenticated ? 'user' : 'guest'),
+			unverified: () => liveAuth.isAuthenticated && authStore.user?.email_verified === false,
 			showTickets: () => void showMyTickets()
 		}
 	);

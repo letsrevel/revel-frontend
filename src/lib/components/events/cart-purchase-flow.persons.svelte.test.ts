@@ -31,7 +31,7 @@ vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast }));
 
-const auth = $state({ isAuthenticated: true });
+const auth = $state({ isAuthenticated: true, verified: true });
 vi.mock('$lib/stores/auth.svelte', () => ({
 	authStore: {
 		get isAuthenticated() {
@@ -39,7 +39,9 @@ vi.mock('$lib/stores/auth.svelte', () => ({
 		},
 		accessToken: null,
 		get user() {
-			return auth.isAuthenticated ? { email: 'buyer@example.org' } : null;
+			return auth.isAuthenticated
+				? { email: 'buyer@example.org', email_verified: auth.verified }
+				: null;
 		}
 	}
 }));
@@ -140,6 +142,7 @@ const refusal = (code: string, index: number | null = 1, status = 400) => ({
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	auth.verified = true;
 	sdk.eventpublicticketsCheckoutSession.mockResolvedValue(sessionFails(500));
 	sdk.eventpublicguestGuestCheckoutSession.mockResolvedValue(sessionFails(500));
 });
@@ -329,6 +332,24 @@ describe.each([
 
 		await waitFor(() => expect(fieldsets()).toHaveLength(0));
 		expect(await screen.findByText('Server: day_member_not_allowed')).toBeInTheDocument();
+	});
+
+	it('tells a buyer with an unverified address to verify it', async () => {
+		auth.verified = false;
+		checkout.mockResolvedValue(refusal('day_member_not_allowed'));
+		sdk.eventpublicdetailsGetEvent.mockResolvedValue({ data: { checkboxes: [] } });
+		sdk.eventpublicticketsListTiers.mockResolvedValue({
+			data: [{ id: 'tier-1', day_members_allowed: true }]
+		});
+		const user = userEvent.setup();
+		await openSheet({ isAuthenticated });
+		await type(user, 2, 'Bob Stone', 'bob@example.org');
+		await user.click(payButton());
+		// A guest has no account to verify, so the general text stays.
+		const texts = [m['dayMember.errorNotAllowed'](), m['dayMember.errorVerifyEmail']()];
+		const [shown, hidden] = isAuthenticated ? texts.reverse() : texts;
+		expect(fieldset(2)).toContainElement(await screen.findByText(shown));
+		expect(screen.queryByText(hidden)).not.toBeInTheDocument();
 	});
 
 	it('leaves an unknown code to the normal failure', async () => {

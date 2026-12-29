@@ -116,6 +116,22 @@ describe('checkCartPersons', () => {
 		expect(result.byTier).toEqual({ t2: { 1: { email: 'duplicate' } } });
 	});
 
+	// The same rule as the backend (`normalize_email_for_matching`), and no other.
+	it.each([
+		['anna+1@x.com', 'anna+2@x.com', true],
+		['Anna@x.com', 'anna+2@X.com', true],
+		['a.nna@gmail.com', 'anna+x@gmail.com', true],
+		['a.nna@googlemail.com', 'anna@googlemail.com', true],
+		['a.nna@x.com', 'anna@x.com', false],
+		['anna@gmail.com', 'anna@googlemail.com', false]
+	])('compares the mailbox of %s and %s', (one, two, same) => {
+		const persons = [bob, { ...ada, email: one }, { ...bob, email: two }];
+		const result = checkCartPersons([group({ quantity: 3, persons })], null);
+		expect(result.byTier).toEqual(same ? { t1: { 2: { email: 'duplicate' } } } : {});
+		const buyer = checkCartPersons([group({ persons })], two);
+		expect(buyer.byTier).toEqual(same ? { t1: { 1: { email: 'is_buyer' } } } : {});
+	});
+
 	it('refuses the buyer email, whatever the case', () => {
 		const result = checkCartPersons([group({ persons: [bob, ada] })], 'Ada@EXAMPLE.org ');
 		expect(result.byTier).toEqual({ t1: { 1: { email: 'is_buyer' } } });
