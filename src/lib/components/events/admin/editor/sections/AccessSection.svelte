@@ -8,6 +8,7 @@
 	import EditorSubGroup from './EditorSubGroup.svelte';
 	import RadioTileGroup, { type RadioTileOption } from './RadioTileGroup.svelte';
 	import AccessExplanation from './AccessExplanation.svelte';
+	import AccessGuideLink from '$lib/components/guides/AccessGuideLink.svelte';
 	import TicketingModeField from './TicketingModeField.svelte';
 	import type { EditorFormData, EditorMode, EditorUpdate } from '../types';
 	import AdminWarningList from '$lib/components/admin-warnings/AdminWarningList.svelte';
@@ -252,6 +253,9 @@
 	</div>
 
 	<AccessExplanation visibility={formData.visibility} eventType={formData.event_type} />
+	{#if organizationSlug}
+		<AccessGuideLink {organizationSlug} topic="event" />
+	{/if}
 
 	<EditorSubGroup>
 		<TicketingModeField

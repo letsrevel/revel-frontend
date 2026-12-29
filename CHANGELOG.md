@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Organizers can now read the guide "Who can get in" in the organization admin, in all six languages. (#1603)
+  - It explains who can open an event, who can take part, and what an invitation can allow.
+  - The visibility and type of an event and the invitation forms link to it.
+
+### Fixed
+- The capacity option of an invitation now says that it also allows one ticket when the event or the ticket type is sold out, and names its limits. (#1603)
+- The free-ticket option of an invitation link now names its limits: one ticket, not for a guest without an account, and not for a series pass. (#1603)
+- The member dialog now describes correctly what an active, paused, banned or blacklisted person can still do. (#1605)
+  - The ban and blacklist confirmations now also say that a "yes" to an RSVP event that has not started becomes "no", that the person leaves the waitlists, and that their tickets stay.
+  - The blacklist page and its dialog no longer say that the person cannot open any event.
+
 ## [2.69.0] - 2026-12-29
 
 ### Added

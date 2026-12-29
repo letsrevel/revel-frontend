@@ -496,9 +496,7 @@ describe('MemberAccessActions status-change billing disclosure', () => {
 		await openManageModal(user);
 		await pickStatus(user, 'Paused');
 
-		expect(
-			await screen.findByText('Members can view events but cannot participate or RSVP.')
-		).toBeInTheDocument();
+		expect(await screen.findByText(/This person counts as a non-member/)).toBeInTheDocument();
 		expect(screen.queryByText(PAUSE_NOTICE)).not.toBeInTheDocument();
 		expect(screen.queryByText(PAUSE_SCHEDULED_END_NOTICE)).not.toBeInTheDocument();
 	});
@@ -523,9 +521,7 @@ describe('MemberAccessActions status-change billing disclosure', () => {
 		// nor the restore sentence applies.
 		await openManageModal(user);
 
-		expect(
-			await screen.findByText('Members can view events but cannot participate or RSVP.')
-		).toBeInTheDocument();
+		expect(await screen.findByText(/This person counts as a non-member/)).toBeInTheDocument();
 		expect(screen.queryByText(PAUSE_NOTICE)).not.toBeInTheDocument();
 		expect(screen.queryByText(RESTORE_NOTICE)).not.toBeInTheDocument();
 	});

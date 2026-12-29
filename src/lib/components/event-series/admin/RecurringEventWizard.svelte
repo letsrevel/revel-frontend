@@ -487,7 +487,12 @@
 	{#if currentStep === 'event'}
 		<!-- Step A: template event -->
 		<div class="space-y-6">
-			<EssentialsStep {formData} {validationErrors} onUpdate={updateFormData} />
+			<EssentialsStep
+				{formData}
+				{validationErrors}
+				organizationSlug={organization.slug}
+				onUpdate={updateFormData}
+			/>
 
 			{#if hasStart}
 				<p class="text-sm text-muted-foreground">

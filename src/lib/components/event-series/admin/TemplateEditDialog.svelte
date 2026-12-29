@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
+	import AccessGuideLink from '$lib/components/guides/AccessGuideLink.svelte';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { Dialog, DialogContent, DialogHeader, DialogTitle } from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
@@ -491,6 +492,7 @@
 								</option>
 							</select>
 						</div>
+						<AccessGuideLink {organizationSlug} topic="event" />
 					</section>
 
 					<!-- Location -->

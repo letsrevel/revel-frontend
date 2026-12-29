@@ -258,6 +258,7 @@
 
 <!-- Create Token Modal -->
 <EventTokenModal
+	organizationSlug={orgSlug}
 	open={isCreateTokenModalOpen}
 	isLoading={createTokenMutation.isPending}
 	{ticketTiers}
@@ -268,6 +269,7 @@
 
 <!-- Edit Token Modal -->
 <EventTokenModal
+	organizationSlug={orgSlug}
 	open={!!tokenToEdit}
 	token={tokenToEdit}
 	isLoading={updateTokenMutation.isPending}
