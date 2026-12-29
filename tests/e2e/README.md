@@ -61,6 +61,8 @@ A buyer buys day-membership tickets for other people. Each test makes its own or
 and buyer (one test uses the seed organization, see below). It needs Mailpit and a backend with be#2071 and be#2072: an older backend **fails**
 these specs, it does not skip them. The other tiers are free.
 
+- `files-and-cancellation.spec.ts` reads the PDF with `uv` and pypdf in the same backend checkout,
+  and the Apple pass with `unzip`. The Apple pass is checked only when the backend has certificates.
 - `clean-up.spec.ts` runs `erase_day_members --event <id> --ignore-retention` with `uv` in the
   backend checkout. `E2E_BACKEND_DIR` names the folder (default `../revel-backend`, as in the
   Makefile). It must use the database of the running backend.
@@ -76,8 +78,9 @@ these specs, it does not skip them. The other tiers are free.
 | --- | --- |
 | 01-09 | organizer: limit and notice, questionnaire event (`organizer.spec.ts`) |
 | 10-29 | checkout with and without a login, emails, locked people (`checkout.spec.ts`) |
-| 30-49 | person's page, delete, another person (`person-page.spec.ts`) |
-| 50-69 | check-in by own code and buyer's copy, banned person (`check-in.spec.ts`) |
+| 30-39 | person's page, delete (`person-page.spec.ts`) |
+| 40-49 | ticket files, cancelled ticket and event (`files-and-cancellation.spec.ts`) |
+| 50-69 | check-in by own code and buyer's copy, refused and banned person (`check-in.spec.ts`) |
 | 70-79 | clean-up (`clean-up.spec.ts`) |
 
 ## Running

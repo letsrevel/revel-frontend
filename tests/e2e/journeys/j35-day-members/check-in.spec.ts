@@ -2,11 +2,13 @@ import { test, expect } from '../../support/fixtures';
 import { expectNoAxeViolations } from '../../support/checkboxes';
 import { addToBlacklist } from '../../support/factories';
 import {
+	buyerTickets,
 	BuyerTicketsPage,
 	buyViaApi,
 	checkInViaApi,
 	createBuyer,
 	createDayMemberWorld,
+	DayMemberCheckoutPage,
 	dayRegister,
 	DoorPage,
 	doorTicket,
@@ -25,7 +27,8 @@ import { gotoHydrated } from '../../support/navigation';
 import { shot } from '../../support/screenshots';
 
 // J35 (#1611), journeys (e) and (h): the check-in writes the membership, by the
-// person's own code or by the buyer's copy; a banned person gets none.
+// person's own code or by the buyer's copy; a banned person is refused at the
+// checkout, or shown to staff when the ban comes later.
 
 test.use({ screenshot: 'only-on-failure', trace: 'retain-on-failure' });
 
@@ -177,43 +180,73 @@ test.describe('J35 check-in of a day member @p1', () => {
 		}
 	});
 
-	test('(h) a banned person: staff see it, the buyer sees no difference', async ({
+	test('(h) a banned email and a similar name are refused at the checkout, both alike', async ({
+		browser
+	}, testInfo) => {
+		test.setTimeout(180_000);
+		const world = await createDayMemberWorld();
+		const buyer = await createBuyer();
+		const byEmail = newPerson('Lena Placeholder');
+		const byName = newPerson('Mira Exampel');
+		const clean = newPerson('Jonas Sample');
+		const { owner, slug } = world.org;
+		const reason = 'E2E banned day member';
+		await addToBlacklist(owner, slug, { email: byEmail.email, reason });
+		await addToBlacklist(owner, slug, { first_name: 'Mira', last_name: 'Example', reason });
+
+		const answers = [];
+		for (const person of [byEmail, byName]) {
+			const refused = await refusal(buyViaApi(buyer, world, [clean, person]));
+			expect(refused).toMatchObject({
+				status: 400,
+				code: 'day_member_refused',
+				tier_id: world.tier.id,
+				index: 1
+			});
+			expect(refused.body).not.toMatch(/ban|blacklist/i);
+			answers.push(refused.body);
+		}
+		expect(answers[0], 'no difference between the two cases').toBe(answers[1]);
+
+		const page = await pageFor(browser, buyer);
+		try {
+			const checkout = new DayMemberCheckoutPage(page, world.tier.name);
+			await checkout.open(world.event.path, 2);
+			await checkout.person(2).fill(byName);
+			await checkout.acceptBoxes();
+			await checkout.claim();
+			await expect(checkout.person(2).error('refused')).toBeVisible({ timeout: 15_000 });
+			await expect(checkout.sheet.dialog).not.toContainText(/banned|blacklist/i);
+			await expectNoAxeViolations(checkout.sheet.dialog, 'the sheet with a refused person');
+			await shot(page, testInfo, '59-checkout-refused-person', checkout.sheet.body);
+		} finally {
+			await page.context().close();
+		}
+		expect(await buyerTickets(buyer, world), 'nothing was sold').toHaveLength(0);
+	});
+
+	test('(h) a person banned after the purchase: staff see it, the buyer does not', async ({
 		browser
 	}, testInfo) => {
 		test.setTimeout(240_000);
 		const world = await createDayMemberWorld();
 		const banned = newPerson('Mira Example');
 		const clean = newPerson('Jonas Sample');
+		const buyer = await createBuyer();
+		await buyViaApi(buyer, world, [banned, clean]);
 		await addToBlacklist(world.org.owner, world.org.slug, {
 			email: banned.email,
 			reason: 'E2E banned day member'
 		});
 
-		const buyers = [await createBuyer(), await createBuyer()];
-		const answers = [
-			await buyViaApi(buyers[0], world, [banned]),
-			await buyViaApi(buyers[1], world, [clean])
-		];
-		const shape = (answer: (typeof answers)[number]) => ({
-			keys: Object.keys(answer).sort(),
-			statuses: answer.tickets?.map((ticket) => ticket.status)
-		});
-		expect(shape(answers[0])).toEqual(shape(answers[1]));
-		const views = [];
-		for (const [index, person] of [banned, clean].entries()) {
-			await personInbox(person);
-			const view = (await ticketOf(buyers[index], world, person)).day_member;
-			views.push({ ...view, full_name: undefined, email: undefined });
-		}
-		expect(views[0]).toEqual(views[1]);
-
-		const buyerPage = await pageFor(browser, buyers[0]);
+		const buyerPage = await pageFor(browser, buyer);
 		try {
 			const tickets = new BuyerTicketsPage(buyerPage);
 			await tickets.openTicket(`This ticket is for ${banned.fullName}.`);
 			await expect(tickets.text('Waiting for the check-in')).toBeVisible();
+			await expect(tickets.actions).toHaveCount(0);
 			await expect(tickets.dialog).not.toContainText(/banned/i);
-			await shot(buyerPage, testInfo, '59-buyer-view-of-banned-person', tickets.dialog);
+			await shot(buyerPage, testInfo, '61-buyer-view-of-banned-person', tickets.dialog);
 		} finally {
 			await buyerPage.context().close();
 		}

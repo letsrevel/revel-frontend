@@ -4,6 +4,7 @@
  * The specs hold no locator.
  */
 import { execFile } from 'node:child_process';
+import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test';
@@ -257,17 +258,6 @@ export async function buyViaApi(
 	);
 }
 
-async function publicPost(path: string, body: unknown): Promise<void> {
-	const response = await fetchWithRetry(`${API_URL}${path}`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify(body)
-	});
-	if (!response.ok) {
-		throw new ApiError(response.status, 'POST', path, await response.text());
-	}
-}
-
 /** The newest email to `to` with a link that matches; other emails are passed over. */
 export async function waitForEmailWithLink(
 	to: string,
@@ -289,23 +279,6 @@ export function linkPath(message: MailpitMessage, pattern: RegExp): string {
 }
 
 export const PASS_LINK = /day-member-pass\?token=/;
-export const BUYER_LINK = /day-member-tickets\?token=/;
-
-/** A buyer without a login buys for `persons` and confirms through the emailed link. */
-export async function buyAsGuest(world: DayMemberWorld, persons: Person[]): Promise<string> {
-	const email = isolatedEmail('guestbuyer');
-	await publicPost(`/api/events/${world.event.id}/checkout/public`, {
-		email,
-		first_name: 'Greta',
-		last_name: 'Guestbuyer',
-		turnstile_token: TURNSTILE_TEST_TOKEN,
-		...cart(world, persons, false)
-	});
-	const message = await waitForEmailWithLink(email, /confirm-action\?token=/);
-	const token = new URL(extractLink(message, /confirm-action\?token=/)).searchParams.get('token');
-	await publicPost('/api/events/guest-actions/confirm', { token });
-	return email;
-}
 
 /** The email that a person gets, and the path of their page. */
 export async function personInbox(
@@ -320,6 +293,9 @@ export interface Pass {
 	full_name: string | null;
 	email: string | null;
 	code: string | null;
+	pdf_url: string | null;
+	apple_wallet_url: string | null;
+	google_wallet_url: string | null;
 }
 
 /** What the person's page holds, straight from the API. `null` = 404. */
@@ -347,11 +323,10 @@ export async function deletePass(path: string): Promise<void> {
 }
 
 export interface BuyerDayMember {
-	state: 'waiting' | 'needs_person' | 'checked_in' | 'cancelled';
+	state: 'waiting' | 'deleted' | 'checked_in' | 'cancelled';
 	full_name: string | null;
 	email: string | null;
 	email_status: 'queued' | 'sent' | 'not_sent' | null;
-	can_change: boolean;
 }
 
 export interface BuyerTicket {
@@ -472,6 +447,35 @@ export async function eraseDayMembers(eventId: string): Promise<string> {
 	return stdout;
 }
 
+/** The text of a PDF, read with pypdf of the backend checkout. `file` is a path to write it to. */
+export async function pdfText(pdf: Buffer, file: string): Promise<string> {
+	await writeFile(file, pdf);
+	const script =
+		'import sys, pypdf; r = pypdf.PdfReader(sys.argv[1]); ' +
+		'print(r.metadata); print("\\n".join(p.extract_text() for p in r.pages))';
+	const cwd = resolve(process.env.E2E_BACKEND_DIR ?? '../revel-backend');
+	const args = ['run', 'python', '-c', script, resolve(file)];
+	const { stdout } = await run('uv', args, { cwd, timeout: 60_000 });
+	return stdout.replace(/\s+/g, ' ');
+}
+
+/** `pass.json` of an Apple Wallet pass, which is a zip file. */
+export async function walletPassJson(pass: Buffer, file: string): Promise<string> {
+	await writeFile(file, pass);
+	return (await run('unzip', ['-p', file, 'pass.json'], { timeout: 15_000 })).stdout;
+}
+
+/** The organizer cancels one ticket. */
+export async function cancelTicket(world: DayMemberWorld, ticketId: string): Promise<void> {
+	const api = await ownerApi(world);
+	await api.post(`/api/event-admin/${world.event.id}/tickets/${ticketId}/cancel`);
+}
+
+export async function cancelEvent(world: DayMemberWorld): Promise<void> {
+	const api = await ownerApi(world);
+	await api.post(`/api/event-admin/${world.event.id}/actions/update-status/cancelled`);
+}
+
 /** Save a picture of an email as a mail program shows it (only with E2E_SCREENSHOT_DIR). */
 export async function shotEmail(
 	page: Page,
@@ -503,7 +507,13 @@ export class PassPage {
 		return this.page.getByRole('main');
 	}
 
-	heading(name: 'Your ticket' | 'Your day membership is confirmed' | 'Your data is deleted') {
+	heading(
+		name:
+			| 'Your ticket'
+			| 'Your day membership is confirmed'
+			| 'Your data is deleted'
+			| 'This ticket is cancelled'
+	) {
 		return this.page.getByRole('heading', { level: 1, name, exact: true });
 	}
 
@@ -513,6 +523,10 @@ export class PassPage {
 
 	get qrCode(): Locator {
 		return this.page.getByRole('img', { name: 'QR code of your ticket' });
+	}
+
+	file(name: 'Download PDF' | 'Add to Apple Wallet' | 'Add to Google Wallet'): Locator {
+		return this.main.getByRole('link', { name, exact: true });
 	}
 
 	text(value: string): Locator {
@@ -559,36 +573,19 @@ export class PersonForm {
 		await expect(this.email).toHaveValue(person.email);
 	}
 
-	error(kind: 'nameRequired' | 'emailRequired' | 'duplicate' | 'isBuyer' | 'declined'): Locator {
+	error(
+		kind: 'nameRequired' | 'emailRequired' | 'duplicate' | 'isBuyer' | 'declined' | 'refused'
+	): Locator {
 		const texts = {
 			nameRequired: 'Enter the full name of this person.',
 			emailRequired: 'Enter the email of this person.',
 			duplicate: 'This email is already on another ticket. Each person needs their own email.',
 			isBuyer: 'This is your own email. Enter the email of the other person.',
-			declined: 'This person deleted their data. Enter another person.'
+			declined: 'This person deleted their data. Enter another person.',
+			refused:
+				'This ticket cannot be bought for this person. They can contact the organizer or buy their own ticket.'
 		};
 		return this.root.getByText(texts[kind]);
-	}
-}
-
-/** The page of a buyer without a login (`/day-member-tickets`): built. */
-export class GuestBuyerPage {
-	constructor(readonly page: Page) {}
-
-	get tickets(): Locator {
-		return this.page.getByTestId('day-member-ticket');
-	}
-
-	ticket(text: string): Locator {
-		return this.tickets.filter({ hasText: text });
-	}
-
-	form(ticket: Locator): PersonForm {
-		return new PersonForm(ticket);
-	}
-
-	async save(ticket: Locator): Promise<void> {
-		await ticket.getByRole('button', { name: 'Save and send the ticket' }).click();
 	}
 }
 
@@ -674,6 +671,11 @@ export class DayMemberCheckoutPage {
 			.filter({ hasText: 'the payment could not be started' });
 	}
 
+	/** The names and emails are final after the purchase. */
+	get finalNote(): Locator {
+		return this.sheet.dialog.getByText(/You cannot change the name and email after the purchase/);
+	}
+
 	get lockedNote(): Locator {
 		return this.sheet.dialog.getByText(/A payment for these tickets is open/);
 	}
@@ -687,14 +689,14 @@ export class BuyerTicketsPage {
 	constructor(readonly page: Page) {
 		// The title of the ticket window names the person, not "Your Ticket".
 		this.dialog = page.getByRole('dialog', {
-			name: /^(This ticket is for .+\.|Tickets for other people)$/
+			name: /^(This ticket is for .+\.|Ticket for another person)$/
 		});
 		this.panel = this.dialog.getByTestId('ticket-person-panel');
 	}
 
 	/**
 	 * Open the window of the ticket whose card shows `cardText`:
-	 * "This ticket is for {name}." or "Needs a person".
+	 * "This ticket is for {name}." or "Data deleted".
 	 */
 	async openTicket(cardText: string): Promise<void> {
 		await gotoHydrated(this.page, '/dashboard/tickets');
@@ -707,18 +709,13 @@ export class BuyerTicketsPage {
 		await expect(this.dialog).toBeVisible();
 	}
 
-	text(value: string): Locator {
+	text(value: string | RegExp): Locator {
 		return this.panel.getByText(value);
 	}
 
-	/** Press "Enter a person", which opens the form. */
-	async openPersonForm(): Promise<PersonForm> {
-		await this.panel.getByRole('button', { name: 'Enter a person' }).click();
-		return new PersonForm(this.panel);
-	}
-
-	async save(): Promise<void> {
-		await this.panel.getByRole('button', { name: 'Save and send the ticket' }).click();
+	/** The buyer can change nothing: the panel has no button and no field. */
+	get actions(): Locator {
+		return this.panel.locator('button, a, input');
 	}
 }
 

@@ -23,11 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - One person can now buy several day membership tickets, for themselves and for other people. (#1611)
   - Organizers allow it for each ticket type with a limit above 1, after they confirm a notice.
   - Buyers with and without an account enter the name and email of each other person at checkout.
-  - Each person gets an email with a link to their own ticket page, and needs no account.
+  - The names and emails cannot be changed after the purchase.
+  - Each person gets an email with their own ticket and a link to their own ticket page, and needs no account.
+  - The email has the ticket as a PDF and, where the platform supports it, as a wallet pass. The ticket page has them too.
   - The ticket page shows the QR code, the texts of the organizer and the stored data.
   - The person can delete their data on that page until the check-in.
-  - Buyers see who each ticket is for, and can correct a person.
-  - Buyers can enter another person when somebody deleted their data.
+  - The person also gets an email when their ticket or the event is cancelled.
+  - Buyers see who each ticket is for, and when the data of a person was deleted.
+  - The checkout says when a ticket cannot be bought for a person.
   - A person becomes a day member only at the check-in.
   - Staff confirm the name first when they check in without the person's own QR code.
   - The member register shows if a membership was accepted at the check-in, or if staff informed the person.

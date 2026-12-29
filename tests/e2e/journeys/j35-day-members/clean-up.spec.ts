@@ -59,6 +59,7 @@ test.describe('J35 clean-up after the event @p1', () => {
 		expect((await dayRegister(world)).map((entry) => entry.email)).toEqual([came.email]);
 		const kept = (await buyerTickets(buyer, world)).find((row) => row.id === ticket.id);
 		expect(kept?.day_member, 'the buyer keeps the ticket').toMatchObject({
+			state: 'deleted',
 			full_name: null,
 			email: null
 		});
@@ -73,7 +74,7 @@ test.describe('J35 clean-up after the event @p1', () => {
 		const buyerPage = await pageFor(browser, buyer);
 		try {
 			const tickets = new BuyerTicketsPage(buyerPage);
-			await tickets.openTicket('Needs a person');
+			await tickets.openTicket('Data deleted');
 			await expect(tickets.dialog).not.toContainText(noShow.email);
 			await shot(buyerPage, testInfo, '71-buyer-after-clean-up', tickets.dialog);
 		} finally {

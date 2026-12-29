@@ -1,7 +1,6 @@
 import { test, expect } from '../../support/fixtures';
 import { expectNoAxeViolations } from '../../support/checkboxes';
 import {
-	BUYER_LINK,
 	buyerTickets,
 	buyViaApi,
 	CHECK_IN_SENTENCE,
@@ -100,6 +99,7 @@ test.describe('J35 buying day memberships for others @p1', () => {
 			await checkout.person(2).fill(persons[0]);
 			await checkout.person(3).fill(persons[1]);
 			await checkout.acceptBoxes();
+			await expect(checkout.finalNote).toBeVisible();
 			await expectNoAxeViolations(checkout.sheet.dialog, 'the sheet with two persons');
 			await shot(page, testInfo, '13-checkout-filled', checkout.sheet.body);
 			await checkout.claim();
@@ -223,9 +223,6 @@ test.describe('J35 buying day memberships for others @p1', () => {
 		const { message: toPerson } = await personInbox(mira);
 		expect(toPerson.Subject).toContain(`Your ticket for ${world.event.name} from`);
 		await shotEmail(page, testInfo, '23-guest-email-person', toPerson);
-		const toBuyer = await waitForEmailWithLink(buyer.email, BUYER_LINK);
-		expect(toBuyer.Text).not.toContain(mira.email);
-		await shotEmail(page, testInfo, '24-guest-email-buyer', toBuyer);
 	});
 
 	// No payment is made, so this needs no `stripe listen`; the organization must be
