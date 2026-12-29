@@ -20,9 +20,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - If the organizer changes a text during a checkout, the new text shows unticked and the cart stays.
   - An event with a required checkbox cannot be on sale on Eventbrite, and the editor warns before a save stops a live sale there.
   - Staff can read the stored answers of a ticket, an RSVP and a day membership, with the texts as the person saw them.
+- One person can now buy several day membership tickets, for themselves and for other people. (#1611)
+  - Organizers allow it for each ticket type with a limit above 1, after they confirm a notice.
+  - Buyers with and without an account enter the name and email of each other person at checkout.
+  - Each person gets an email with a link to their own ticket page. No account is needed.
+  - The ticket page shows the QR code, the texts of the organizer and the stored data. The person can delete the data there.
+  - Buyers see who each ticket is for. They can correct a person, or enter another person when somebody deleted their data.
+  - A person becomes a day member only at the check-in. When staff scan the buyer's copy, they confirm the name first.
+  - The member register shows if a membership was accepted at the check-in, or if staff informed the person.
 
 ### Changed
 - A "yes" to an event without tickets now shows as "You're attending" only after the server accepted it. (#1610)
+- A ticket type that grants a day membership no longer has a fixed limit of one ticket for each person. (#1611)
 
 ### Fixed
 - A refused "yes" to an event without tickets now always shows the reason. (#1610)
