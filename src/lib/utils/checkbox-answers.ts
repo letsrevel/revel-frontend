@@ -62,7 +62,9 @@ function isBlankParagraph(token: { type: string; raw: string }): boolean {
  */
 export function isLongCheckboxText(text: string): boolean {
 	if (text.trim().length > LONG_CHECKBOX_TEXT_LIMIT) return true;
-	const blocks = blockLexer.lexer(text).filter((token) => token.type !== 'space' && !isBlankParagraph(token));
+	const blocks = blockLexer
+		.lexer(text)
+		.filter((token) => token.type !== 'space' && !isBlankParagraph(token));
 	return blocks.length > 1 || blocks.some((block) => block.type !== 'paragraph');
 }
 
