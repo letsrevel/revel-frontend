@@ -207,7 +207,7 @@ test.describe('J35 buying day memberships for others @p1', () => {
 		await expect(checkout.ownTicket).toBeChecked();
 		await checkout.person(2).fill(mira);
 		await checkout.acceptBoxes();
-		await checkout.fillGuest(buyer.email, 'Greta', 'Guestbuyer');
+		await checkout.fillGuest(buyer.email);
 		await expectNoAxeViolations(checkout.sheet.dialog, 'the guest sheet with a person');
 		await shot(page, testInfo, '20-guest-checkout-filled', checkout.sheet.body);
 		await checkout.claim();
@@ -221,7 +221,8 @@ test.describe('J35 buying day memberships for others @p1', () => {
 		await checkout.confirmGuestEmail(extractLink(message, /confirm-action\?token=/));
 		await shot(page, testInfo, '22-guest-confirmed');
 		const { message: toPerson } = await personInbox(mira);
-		expect(toPerson.Subject).toContain(`Your ticket for ${world.event.name} from`);
+		// This buyer gave no name.
+		expect(toPerson.Subject).toBe(`Your ticket for ${world.event.name}`);
 		await shotEmail(page, testInfo, '23-guest-email-person', toPerson);
 	});
 

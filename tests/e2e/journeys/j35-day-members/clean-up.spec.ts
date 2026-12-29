@@ -44,7 +44,7 @@ test.describe('J35 clean-up after the event @p1', () => {
 		const noShowCode = await passCode(path);
 		const ticket = await ticketOf(buyer, world, noShow);
 		await checkInViaApi(world, cameCode);
-		expect(await staffSearch(world, noShow.email)).toBe(1);
+		expect(await staffSearch(world, noShow.fullName)).toBe(1);
 
 		expect(await eraseDayMembers(world.event.id)).toMatch(/Changed rows: [1-9]/);
 
@@ -54,7 +54,7 @@ test.describe('J35 clean-up after the event @p1', () => {
 			email: null,
 			code: null
 		});
-		expect(await staffSearch(world, noShow.email)).toBe(0);
+		expect(await staffSearch(world, noShow.fullName)).toBe(0);
 		expect((await refusal(doorTicket(world, noShowCode))).status).toBe(404);
 		expect((await dayRegister(world)).map((entry) => entry.email)).toEqual([came.email]);
 		const kept = (await buyerTickets(buyer, world)).find((row) => row.id === ticket.id);

@@ -356,7 +356,7 @@ export async function ticketOf(
 	return ticket;
 }
 
-/** The tickets that the staff search finds for this text (it reads the person live). */
+/** The tickets that the staff search finds for this text: the person's name, not their email. */
 export async function staffSearch(world: DayMemberWorld, text: string): Promise<number> {
 	const api = await ownerApi(world);
 	const page = await api.get<{ results: unknown[] }>(
@@ -630,13 +630,11 @@ export class DayMemberCheckoutPage {
 		await this.sheet.confirm('Claim');
 	}
 
-	/** Fill the guest's own data and wait until the sheet accepts it (bot check). */
-	async fillGuest(email: string, firstName: string, lastName: string): Promise<void> {
+	/** Fill the guest's email (the event of `createDayMemberWorld` asks for no name) and wait until the sheet accepts it (bot check). */
+	async fillGuest(email: string): Promise<void> {
 		const dialog = this.sheet.dialog;
 		await expect(async () => {
 			await dialog.getByLabel('Email address').fill(email);
-			await dialog.getByLabel('First name').fill(firstName);
-			await dialog.getByLabel('Last name').fill(lastName);
 			await expect(dialog.getByLabel('Email address')).toHaveValue(email, { timeout: 2_000 });
 			await expect(this.sheet.button('Claim')).toBeEnabled({ timeout: 5_000 });
 		}).toPass({ timeout: 30_000 });
