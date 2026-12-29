@@ -575,6 +575,10 @@ describe('EventRSVP signed-out cards by event state (#1604)', () => {
 
 		expect(heading('Change your answer')).toBeInTheDocument();
 		expect(screen.queryByText('Will you attend?')).not.toBeInTheDocument();
-		expect(screen.getByRole('link')).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'Login to RSVP' })).toHaveAttribute(
+			'href',
+			`/login?returnUrl=${encodeURIComponent('/events/test-org/test-event?et=abc')}`
+		);
+		expect(screen.getByText('Sign in to your account to RSVP for this event')).toBeInTheDocument();
 	});
 });
