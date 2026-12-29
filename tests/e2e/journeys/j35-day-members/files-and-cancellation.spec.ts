@@ -2,6 +2,7 @@ import { test, expect } from '../../support/fixtures';
 import { expectNoAxeViolations } from '../../support/checkboxes';
 import { fetchWithRetry } from '../../support/api';
 import {
+	buyerTickets,
 	buyViaApi,
 	cancelEvent,
 	cancelTicket,
@@ -104,6 +105,11 @@ test.describe('J35 ticket files and cancellation @p1', () => {
 			await expect
 				.poll(() => readPass(path))
 				.toMatchObject({ state: 'cancelled', full_name: null, email: null, code: null });
+			if (what === 'event') {
+				// The buyer's ticket stays active; its person is cancelled, not deleted.
+				const day_member = { state: 'cancelled', full_name: null, email: null };
+				expect(await buyerTickets(buyer, world)).toMatchObject([{ status: 'active', day_member }]);
+			}
 			const view = new PassPage(page);
 			await gotoHydrated(page, path);
 			await expect(view.heading('This ticket is cancelled')).toBeVisible();
