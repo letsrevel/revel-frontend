@@ -378,7 +378,12 @@
 	});
 
 	// An existing "yes" stays visible, but nobody can give a new one (#1597).
-	const hideYes = $derived(!!event && !acceptsNewYes(event) && currentRsvpAnswer !== 'yes');
+	// The card titles then offer a change of an answer (#1604). The login button stays.
+	const noNewYes = $derived(!!event && !acceptsNewYes(event));
+	const hideYes = $derived(noNewYes && currentRsvpAnswer !== 'yes');
+	const heading = $derived(
+		noNewYes ? m['errorPage.changeAnswer']() : m['eventRSVP.willYouAttend']()
+	);
 
 	const hasExistingRsvp = $derived.by(() => {
 		if (!userStatus) return false;
@@ -535,7 +540,7 @@
 		<!-- Login Prompt (for unauthenticated users when event requires login) -->
 		{#if shouldShowLoginPrompt}
 			<div class="space-y-3">
-				<h3 class="text-sm font-semibold">{m['eventRSVP.willYouAttend']()}</h3>
+				<h3 class="text-sm font-semibold">{heading}</h3>
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- loginHref() wraps resolve(); it only appends the query -->
 				<a
 					href={loginHref(currentPath)}
@@ -553,16 +558,18 @@
 		<!-- Guest RSVP Button (for unauthenticated users when event allows it) -->
 		{#if shouldShowGuestButton}
 			<div class="space-y-3">
-				<h3 class="text-sm font-semibold">{m['eventRSVP.willYouAttend']()}</h3>
+				<h3 class="text-sm font-semibold">{heading}</h3>
 				<button
 					type="button"
 					onclick={onGuestRsvpClick}
 					class="w-full rounded-md bg-primary px-4 py-3 font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
 				>
-					{m['guest_attendance.submit_rsvp']()}
+					{noNewYes ? m['errorPage.changeAnswer']() : m['guest_attendance.submit_rsvp']()}
 				</button>
 				<p class="text-center text-xs text-muted-foreground">
-					{m['guest_attendance.rsvp_description']()}
+					{noNewYes
+						? m['guest_attendance.change_answer_description']()
+						: m['guest_attendance.rsvp_description']()}
 				</p>
 			</div>
 		{/if}
@@ -570,7 +577,7 @@
 		<!-- RSVP Buttons (always shown when eligible, even if already RSVP'd) -->
 		{#if shouldShowButtons && !shouldShowGuestButton && !shouldShowLoginPrompt}
 			<div class="space-y-3">
-				<h3 class="text-sm font-semibold">{m['eventRSVP.willYouAttend']()}</h3>
+				<h3 class="text-sm font-semibold">{heading}</h3>
 				<RSVPButtons
 					onSelect={handleRSVPSelect}
 					currentAnswer={currentRsvpAnswer}

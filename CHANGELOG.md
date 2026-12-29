@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The frontend now needs backend 3.38.0 or later. (#1597)
 
 ### Fixed
+- The RSVP cards of a finished or cancelled event now have the title "Change your answer", and the guest card also uses this text on its button. (#1604)
 - A person with a waitlist offer now sees the ticket that they can still buy, instead of "Sold out". (#1597)
 
 ## [2.68.0] - 2026-12-27

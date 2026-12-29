@@ -478,7 +478,8 @@ describe('EventRSVP on a cancelled or finished event (#1597)', () => {
 	])('offers only "maybe" and "no" when %s', (_case, event) => {
 		renderWith(event);
 
-		expect(screen.getByText('Will you attend?')).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'Change your answer' })).toBeInTheDocument();
+		expect(screen.queryByText('Will you attend?')).not.toBeInTheDocument();
 		expect(yesButton()).not.toBeInTheDocument();
 		expect(screen.getByRole('button', { name: /maybe/i })).toBeEnabled();
 	});
@@ -496,6 +497,9 @@ describe('EventRSVP on a cancelled or finished event (#1597)', () => {
 	it('keeps an existing "yes" visible', () => {
 		renderWith({ status: 'cancelled', end: FUTURE }, { event_id: 'event-123', status: 'yes' });
 
+		// A "yes" holder can only change the answer too (#1604).
+		expect(screen.getByRole('heading', { name: 'Change your answer' })).toBeInTheDocument();
+		expect(screen.queryByText('Will you attend?')).not.toBeInTheDocument();
 		expect(yesButton()).toHaveAttribute('aria-pressed', 'true');
 	});
 
@@ -513,8 +517,68 @@ describe('EventRSVP on a cancelled or finished event (#1597)', () => {
 		await user.click(screen.getByRole('button', { name: /^rsvp no|^no/i }));
 		await user.click(await screen.findByRole('button', { name: /change response/i }));
 
-		expect(screen.getByText('Will you attend?')).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'Change your answer' })).toBeInTheDocument();
 		expect(yesButton()).not.toBeInTheDocument();
 		vi.unstubAllGlobals();
+	});
+});
+
+describe('EventRSVP signed-out cards by event state (#1604)', () => {
+	const PAST = new Date(Date.now() - 86_400_000).toISOString();
+	const FUTURE = new Date(Date.now() + 86_400_000).toISOString();
+	const open = { status: 'open', end: FUTURE };
+	const ended = [
+		['finished', { status: 'open', end: PAST }],
+		['cancelled', { status: 'cancelled', end: FUTURE }]
+	] as const;
+
+	function renderSignedOut(event: Record<string, unknown>, guest: boolean) {
+		renderRSVP({
+			eventId: 'event-123',
+			eventName: 'Test Event',
+			userStatus: null,
+			isAuthenticated: false,
+			requiresTicket: false,
+			event: { ...mockEvent, ...event, can_attend_without_login: guest },
+			onGuestRsvpClick: vi.fn()
+		});
+	}
+
+	const heading = (name: string) => screen.getByRole('heading', { name });
+
+	it('asks a guest for a new RSVP on an open event', () => {
+		renderSignedOut(open, true);
+
+		expect(heading('Will you attend?')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Submit RSVP' })).toBeInTheDocument();
+		expect(screen.getByText(/Enter your details to RSVP to this event/)).toBeInTheDocument();
+	});
+
+	it.each(ended)('offers a guest a change of the answer when %s', (_case, event) => {
+		renderSignedOut(event, true);
+
+		expect(heading('Change your answer')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Change your answer' })).toBeInTheDocument();
+		expect(screen.getByText(/If you said yes before/)).toBeInTheDocument();
+		expect(screen.queryByText('Will you attend?')).not.toBeInTheDocument();
+		expect(screen.queryByText('Submit RSVP')).not.toBeInTheDocument();
+	});
+
+	it('asks for a new RSVP on the login card of an open event', () => {
+		renderSignedOut(open, false);
+
+		expect(heading('Will you attend?')).toBeInTheDocument();
+	});
+
+	it.each(ended)('does not ask "Will you attend?" on the login card when %s', (_case, event) => {
+		renderSignedOut(event, false);
+
+		expect(heading('Change your answer')).toBeInTheDocument();
+		expect(screen.queryByText('Will you attend?')).not.toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'Login to RSVP' })).toHaveAttribute(
+			'href',
+			`/login?returnUrl=${encodeURIComponent('/events/test-org/test-event?et=abc')}`
+		);
+		expect(screen.getByText('Sign in to your account to RSVP for this event')).toBeInTheDocument();
 	});
 });
