@@ -11,7 +11,7 @@ import EventTokenModal from '$lib/components/tokens/EventTokenModal.svelte';
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
 
 const GUIDE = '/org/acme/admin/guides/access';
-const HINT = /buy one ticket for a sold-out event if they have none/;
+const HINT = /buy one ticket when the event or the ticket type is sold out, if they have none/;
 
 function expectGuideLink(name: RegExp, href: string) {
 	const link = screen.getByRole('link', { name });

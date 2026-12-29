@@ -23,10 +23,10 @@
 	target="_blank"
 	rel="noopener"
 >
-	{topic === 'invitation'
-		? m['accessGuide.link.invitation']()
-		: m['accessGuide.link.event']()}&nbsp;<span class="sr-only">
-		{m['eventEditor.opensInNewTab']()}
+	{topic === 'invitation' ? m['accessGuide.link.invitation']() : m['accessGuide.link.event']()}<span
+		class="sr-only"
+	>
+		&nbsp;{m['eventEditor.opensInNewTab']()}
 	</span>
 </a>
 <!-- eslint-enable svelte/no-navigation-without-resolve -->
