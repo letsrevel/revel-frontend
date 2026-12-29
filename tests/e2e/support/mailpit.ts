@@ -26,9 +26,17 @@ export interface MailpitMessageSummary {
 	Created: string;
 }
 
+export interface MailpitAttachment {
+	PartID: string;
+	FileName: string;
+	ContentType: string;
+	Size: number;
+}
+
 export interface MailpitMessage extends MailpitMessageSummary {
 	Text: string;
 	HTML: string;
+	Attachments: MailpitAttachment[] | null;
 }
 
 async function mailpit<T>(path: string, init?: RequestInit): Promise<T> {
@@ -113,6 +121,15 @@ export function extractLink(message: MailpitMessage, pattern: RegExp): string {
 	}
 	// Entity-decode &amp; from HTML hrefs.
 	return link.replaceAll('&amp;', '&');
+}
+
+/** The bytes of the attachment `fileName`; throws when the email has none. */
+export async function readAttachment(message: MailpitMessage, fileName: string): Promise<Buffer> {
+	const part = message.Attachments?.find((file) => file.FileName === fileName);
+	if (!part) throw new Error(`No attachment ${fileName} in message "${message.Subject}"`);
+	const response = await fetch(`${MAILPIT_URL}/api/v1/message/${message.ID}/part/${part.PartID}`);
+	if (!response.ok) throw new Error(`Mailpit attachment ${fileName} → ${response.status}`);
+	return Buffer.from(await response.arrayBuffer());
 }
 
 /** Wipe the mailbox — use sparingly (it is shared across parallel workers). */

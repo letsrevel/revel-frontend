@@ -31,6 +31,20 @@ describe('EventPageNav', () => {
 		expect(hrefs).toEqual(['#event-resources-heading', '#my-ticket']);
 	});
 
+	it('names the ticket link like the ticket region', () => {
+		render(EventPageNav, {
+			variant: 'desktop',
+			schedule: [{}],
+			hasMyTicket: true,
+			myTicketLabel: 'Ticket for another person'
+		});
+		expect(screen.getByRole('link', { name: 'Ticket for another person' })).toHaveAttribute(
+			'href',
+			'#my-ticket'
+		);
+		expect(screen.queryByRole('link', { name: 'Your ticket' })).toBeNull();
+	});
+
 	it('is hidden with fewer than two links', () => {
 		render(EventPageNav, { variant: 'desktop', hasTiers: true });
 		expect(screen.queryByRole('navigation')).toBeNull();

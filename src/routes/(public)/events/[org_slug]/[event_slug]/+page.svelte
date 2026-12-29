@@ -47,6 +47,7 @@
 	import { onMount } from 'svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { EventCart } from '$lib/components/tickets/cart.svelte';
+	import { holdsOwnTicket } from '$lib/components/tickets/own-ticket';
 	import { viewerTiers } from '$lib/components/tickets/viewer-tiers';
 	import { cartTotal, cartTotalArgs } from '$lib/components/tickets/checkout-total';
 	import { discountApplicable } from '$lib/components/tickets/cart-discount';
@@ -121,6 +122,9 @@
 
 	// First user ticket (for backward compatibility)
 	const userTicket = $derived(userTickets.length > 0 ? userTickets[0] : null);
+	const myTicketLabel = $derived(
+		m[userTicket?.day_member ? 'dayMember.ticketForOther' : 'eventPageNav.yourTicket']()
+	);
 
 	// Buy-more eligibility (#853 fix): same read as EventActionSidebar's canPurchaseMore.
 	const canBuyMore = $derived(
@@ -261,6 +265,7 @@
 	// Ticket checkout controller — pending-ticket resume/cancel only (purchasing is the cart below).
 	const {
 		refreshUserStatus,
+		refreshHasTickets,
 		refreshAndRelease,
 		resumePaymentMutation,
 		cancelReservationMutation,
@@ -297,7 +302,8 @@
 		remainingFor: (tierId) => tierRemainingTickets?.find((t) => t.tier_id === tierId),
 		eventRemaining: () => eventRemaining,
 		eventMaxTicketsPerUser: () => event.max_tickets_per_user ?? null,
-		eventCheckboxes: () => event.checkboxes
+		eventCheckboxes: () => event.checkboxes,
+		holdsOwnTicket: (tierId) => holdsOwnTicket(userTickets, tierId)
 	});
 
 	// Cart-lifetime seat-hold ownership (#853 PR 3): one SeatHoldController per
@@ -335,6 +341,7 @@
 		getInitialDiscountCode: () => initialDiscountCode,
 		getTicketHolderDefaultName: () => ticketHolderDefaultName,
 		refreshUserStatus,
+		refreshHasTickets,
 		setShowMyTicketModal: (open) => {
 			showMyTicketModal = open;
 		},
@@ -419,6 +426,7 @@
 		{faqGroups}
 		resources={data.resources}
 		hasMyTicket={!!userTicket}
+		{myTicketLabel}
 		hasTiers={event.requires_ticket && ticketTiers.length > 0 && (!userTicket || canBuyMore)}
 	/>
 {/snippet}
@@ -566,7 +574,7 @@
 					     the EVENT's timezone (#818): same shape as the ticket list and its
 					     modal, and same clock time as the rest of this page. -->
 					{#if userTicket}
-						<div id="my-ticket" role="region" aria-label={m['eventPageNav.yourTicket']()}>
+						<div id="my-ticket" role="region" aria-label={myTicketLabel}>
 							<MyTicket
 								ticket={userTicket}
 								eventName={event.name}
@@ -679,6 +687,7 @@
 		buyerName={ticketHolderDefaultName}
 		onChooseAnotherTier={handleGetTicketsClick}
 		checkboxes={purchaseFlow.checkboxes}
+		persons={purchaseFlow.persons}
 	/>
 {/if}
 

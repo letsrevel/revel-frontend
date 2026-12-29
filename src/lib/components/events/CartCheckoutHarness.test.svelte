@@ -15,6 +15,13 @@
 		isAuthenticated: boolean;
 		eventBoxes: CheckboxSchema[];
 		tiers: TierSchemaWithId[];
+		requireTicketNames?: boolean;
+		/** Tiers of which the buyer already holds an own ticket. */
+		heldTierIds?: string[];
+		/** Spies for the buyer's ticket window. */
+		refreshUserStatus?: () => Promise<void>;
+		setShowMyTicketModal?: (open: boolean) => void;
+		refreshHasTickets?: () => Promise<boolean | null>;
 		onReady: (api: ReturnType<typeof setup>) => void;
 	}
 
@@ -26,14 +33,15 @@
 	function setup() {
 		const event = $state({
 			id: 'event-1',
-			require_ticket_names: false,
+			require_ticket_names: props.requireTicketNames ?? false,
 			checkboxes: props.eventBoxes
 		} as unknown as EventDetailSchema);
 		const tiers = $state(props.tiers);
 		const cart = new EventCart({
 			remainingFor: () => undefined,
 			eventRemaining: () => null,
-			eventCheckboxes: () => event.checkboxes
+			eventCheckboxes: () => event.checkboxes,
+			holdsOwnTicket: (tierId) => props.heldTierIds?.includes(tierId) ?? false
 		});
 		const registry = new CartSeatHoldRegistry();
 		const flow = createCartPurchaseFlow({
@@ -46,8 +54,9 @@
 			registry,
 			getInitialDiscountCode: () => '',
 			getTicketHolderDefaultName: () => 'Ada',
-			refreshUserStatus: async () => undefined,
-			setShowMyTicketModal: noop,
+			refreshUserStatus: props.refreshUserStatus ?? (async () => undefined),
+			setShowMyTicketModal: props.setShowMyTicketModal ?? noop,
+			refreshHasTickets: props.refreshHasTickets ?? (async () => true),
 			onCheckboxesReloaded: (loaded) => applyLoadedCheckboxes(event, tiers, loaded)
 		});
 		const tickets = createCheckoutController({
@@ -71,7 +80,7 @@
 		bind:open={flow.showCheckoutSheet}
 		{cart}
 		eventId="event-1"
-		requireTicketNames={false}
+		requireTicketNames={props.requireTicketNames ?? false}
 		isAuthenticated={flow.isAuthenticated}
 		authToken={null}
 		waivesPurchase={false}
@@ -82,5 +91,6 @@
 		{registry}
 		identity={flow.isAuthenticated ? undefined : flow.guestIdentity}
 		checkboxes={flow.checkboxes}
+		persons={flow.persons}
 	/>
 {/if}

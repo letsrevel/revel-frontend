@@ -12,6 +12,9 @@
 	import { Info } from '@lucide/svelte';
 	import CheckboxAnswers from '$lib/components/common/CheckboxAnswers.svelte';
 	import type { SheetCheckboxes } from './sheet-checkboxes.svelte';
+	import CartPersons from './CartPersons.svelte';
+	import { applyLockedPersons, personPositions } from './cart-persons';
+	import { SheetPersons } from './sheet-persons.svelte';
 	import GuestNameInputs from './GuestNameInputs.svelte';
 	import PwycInput from './PwycInput.svelte';
 	import CancellationPolicySummary from './CancellationPolicySummary.svelte';
@@ -63,6 +66,8 @@
 		onPwycKeydown: (e: KeyboardEvent) => void;
 		/** Marks and locked answers of this group's checkboxes. */
 		checkboxes?: SheetCheckboxes;
+		/** Errors and locked values of the other people. */
+		persons?: SheetPersons;
 		isAuthenticated?: boolean;
 	}
 
@@ -78,6 +83,7 @@
 		isGuest,
 		onPwycKeydown,
 		checkboxes,
+		persons = new SheetPersons(),
 		isAuthenticated = !isGuest
 	}: Props = $props();
 
@@ -87,8 +93,19 @@
 	const isGroupTier = $derived(people > 1);
 	const showCompanions = $derived(needsCompanionNames(group.tier));
 
+	// A ticket for another person asks for that person, so only the buyer's own
+	// ticket (position 0) can still ask for a holder name.
+	const view = $derived(applyLockedPersons([group], persons.locked)[0]);
+	const hasPersons = $derived(personPositions(view).length > 0);
+	const showNames = $derived(
+		hasPersons ? view.ownTicket && requireTicketNames : requireTicketNames || showCompanions
+	);
+
 	function guestNamesFor(): string[] {
-		return Array.from({ length: places }, (_, index) => group.guestNames[index] ?? '');
+		return Array.from(
+			{ length: hasPersons ? 1 : places },
+			(_, index) => group.guestNames[index] ?? ''
+		);
 	}
 
 	// Live inline feedback for the amount field only — below-min/above-max/
@@ -186,21 +203,23 @@
 		{/if}
 	</div>
 
-	{#if requireTicketNames || showCompanions}
-		<!-- No per-field inline alert here: the disabled confirm button +
-		     footer hint (below) is the shipped submit gate. -->
-		<GuestNameInputs
-			guestNames={guestNamesFor()}
-			idPrefix={group.tier.id}
-			{isProcessing}
-			guestNameError=""
-			groupSize={people}
-			showLead={requireTicketNames}
-			{showCompanions}
-			onUpdateName={(index, value) => cart.setGuestName(group.tier.id, index, value)}
-			onClearError={noop}
-		/>
-	{/if}
+	<CartPersons {view} {cart} {persons} {chart} {isProcessing} {isGuest}>
+		{#if showNames}
+			<!-- No per-field inline alert here: the disabled confirm button +
+			     footer hint (below) is the shipped submit gate. -->
+			<GuestNameInputs
+				guestNames={guestNamesFor()}
+				idPrefix={group.tier.id}
+				{isProcessing}
+				guestNameError=""
+				groupSize={hasPersons ? 1 : people}
+				showLead={requireTicketNames}
+				{showCompanions}
+				onUpdateName={(index, value) => cart.setGuestName(group.tier.id, index, value)}
+				onClearError={noop}
+			/>
+		{/if}
+	</CartPersons>
 
 	{#if group.tier.price_type === 'pwyc'}
 		{@const bounds = pwycBounds(group.tier)}
