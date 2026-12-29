@@ -28,7 +28,7 @@ import {
 } from './checkin-request';
 import { createCheckInQuestion } from './checkin-question.svelte';
 import { toCheckInTicket, type CheckInDialogTicket } from './checkin-adapter';
-import { addPersonToRefusal, fetchDoorTicket } from './door-ticket-lookup';
+import { fetchDoorTicket } from './door-ticket-lookup';
 
 interface Options {
 	/** Event id for the event-admin ticket endpoints. */
@@ -105,15 +105,8 @@ export function createTicketScanCheckIn(opts: Options) {
 		// holder's ticket for this event; membership cards are report-only unless
 		// the member holds exactly one non-cancelled ticket.
 		// `fromScan`: the caller shows its own error, so `onError` skips the toast.
-		mutationFn: async (attempt: CheckInAttempt & { fromScan?: boolean }) => {
-			const at = { ...target(), timeZone: opts.getTimeZone?.() };
-			try {
-				return await requestCheckIn(at, attempt);
-			} catch (err) {
-				await addPersonToRefusal(err, attempt, at);
-				throw err;
-			}
-		},
+		mutationFn: (attempt: CheckInAttempt & { fromScan?: boolean }) =>
+			requestCheckIn({ ...target(), timeZone: opts.getTimeZone?.() }, attempt),
 		// Read at the start: staff can leave the page before the answer.
 		onMutate: () => opts.getOrganizationName?.(),
 		onSuccess: (data, variables, organizationName) => {

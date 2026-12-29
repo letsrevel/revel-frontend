@@ -26,13 +26,14 @@ export class DayMemberCheckInError extends Error {
 	readonly organizationName: string | null;
 	readonly texts: readonly string[];
 	readonly silent = true as const;
-	/** The person of the ticket, when it was loaded after the refusal. */
-	person?: DoorDayMember;
+	/** Set for `day_member_confirm_person`; `undefined` = the answer does not say it. */
+	readonly banned: boolean | undefined;
 
 	constructor(body: DayMemberCheckInErrorSchema & { code: DayMemberCheckInCode }) {
 		super(body.code);
 		this.name = 'DayMemberCheckInError';
 		this.code = body.code;
+		this.banned = body.banned;
 		this.fullName = body.full_name?.trim() || null;
 		this.organizationName = body.organization_name?.trim() || null;
 		this.texts = (body.texts ?? []).filter((text) => text.trim() !== '');

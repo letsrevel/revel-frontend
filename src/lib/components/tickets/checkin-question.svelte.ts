@@ -16,11 +16,21 @@ export interface CheckInQuestion<E extends CheckInRefusal = CheckInRefusal> {
 	successMessage: (name: string) => string;
 }
 
-/** A person that was loaded after the refusal is shown now, so it counts as seen. */
-function withShownPerson(question: CheckInQuestion): CheckInQuestion {
+/**
+ * Adds the name and the ban flag of the refusal to the person that the question
+ * shows: a scan can have no preview, and a preview can be old.
+ */
+function withRefusedPerson(question: CheckInQuestion): CheckInQuestion {
 	const { attempt, error } = question;
-	const person = error instanceof DayMemberCheckInError ? error.person : undefined;
-	if (!person) return question;
+	if (!(error instanceof DayMemberCheckInError) || error.code !== 'day_member_confirm_person') {
+		return question;
+	}
+	const shown = attempt.preview?.person;
+	const person = {
+		...(shown ?? { state: 'waiting' as const }),
+		full_name: error.fullName ?? shown?.full_name,
+		banned: error.banned ?? shown?.banned
+	};
 	return { ...question, attempt: { ...attempt, preview: { ...attempt.preview, person } } };
 }
 
@@ -44,7 +54,7 @@ export function createCheckInQuestion(opts: Options) {
 
 	function ask(question: CheckInQuestion): void {
 		failure = null;
-		current = withShownPerson(question);
+		current = withRefusedPerson(question);
 	}
 
 	async function answer(choice: CheckInChoices): Promise<void> {
@@ -62,7 +72,7 @@ export function createCheckInQuestion(opts: Options) {
 				err instanceof CheckInWindowError && asked.error instanceof CheckInWindowError;
 			if (isCheckInRefusal(err) && !sameWindow) {
 				// The next question about the same ticket: keep what staff chose so far.
-				current = withShownPerson({ ...asked, attempt, error: err });
+				current = withRefusedPerson({ ...asked, attempt, error: err });
 			} else if (asked.error instanceof DayMemberCheckInError) {
 				// Staff can try again: the dialog stays open and shows the reason.
 				failure = checkInScanFailureMessage(err);

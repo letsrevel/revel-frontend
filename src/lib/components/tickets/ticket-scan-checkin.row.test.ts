@@ -74,11 +74,6 @@ const refusal = (code: string, extra: Record<string, unknown> = {}) => ({
 	error: { detail: 'translated', code, ...extra },
 	response: { status: 409 }
 });
-const confirmPerson = refusal('day_member_confirm_person', {
-	full_name: 'Kim Person',
-	organization_name: 'Night Club',
-	texts: ['Rules']
-});
 const checkIn = vi.mocked(eventadminticketsCheckInTicket);
 const getTicket = vi.mocked(eventadminticketsGetTicket);
 const answers = (...list: unknown[]) =>
@@ -198,54 +193,46 @@ describe('check-in from a list row', () => {
 	});
 });
 
-describe('409 confirm_person without a preview', () => {
-	it('loads the person of a ticket that was opened without one', async () => {
-		answers(confirmPerson);
-		getTicket.mockResolvedValue(detail());
-		const flow = make();
-		flow.openCheckIn(ticket({ day_member: null }) as never);
-		flow.submitCheckIn();
-		await flush();
-		expect(flow.personQuestion?.error.person?.banned).toBe(true);
-	});
+describe('the ban flag of a 409 confirm_person', () => {
+	const refused = (isBanned?: boolean) =>
+		refusal('day_member_confirm_person', { full_name: 'Kim Person', banned: isBanned });
 
-	it('does not warn a second time about what the question showed', async () => {
-		const similar = { ...waiting, name_check: true };
-		getTicket.mockResolvedValue(detail({ day_member: similar }));
-		answers(confirmPerson, {
-			data: { ...ticket(), status: 'checked_in', day_member: { ...similar, state: 'checked_in' } },
-			response: { status: 200 }
-		});
-		const flow = make();
-		flow.openCheckIn(ticket({ day_member: null }) as never);
-		flow.submitCheckIn();
-		await flush();
-		expect(flow.personQuestion?.attempt.preview?.person?.name_check).toBe(true);
-		flow.confirmPerson();
-		await flush();
-		expect(flow.personQuestion).toBeNull();
-		expect(flow.scanNote).toBeNull();
-		expect(warn).not.toHaveBeenCalled();
-	});
+	it.each([TICKET_ID, MEMBER, SERIES])(
+		'reaches the question for %s, with no lookup',
+		async (code) => {
+			answers(refused(true));
+			const flow = make();
+			if (code === TICKET_ID) {
+				flow.openCheckIn(ticket({ day_member: null }) as never);
+				flow.submitCheckIn();
+				await flush();
+			} else await flow.handleQRScan(code);
+			expect(getTicket).not.toHaveBeenCalled();
+			expect(flow.personQuestion?.attempt.preview?.person).toMatchObject({
+				full_name: 'Kim Person',
+				banned: true
+			});
+		}
+	);
 
-	it('keeps the standing unknown when that lookup fails', async () => {
-		answers(confirmPerson);
-		getTicket.mockRejectedValue(new TypeError('Failed to fetch'));
+	it('wins over what the dialog showed before, and keeps the name flag', async () => {
+		answers(refused(true));
 		const flow = make();
-		flow.openCheckIn(ticket({ day_member: null }) as never);
+		flow.openCheckIn(ticket({ day_member: { ...waiting, name_check: true } }) as never);
 		flow.submitCheckIn();
 		await flush();
-		expect(flow.personQuestion?.error.person).toEqual({
-			state: 'waiting',
-			full_name: 'Kim Person'
+		expect(flow.personQuestion?.attempt.preview?.person).toMatchObject({
+			banned: true,
+			name_check: true
 		});
 	});
 
-	it.each([MEMBER, SERIES])('has no ticket to load for %s', async (code) => {
-		answers(confirmPerson);
+	it('keeps the warning of the dialog when the answer has no flag', async () => {
+		answers(refused());
 		const flow = make();
-		await flow.handleQRScan(code);
-		expect(getTicket).not.toHaveBeenCalled();
-		expect(flow.personQuestion?.error.person).toBeUndefined();
+		flow.openCheckIn(ticket({ day_member: banned }) as never);
+		flow.submitCheckIn();
+		await flush();
+		expect(flow.personQuestion?.attempt.preview?.person?.banned).toBe(true);
 	});
 });
