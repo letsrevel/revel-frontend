@@ -15,6 +15,7 @@ import type { ThrowawayUser } from './factories';
 import { PERSONAS } from './personas';
 
 export const EVENT_LEGEND = 'For this event';
+export const PASS_LEGEND = 'For this pass';
 export const tierLegend = (tierName: string): string => `For “${tierName}”`;
 export const MISSING_TICK = 'Tick this box to continue.';
 export const LINKS_NEW_TAB = 'Links open in a new tab.';
@@ -392,6 +393,15 @@ export async function trackCheckoutRequests(page: Page): Promise<CheckoutBody[]>
 	const bodies: CheckoutBody[] = [];
 	await trackPosts(page, /\/api\/events\/[^/]+\/checkout(\/public)?$/, (_match, body) => {
 		bodies.push(body as CheckoutBody);
+	});
+	return bodies;
+}
+
+/** The bodies of the series pass checkouts that the page sends from now on. */
+export async function trackPassCheckouts(page: Page): Promise<Array<{ checkboxes?: Answer[] }>> {
+	const bodies: Array<{ checkboxes?: Answer[] }> = [];
+	await trackPosts(page, /\/api\/series-passes\/[^/]+\/checkout$/, (_match, body) => {
+		bodies.push(body as { checkboxes?: Answer[] });
 	});
 	return bodies;
 }

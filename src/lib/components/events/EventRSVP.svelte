@@ -18,7 +18,7 @@
 	} from '$lib/utils/api-error-detail';
 	import { buildCheckboxAnswers, CheckboxRefusedError } from '$lib/utils/checkbox-answers';
 	import { loadEventCheckboxes } from '$lib/utils/load-checkboxes';
-	import { RsvpCheckboxState } from './rsvp-checkboxes.svelte';
+	import { CheckboxFormState } from '$lib/components/common/checkbox-form.svelte';
 	import { cn } from '$lib/utils/cn';
 	import { acceptsNewYes } from '$lib/utils/rsvp-availability';
 	import RSVPButtons from './RSVPButtons.svelte';
@@ -95,7 +95,7 @@
 	// The event checkboxes (#1610). Only a "yes" answers them. They share the note
 	// dialog, which stays open during the request while it shows them.
 	let eventBoxes = $derived(event?.checkboxes ?? []);
-	const boxAnswers = new RsvpCheckboxState();
+	const boxAnswers = new CheckboxFormState();
 	let dialogShowsBoxes = $state(false);
 	/** The note that the dialog starts with when it opens. */
 	let dialogNote = $state('');

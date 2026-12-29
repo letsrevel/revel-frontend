@@ -9,8 +9,7 @@
 		type PassReturnSignal
 	} from '$lib/utils/pass-questionnaire-return';
 	import type { SeriesPassSchema, SeriesPassQuoteSchema } from '$lib/api/generated/types.gen';
-	import { seriespassGetSeriesPassQuote } from '$lib/api';
-	import { seriesPassQueryKeys } from '$lib/queries/series-passes';
+	import { seriesPassQuoteOptions } from '$lib/queries/series-passes';
 	import { createQuery } from '@tanstack/svelte-query';
 	import PricingCard from '$lib/components/common/PricingCard.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -34,16 +33,7 @@
 
 	// Live pro-rata quote (public endpoint, works for anonymous users too).
 	const quoteQuery = createQuery(() => ({
-		queryKey: seriesPassQueryKeys.quote(seriesId, pass.id ?? ''),
-		queryFn: async () => {
-			const response = await seriespassGetSeriesPassQuote({
-				path: { pass_id: pass.id ?? '' }
-			});
-			if (response.error || !response.data) {
-				throw new Error('Failed to load pass quote');
-			}
-			return response.data;
-		},
+		...seriesPassQuoteOptions(seriesId, pass.id ?? ''),
 		// Coming back from a questionnaire refreshes this: the questionnaire page
 		// invalidates the quote queries when a submission lands.
 		enabled: !!pass.id

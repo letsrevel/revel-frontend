@@ -18437,6 +18437,9 @@ export type SeriesPassComplianceSchema = {
  * payload). Both are empty/null for anonymous callers, owners, staff, exempt members, when the
  * requirement is satisfied, and when the pass is not purchasable (`purchasable` false). They do
  * not reflect other checkout blockers, such as already holding the pass.
+ *
+ * `checkboxes` lists the checkboxes of all covered upcoming events and tiers, each text once (empty when
+ * `purchasable` is false). Send one answer per `id` in `checkboxes` of the checkout.
  */
 export type SeriesPassQuoteSchema = {
     /**
@@ -18476,6 +18479,10 @@ export type SeriesPassQuoteSchema = {
      * Questionnaire Events
      */
     questionnaire_events: Array<SeriesPassQuestionnaireEventSchema>;
+    /**
+     * Checkboxes
+     */
+    checkboxes: Array<CheckboxSchema>;
 };
 
 /**

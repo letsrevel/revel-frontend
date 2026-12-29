@@ -1,18 +1,22 @@
 <script lang="ts">
-	/** The event checkboxes and their notice, inside an RSVP dialog (#1610). */
+	/** One list of checkboxes and its notice, inside a dialog (#1610). */
 	import { tick } from 'svelte';
-	import * as m from '$lib/paraglide/messages.js';
 	import type { CheckboxSchema } from '$lib/api/generated/types.gen';
-	import CheckboxAnswers from '$lib/components/common/CheckboxAnswers.svelte';
-	import type { RsvpCheckboxState } from './rsvp-checkboxes.svelte';
+	import type { CheckboxTicks } from '$lib/utils/checkbox-answers';
+	import CheckboxAnswers from './CheckboxAnswers.svelte';
+	import type { CheckboxFormState } from './checkbox-form.svelte';
 
 	interface Props {
-		state: RsvpCheckboxState;
+		state: CheckboxFormState;
 		boxes: CheckboxSchema[];
+		legend: string;
 		disabled?: boolean;
+		/** Box id to the tick that was already sent. These boxes cannot change. */
+		locked?: CheckboxTicks;
+		lockedReason?: string;
 	}
 
-	const { state: answers, boxes, disabled = false }: Props = $props();
+	const { state: answers, boxes, legend, disabled = false, locked, lockedReason }: Props = $props();
 
 	const idPrefix = $props.id();
 
@@ -43,11 +47,13 @@
 
 <CheckboxAnswers
 	bind:this={list}
-	legend={m['checkboxes.legendEvent']()}
+	{legend}
 	{boxes}
 	ticks={answers.ticks}
 	onToggle={answers.toggle}
 	errorIds={answers.errorIds}
 	{disabled}
+	{locked}
+	{lockedReason}
 	{idPrefix}
 />

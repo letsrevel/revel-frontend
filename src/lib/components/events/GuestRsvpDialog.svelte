@@ -26,8 +26,8 @@
 	import { buildCheckboxAnswers, CheckboxRefusedError } from '$lib/utils/checkbox-answers';
 	import { loadEventCheckboxes } from '$lib/utils/load-checkboxes';
 	import type { CheckboxSchema } from '$lib/api/generated/types.gen';
-	import RsvpCheckboxFields from './RsvpCheckboxFields.svelte';
-	import { RsvpCheckboxState } from './rsvp-checkboxes.svelte';
+	import CheckboxFormFields from '$lib/components/common/CheckboxFormFields.svelte';
+	import { CheckboxFormState } from '$lib/components/common/checkbox-form.svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import Turnstile from '$lib/components/auth/Turnstile.svelte';
 	import { GUEST_COMPATIBLE_STEPS } from './guest-cart-checkout-controller.svelte';
@@ -77,7 +77,7 @@
 
 	// Event checkboxes: only a "yes" answers them.
 	let eventBoxes = $derived(checkboxes);
-	const boxAnswers = new RsvpCheckboxState();
+	const boxAnswers = new CheckboxFormState();
 	const shownBoxes = $derived(formData.answer === 'yes' ? eventBoxes : []);
 
 	// Optional note for the organizers (only when the event accepts notes)
@@ -465,7 +465,12 @@
 
 					<!-- Event checkboxes, for a "yes" only -->
 					{#if formData.answer === 'yes'}
-						<RsvpCheckboxFields state={boxAnswers} boxes={shownBoxes} disabled={isSubmitting} />
+						<CheckboxFormFields
+							state={boxAnswers}
+							legend={m['checkboxes.legendEvent']()}
+							boxes={shownBoxes}
+							disabled={isSubmitting}
+						/>
 					{/if}
 
 					<!-- Optional note for the organizers -->

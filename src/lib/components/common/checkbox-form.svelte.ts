@@ -1,6 +1,6 @@
 /**
- * The ticks, marks and notice of the event checkboxes in one RSVP dialog
- * (#1610). The account dialog and the guest dialog each hold one.
+ * The ticks, marks and notice of one list of checkboxes in a dialog (#1610):
+ * the RSVP dialogs and the series pass dialog each hold one.
  */
 import * as m from '$lib/paraglide/messages.js';
 import type { CheckboxSchema } from '$lib/api/generated/types.gen';
@@ -15,13 +15,13 @@ import {
 interface RefusalContext {
 	/** The boxes that the page has now. */
 	boxes: CheckboxSchema[];
-	/** Load the boxes of the event again. Throws when it cannot. */
+	/** Load the boxes again. Throws when it cannot. */
 	load: () => Promise<CheckboxSchema[]>;
 	/** Use the loaded boxes from now on. */
 	adopt: (boxes: CheckboxSchema[]) => void;
 }
 
-export class RsvpCheckboxState {
+export class CheckboxFormState {
 	ticks = $state<CheckboxTicks>({});
 	errorIds = $state<string[]>([]);
 	notice = $state<string | null>(null);

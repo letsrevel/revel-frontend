@@ -11,8 +11,8 @@
 	import { Textarea } from '$lib/components/ui/textarea';
 	import { cn } from '$lib/utils/cn';
 	import type { CheckboxSchema, RsvpStatus } from '$lib/api/generated/types.gen';
-	import RsvpCheckboxFields from './RsvpCheckboxFields.svelte';
-	import type { RsvpCheckboxState } from './rsvp-checkboxes.svelte';
+	import CheckboxFormFields from '$lib/components/common/CheckboxFormFields.svelte';
+	import type { CheckboxFormState } from '$lib/components/common/checkbox-form.svelte';
 
 	interface Props {
 		open: boolean;
@@ -26,7 +26,7 @@
 		/** False: the event takes no notes. */
 		showNote?: boolean;
 		/** The checkboxes to answer with this RSVP, if any. */
-		checkboxes?: { state: RsvpCheckboxState; boxes: CheckboxSchema[] };
+		checkboxes?: { state: CheckboxFormState; boxes: CheckboxSchema[] };
 		/** Why the server did not take this RSVP. */
 		error?: string | null;
 	}
@@ -103,8 +103,9 @@
 
 		<div class="min-w-0 space-y-4 py-2">
 			{#if checkboxes}
-				<RsvpCheckboxFields
+				<CheckboxFormFields
 					state={checkboxes.state}
+					legend={m['checkboxes.legendEvent']()}
 					boxes={checkboxes.boxes}
 					disabled={isSubmitting}
 				/>

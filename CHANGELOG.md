@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The event editor, the ticket type form, the recurring event wizard and the series template have them.
   - Buyers with and without an account answer them at checkout.
   - On an event without tickets, people answer them when they say yes.
+  - Buyers of a series pass answer the checkboxes of all its upcoming events and ticket types in one list.
   - The checkboxes always start unticked.
   - Links in a text open in a new tab.
   - If the organizer changes a text during a checkout, the new text shows unticked and the cart stays.

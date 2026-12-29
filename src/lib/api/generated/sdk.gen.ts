@@ -8756,6 +8756,8 @@ export const seriespassGetSeriesPassQuote = <ThrowOnError extends boolean = fals
  * and again during the purchase, for a pass hidden or deactivated in between.
  * - 400: A series admission questionnaire is missing, pending review or failed (eligibility payload).
  * - 409: Not currently purchasable (sold out, outside sales window, already held).
+ * - 400 ``checkbox_required`` / ``checkbox_duplicate``, 409 ``checkbox_changed``: the answers do not match
+ * the checkboxes of the covered events and tiers (see the quote).
  * - 422: A paid pass whose payment channel is blocked where a covered event is held
  * (``CountryComplianceError``, e.g. online payment for events in Italy).
  * - 429: A covered future event's tier just sold out.
