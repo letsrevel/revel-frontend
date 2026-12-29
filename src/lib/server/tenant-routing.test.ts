@@ -93,6 +93,8 @@ describe('tenantRouteDecision', () => {
 		'/legal/privacy',
 		'/legal/terms',
 		'/unsubscribe',
+		'/day-member-pass',
+		'/day-member-tickets',
 		'/join/event/tok',
 		'/join/org/tok',
 		'/api/auth/refresh',

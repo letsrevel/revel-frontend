@@ -78,6 +78,9 @@ export const SEGMENT_RULES: Readonly<Record<string, SegmentRule>> = {
 	legal: 'open',
 	unsubscribe: 'open',
 	'member-invite': 'open', // /member-invite/{token}: register invite links; the claim is account-bound, the org is named in the preview
+	// Links in the day-membership emails: they use the organization's own domain when it has one.
+	'day-member-pass': 'open',
+	'day-member-tickets': 'open',
 	join: 'open', // /join/event/{token}, /join/org/{token}: invitation links; slug re-checked after their redirect
 	// Plumbing: API proxies, OIDC callback, framework assets
 	api: 'open',
