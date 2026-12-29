@@ -1,7 +1,7 @@
 /**
  * The "other person" of a day membership (#1611): view types, pure checks and
- * the texts of their errors. Used by the public tickets page, and later by the
- * checkout and the buyer's account.
+ * the texts of their errors. Used by the public tickets page, the checkout and
+ * the buyer's account.
  */
 import * as m from '$lib/paraglide/messages.js';
 
@@ -30,6 +30,9 @@ export type PersonErrorCode =
 	| 'email_required'
 	| 'email_invalid'
 	| 'duplicate'
+	/** The other ticket is not in the cart: the buyer has it already. */
+	| 'duplicate_held'
+	| 'duplicate_held_guest'
 	| 'is_buyer'
 	| 'declined'
 	| 'limit'
@@ -93,31 +96,10 @@ export function hasPersonErrors(errors: PersonErrors): boolean {
 	return !!(errors.fullName || errors.email || errors.form);
 }
 
-export interface PersonListError {
-	/** Position of the refused person in the list. */
-	index: number;
-	error: 'duplicate' | 'is_buyer';
-}
-
-/**
- * The first person whose email is the buyer's own or is used before in the
- * list. Empty emails are left to `checkPerson`.
- */
-export function checkPersonList(
-	persons: readonly Person[],
-	buyerEmail: string | null | undefined
-): PersonListError | null {
-	const buyer = emailKey(buyerEmail ?? '');
-	const seen = new Set<string>();
-
-	for (const [index, person] of persons.entries()) {
-		const email = emailKey(person.email);
-		if (!email) continue;
-		if (email === buyer) return { index, error: 'is_buyer' };
-		if (seen.has(email)) return { index, error: 'duplicate' };
-		seen.add(email);
-	}
-	return null;
+/** True when this is the buyer's own email. */
+export function isBuyerEmail(email: string, buyerEmail: string | null | undefined): boolean {
+	const key = emailKey(email);
+	return !!key && key === emailKey(buyerEmail ?? '');
 }
 
 const ERROR_TEXTS: Record<PersonErrorCode, () => string> = {
@@ -126,6 +108,8 @@ const ERROR_TEXTS: Record<PersonErrorCode, () => string> = {
 	email_required: () => m['dayMember.errorEmailRequired'](),
 	email_invalid: () => m['dayMember.errorEmailInvalid'](),
 	duplicate: () => m['dayMember.errorDuplicate'](),
+	duplicate_held: () => m['dayMember.errorDuplicateHeld'](),
+	duplicate_held_guest: () => m['dayMember.errorDuplicateHeldGuest'](),
 	is_buyer: () => m['dayMember.errorIsBuyer'](),
 	declined: () => m['dayMember.errorDeclined'](),
 	limit: () => m['dayMember.errorLimit'](),

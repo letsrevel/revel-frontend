@@ -16,7 +16,11 @@ import type { GuestCheckoutResponseSchema, GuestMultiTierCheckoutPayload } from 
 import type { GuestCartCheckoutParams } from '../tickets/cart-payload';
 import { fingerprintOf, heldAnswersOf } from '../tickets/purchase-key';
 import type { LockedPersons } from '../tickets/cart-persons';
-import { DayMemberRefusedError, isDayMemberRefusal } from './day-member-refusal';
+import {
+	DayMemberRefusedError,
+	isDayMemberRefusal,
+	personValidationRefusal
+} from './day-member-refusal';
 import { CheckboxRefusedError } from '$lib/utils/checkbox-answers';
 import type { SentAnswers } from '$lib/utils/checkout-session';
 import { createCheckoutMachinery } from './cart-checkout-machinery';
@@ -284,6 +288,8 @@ export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 					queryClient.invalidateQueries({ queryKey: ['event-status', eventId] });
 				}
 				if (status === 400) deps.onBadRequest?.();
+				const refused = status === 422 && personValidationRefusal(response.error, params.items);
+				if (refused) throw refused;
 				throw mapGuestCheckoutError(response.error, status, params.email);
 			}
 			return withCheckoutSessionUrl(response.data, fingerprint, heldAnswersOf(params, persons));

@@ -11,8 +11,16 @@ import {
 	checkCartPersons,
 	hasCartPersonErrors,
 	type CartPersonErrors,
-	type LockedPersons
+	type LockedPersons,
+	type TicketHolder
 } from './cart-persons';
+
+export interface SheetPersonsActions {
+	/** Signed in or not: chooses the text for a person on a held ticket. */
+	holder?: () => TicketHolder;
+	/** Opens the buyer's tickets; offered at a person on a held ticket. */
+	showTickets?: () => void;
+}
 
 export class SheetPersons {
 	#getLocked: () => LockedPersons | undefined;
@@ -23,12 +31,20 @@ export class SheetPersons {
 	/** Grows each time something is marked: the sheet then moves the focus. */
 	focusRequest = $state(0);
 
+	#actions: SheetPersonsActions;
+
 	constructor(
 		getLocked: () => LockedPersons | undefined = () => undefined,
-		getBuyerEmail: () => string | null = () => null
+		getBuyerEmail: () => string | null = () => null,
+		actions: SheetPersonsActions = {}
 	) {
+		this.#actions = actions;
 		this.#getLocked = getLocked;
 		this.#getBuyerEmail = getBuyerEmail;
+	}
+
+	showTickets(): void {
+		this.#actions.showTickets?.();
 	}
 
 	get locked(): LockedPersons | undefined {
@@ -63,7 +79,8 @@ export class SheetPersons {
 		cart: EventCart,
 		refusal: Parameters<typeof apiCartPersonErrors>[0]
 	): CartPersonErrors | null {
-		const errors = apiCartPersonErrors(refusal, this.groupsOf(cart));
+		const holder = this.#actions.holder?.();
+		const errors = apiCartPersonErrors(refusal, this.groupsOf(cart), holder);
 		if (!errors) return null;
 		if (errors.ownTicketHeld) cart.setOwnTicket(errors.ownTicketHeld, false);
 		this.#show(errors);

@@ -18,6 +18,10 @@
 		requireTicketNames?: boolean;
 		/** Tiers of which the buyer already holds an own ticket. */
 		heldTierIds?: string[];
+		/** Spies for the buyer's ticket window. */
+		refreshUserStatus?: () => Promise<void>;
+		setShowMyTicketModal?: (open: boolean) => void;
+		hasTickets?: () => boolean;
 		onReady: (api: ReturnType<typeof setup>) => void;
 	}
 
@@ -50,8 +54,9 @@
 			registry,
 			getInitialDiscountCode: () => '',
 			getTicketHolderDefaultName: () => 'Ada',
-			refreshUserStatus: async () => undefined,
-			setShowMyTicketModal: noop,
+			refreshUserStatus: props.refreshUserStatus ?? (async () => undefined),
+			setShowMyTicketModal: props.setShowMyTicketModal ?? noop,
+			hasTickets: props.hasTickets ?? (() => true),
 			onCheckboxesReloaded: (loaded) => applyLoadedCheckboxes(event, tiers, loaded)
 		});
 		const tickets = createCheckoutController({

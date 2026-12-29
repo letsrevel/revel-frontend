@@ -20,7 +20,9 @@ const sdk = vi.hoisted(() => ({
 	eventpublicguestGuestCheckoutSession: vi.fn(),
 	seriespassSeriesPassCheckoutSession: vi.fn(),
 	eventpublicdetailsGetEvent: vi.fn(),
-	eventpublicticketsListTiers: vi.fn()
+	eventpublicticketsListTiers: vi.fn(),
+	eventpublicdiscoveryCancelCheckout: vi.fn(),
+	eventpublicattendanceGetMyEventStatus: vi.fn()
 }));
 vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
@@ -63,6 +65,9 @@ interface Setup {
 	eventBoxes?: CheckboxSchema[];
 	heldTierIds?: string[];
 	requireTicketNames?: boolean;
+	refreshUserStatus?: () => Promise<void>;
+	setShowMyTicketModal?: (open: boolean) => void;
+	hasTickets?: () => boolean;
 }
 
 function renderHarness({ isAuthenticated = true, tiers = [tier()], ...rest }: Setup): HarnessApi {
@@ -248,7 +253,14 @@ describe.each([
 
 	it.each([
 		['day_member_required', 400, () => m['dayMember.errorNameRequired']()],
-		['day_member_duplicate', 400, () => m['dayMember.errorDuplicate']()],
+		[
+			'day_member_duplicate',
+			409,
+			() =>
+				isAuthenticated
+					? m['dayMember.errorDuplicateHeld']()
+					: m['dayMember.errorDuplicateHeldGuest']()
+		],
 		['day_member_is_buyer', 400, () => m['dayMember.errorIsBuyer']()],
 		['day_member_declined', 400, () => m['dayMember.errorDeclined']()],
 		['day_member_limit', 429, () => m['dayMember.errorLimit']()]
@@ -358,6 +370,137 @@ describe.each([
 		expect(checkout).toHaveBeenCalledOnce();
 	});
 
+	const place = (ticket: number, field: string, item: number | string = 0) => ({
+		type: 'value_error',
+		loc: ['body', 'payload', 'items', item, 'tickets', ticket, 'day_member', field],
+		msg: 'Server says no'
+	});
+	const invalid = (...detail: unknown[]) => ({ error: { detail }, response: { status: 422 } });
+
+	it('shows a 422 for a person at its fields', async () => {
+		checkout.mockResolvedValue(invalid(place(1, 'email'), place(2, 'full_name')));
+		const user = userEvent.setup();
+		await openSheet({ isAuthenticated, quantity: 3 });
+		await type(user, 2, 'Bob Stone', 'bob@example.org');
+		await type(user, 3, 'Cyd Lane', 'cyd@example.org');
+		await user.click(payButton());
+
+		await waitFor(() =>
+			expect(emailOf(2)).toHaveAccessibleDescription(m['dayMember.errorEmailInvalid']())
+		);
+		expect(nameOf(3)).toHaveAccessibleDescription(m['dayMember.errorNameInvalid']());
+		expect(nameOf(2)).not.toHaveAttribute('aria-invalid');
+		await waitFor(() => expect(emailOf(2)).toHaveFocus());
+		expect(screen.queryByText('Server says no')).not.toBeInTheDocument();
+		expect(toast.error).not.toHaveBeenCalled();
+	});
+
+	it('leaves a 422 for another location as it is', async () => {
+		checkout.mockResolvedValue(
+			invalid({ type: 'x', loc: ['body', 'payload', 'discount_code'], msg: 'Server says no' })
+		);
+		const user = userEvent.setup();
+		await openSheet({ isAuthenticated });
+		await type(user, 2, 'Bob Stone', 'bob@example.org');
+		await user.click(payButton());
+		expect(await screen.findByText('Server says no')).toBeInTheDocument();
+		expect(emailOf(2)).not.toHaveAttribute('aria-invalid');
+	});
+
+	it('says why when other people are refused for the own ticket of a closed tier', async () => {
+		checkout.mockResolvedValue(refusal('day_member_required', 0));
+		sdk.eventpublicdetailsGetEvent.mockResolvedValue({ data: { checkboxes: [] } });
+		sdk.eventpublicticketsListTiers.mockResolvedValue({
+			data: [{ id: 'tier-1', day_members_allowed: false }]
+		});
+		const user = userEvent.setup();
+		// No sheet for this cart of an account: "Buy" sends at once.
+		const api = renderHarness({ isAuthenticated, tiers: [tier({ day_members_allowed: false })] });
+		api.cart.setQuantity(api.tiers[0], 2);
+		await api.flow.handleCartBuy();
+		if (!isAuthenticated) await user.click(await screen.findByRole('button', { name: /pay/i }));
+		expect(await screen.findByText('Server: day_member_required')).toBeInTheDocument();
+		expect(sdk.eventpublicticketsListTiers).toHaveBeenCalled();
+	});
+
+	/** Held for 2 with Bob; then 3 tickets, and the API finds Bob on the held one. */
+	async function refusedAsHeld(user: UserEvent, setup: Setup = {}) {
+		const api = await holdPayment(user, setup);
+		api.cart.setQuantity(api.tiers[0], 3);
+		await waitFor(() => expect(nameOf(2)).toBeEnabled());
+		await type(user, 3, 'Cyd Lane', 'cyd@example.org');
+		checkout.mockResolvedValue(refusal('day_member_duplicate', 1, 409));
+		await user.click(payButton());
+		await waitFor(() => expect(emailOf(2)).toHaveAttribute('aria-invalid', 'true'));
+		await waitFor(() => expect(payButton()).toBeEnabled());
+		return api;
+	}
+	const showTickets = () => screen.queryByRole('button', { name: m['dayMember.showMyTickets']() });
+
+	it('gives the way out of a person on the held tickets', async () => {
+		const calls: string[] = [];
+		const user = userEvent.setup();
+		const api = await refusedAsHeld(user, {
+			refreshUserStatus: async () => void calls.push('refresh'),
+			setShowMyTicketModal: (open) => void calls.push(`window ${open}`)
+		});
+		if (!isAuthenticated) {
+			expect(emailOf(2)).toHaveAccessibleDescription(m['dayMember.errorDuplicateHeldGuest']());
+			expect(showTickets()).not.toBeInTheDocument();
+			return;
+		}
+		expect(emailOf(2)).toHaveAccessibleDescription(m['dayMember.errorDuplicateHeld']());
+		await waitFor(() => expect(emailOf(2)).toHaveFocus());
+		await user.tab();
+		expect(showTickets()).toHaveFocus();
+		expect(showTickets()).toHaveClass('min-h-11');
+		calls.length = 0;
+		await user.keyboard('{Enter}');
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+		expect(calls).toEqual(['refresh', 'window true']);
+		expect(api.cart.groups[0].persons[1].email).toBe('bob@example.org');
+		expect(api.cart.groups[0].persons[2].email).toBe('cyd@example.org');
+	});
+
+	it.runIf(isAuthenticated)('opens no empty ticket window', async () => {
+		const open = vi.fn();
+		const refresh = vi.fn(async () => undefined);
+		const user = userEvent.setup();
+		await refusedAsHeld(user, {
+			refreshUserStatus: refresh,
+			setShowMyTicketModal: open,
+			hasTickets: () => false
+		});
+		refresh.mockClear();
+		await user.click(screen.getByRole('button', { name: m['dayMember.showMyTickets']() }));
+		await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+		expect(open).not.toHaveBeenCalled();
+		expect(screen.getByRole('dialog')).toBeInTheDocument();
+		// The held ticket is gone: the buyer can pay again.
+		await waitFor(() => expect(showTickets()).not.toBeInTheDocument());
+		expect(emailOf(2)).not.toHaveAttribute('aria-invalid');
+	});
+
+	it('drops the message when the email changes', async () => {
+		const user = userEvent.setup();
+		await refusedAsHeld(user);
+		await user.type(emailOf(2), 'x');
+		expect(emailOf(2)).not.toHaveAttribute('aria-invalid');
+		expect(showTickets()).not.toBeInTheDocument();
+	});
+
+	it('pays the held reservation after going back to its quantity', async () => {
+		const user = userEvent.setup();
+		const api = await refusedAsHeld(user);
+		api.cart.setQuantity(api.tiers[0], 2);
+		await waitFor(() => expect(emailOf(2)).toBeDisabled());
+		await user.click(payButton());
+		await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+		// The held one and the refused one: no third reservation.
+		expect(checkout).toHaveBeenCalledTimes(2);
+	});
+
 	it('writes nothing about a person to storage', async () => {
 		const set = vi.spyOn(Storage.prototype, 'setItem');
 		const user = userEvent.setup();
@@ -392,6 +535,53 @@ describe('the own ticket', () => {
 		expect(screen.getByRole('alert')).toHaveTextContent(m['dayMember.errorOwnTicketHeld']());
 		expect(fieldsets()).toHaveLength(1);
 		await waitFor(() => expect(ownBox()).toHaveFocus());
+	});
+});
+
+describe('a cancelled reservation', () => {
+	beforeEach(() => {
+		sdk.eventpublicticketsMultiTierCheckout.mockResolvedValue(reserved);
+		sdk.eventpublicdiscoveryCancelCheckout.mockResolvedValue({ data: {} });
+		sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue({
+			data: { can_purchase_more: true, tickets: [] }
+		});
+	});
+
+	async function held(user: UserEvent) {
+		const api = await openSheet();
+		await type(user, 2, 'Anna Berg', 'anna@example.org');
+		await user.click(payButton());
+		await waitFor(() => expect(payButton()).toBeEnabled());
+		return api;
+	}
+
+	it('keeps the people typed for another purchase', async () => {
+		const user = userEvent.setup();
+		const api = await held(user);
+		api.cart.setQuantity(api.tiers[0], 3);
+		await waitFor(() => expect(emailOf(2)).toBeEnabled());
+		await user.clear(nameOf(2));
+		await user.type(nameOf(2), 'Bea Fox');
+		await user.click(ownBox());
+
+		api.tickets.handleCancelReservation('payment-a');
+		await waitFor(() => expect(toast.success).toHaveBeenCalled());
+		expect(api.cart.groups[0].persons[1].fullName).toBe('Bea Fox');
+		expect(api.cart.groups[0].ownTicket).toBe(false);
+	});
+
+	it('unlocks the fields with the sent people in a cart built again', async () => {
+		const user = userEvent.setup();
+		const api = await held(user);
+		api.cart.clear();
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+		api.cart.setQuantity(api.tiers[0], 2);
+		await api.flow.handleCartBuy();
+		await waitFor(() => expect(emailOf(2)).toBeDisabled());
+
+		api.tickets.handleCancelReservation('payment-a');
+		await waitFor(() => expect(emailOf(2)).toBeEnabled());
+		expect(emailOf(2)).toHaveValue('anna@example.org');
 	});
 });
 

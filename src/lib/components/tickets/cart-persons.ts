@@ -9,8 +9,8 @@
 import {
 	apiPersonErrors,
 	checkPerson,
-	checkPersonList,
 	hasPersonErrors,
+	isBuyerEmail,
 	normalizePerson,
 	type Person,
 	type PersonErrorCode,
@@ -105,7 +105,7 @@ export function checkCartPersons(
 			const errors = checkPerson(person);
 			const email = normalizePerson(person).email.toLowerCase();
 			if (!errors.email) {
-				if (checkPersonList([person], buyerEmail)) errors.email = 'is_buyer';
+				if (isBuyerEmail(email, buyerEmail)) errors.email = 'is_buyer';
 				else if (seen.has(email)) errors.email = 'duplicate';
 			}
 			if (email) seen.add(email);
@@ -136,11 +136,46 @@ export function withDayMember<T extends { guest_name?: string | null }>(
 	return result;
 }
 
-/** An API refusal in the shape of `checkCartPersons`; `null` for an unknown code. */
+/** A ticket that a validation answer (422) names, with its field errors. */
+export interface RefusedPlace {
+	tier_id: string;
+	index: number;
+	errors: PersonErrors;
+}
+
+/** Who reads the refusal: an account has a ticket window, a guest has none. */
+export type TicketHolder = 'user' | 'guest';
+
+/** True when no other ticket of the cart has the email of this position. */
+function isOnceInCart(
+	groups: readonly PersonGroup[],
+	group: PersonGroup,
+	position: number
+): boolean {
+	const emailAt = (g: PersonGroup, at: number) =>
+		normalizePerson(personAt(g.persons, at)).email.toLowerCase();
+	const email = emailAt(group, position);
+	const uses = groups.flatMap((g) => personPositions(g).filter((at) => emailAt(g, at) === email));
+	return !!email && uses.length === 1;
+}
+
+/**
+ * An API refusal in the shape of `checkCartPersons`; `null` for an unknown code.
+ * With a `holder`, a duplicate that the cart does not show is one of a ticket
+ * that the buyer has already.
+ */
 export function apiCartPersonErrors(
-	refusal: { code?: unknown; tier_id?: string | null; index?: number | null },
-	groups: readonly PersonGroup[]
+	refusal: {
+		code?: unknown;
+		tier_id?: string | null;
+		index?: number | null;
+		/** Set for a 422; `code`, `tier_id` and `index` are then not read. */
+		places?: readonly RefusedPlace[];
+	},
+	groups: readonly PersonGroup[],
+	holder?: TicketHolder
 ): CartPersonErrors | null {
+	if (refusal.places) return placedErrors(refusal.places, groups);
 	const errors = apiPersonErrors(refusal.code);
 	if (!errors) return null;
 
@@ -150,16 +185,43 @@ export function apiCartPersonErrors(
 
 	if (group && typeof position === 'number') {
 		if (personPositions(group).includes(position)) {
-			addError(result, { tierId: group.tier.id, position }, errors);
+			const held =
+				holder && refusal.code === 'day_member_duplicate' && isOnceInCart(groups, group, position);
+			addError(
+				result,
+				{ tierId: group.tier.id, position },
+				held ? { email: holder === 'user' ? 'duplicate_held' : 'duplicate_held_guest' } : errors
+			);
 			return result;
 		}
 		// No person was sent for the own ticket, so no name is missing there.
-		if (refusal.code === 'day_member_required' && position === 0 && group.ownTicket) {
+		if (
+			refusal.code === 'day_member_required' &&
+			position === 0 &&
+			group.ownTicket &&
+			group.tier.day_members_allowed
+		) {
 			result.ownTicketHeld = group.tier.id;
 			return result;
 		}
 	}
 	result.general = errors.form ?? errors.email ?? errors.fullName ?? null;
+	return result;
+}
+
+/** Marks each named ticket that has a person; none of them = a general error. */
+function placedErrors(
+	places: readonly RefusedPlace[],
+	groups: readonly PersonGroup[]
+): CartPersonErrors {
+	const result = noErrors();
+	for (const { tier_id, index, errors } of places) {
+		const group = groups.find((g) => g.tier.id === tier_id);
+		if (group && personPositions(group).includes(index)) {
+			addError(result, { tierId: group.tier.id, position: index }, errors);
+		}
+	}
+	if (!result.first) result.general = 'save_failed';
 	return result;
 }
 

@@ -5,6 +5,7 @@
 	 * `day_members_allowed` shows only the children.
 	 */
 	import type { Snippet } from 'svelte';
+	import { Button } from '$lib/components/ui/button';
 	import PersonFields from '$lib/components/day-member/PersonFields.svelte';
 	import { personErrorText, type Person } from '$lib/day-member/person';
 	import type { VenueChartSchema } from '$lib/api/generated/types.gen';
@@ -118,6 +119,16 @@
 				{errors}
 				disabled={isProcessing || isLockedPosition(held, position)}
 			/>
+			{#if errors.email === 'duplicate_held'}
+				<Button
+					variant="outline"
+					class="min-h-11"
+					disabled={isProcessing}
+					onclick={() => persons.showTickets()}
+				>
+					{m['dayMember.showMyTickets']()}
+				</Button>
+			{/if}
 			{#if errors.form}
 				<p role="alert" class="text-sm text-destructive">{personErrorText(errors.form)}</p>
 			{/if}

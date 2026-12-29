@@ -24,7 +24,11 @@ import { CheckboxRefusedError } from '$lib/utils/checkbox-answers';
 import type { SentAnswers } from '$lib/utils/checkout-session';
 import { fingerprintOf, heldAnswersOf } from '../tickets/purchase-key';
 import type { LockedPersons } from '../tickets/cart-persons';
-import { DayMemberRefusedError, isDayMemberRefusal } from './day-member-refusal';
+import {
+	DayMemberRefusedError,
+	isDayMemberRefusal,
+	personValidationRefusal
+} from './day-member-refusal';
 import { createCheckoutMachinery } from './cart-checkout-machinery';
 import * as m from '$lib/paraglide/messages.js';
 import { toast } from 'svelte-sonner';
@@ -177,7 +181,12 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 						cause: response.error
 					});
 				}
-				if (status === 422) throw checkoutRefusedError(response.error);
+				if (status === 422) {
+					throw (
+						personValidationRefusal(response.error, params.items) ??
+						checkoutRefusedError(response.error)
+					);
+				}
 				throw checkoutError(response.error, m['cart.checkoutFailed']());
 			}
 			return withCheckoutSessionUrl(response.data, fingerprint, heldAnswersOf(params, persons));

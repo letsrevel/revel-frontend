@@ -123,6 +123,9 @@
 
 	// First user ticket (for backward compatibility)
 	const userTicket = $derived(userTickets.length > 0 ? userTickets[0] : null);
+	const myTicketLabel = $derived(
+		userTicket ? ticketTitle(userTicket, m['eventPageNav.yourTicket']()) : undefined
+	);
 
 	// Buy-more eligibility (#853 fix): same read as EventActionSidebar's canPurchaseMore.
 	const canBuyMore = $derived(
@@ -338,6 +341,7 @@
 		getInitialDiscountCode: () => initialDiscountCode,
 		getTicketHolderDefaultName: () => ticketHolderDefaultName,
 		refreshUserStatus,
+		hasTickets: () => userTickets.length > 0,
 		setShowMyTicketModal: (open) => {
 			showMyTicketModal = open;
 		},
@@ -422,6 +426,7 @@
 		{faqGroups}
 		resources={data.resources}
 		hasMyTicket={!!userTicket}
+		{myTicketLabel}
 		hasTiers={event.requires_ticket && ticketTiers.length > 0 && (!userTicket || canBuyMore)}
 	/>
 {/snippet}
@@ -569,11 +574,7 @@
 					     the EVENT's timezone (#818): same shape as the ticket list and its
 					     modal, and same clock time as the rest of this page. -->
 					{#if userTicket}
-						<div
-							id="my-ticket"
-							role="region"
-							aria-label={ticketTitle(userTicket, m['eventPageNav.yourTicket']())}
-						>
+						<div id="my-ticket" role="region" aria-label={myTicketLabel}>
 							<MyTicket
 								ticket={userTicket}
 								eventName={event.name}

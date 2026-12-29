@@ -4,7 +4,7 @@ import {
 	apiErrorText,
 	apiPersonErrors,
 	checkPerson,
-	checkPersonList,
+	isBuyerEmail,
 	isSamePerson,
 	normalizePerson
 } from './person';
@@ -78,24 +78,16 @@ describe('isSamePerson', () => {
 	});
 });
 
-describe('checkPersonList', () => {
-	const person = (email: string) => ({ fullName: 'A', email });
-
-	it('refuses the second use of an email, ignoring case and spaces', () => {
-		expect(
-			checkPersonList([person('a@x.co'), person('b@x.co'), person(' A@X.CO ')], 'me@x.co')
-		).toEqual({ index: 2, error: 'duplicate' });
+describe('isBuyerEmail', () => {
+	it('ignores outer spaces and the case', () => {
+		expect(isBuyerEmail('  Me@X.co ', ' me@x.CO')).toBe(true);
+		expect(isBuyerEmail('you@x.co', 'me@x.co')).toBe(false);
 	});
 
-	it("refuses the buyer's own email, ignoring case and spaces", () => {
-		expect(checkPersonList([person('a@x.co'), person('  Me@X.co ')], ' me@x.CO')).toEqual({
-			index: 1,
-			error: 'is_buyer'
-		});
-	});
-
-	it('accepts different emails and ignores empty ones', () => {
-		expect(checkPersonList([person(''), person(''), person('a@x.co')], null)).toBeNull();
+	it('is false for an empty email or without a buyer email', () => {
+		expect(isBuyerEmail('', '')).toBe(false);
+		expect(isBuyerEmail(' ', null)).toBe(false);
+		expect(isBuyerEmail('me@x.co', undefined)).toBe(false);
 	});
 });
 

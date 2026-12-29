@@ -13,6 +13,8 @@ import {
 	withPerson,
 	type PersonGroup
 } from './cart-persons';
+import { EventCart } from './cart.svelte';
+import type { TierSchemaWithId } from '$lib/types/tickets';
 
 const ada = { fullName: 'Ada Lovelace', email: 'ada@example.org' };
 const bob = { fullName: 'Bob Stone', email: 'bob@example.org' };
@@ -66,13 +68,19 @@ describe('state', () => {
 	});
 
 	it('keeps typed persons at their position through toggles and quantities', () => {
-		const persons = withPerson(withPerson([], 1, ada), 2, bob);
-		const full = group({ quantity: 3, persons });
-		const down = { ...full, quantity: 1, ownTicket: false };
-		const up = { ...down, quantity: 3 };
-		expect(personAt(up.persons, 1)).toEqual(ada);
-		expect(personAt(up.persons, 2)).toEqual(bob);
-		expect(withDayMember({}, up, 2).day_member?.email).toBe(bob.email);
+		const cart = new EventCart({ remainingFor: () => undefined, eventRemaining: () => null });
+		const tier = { id: 't1', day_members_allowed: true } as TierSchemaWithId;
+		cart.setQuantity(tier, 3);
+		cart.setPerson('t1', 1, ada);
+		cart.setPerson('t1', 2, bob);
+		cart.setOwnTicket('t1', false);
+		cart.setQuantity(tier, 1);
+		cart.setQuantity(tier, 3);
+		const [group] = cart.groups;
+		expect(group.quantity).toBe(3);
+		expect(personAt(group.persons, 1)).toEqual(ada);
+		expect(personAt(group.persons, 2)).toEqual(bob);
+		expect(withDayMember({}, group, 2).day_member?.email).toBe(bob.email);
 	});
 });
 
@@ -168,6 +176,20 @@ describe('apiCartPersonErrors', () => {
 		expect(result && hasCartPersonErrors(result)).toBe(true);
 	});
 
+	it('says a general error for a missing own person on a tier without day members', () => {
+		const plain = [group({ tier: { id: 'p', day_members_allowed: false } })];
+		const result = apiCartPersonErrors(
+			{ code: 'day_member_required', tier_id: 'p', index: 0 },
+			plain
+		);
+		expect(result).toEqual({
+			byTier: {},
+			first: null,
+			general: 'name_required',
+			ownTicketHeld: null
+		});
+	});
+
 	it.each([
 		['day_member_limit', null, null, 'limit'],
 		['day_member_is_buyer', 't2', null, 'is_buyer'],
@@ -183,6 +205,30 @@ describe('apiCartPersonErrors', () => {
 			general,
 			ownTicketHeld: null
 		});
+	});
+
+	it.each([
+		['user', 'duplicate_held'],
+		['guest', 'duplicate_held_guest'],
+		[undefined, 'duplicate']
+	] as const)('says where else a server duplicate is (%s)', (holder, code) => {
+		const once = [group({ persons: [ada, bob] })];
+		const result = apiCartPersonErrors(
+			{ code: 'day_member_duplicate', tier_id: 't1', index: 1 },
+			once,
+			holder
+		);
+		expect(result?.byTier.t1[1]).toEqual({ email: code });
+	});
+
+	it('keeps the old text for an email that the cart uses twice', () => {
+		const twice = [group({ persons: [ada, bob] }), group({ persons: [ada, bob] }, 't2')];
+		const result = apiCartPersonErrors(
+			{ code: 'day_member_duplicate', tier_id: 't2', index: 1 },
+			twice,
+			'user'
+		);
+		expect(result?.byTier.t2[1]).toEqual({ email: 'duplicate' });
 	});
 
 	it('gives null for an unknown code', () => {
