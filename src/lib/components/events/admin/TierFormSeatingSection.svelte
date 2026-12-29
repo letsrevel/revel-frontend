@@ -16,8 +16,12 @@
 	interface Props {
 		seatAssignmentMode: SeatAssignmentMode;
 		maxTicketsPerUser: string;
-		/** Fixed at 1 while the tier grants a day membership (backend rule). */
-		maxTicketsLocked?: boolean;
+		/** The tier grants a day membership: explains what a limit above 1 does. */
+		grantsMembership?: boolean;
+		/** A granting tier was saved with an empty limit. */
+		limitMissing?: boolean;
+		/** Server message about the limit, or ''. */
+		limitError?: string;
 		sectorId: string | null;
 		/** Per-category prices — the single pricing mechanism for both seated modes. */
 		categoryPrices: Record<string, string>;
@@ -45,7 +49,9 @@
 	let {
 		seatAssignmentMode = $bindable(),
 		maxTicketsPerUser = $bindable(),
-		maxTicketsLocked = false,
+		grantsMembership = false,
+		limitMissing = false,
+		limitError = '',
 		sectorId = $bindable(),
 		categoryPrices = $bindable(),
 		pricingCategories,
@@ -72,6 +78,16 @@
 	);
 	const gapNames = $derived(pricingGaps.map((gap) => gap.name).join(', '));
 	const unsellableNames = $derived(unsellableZones.map((zone) => zone.name).join(', '));
+	const limitMessage = $derived(limitMissing ? m['dayMember.adminLimitRequired']() : limitError);
+	const limitDescribedBy = $derived(
+		[
+			'max-tickets-per-user-help',
+			grantsMembership ? 'max-tickets-per-user-grant-help' : '',
+			limitMessage ? 'max-tickets-per-user-error' : ''
+		]
+			.filter(Boolean)
+			.join(' ')
+	);
 	const isBestAvailable = $derived(seatAssignmentMode === 'best_available');
 
 	// Keep money inputs dot-decimal as the user types (mirrors the VAT input).
@@ -136,21 +152,24 @@
 			bind:value={maxTicketsPerUser}
 			placeholder={m['tierForm.seatingConfig.inheritFromEvent']()}
 			disabled={isPending}
-			readonly={maxTicketsLocked}
-			aria-describedby={maxTicketsLocked
-				? 'max-tickets-per-user-help max-tickets-per-user-locked'
-				: 'max-tickets-per-user-help'}
+			aria-invalid={limitMessage ? true : undefined}
+			aria-describedby={limitDescribedBy}
 		/>
 		<p id="max-tickets-per-user-help" class="mt-1 text-xs text-muted-foreground">
 			{m['tierForm.seatingConfig.maxTicketsHelp']()}
 		</p>
-		{#if maxTicketsLocked}
+		{#if grantsMembership}
 			<p
-				id="max-tickets-per-user-locked"
+				id="max-tickets-per-user-grant-help"
 				class="mt-1 text-xs text-muted-foreground"
-				data-testid="max-tickets-locked-hint"
+				data-testid="max-tickets-grant-help"
 			>
-				{m['tierForm.grants.maxLocked']()}
+				{m['dayMember.adminLimitHelp']()}
+			</p>
+		{/if}
+		{#if limitMessage}
+			<p id="max-tickets-per-user-error" class="mt-1 text-sm text-destructive" role="alert">
+				{limitMessage}
 			</p>
 		{/if}
 	</div>

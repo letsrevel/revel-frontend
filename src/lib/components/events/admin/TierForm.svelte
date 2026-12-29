@@ -38,6 +38,8 @@
 	import TierFormVatSection from './TierFormVatSection.svelte';
 	import TierFormGroupSection from './TierFormGroupSection.svelte';
 	import TierFormCheckboxesSection from './TierFormCheckboxesSection.svelte';
+	import TierFormDayMemberNotice from './TierFormDayMemberNotice.svelte';
+	import { createTierDayMembers } from './tier-day-members.svelte';
 	import { checkboxRowsFrom, checkboxesPayload, checkboxesValid } from './checkbox-draft';
 	import { buildTierPayload } from './tier-form-payload';
 	import {
@@ -68,6 +70,7 @@
 		tier: TicketTierDetailSchema | null; // null = create new
 		eventId: string;
 		organizationSlug: string;
+		organizationName?: string;
 		organizationStripeConnected: boolean;
 		/** Connected, but billing details are missing (see billingNeedsAttention). */
 		billingNeedsAttention?: boolean;
@@ -97,6 +100,7 @@
 		tier,
 		eventId,
 		organizationSlug,
+		organizationName = organizationSlug,
 		organizationStripeConnected,
 		billingNeedsAttention = false,
 		stripeEmail = '',
@@ -183,7 +187,7 @@
 	let maxTicketsPerUser = $state(seed.maxTicketsPerUser);
 	let peoplePerTicket = $state(seed.peoplePerTicket ?? 1);
 	let requireGuestNames = $state(seed.requireGuestNames ?? false);
-	// Day-membership grant ('' = none): forces max tickets to 1, bars member-only audiences.
+	// Day-membership grant ('' = none): bars member-only audiences.
 	let grantsMembershipTierId = $state(seed.grantsMembershipTierId ?? '');
 	let checkboxList = $state(checkboxRowsFrom(seed.checkboxes));
 	// Venue is read-only: the tier's own when editing, else the event's.
@@ -340,6 +344,7 @@
 				body: data
 			});
 			saveStatus = res.response?.status;
+			if (res.error) dayMembers.saveFailed(res.error);
 			if (res.error) throw markSilent(res.error);
 			return res.data;
 		},
@@ -354,6 +359,7 @@
 				body: data
 			});
 			saveStatus = res.response?.status;
+			if (res.error) dayMembers.saveFailed(res.error);
 			if (res.error) throw markSilent(res.error);
 			return res.data;
 		},
@@ -370,6 +376,15 @@
 			return res.data;
 		},
 		onSuccess: () => afterSave({ deletedId: tier?.id })
+	}));
+
+	const dayMembers = createTierDayMembers(() => ({
+		eventId,
+		accessToken,
+		grantId: grantsMembershipTierId,
+		maxTickets: maxTicketsPerUser,
+		confirmation: tier?.day_member_notice,
+		saveError: tierCreateMutation.error || tierUpdateMutation.error
 	}));
 
 	// Card + unknown rules: hold the save. Known-blocked legacy card tiers still save (J29.3).
@@ -459,6 +474,12 @@
 		}
 		vatReasonError = '';
 
+		const blockedBy = dayMembers.validate();
+		if (blockedBy) {
+			void tick().then(() => document.getElementById(blockedBy)?.focus());
+			return;
+		}
+
 		const baseData = buildTierPayload({
 			tier,
 			name,
@@ -487,6 +508,7 @@
 			seatAssignmentMode,
 			maxTicketsPerUser,
 			grantsMembershipTierId,
+			dayMemberNoticeVersion: dayMembers.version,
 			venueId,
 			sectorId,
 			allowUserCancellation,
@@ -669,7 +691,9 @@
 			<TierFormSeatingSection
 				bind:seatAssignmentMode
 				bind:maxTicketsPerUser
-				maxTicketsLocked={hasGrant(grantsMembershipTierId)}
+				grantsMembership={dayMembers.granted}
+				limitMissing={dayMembers.limitMissing}
+				limitError={dayMembers.limitServerError}
 				bind:sectorId
 				bind:categoryPrices
 				pricingCategories={sectorPricingCategories}
@@ -689,6 +713,8 @@
 				{isPending}
 			/>
 
+			<TierFormDayMemberNotice {dayMembers} {organizationName} {organizationSlug} {isPending} />
+
 			<TierFormCheckboxesSection bind:rows={checkboxList} {eventId} {isPending} />
 
 			<TierFormActions
@@ -704,12 +730,12 @@
 					!checkboxesValid(checkboxList) ||
 					(paymentMethod !== 'free' && allowUserCancellation && !refundPolicyValid)}
 				describedBy={heldBy || undefined}
-				grantInputs={{ grantId: grantsMembershipTierId, purchasableBy, maxTicketsPerUser }}
+				grantInputs={{ grantId: grantsMembershipTierId, purchasableBy }}
 				onDelete={handleDelete}
 				{onClose}
 			/>
 
-			{#if error}
+			{#if error && !dayMembers.explains(error)}
 				<TierFormErrorPanel
 					{error}
 					{saveStatus}
