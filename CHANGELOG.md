@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The checkboxes always start unticked.
   - Links in a text open in a new tab.
   - If the organizer changes a text during a checkout, the new text shows unticked and the cart stays.
+  - Staff can read the stored answers of a ticket, an RSVP and a day membership, with the texts as the person saw them.
 
 ## [2.70.0] - 2026-12-29
 

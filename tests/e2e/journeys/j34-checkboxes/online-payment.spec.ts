@@ -2,10 +2,12 @@ import type { Browser, Page } from '@playwright/test';
 import { test, expect } from '../../support/fixtures';
 import { createVerifiedUser } from '../../support/factories';
 import {
+	type Box,
 	CheckboxGroup,
 	CheckoutSheetPage,
 	createCheckboxEvent,
 	EVENT_LEGEND,
+	expectStoredAnswers,
 	heldTickets,
 	tierLegend,
 	tierSold,
@@ -84,7 +86,11 @@ function resumeButton(page: Page) {
 }
 
 /** After the payment: one active ticket and one taken place. Needs the webhook. */
-async function expectOneValidTicket(eventId: string, tierId: string, email: string): Promise<void> {
+async function expectOneValidTicket(
+	eventId: string,
+	tierId: string,
+	email: string
+): Promise<string> {
 	await expectWebhookEffect(
 		'the ticket of a checkbox checkout to become active',
 		async () => {
@@ -94,6 +100,22 @@ async function expectOneValidTicket(eventId: string, tierId: string, email: stri
 		{ timeout: 90_000 }
 	);
 	expect(await tierSold(eventId, tierId), 'no second place is held').toBe(1);
+	const [ticket] = await heldTickets(eventId, email);
+	return ticket.id;
+}
+
+/** The ticket holds the event box, the age box and the news box with these ticks. */
+async function expectTicketAnswers(
+	eventId: string,
+	ticketId: string,
+	boxes: { eventBoxes: Box[]; tierBoxes: Box[] },
+	news: boolean
+): Promise<void> {
+	await expectStoredAnswers(eventId, ticketId, [
+		{ text: boxes.eventBoxes[0].text, accepted: true },
+		{ text: boxes.tierBoxes[0].text, accepted: true },
+		{ text: boxes.tierBoxes[1].text, accepted: news }
+	]);
 }
 
 test.describe('J34 online payment with checkboxes @p1', () => {
@@ -168,17 +190,17 @@ test.describe('J34 online payment with checkboxes @p1', () => {
 		expect(requests).toHaveLength(2);
 		expect(requests[1].checkboxes).toEqual(answers(true).event);
 		expect(requests[1].items[0].checkboxes).toEqual(answers(true).tier);
-		await expectOneValidTicket(event.id, tier.id, buyer.email);
-		// TODO(be#2071 section 5): check the stored answers of this ticket with
-		// expectStoredAnswers() (support/checkboxes.ts): NEWS_TEXT accepted.
+		const ticketId = await expectOneValidTicket(event.id, tier.id, buyer.email);
+		await expectTicketAnswers(event.id, ticketId, { eventBoxes, tierBoxes }, true);
 		await openEvent(page, event.path);
 		await shot(page, testInfo, '94-online-paid');
 		await context.close();
 	});
 
 	test('"Resume Payment" pays the same reservation', async ({ browser }, testInfo) => {
-		const { event, tier, buyer, context, page, sheet, forEvent, forTier, requests } =
+		const { event, tier, eventBoxes, tierBoxes, buyer, context, page, sheet, ...rest } =
 			await arrange(browser);
+		const { forEvent, forTier, requests } = rest;
 
 		await sheet.openFromCart(tier.name);
 		await forEvent.tick(HOUSE_RULES);
@@ -191,10 +213,9 @@ test.describe('J34 online payment with checkboxes @p1', () => {
 		await resumeButton(page).click();
 		await completeStripeCheckout(page);
 
-		await expectOneValidTicket(event.id, tier.id, buyer.email);
+		const ticketId = await expectOneValidTicket(event.id, tier.id, buyer.email);
 		expect(requests, 'one reserve request in total').toHaveLength(1);
-		// TODO(be#2071 section 5): check the stored answers of this ticket (the
-		// first ones: NEWS_TEXT not accepted).
+		await expectTicketAnswers(event.id, ticketId, { eventBoxes, tierBoxes }, false);
 		await openEvent(page, event.path);
 		await shot(page, testInfo, '96-online-resume-paid');
 		await context.close();
@@ -203,10 +224,9 @@ test.describe('J34 online payment with checkboxes @p1', () => {
 	test('a failed payment step locks the boxes, and "Pay Now" tries again', async ({
 		browser
 	}, testInfo) => {
-		const { event, tier, buyer, context, page, sheet, forEvent, forTier, requests } = await arrange(
-			browser,
-			null
-		);
+		const { event, tier, eventBoxes, tierBoxes, buyer, context, page, sheet, ...rest } =
+			await arrange(browser, null);
+		const { forEvent, forTier, requests } = rest;
 		let sessionCalls = 0;
 		await page.route('**/api/events/reservations/*/checkout-session', (route) => {
 			sessionCalls += 1;
@@ -254,10 +274,10 @@ test.describe('J34 online payment with checkboxes @p1', () => {
 
 		await sheet.confirm('Pay Now');
 		await completeStripeCheckout(page);
-		await expectOneValidTicket(event.id, tier.id, buyer.email);
+		const ticketId = await expectOneValidTicket(event.id, tier.id, buyer.email);
 		expect(requests, 'no second reserve request').toHaveLength(1);
 		expect(sessionCalls).toBe(2);
-		// TODO(be#2071 section 5): check the stored answers of this ticket.
+		await expectTicketAnswers(event.id, ticketId, { eventBoxes, tierBoxes }, false);
 		await openEvent(page, event.path);
 		await shot(page, testInfo, '98-online-locked-paid');
 		await context.close();

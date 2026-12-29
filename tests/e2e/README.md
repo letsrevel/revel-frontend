@@ -50,6 +50,7 @@ shows the lower part of a dialog that scrolls. The numbers keep the journey orde
 | 30-39 | RSVP "yes" on an event without tickets, account and guest (`rsvp.spec.ts`) |
 | 40-49 | a text changes during checkout |
 | 50-59 | links in a text |
+| 70-79 | staff read the stored answers of a ticket, an RSVP and a register entry (`staff-answers.spec.ts`) |
 | 80-89 | no boxes |
 | 90-99 | online payment that the buyer leaves and resumes (`online-payment.spec.ts`) |
 

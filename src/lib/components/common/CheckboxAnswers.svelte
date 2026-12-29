@@ -5,7 +5,7 @@
 	const linkProbe = new Marked({ gfm: true });
 
 	/** Does the rendered text have a link? Raw `<a>` HTML counts too. */
-	function hasLink(text: string): boolean {
+	export function hasLink(text: string): boolean {
 		return /<a\s[^>]*href=/.test(sanitizeHtml(String(linkProbe.parse(text))));
 	}
 </script>

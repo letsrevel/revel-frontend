@@ -34,12 +34,9 @@
 		requestUnconfirmTicketPayment
 	} from '$lib/components/tickets/ticket-payment-requests';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
+	import TicketRowDialogs from '$lib/components/tickets/TicketRowDialogs.svelte';
 	import QRScannerModal from '$lib/components/tickets/QRScannerModal.svelte';
 	import CheckInDialog from '$lib/components/tickets/CheckInDialog.svelte';
-	import ReseatDialog from '$lib/components/tickets/ReseatDialog.svelte';
-	import RenameTicketHolderDialog from '$lib/components/tickets/RenameTicketHolderDialog.svelte';
-	import RefundTicketDialog from '$lib/components/tickets/RefundTicketDialog.svelte';
-	import AdminCancelTicketDialog from '$lib/components/tickets/AdminCancelTicketDialog.svelte';
 	import {
 		bannedHolderMessage,
 		warnBannedHolder
@@ -47,7 +44,6 @@
 	import { groupSizeOf, pwycPrefill } from '$lib/components/tickets/ticket-group';
 	import MakeMemberModal from '$lib/components/members/MakeMemberModal.svelte';
 	import MemberScanResultDialog from '$lib/components/members/MemberScanResultDialog.svelte';
-	import UserNoteDialog from '$lib/components/members/UserNoteDialog.svelte';
 	import CheckInWindowDialog from '$lib/components/checkin/CheckInWindowDialog.svelte';
 	import CheckedInNoteDialog from '$lib/components/checkin/CheckedInNoteDialog.svelte';
 	import { canPerformAction } from '$lib/utils/permissions';
@@ -72,10 +68,11 @@
 	// Confirmation dialogs
 	let showConfirmPaymentDialog = $state(false);
 	let ticketToConfirm = $state<AdminTicketSchema | null>(null);
-	let showReseatDialog = $state(false);
+
+	// The ticket of each row dialog (`TicketRowDialogs`); null while it is closed.
 	let ticketToReseat = $state<AdminTicketSchema | null>(null);
-	let showRenameDialog = $state(false);
 	let ticketToRename = $state<AdminTicketSchema | null>(null);
+	let ticketForAnswers = $state<AdminTicketSchema | null>(null);
 
 	// Private staff note about a ticket holder. The note is keyed on (org, user),
 	// so non-members get one too; the control exists only with `manage_members`.
@@ -331,20 +328,6 @@
 		}
 	}
 
-	/**
-	 * Open the reseat dialog for a seated ticket.
-	 */
-	function handleReseat(ticket: AdminTicketSchema) {
-		ticketToReseat = ticket;
-		showReseatDialog = true;
-	}
-
-	// Open the rename-holder dialog for a ticket.
-	function handleRenameHolder(ticket: AdminTicketSchema) {
-		ticketToRename = ticket;
-		showRenameDialog = true;
-	}
-
 	async function handleExportAttendees(): Promise<string> {
 		const response = await eventadminticketsExportAttendees({
 			path: { event_id: data.event.id },
@@ -507,9 +490,10 @@
 				onCancelTicket={cancelRefund.openCancel}
 				onBlacklist={memberAdmin.openBlacklistDialog}
 				onUnconfirmPayment={openUnconfirmPaymentDialog}
-				onReseat={handleReseat}
+				onReseat={(t) => (ticketToReseat = t)}
 				onEditNote={canManageMembers ? (t) => (ticketForNote = t) : undefined}
-				onRenameHolder={handleRenameHolder}
+				onRenameHolder={(t) => (ticketToRename = t)}
+				onShowAnswers={(t) => (ticketForAnswers = t)}
 				onRefundTicket={cancelRefund.openRefund}
 			/>
 
@@ -528,9 +512,10 @@
 				onCancelTicket={cancelRefund.openCancel}
 				onBlacklist={memberAdmin.openBlacklistDialog}
 				onUnconfirmPayment={openUnconfirmPaymentDialog}
-				onReseat={handleReseat}
+				onReseat={(t) => (ticketToReseat = t)}
 				onEditNote={canManageMembers ? (t) => (ticketForNote = t) : undefined}
-				onRenameHolder={handleRenameHolder}
+				onRenameHolder={(t) => (ticketToRename = t)}
+				onShowAnswers={(t) => (ticketForAnswers = t)}
 				onRefundTicket={cancelRefund.openRefund}
 			/>
 		{/if}
@@ -633,77 +618,22 @@
 	onScan={scanCheckIn.handleQRScan}
 />
 
-<!-- Reseat (move seat) Dialog -->
-<ReseatDialog
-	open={showReseatDialog}
-	ticket={ticketToReseat}
-	eventId={data.event.id}
-	accessToken={authStore.accessToken}
-	onClose={() => {
-		showReseatDialog = false;
-		ticketToReseat = null;
-	}}
-	onReseated={() => invalidateAll()}
-/>
-
-<!-- Private staff note editor (manage_members only) -->
-{#if canManageMembers && ticketForNote?.user?.id}
-	<UserNoteDialog
-		slug={data.event.organization.slug}
-		userId={ticketForNote.user.id}
-		displayName={staffViewDisplayName(ticketForNote.user)}
-		accessToken={authStore.accessToken}
-		onClose={() => (ticketForNote = null)}
-	/>
-{/if}
-
 <!-- Staff note returned by a successful scan check-in (read-only) -->
 <CheckedInNoteDialog note={scanCheckIn.scanNote} onClose={scanCheckIn.dismissScanNote} />
 
-<!-- Rename holder Dialog -->
-{#if ticketToRename?.id}
-	<RenameTicketHolderDialog
-		open={showRenameDialog}
-		ticketId={ticketToRename.id}
-		eventId={data.event.id}
-		currentName={ticketToRename.guest_name?.trim() ?? ''}
-		groupMembers={ticketToRename.group_members}
-		requireName={!!ticketToRename.tier?.require_guest_names}
-		accessToken={authStore.accessToken}
-		onClose={() => {
-			showRenameDialog = false;
-			ticketToRename = null;
-		}}
-		onRenamed={() => invalidateAll()}
-	/>
-{/if}
-
-<!-- Refund payment Dialog -->
-{#if cancelRefund.ticketToRefund?.id}
-	<RefundTicketDialog
-		open={cancelRefund.showRefundDialog}
-		ticketId={cancelRefund.ticketToRefund.id}
-		groupSize={groupSizeOf(cancelRefund.ticketToRefund)}
-		eventId={data.event.id}
-		accessToken={authStore.accessToken}
-		onClose={cancelRefund.closeRefund}
-		onRefunded={() => invalidateAll()}
-	/>
-{/if}
-
-<!-- Cancel paid ticket Dialog (optional refund alongside cancellation: a Stripe
-     refund online, a recorded one for offline / at-the-door, #960) -->
-{#if cancelRefund.ticketToCancelWithRefund?.id}
-	<AdminCancelTicketDialog
-		open={cancelRefund.showRefundCancelDialog}
-		ticketId={cancelRefund.ticketToCancelWithRefund.id}
-		groupSize={groupSizeOf(cancelRefund.ticketToCancelWithRefund)}
-		eventId={data.event.id}
-		accessToken={authStore.accessToken}
-		onClose={cancelRefund.closeRefundCancel}
-		onCancelled={() => invalidateAll()}
-	/>
-{/if}
+<!-- Dialogs for the ticket of one row: move seat, staff note, checkbox answers,
+     rename, refund and cancel a paid ticket -->
+<TicketRowDialogs
+	eventId={data.event.id}
+	organizationSlug={data.event.organization.slug}
+	accessToken={authStore.accessToken}
+	{canManageMembers}
+	{cancelRefund}
+	bind:ticketToReseat
+	bind:ticketToRename
+	bind:ticketForNote
+	bind:ticketForAnswers
+/>
 
 <!-- Make Member Modal -->
 <MakeMemberModal

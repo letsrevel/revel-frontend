@@ -11,6 +11,7 @@ import {
 	deleteDefaultTier,
 	type CreatedEvent
 } from './factories';
+import type { ThrowawayUser } from './factories';
 import { PERSONAS } from './personas';
 
 export const EVENT_LEGEND = 'For this event';
@@ -43,15 +44,18 @@ export interface CheckoutBody {
 
 // --- Arrange ---------------------------------------------------------------
 
-function ownerApi(): Promise<ApiClient> {
-	return ApiClient.login(PERSONAS.owner.email, PERSONAS.owner.password);
+/** The seeded owner, or the owner of a throwaway organization. */
+function ownerApi(
+	owner: ThrowawayUser | typeof PERSONAS.owner = PERSONAS.owner
+): Promise<ApiClient> {
+	return ApiClient.login(owner.email, owner.password);
 }
 
 /**
  * Fail (never skip) when the API does not give the boxes back with ids: a
  * backend without be#2071 ignores the field.
  */
-function assertStored(boxes: Box[] | undefined, sent: BoxInput[], where: string): Box[] {
+export function assertStored(boxes: Box[] | undefined, sent: BoxInput[], where: string): Box[] {
 	const message = `${where}: the API must return ${sent.length} checkboxes with ids (backend be#2071)`;
 	expect(boxes?.length ?? 0, message).toBe(sent.length);
 	const stored = boxes ?? [];
@@ -65,9 +69,10 @@ function assertStored(boxes: Box[] | undefined, sent: BoxInput[], where: string)
 export async function updateTierCheckboxes(
 	eventId: string,
 	tierId: string,
-	boxes: BoxInput[]
+	boxes: BoxInput[],
+	owner?: ThrowawayUser
 ): Promise<Box[]> {
-	const api = await ownerApi();
+	const api = await ownerApi(owner);
 	const tier = await api.put<{ checkboxes?: Box[] }>(
 		`/api/event-admin/${eventId}/ticket-tier/${tierId}`,
 		{ checkboxes: boxes }
@@ -75,8 +80,12 @@ export async function updateTierCheckboxes(
 	return assertStored(tier.checkboxes, boxes, 'Tier update');
 }
 
-export async function updateEventCheckboxes(eventId: string, boxes: BoxInput[]): Promise<Box[]> {
-	const api = await ownerApi();
+export async function updateEventCheckboxes(
+	eventId: string,
+	boxes: BoxInput[],
+	owner?: ThrowawayUser
+): Promise<Box[]> {
+	const api = await ownerApi(owner);
 	// A partial PUT: the backend writes only the sent fields. No If-Match, so no 412.
 	const event = await api.put<{ checkboxes?: Box[] }>(`/api/event-admin/${eventId}`, {
 		checkboxes: boxes
@@ -175,20 +184,22 @@ export async function tierSold(eventId: string, tierId: string): Promise<number 
 	return page.results.find((tier) => tier.id === tierId)?.quantity_sold;
 }
 
-// TODO(be#2071 section 5): call this in online-payment.spec.ts when the organizer
-// ticket detail gives `checkbox_answers`. It is planned, not built.
+/** The answers that the organizer's ticket detail gives, with their time. */
 export async function expectStoredAnswers(
 	eventId: string,
 	ticketId: string,
-	expected: Array<{ text: string; accepted: boolean }>
+	expected: Array<{ text: string; accepted: boolean }>,
+	owner?: ThrowawayUser
 ): Promise<void> {
-	const api = await ownerApi();
+	const api = await ownerApi(owner);
 	const ticket = await api.get<{
 		checkbox_answers?: Array<{ text: string; accepted: boolean }>;
+		checkbox_answered_at?: string | null;
 	}>(`/api/event-admin/${eventId}/tickets/${ticketId}`);
 	const stored = (ticket.checkbox_answers ?? []).map(({ text, accepted }) => ({ text, accepted }));
 	expect(stored).toHaveLength(expected.length);
 	expect(stored).toEqual(expect.arrayContaining(expected));
+	expect(ticket.checkbox_answered_at, 'the answers have a time').toEqual(expect.any(String));
 }
 
 // --- Page objects ----------------------------------------------------------
