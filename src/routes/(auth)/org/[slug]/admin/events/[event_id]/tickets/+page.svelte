@@ -7,7 +7,7 @@
 	import { createMutation } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { staffViewDisplayName } from '$lib/utils/user-display';
-	import { needsPaymentConfirmation, isPwycTicket } from '$lib/utils/ticket-helpers';
+	import { isPwycTicket } from '$lib/utils/ticket-helpers';
 	import { Button } from '$lib/components/ui/button';
 	import { Ticket, QrCode } from '@lucide/svelte';
 	import { eventadminticketsExportAttendees } from '$lib/api';
@@ -35,17 +35,13 @@
 	} from '$lib/components/tickets/ticket-payment-requests';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 	import TicketRowDialogs from '$lib/components/tickets/TicketRowDialogs.svelte';
-	import QRScannerModal from '$lib/components/tickets/QRScannerModal.svelte';
-	import CheckInDialog from '$lib/components/tickets/CheckInDialog.svelte';
 	import {
 		bannedHolderMessage,
 		warnBannedHolder
 	} from '$lib/components/tickets/banned-holder-warning';
 	import { groupSizeOf, pwycPrefill } from '$lib/components/tickets/ticket-group';
 	import MakeMemberModal from '$lib/components/members/MakeMemberModal.svelte';
-	import MemberScanResultDialog from '$lib/components/members/MemberScanResultDialog.svelte';
-	import CheckInWindowDialog from '$lib/components/checkin/CheckInWindowDialog.svelte';
-	import CheckedInNoteDialog from '$lib/components/checkin/CheckedInNoteDialog.svelte';
+	import EventCheckInDialogs from '$lib/components/checkin/EventCheckInDialogs.svelte';
 	import { canPerformAction } from '$lib/utils/permissions';
 	import ExportButton from '$lib/components/common/ExportButton.svelte';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
@@ -577,49 +573,8 @@
 	variant="danger"
 />
 
-<!-- Check-in Confirmation Dialog -->
-<CheckInDialog
-	isOpen={scanCheckIn.showCheckInDialog}
-	ticket={scanCheckIn.ticketToCheckIn}
-	needsPaymentConfirmation={scanCheckIn.ticketToCheckIn
-		? needsPaymentConfirmation(scanCheckIn.ticketToCheckIn)
-		: false}
-	onConfirm={scanCheckIn.submitCheckIn}
-	onCancel={scanCheckIn.closeCheckIn}
-	isLoading={scanCheckIn.checkInPending}
-	errorMessage={scanCheckIn.checkInDialogError}
-	windowWarning={scanCheckIn.checkInWindowWarning}
-	onForce={(pricePaid) => scanCheckIn.submitCheckIn(pricePaid, { force: true })}
-/>
-
-<!-- Pass or member scan refused by the check-in window: confirm to override -->
-<CheckInWindowDialog
-	open={!!scanCheckIn.windowOverride}
-	error={scanCheckIn.windowOverride?.error ?? null}
-	pending={scanCheckIn.windowOverridePending}
-	onConfirm={scanCheckIn.confirmWindowOverride}
-	onCancel={scanCheckIn.cancelWindowOverride}
-/>
-
-<!-- Membership card scanned: a REPORT, not a check-in. Opens only when the
-     backend burned nothing — the exactly-one-ticket case returns a normal
-     check-in result and never reaches here. -->
-<MemberScanResultDialog
-	report={scanCheckIn.memberReport}
-	pendingTicketId={scanCheckIn.pendingMemberTicketId}
-	onCheckInTicket={scanCheckIn.checkInMemberTicket}
-	onClose={scanCheckIn.closeMemberReport}
-/>
-
-<!-- QR Scanner Modal -->
-<QRScannerModal
-	isOpen={scanCheckIn.showQRScanner}
-	onClose={() => (scanCheckIn.showQRScanner = false)}
-	onScan={scanCheckIn.handleQRScan}
-/>
-
-<!-- Staff note returned by a successful scan check-in (read-only) -->
-<CheckedInNoteDialog note={scanCheckIn.scanNote} onClose={scanCheckIn.dismissScanNote} />
+<!-- Everything the check-in flow opens: scanner, confirm dialogs, member report, notes -->
+<EventCheckInDialogs flow={scanCheckIn} organizationName={data.organization.name} />
 
 <!-- Dialogs for the ticket of one row: move seat, staff note, checkbox answers,
      rename, refund and cancel a paid ticket -->

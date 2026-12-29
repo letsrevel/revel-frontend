@@ -4,6 +4,8 @@ import type {
 	EmailChangeErrorCode,
 	CheckInWindowCode,
 	CheckInWindowErrorSchema,
+	DayMemberCheckInErrorSchema,
+	DayMemberErrorCode,
 	ErrorDetail,
 	GuestActionErrorCode,
 	GuestActionErrorSchema,
@@ -148,6 +150,37 @@ export function isCheckInWindowError(value: unknown): value is CheckInWindowErro
 		nonEmptyString(body.opens_at) &&
 		nonEmptyString(body.closes_at) &&
 		(CHECK_IN_WINDOW_CODES as readonly unknown[]).includes(body.code)
+	);
+}
+
+/** The refusals of a check-in that staff can answer with a choice. */
+export type DayMemberCheckInCode = Extract<
+	DayMemberErrorCode,
+	'day_member_confirm_person' | 'day_member_missing' | 'day_member_not_informed'
+>;
+
+const DAY_MEMBER_CHECK_IN_CODES: readonly DayMemberCheckInCode[] = [
+	'day_member_confirm_person',
+	'day_member_missing',
+	'day_member_not_informed'
+];
+
+/**
+ * Is this the check-in 409 about the person of a day membership ticket? Keyed on
+ * `code`; an unknown code returns `false`. "Confirm this person" without a name is
+ * not answerable, so it returns `false` too and the caller shows the `detail`.
+ */
+export function isDayMemberCheckInError(
+	value: unknown
+): value is DayMemberCheckInErrorSchema & { code: DayMemberCheckInCode } {
+	const body = asRecord(value);
+	return (
+		body !== null &&
+		nonEmptyString(body.detail) &&
+		(DAY_MEMBER_CHECK_IN_CODES as readonly unknown[]).includes(body.code) &&
+		(body.code !== 'day_member_confirm_person' || nonEmptyString(body.full_name)) &&
+		(body.texts === undefined ||
+			(Array.isArray(body.texts) && body.texts.every((text) => typeof text === 'string')))
 	);
 }
 
