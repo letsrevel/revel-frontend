@@ -7,6 +7,8 @@
 	import { eventpublicdiscoveryConfirmGuestAction } from '$lib/api';
 	import { clearGuestHoldToken } from '$lib/utils/guest-hold';
 	import { handleGuestAttendanceError } from '$lib/utils/guestAttendance';
+	import { apiErrorText } from '$lib/day-member/person';
+	import { isDayMemberRefusal, type DayMemberRefusal } from './day-member-refusal';
 	import { summarizeConfirmedTickets, type TierBreakdownEntry } from './confirmation-tickets';
 
 	interface Props {
@@ -26,12 +28,28 @@
 		ticketCount?: number;
 		tierBreakdown?: TierBreakdownEntry[];
 		error?: string;
+		/** The same link fails again: offer no retry. */
+		final?: boolean;
 	}>({ success: false });
 
 	// Auto-trigger confirmation on mount
 	onMount(async () => {
 		await confirmAction();
 	});
+
+	/** The people were stored with the link, so only a daily limit can pass later. */
+	function personRefusal({ code, index }: DayMemberRefusal): typeof result {
+		const final = code !== 'day_member_limit';
+		const reason = apiErrorText(code) ?? '';
+		const place =
+			typeof index === 'number' ? m['dayMember.personNumber']({ number: index + 1 }) : null;
+		const error = place ? `${place}: ${reason}` : reason;
+		return {
+			success: false,
+			final,
+			error: final ? `${error} ${m['dayMember.startAgain']()}` : error
+		};
+	}
 
 	async function confirmAction() {
 		isLoading = true;
@@ -47,6 +65,10 @@
 			// error mapper so its detail/reason gets localized instead of being
 			// masked by the generic no-data message.
 			if (response.error) {
+				if (isDayMemberRefusal(response.error)) {
+					result = personRefusal(response.error);
+					return;
+				}
 				result = {
 					success: false,
 					error: handleGuestAttendanceError(response.error)
@@ -216,9 +238,11 @@
 			</div>
 
 			<div class="flex flex-col gap-3 sm:flex-row">
-				<Button variant="outline" onclick={handleRetry}>
-					{m['guest_attendance.retry']()}
-				</Button>
+				{#if !result.final}
+					<Button variant="outline" onclick={handleRetry}>
+						{m['guest_attendance.retry']()}
+					</Button>
+				{/if}
 				<Button onclick={() => (window.location.href = '/')}>
 					{m['guest_attendance.common_goToHomepage']()}
 				</Button>
