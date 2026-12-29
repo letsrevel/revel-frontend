@@ -48,7 +48,6 @@
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { EventCart } from '$lib/components/tickets/cart.svelte';
 	import { holdsOwnTicket } from '$lib/components/tickets/own-ticket';
-	import { ticketTitle } from '$lib/day-member/person';
 	import { viewerTiers } from '$lib/components/tickets/viewer-tiers';
 	import { cartTotal, cartTotalArgs } from '$lib/components/tickets/checkout-total';
 	import { discountApplicable } from '$lib/components/tickets/cart-discount';
@@ -124,7 +123,7 @@
 	// First user ticket (for backward compatibility)
 	const userTicket = $derived(userTickets.length > 0 ? userTickets[0] : null);
 	const myTicketLabel = $derived(
-		userTicket ? ticketTitle(userTicket, m['eventPageNav.yourTicket']()) : undefined
+		m[userTicket?.day_member ? 'dayMember.ticketForOther' : 'eventPageNav.yourTicket']()
 	);
 
 	// Buy-more eligibility (#853 fix): same read as EventActionSidebar's canPurchaseMore.

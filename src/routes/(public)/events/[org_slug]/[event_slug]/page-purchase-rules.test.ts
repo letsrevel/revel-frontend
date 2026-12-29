@@ -467,7 +467,7 @@ describe('event page purchase rules: per-person limit', () => {
 describe('event page ticket of another person (#1611)', () => {
 	beforeEach(() => eventPageNav.mockClear());
 
-	it('names the ticket region and its page nav link alike', async () => {
+	it('names the ticket region and its page nav link alike, without the name of the person', async () => {
 		const status = {
 			tickets: [
 				{
@@ -484,7 +484,7 @@ describe('event page ticket of another person (#1611)', () => {
 		};
 		await visit({ viewer: { ...user, status }, tiers: [tier('Entry')] });
 
-		const name = m['dayMember.ticketFor']({ name: 'Kim Person' });
+		const name = m['dayMember.ticketForOther']();
 		expect(screen.getByRole('region', { name })).toBeInTheDocument();
 		const props = eventPageNav.mock.calls[0][1] as { myTicketLabel?: string };
 		expect(props.myTicketLabel).toBe(name);

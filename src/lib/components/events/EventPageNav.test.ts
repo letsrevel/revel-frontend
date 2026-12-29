@@ -36,9 +36,9 @@ describe('EventPageNav', () => {
 			variant: 'desktop',
 			schedule: [{}],
 			hasMyTicket: true,
-			myTicketLabel: 'Ticket for Kim Person'
+			myTicketLabel: 'Ticket for another person'
 		});
-		expect(screen.getByRole('link', { name: 'Ticket for Kim Person' })).toHaveAttribute(
+		expect(screen.getByRole('link', { name: 'Ticket for another person' })).toHaveAttribute(
 			'href',
 			'#my-ticket'
 		);
