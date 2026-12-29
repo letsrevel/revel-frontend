@@ -116,6 +116,8 @@
 	</div>
 
 	{#if rows.length > 0}
+		<!-- One time above the rows, not in each row: it is about the "Required" switches. -->
+		<p class="text-sm">{m['checkboxes.adminConsentHint']()}</p>
 		<ol class="space-y-4">
 			{#each rows as row, index (row.key)}
 				{@const number = index + 1}

@@ -13170,6 +13170,7 @@
 		"adminText": "Texte de la case {number}",
 		"adminRequired": "Obligatoire",
 		"adminRequiredHint": "Impossible de continuer sans cocher cette case.",
+		"adminConsentHint": "Un seul sujet par case. Utilise une case obligatoire pour les règles à accepter. Un consentement, par exemple pour des photos, doit être facultatif et avoir sa propre case.",
 		"adminMoveUp": "Déplacer la case {number} vers le haut",
 		"adminMoveDown": "Déplacer la case {number} vers le bas",
 		"adminRemove": "Supprimer la case {number}",

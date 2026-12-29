@@ -101,6 +101,14 @@ describe('CheckboxListEditor', () => {
 		]);
 	});
 
+	it('says one time, when there is a row, that a consent is optional and alone', async () => {
+		const { user } = setup();
+		expect(screen.queryByText(m['checkboxes.adminConsentHint']())).toBeNull();
+		await user.click(button('Add checkbox'));
+		await user.click(button('Add checkbox'));
+		expect(screen.getAllByText(m['checkboxes.adminConsentHint']())).toHaveLength(1);
+	});
+
 	it('shows the listing hint only when asked', () => {
 		setup([], { showListingHint: true });
 		expect(screen.getByText(m['checkboxes.adminIntroTier']())).toBeInTheDocument();

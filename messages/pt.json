@@ -13218,6 +13218,7 @@
 		"adminText": "Texto da caixa {number}",
 		"adminRequired": "Obrigatória",
 		"adminRequiredHint": "Não é possível continuar sem assinalar esta caixa.",
+		"adminConsentHint": "Um só tema por caixa. Usa uma caixa obrigatória para as regras que é preciso aceitar. Um consentimento, por exemplo para fotografias, tem de ser opcional e ter a sua própria caixa.",
 		"adminMoveUp": "Mover a caixa {number} para cima",
 		"adminMoveDown": "Mover a caixa {number} para baixo",
 		"adminRemove": "Remover a caixa {number}",

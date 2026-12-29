@@ -13178,6 +13178,7 @@
 		"adminText": "Testo della casella {number}",
 		"adminRequired": "Obbligatoria",
 		"adminRequiredHint": "Senza questa spunta non si può continuare.",
+		"adminConsentHint": "Un solo argomento per casella. Usa una casella obbligatoria per le regole da accettare. Un consenso, per esempio alle foto, deve essere facoltativo e avere una casella propria.",
 		"adminMoveUp": "Sposta su la casella {number}",
 		"adminMoveDown": "Sposta giù la casella {number}",
 		"adminRemove": "Rimuovi la casella {number}",

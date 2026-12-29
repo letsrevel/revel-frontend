@@ -13168,6 +13168,7 @@
 		"adminText": "Text der Checkbox {number}",
 		"adminRequired": "Pflichtfeld",
 		"adminRequiredHint": "Ohne dieses Häkchen geht es nicht weiter.",
+		"adminConsentHint": "Ein Thema pro Checkbox. Nutze eine Pflicht-Checkbox für Regeln, die alle akzeptieren müssen. Eine Einwilligung, zum Beispiel für Fotos, muss optional sein und in einer eigenen Checkbox stehen.",
 		"adminMoveUp": "Checkbox {number} nach oben verschieben",
 		"adminMoveDown": "Checkbox {number} nach unten verschieben",
 		"adminRemove": "Checkbox {number} entfernen",

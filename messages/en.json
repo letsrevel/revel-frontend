@@ -13168,6 +13168,7 @@
 		"adminText": "Text of checkbox {number}",
 		"adminRequired": "Required",
 		"adminRequiredHint": "People cannot continue without this tick.",
+		"adminConsentHint": "One topic per checkbox. Use a required checkbox for rules people must accept. A consent, for example to photos, must be optional and must stand in its own checkbox.",
 		"adminMoveUp": "Move checkbox {number} up",
 		"adminMoveDown": "Move checkbox {number} down",
 		"adminRemove": "Remove checkbox {number}",

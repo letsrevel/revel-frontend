@@ -13168,6 +13168,7 @@
 		"adminText": "Texto de la casilla {number}",
 		"adminRequired": "Obligatoria",
 		"adminRequiredHint": "No se puede continuar sin marcar esta casilla.",
+		"adminConsentHint": "Un solo tema por casilla. Usa una casilla obligatoria para las normas que hay que aceptar. Un consentimiento, por ejemplo para fotos, debe ser opcional y tener su propia casilla.",
 		"adminMoveUp": "Subir la casilla {number}",
 		"adminMoveDown": "Bajar la casilla {number}",
 		"adminRemove": "Quitar la casilla {number}",
