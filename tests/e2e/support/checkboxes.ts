@@ -366,13 +366,32 @@ export async function addToCartAndBuy(page: Page, tierName: string, quantity = 1
 		.click();
 }
 
+/**
+ * Calls `onBody` for each POST of the page to a matching path. It uses a route
+ * that changes nothing: our API client clones its requests, and Playwright can
+ * read the body of a cloned request only when a route is active (else `null`).
+ */
+async function trackPosts(
+	page: Page,
+	path: RegExp,
+	onBody: (match: RegExpMatchArray, body: unknown) => void
+): Promise<void> {
+	await page.route(
+		(url) => path.test(url.pathname),
+		async (route) => {
+			const request = route.request();
+			const match = new URL(request.url()).pathname.match(path);
+			if (match && request.method() === 'POST') onBody(match, request.postDataJSON());
+			await route.fallback();
+		}
+	);
+}
+
 /** The bodies of the checkout requests that the page sends from now on. */
-export function trackCheckoutRequests(page: Page): CheckoutBody[] {
+export async function trackCheckoutRequests(page: Page): Promise<CheckoutBody[]> {
 	const bodies: CheckoutBody[] = [];
-	page.on('request', (request) => {
-		if (request.method() !== 'POST') return;
-		if (!/\/api\/events\/[^/]+\/checkout(\/public)?$/.test(new URL(request.url()).pathname)) return;
-		bodies.push(request.postDataJSON() as CheckoutBody);
+	await trackPosts(page, /\/api\/events\/[^/]+\/checkout(\/public)?$/, (_match, body) => {
+		bodies.push(body as CheckoutBody);
 	});
 	return bodies;
 }
@@ -383,16 +402,11 @@ export interface RsvpRequest {
 }
 
 /** The RSVP requests that the page sends from now on. */
-export function trackRsvpRequests(page: Page): RsvpRequest[] {
+export async function trackRsvpRequests(page: Page): Promise<RsvpRequest[]> {
 	const requests: RsvpRequest[] = [];
-	page.on('request', (request) => {
-		if (request.method() !== 'POST') return;
-		const match = new URL(request.url()).pathname.match(
-			/\/api\/events\/[^/]+\/rsvp\/(yes|no|maybe)(\/public)?$/
-		);
-		if (!match) return;
-		requests.push({ answer: match[1], body: request.postDataJSON() as RsvpRequest['body'] });
-	});
+	await trackPosts(page, /\/api\/events\/[^/]+\/rsvp\/(yes|no|maybe)(\/public)?$/, (match, body) =>
+		requests.push({ answer: match[1], body: body as RsvpRequest['body'] })
+	);
 	return requests;
 }
 

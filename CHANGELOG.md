@@ -19,6 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - If the organizer changes a text during a checkout, the new text shows unticked and the cart stays.
   - Staff can read the stored answers of a ticket, an RSVP and a day membership, with the texts as the person saw them.
 
+### Changed
+- A "yes" to an event without tickets now shows as "You're attending" only after the server accepted it. (#1610)
+
+### Fixed
+- A refused "yes" to an event without tickets now keeps the dialog and the note, and shows the reason. (#1610)
+- After a step back from the payment page, the event page now shows the pending ticket without a reload. (#1610)
+- In the RSVP dialog for guests, a click on an answer is no longer lost when the email field is empty or wrong. (#1610)
+- The "Log in" link in the guest checkout and in the RSVP dialog for guests is now underlined. (#1610)
+
 ## [2.70.0] - 2026-12-29
 
 ### Added

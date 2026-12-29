@@ -62,7 +62,7 @@ async function arrange(browser: Browser, ticketLimit: number | null = 1) {
 		sheet,
 		forEvent: new CheckboxGroup(sheet.dialog, EVENT_LEGEND),
 		forTier: new CheckboxGroup(sheet.dialog, tierLegend(arranged.tier.name)),
-		requests: trackCheckoutRequests(page)
+		requests: await trackCheckoutRequests(page)
 	};
 }
 
@@ -155,7 +155,8 @@ test.describe('J34 online payment with checkboxes @p1', () => {
 		await page.locator('body[data-hydrated="true"]').waitFor({ state: 'attached' });
 
 		// Playwright starts Chromium without the back/forward cache, so this is a new
-		// page with the pending ticket. The cached page, where the sheet is still open
+		// load of the cached document. It must show the pending ticket by itself:
+		// no reload from here to the cancel. The cached page, where the sheet is still open
 		// with locked boxes, is covered by cart-purchase-flow.checkboxes.svelte.test.ts.
 		await expect(resumeButton(page).first()).toBeVisible({ timeout: 20_000 });
 		await shot(page, testInfo, '91-online-back-from-stripe');
@@ -163,7 +164,6 @@ test.describe('J34 online payment with checkboxes @p1', () => {
 		expect(requests[0].checkboxes).toEqual(answers(false).event);
 		expect(requests[0].items[0].checkboxes).toEqual(answers(false).tier);
 
-		await openEvent(page, event.path);
 		await page
 			.getByRole('button', { name: 'View Ticket', exact: true })
 			.filter({ visible: true })

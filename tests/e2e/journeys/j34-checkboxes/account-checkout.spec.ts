@@ -56,7 +56,7 @@ test.describe('J34 account checkout with checkboxes @p1', () => {
 	}, testInfo) => {
 		const { event, tier, eventBoxes, tierBoxes } = await createCheckboxEvent(TWO_AND_TWO);
 		const { context, page } = await openBuyerPage(browser, event.path);
-		const requests = trackCheckoutRequests(page);
+		const requests = await trackCheckoutRequests(page);
 		const sheet = new CheckoutSheetPage(page);
 		const forEvent = new CheckboxGroup(sheet.dialog, EVENT_LEGEND);
 		const forTier = new CheckboxGroup(sheet.dialog, tierLegend(tier.name));
@@ -115,7 +115,7 @@ test.describe('J34 account checkout with checkboxes @p1', () => {
 			event: { require_ticket_names: true }
 		});
 		const { context, page } = await openBuyerPage(browser, event.path);
-		const requests = trackCheckoutRequests(page);
+		const requests = await trackCheckoutRequests(page);
 		const sheet = new CheckoutSheetPage(page);
 		const forEvent = new CheckboxGroup(sheet.dialog, EVENT_LEGEND);
 		const forTier = new CheckboxGroup(sheet.dialog, tierLegend(tier.name));
@@ -243,7 +243,7 @@ test.describe('J34 account checkout with checkboxes @p1', () => {
 	}, testInfo) => {
 		const { event, tier } = await createCheckboxEvent({});
 		const { context, page } = await openBuyerPage(browser, event.path);
-		const requests = trackCheckoutRequests(page);
+		const requests = await trackCheckoutRequests(page);
 		const sheet = new CheckoutSheetPage(page);
 		await expect(page.getByRole('group', { name: `Quantity for ${tier.name}` })).toBeVisible();
 		await shot(page, testInfo, '80-no-boxes-event-page');
@@ -265,7 +265,7 @@ test.describe('J34 account checkout with checkboxes @p1', () => {
 	}, testInfo) => {
 		const { event, tier } = await createCheckboxEvent({ event: { require_ticket_names: true } });
 		const { context, page } = await openBuyerPage(browser, event.path);
-		const requests = trackCheckoutRequests(page);
+		const requests = await trackCheckoutRequests(page);
 		const sheet = new CheckoutSheetPage(page);
 
 		await sheet.openFromCart(tier.name);

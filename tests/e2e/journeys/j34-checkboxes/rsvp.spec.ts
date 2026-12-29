@@ -61,7 +61,7 @@ test.describe('J34 RSVP with checkboxes @p1', () => {
 		await authenticateContext(context, attendee);
 		const page = await context.newPage();
 		await openAttendeePage(page, event.path);
-		const requests = trackRsvpRequests(page);
+		const requests = await trackRsvpRequests(page);
 		const dialog = page.getByRole('dialog', { name: BOXES_TITLE });
 		const group = new CheckboxGroup(dialog, EVENT_LEGEND);
 		const confirm = dialog.getByRole('button', { name: 'RSVP Yes', exact: true });
@@ -87,7 +87,7 @@ test.describe('J34 RSVP with checkboxes @p1', () => {
 		await confirm.click();
 		expect((await saved).ok()).toBe(true);
 		await expect(dialog).toBeHidden();
-		await expect(page.getByRole('status').filter({ hasText: "You're going to" })).toBeVisible();
+		await expect(page.getByRole('status').filter({ hasText: "You're attending" })).toBeVisible();
 		await shot(page, testInfo, '33-rsvp-success');
 
 		expect(requests).toEqual([
@@ -113,7 +113,7 @@ test.describe('J34 RSVP with checkboxes @p1', () => {
 		await authenticateContext(context, attendee);
 		const page = await context.newPage();
 		await openAttendeePage(page, event.path);
-		const requests = trackRsvpRequests(page);
+		const requests = await trackRsvpRequests(page);
 		const dialog = page.getByRole('dialog', { name: NOTE_TITLE });
 		const note = dialog.getByLabel(NOTE_LABEL);
 		const group = new CheckboxGroup(dialog, EVENT_LEGEND);
@@ -166,7 +166,7 @@ test.describe('J34 RSVP with checkboxes @p1', () => {
 		});
 		const email = uniqueEmail('CheckboxRsvp');
 		await gotoHydrated(page, event.path);
-		const requests = trackRsvpRequests(page);
+		const requests = await trackRsvpRequests(page);
 		await page.getByRole('button', { name: 'Submit RSVP' }).click();
 
 		const dialog = page.getByRole('dialog', { name: 'RSVP without an account' });

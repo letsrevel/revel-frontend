@@ -42,7 +42,7 @@ test.describe('J34 guest checkout with checkboxes @p1', () => {
 		});
 		const email = uniqueEmail('CheckboxGuest');
 		await gotoHydrated(page, event.path);
-		const requests = trackCheckoutRequests(page);
+		const requests = await trackCheckoutRequests(page);
 		const sheet = new CheckoutSheetPage(page);
 		const forEvent = new CheckboxGroup(sheet.dialog, EVENT_LEGEND);
 		const forTier = new CheckboxGroup(sheet.dialog, tierLegend(tier.name));

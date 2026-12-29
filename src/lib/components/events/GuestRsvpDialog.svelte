@@ -139,9 +139,11 @@
 		}
 	}
 
-	// Handle input blur for validation
-	function handleBlur(field: keyof GuestRsvpData) {
-		validateField(field);
+	// An empty field is reported at submit only. An error that appears on the blur
+	// moves the form, and the click that caused the blur then misses its target.
+	function handleBlur(field: 'email' | 'first_name' | 'last_name') {
+		if (formData[field].trim()) validateField(field);
+		else fieldErrors[field] = '';
 	}
 
 	// Validate entire form
@@ -373,18 +375,22 @@
 							placeholder={m['guest_attendance.email_placeholder']()}
 							disabled={isSubmitting}
 							aria-invalid={fieldErrors.email ? 'true' : 'false'}
-							aria-describedby={fieldErrors.email ? 'email-error email-hint' : 'email-hint'}
+							aria-describedby={fieldErrors.email ? 'email-error' : 'email-hint'}
 							autocomplete="email"
 							required
 						/>
-						<p id="email-hint" class="text-xs text-muted-foreground">
-							{m['guest_attendance.email_hint']()}
-						</p>
-						{#if fieldErrors.email}
-							<p id="email-error" class="text-sm text-destructive" role="alert">
-								{fieldErrors.email}
-							</p>
-						{/if}
+						<!-- One line for both, so that an error does not move the form. -->
+						<div class="min-h-5">
+							{#if fieldErrors.email}
+								<p id="email-error" class="text-sm text-destructive" role="alert">
+									{fieldErrors.email}
+								</p>
+							{:else}
+								<p id="email-hint" class="text-xs text-muted-foreground">
+									{m['guest_attendance.email_hint']()}
+								</p>
+							{/if}
+						</div>
 					</div>
 
 					<!-- First Name and Last Name (side by side on larger screens) -->
@@ -548,7 +554,7 @@
 					<p>
 						{orLoginParts.before}{#if orLoginParts.link}<!-- eslint-disable svelte/no-navigation-without-resolve -- loginHref() wraps resolve(); it only appends the query --><a
 								href={plainLoginHref}
-								class="text-primary hover:underline"
+								class="text-primary underline"
 							>
 								{orLoginParts.link}
 							</a><!-- eslint-enable svelte/no-navigation-without-resolve -->{/if}{orLoginParts.after}
