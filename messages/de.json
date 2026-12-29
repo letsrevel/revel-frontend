@@ -13241,7 +13241,7 @@
 		"errorEmailInvalid": "Gib eine gültige E-Mail-Adresse ein.",
 		"errorDuplicate": "Diese E-Mail-Adresse steht schon auf einem anderen Ticket. Jede Person braucht eine eigene E-Mail-Adresse.",
 		"errorDuplicateHeld": "Du hast schon ein Ticket für diese Person. Wenn es noch nicht bezahlt ist, bezahle oder storniere es zuerst.",
-		"errorDuplicateHeldGuest": "Diese E-Mail-Adresse steht schon auf einem Ticket, das du reserviert hast. Stell die Tickets wieder so ein wie bei dieser Bestellung und bezahle sie, oder versuch es erneut, wenn die Reservierung endet.",
+		"errorDuplicateHeldGuest": "Diese E-Mail-Adresse steht schon auf einem anderen deiner Tickets für dieses Event. Wenn das Ticket noch nicht bezahlt ist, stell deine Tickets wieder so ein wie bei dieser Bestellung und bezahle sie, oder versuch es erneut, wenn die Reservierung endet.",
 		"showMyTickets": "Meine Tickets anzeigen",
 		"errorIsBuyer": "Das ist deine eigene E-Mail-Adresse. Gib die E-Mail-Adresse der anderen Person ein.",
 		"errorDeclined": "Diese Person hat ihre Daten gelöscht. Trage eine andere Person ein.",

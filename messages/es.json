@@ -13241,7 +13241,7 @@
 		"errorEmailInvalid": "Introduce una dirección de correo válida.",
 		"errorDuplicate": "Este correo ya está en otra entrada. Cada persona necesita su propio correo.",
 		"errorDuplicateHeld": "Ya tienes una entrada para esta persona. Si aún no está pagada, págala o cancélala primero.",
-		"errorDuplicateHeldGuest": "Este correo ya está en una entrada que reservaste. Vuelve a poner las entradas como en ese pedido para pagarla, o inténtalo de nuevo cuando termine la reserva.",
+		"errorDuplicateHeldGuest": "Este correo ya está en otra de tus entradas para este evento. Si esa entrada aún no está pagada, vuelve a poner tus entradas como en ese pedido para pagarla, o inténtalo de nuevo cuando termine la reserva.",
 		"showMyTickets": "Ver mis entradas",
 		"errorIsBuyer": "Este es tu propio correo. Introduce el correo de la otra persona.",
 		"errorDeclined": "Esta persona ha eliminado sus datos. Introduce otra persona.",

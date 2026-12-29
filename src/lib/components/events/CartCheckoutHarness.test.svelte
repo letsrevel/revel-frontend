@@ -21,7 +21,7 @@
 		/** Spies for the buyer's ticket window. */
 		refreshUserStatus?: () => Promise<void>;
 		setShowMyTicketModal?: (open: boolean) => void;
-		hasTickets?: () => boolean;
+		refreshHasTickets?: () => Promise<boolean | null>;
 		onReady: (api: ReturnType<typeof setup>) => void;
 	}
 
@@ -56,7 +56,7 @@
 			getTicketHolderDefaultName: () => 'Ada',
 			refreshUserStatus: props.refreshUserStatus ?? (async () => undefined),
 			setShowMyTicketModal: props.setShowMyTicketModal ?? noop,
-			hasTickets: props.hasTickets ?? (() => true),
+			refreshHasTickets: props.refreshHasTickets ?? (async () => true),
 			onCheckboxesReloaded: (loaded) => applyLoadedCheckboxes(event, tiers, loaded)
 		});
 		const tickets = createCheckoutController({

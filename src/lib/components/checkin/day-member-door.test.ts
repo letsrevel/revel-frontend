@@ -104,10 +104,9 @@ describe('DayMemberCheckInDialog', () => {
 		expect(screen.queryByText(/makes you a day member/)).not.toBeInTheDocument();
 	});
 
-	it('does not promise a membership when the ban standing is unknown', () => {
+	it('still says what staff must tell the person when the ban standing is unknown', () => {
 		openQuestion('day_member_confirm_person', { person: { banned: undefined } });
-		expect(screen.getByRole('dialog')).toHaveTextContent('You can still check this person in.');
-		expect(screen.queryByText(/makes you a day member/)).not.toBeInTheDocument();
+		expect(screen.getByText(/makes you a day member/)).toBeInTheDocument();
 	});
 
 	it('cannot be closed while the request runs, and announces a failure', async () => {

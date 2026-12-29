@@ -16,6 +16,14 @@ export interface CheckInQuestion<E extends CheckInRefusal = CheckInRefusal> {
 	successMessage: (name: string) => string;
 }
 
+/** A person that was loaded after the refusal is shown now, so it counts as seen. */
+function withShownPerson(question: CheckInQuestion): CheckInQuestion {
+	const { attempt, error } = question;
+	const person = error instanceof DayMemberCheckInError ? error.person : undefined;
+	if (!person) return question;
+	return { ...question, attempt: { ...attempt, preview: { ...attempt.preview, person } } };
+}
+
 interface Options {
 	/** Send the check-in; rejects with a refusal or a failure. */
 	send: (attempt: CheckInAttempt) => Promise<unknown>;
@@ -36,7 +44,7 @@ export function createCheckInQuestion(opts: Options) {
 
 	function ask(question: CheckInQuestion): void {
 		failure = null;
-		current = question;
+		current = withShownPerson(question);
 	}
 
 	async function answer(choice: CheckInChoices): Promise<void> {
@@ -54,7 +62,7 @@ export function createCheckInQuestion(opts: Options) {
 				err instanceof CheckInWindowError && asked.error instanceof CheckInWindowError;
 			if (isCheckInRefusal(err) && !sameWindow) {
 				// The next question about the same ticket: keep what staff chose so far.
-				current = { ...asked, attempt, error: err };
+				current = withShownPerson({ ...asked, attempt, error: err });
 			} else if (asked.error instanceof DayMemberCheckInError) {
 				// Staff can try again: the dialog stays open and shows the reason.
 				failure = checkInScanFailureMessage(err);

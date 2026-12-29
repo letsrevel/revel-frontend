@@ -60,8 +60,8 @@ export interface CartPurchaseFlowDeps {
 	getInitialDiscountCode: () => string;
 	getTicketHolderDefaultName: () => string;
 	refreshUserStatus: () => Promise<void>;
-	/** False when the ticket window would have nothing to show. */
-	hasTickets: () => boolean;
+	/** Reads the tickets again: has the buyer any? `null` when the request failed. */
+	refreshHasTickets: () => Promise<boolean | null>;
 	setShowMyTicketModal: (open: boolean) => void;
 	/** The boxes were loaded again: update the page's copies of the event and tiers. */
 	onCheckboxesReloaded: (loaded: EventCheckboxes) => void;
@@ -206,9 +206,13 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 
 	/** To pay or cancel the held payment. The page can be older than it: refresh first. */
 	async function showMyTickets(): Promise<void> {
-		await deps.refreshUserStatus();
+		const hasTickets = await deps.refreshHasTickets();
+		if (hasTickets === null) {
+			toast.error(m['dayMember.errorTitle'](), { description: m['dayMember.errorBody']() });
+			return;
+		}
 		// The held tickets are gone: drop the refusal, so that the buyer can pay again.
-		if (!deps.hasTickets()) return persons.reset();
+		if (!hasTickets) return persons.reset();
 		showCheckoutSheet = false;
 		deps.setShowMyTicketModal(true);
 	}

@@ -13241,7 +13241,7 @@
 		"errorEmailInvalid": "Enter a valid email address.",
 		"errorDuplicate": "This email is already on another ticket. Each person needs their own email.",
 		"errorDuplicateHeld": "You already have a ticket for this person. If it is not paid yet, pay for it or cancel it first.",
-		"errorDuplicateHeldGuest": "This email is already on a ticket that you reserved. Set the tickets back to that order to pay for it, or try again when the reservation ends.",
+		"errorDuplicateHeldGuest": "This email is already on another of your tickets for this event. If that ticket is not paid yet, set your tickets back to that order to pay for it, or try again when the reservation ends.",
 		"showMyTickets": "Show my tickets",
 		"errorIsBuyer": "This is your own email. Enter the email of the other person.",
 		"errorDeclined": "This person deleted their data. Enter another person.",

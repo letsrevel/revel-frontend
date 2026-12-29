@@ -13291,7 +13291,7 @@
 		"errorEmailInvalid": "Introduz um endereço de e-mail válido.",
 		"errorDuplicate": "Este e-mail já está noutro bilhete. Cada pessoa precisa do seu próprio e-mail.",
 		"errorDuplicateHeld": "Já tens um bilhete para esta pessoa. Se ainda não estiver pago, paga-o ou cancela-o primeiro.",
-		"errorDuplicateHeldGuest": "Este e-mail já está num bilhete que reservaste. Volta a pôr os bilhetes como nessa encomenda para o pagar, ou tenta novamente quando a reserva terminar.",
+		"errorDuplicateHeldGuest": "Este e-mail já está noutro dos teus bilhetes para este evento. Se esse bilhete ainda não estiver pago, volta a pôr os teus bilhetes como nessa encomenda para o pagar, ou tenta novamente quando a reserva terminar.",
 		"showMyTickets": "Mostrar os meus bilhetes",
 		"errorIsBuyer": "Este é o teu próprio e-mail. Introduz o e-mail da outra pessoa.",
 		"errorDeclined": "Esta pessoa eliminou os dados dela. Introduz outra pessoa.",

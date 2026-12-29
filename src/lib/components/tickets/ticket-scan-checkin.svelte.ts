@@ -51,6 +51,13 @@ interface Options {
  * Instantiate once at component init — it uses runes — and bind the dialogs in
  * the page template to the returned accessors.
  */
+/** Any dialog of the page, also one that this flow does not own; one that fades out does not count. */
+function otherDialogOpen(): boolean {
+	return !!document.querySelector(
+		':is([role="dialog"], [role="alertdialog"]):not([data-state="closed"])'
+	);
+}
+
 export function createTicketScanCheckIn(opts: Options) {
 	let showQRScanner = $state(false);
 	let showCheckInDialog = $state(false);
@@ -326,6 +333,7 @@ export function createTicketScanCheckIn(opts: Options) {
 		const response = await fetchDoorTicket(target(), row.id).catch(() => null);
 		rowLookupPending = false;
 		if (token !== lookupToken || showQRScanner || promptSlotTaken() || memberReport) return;
+		if (otherDialogOpen()) return;
 		if (!response?.data || response.error) {
 			const reason = lookupFailureMessage(response?.response?.status, response?.error);
 			toast.error(reason ?? m['eventTicketsAdmin.checkInError']());

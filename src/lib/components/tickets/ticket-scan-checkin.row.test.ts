@@ -162,6 +162,19 @@ describe('check-in from a list row', () => {
 		expect(flow.ticketToCheckIn).toBeNull();
 	});
 
+	it('does not open over another dialog of the page', async () => {
+		const respond = holdLookup();
+		const flow = make();
+		void flow.openCheckInFromRow(row());
+		const other = document.createElement('div');
+		other.setAttribute('role', 'dialog');
+		document.body.append(other);
+		respond(detail());
+		await flush();
+		other.remove();
+		expect(flow.showCheckInDialog).toBe(false);
+	});
+
 	it('does not replace the dialog of another ticket', async () => {
 		const respond = holdLookup();
 		const flow = make();
@@ -194,6 +207,25 @@ describe('409 confirm_person without a preview', () => {
 		flow.submitCheckIn();
 		await flush();
 		expect(flow.personQuestion?.error.person?.banned).toBe(true);
+	});
+
+	it('does not warn a second time about what the question showed', async () => {
+		const similar = { ...waiting, name_check: true };
+		getTicket.mockResolvedValue(detail({ day_member: similar }));
+		answers(confirmPerson, {
+			data: { ...ticket(), status: 'checked_in', day_member: { ...similar, state: 'checked_in' } },
+			response: { status: 200 }
+		});
+		const flow = make();
+		flow.openCheckIn(ticket({ day_member: null }) as never);
+		flow.submitCheckIn();
+		await flush();
+		expect(flow.personQuestion?.attempt.preview?.person?.name_check).toBe(true);
+		flow.confirmPerson();
+		await flush();
+		expect(flow.personQuestion).toBeNull();
+		expect(flow.scanNote).toBeNull();
+		expect(warn).not.toHaveBeenCalled();
 	});
 
 	it('keeps the standing unknown when that lookup fails', async () => {

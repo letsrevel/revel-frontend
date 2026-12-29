@@ -13251,7 +13251,7 @@
 		"errorEmailInvalid": "Inserisci un indirizzo email valido.",
 		"errorDuplicate": "Questa email è già su un altro biglietto. Ogni persona deve avere la propria email.",
 		"errorDuplicateHeld": "Hai già un biglietto per questa persona. Se non è ancora pagato, pagalo o annullalo prima.",
-		"errorDuplicateHeldGuest": "Questa email è già su un biglietto che hai prenotato. Reimposta i biglietti come in quell'ordine per pagarlo, o riprova quando la prenotazione scade.",
+		"errorDuplicateHeldGuest": "Questa email è già su un altro dei tuoi biglietti per questo evento. Se quel biglietto non è ancora pagato, reimposta i biglietti come in quell'ordine per pagarlo, o riprova quando la prenotazione scade.",
 		"showMyTickets": "Mostra i miei biglietti",
 		"errorIsBuyer": "Questa è la tua email. Inserisci l'email dell'altra persona.",
 		"errorDeclined": "Questa persona ha eliminato i suoi dati. Inserisci un'altra persona.",

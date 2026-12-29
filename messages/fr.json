@@ -13243,7 +13243,7 @@
 		"errorEmailInvalid": "Saisis une adresse e-mail valide.",
 		"errorDuplicate": "Cet e-mail figure déjà sur un autre billet. Chaque personne a besoin de son propre e-mail.",
 		"errorDuplicateHeld": "Tu as déjà un billet pour cette personne. S'il n'est pas encore payé, paie-le ou annule-le d'abord.",
-		"errorDuplicateHeldGuest": "Cet e-mail est déjà sur un billet que tu as réservé. Remets les billets comme dans cette commande pour le payer, ou réessaie à la fin de la réservation.",
+		"errorDuplicateHeldGuest": "Cet e-mail est déjà sur un autre de tes billets pour cet événement. Si ce billet n'est pas encore payé, remets tes billets comme dans cette commande pour le payer, ou réessaie à la fin de la réservation.",
 		"showMyTickets": "Afficher mes billets",
 		"errorIsBuyer": "C'est ton propre e-mail. Saisis l'e-mail de l'autre personne.",
 		"errorDeclined": "Cette personne a supprimé ses données. Saisis une autre personne.",

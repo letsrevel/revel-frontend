@@ -67,7 +67,7 @@ interface Setup {
 	requireTicketNames?: boolean;
 	refreshUserStatus?: () => Promise<void>;
 	setShowMyTicketModal?: (open: boolean) => void;
-	hasTickets?: () => boolean;
+	refreshHasTickets?: () => Promise<boolean | null>;
 }
 
 function renderHarness({ isAuthenticated = true, tiers = [tier()], ...rest }: Setup): HarnessApi {
@@ -441,7 +441,7 @@ describe.each([
 		const calls: string[] = [];
 		const user = userEvent.setup();
 		const api = await refusedAsHeld(user, {
-			refreshUserStatus: async () => void calls.push('refresh'),
+			refreshHasTickets: async () => (calls.push('refresh'), true),
 			setShowMyTicketModal: (open) => void calls.push(`window ${open}`)
 		});
 		if (!isAuthenticated) {
@@ -465,14 +465,9 @@ describe.each([
 
 	it.runIf(isAuthenticated)('opens no empty ticket window', async () => {
 		const open = vi.fn();
-		const refresh = vi.fn(async () => undefined);
+		const refresh = vi.fn(async () => false);
 		const user = userEvent.setup();
-		await refusedAsHeld(user, {
-			refreshUserStatus: refresh,
-			setShowMyTicketModal: open,
-			hasTickets: () => false
-		});
-		refresh.mockClear();
+		await refusedAsHeld(user, { refreshHasTickets: refresh, setShowMyTicketModal: open });
 		await user.click(screen.getByRole('button', { name: m['dayMember.showMyTickets']() }));
 		await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
 		expect(open).not.toHaveBeenCalled();
@@ -480,6 +475,21 @@ describe.each([
 		// The held ticket is gone: the buyer can pay again.
 		await waitFor(() => expect(showTickets()).not.toBeInTheDocument());
 		expect(emailOf(2)).not.toHaveAttribute('aria-invalid');
+	});
+
+	it.runIf(isAuthenticated)('keeps the refusal when the tickets cannot be read', async () => {
+		const open = vi.fn();
+		const user = userEvent.setup();
+		await refusedAsHeld(user, {
+			refreshHasTickets: async () => null,
+			setShowMyTicketModal: open
+		});
+		toast.error.mockClear();
+		await user.click(screen.getByRole('button', { name: m['dayMember.showMyTickets']() }));
+		await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+		expect(open).not.toHaveBeenCalled();
+		expect(showTickets()).toBeInTheDocument();
+		expect(emailOf(2)).toHaveAttribute('aria-invalid', 'true');
 	});
 
 	it('drops the message when the email changes', async () => {

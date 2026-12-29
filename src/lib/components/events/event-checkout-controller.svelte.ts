@@ -79,6 +79,11 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 		await fetchUserStatus();
 	}
 
+	/** Refresh, then: does the user have tickets? `null` when the request failed. */
+	async function refreshHasTickets(): Promise<boolean | null> {
+		return (await fetchUserStatus()) && getUserTickets().length > 0;
+	}
+
 	/**
 	 * Refresh the status after a resume, a cancel or a step back from the payment
 	 * page, and release the held reservation when no online payment is pending any more. With one left, the
@@ -176,6 +181,7 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 
 	return {
 		refreshUserStatus,
+		refreshHasTickets,
 		refreshAndRelease,
 		resumePaymentMutation,
 		cancelReservationMutation,

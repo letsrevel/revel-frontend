@@ -266,6 +266,7 @@
 	// Ticket checkout controller — pending-ticket resume/cancel only (purchasing is the cart below).
 	const {
 		refreshUserStatus,
+		refreshHasTickets,
 		refreshAndRelease,
 		resumePaymentMutation,
 		cancelReservationMutation,
@@ -341,7 +342,7 @@
 		getInitialDiscountCode: () => initialDiscountCode,
 		getTicketHolderDefaultName: () => ticketHolderDefaultName,
 		refreshUserStatus,
-		hasTickets: () => userTickets.length > 0,
+		refreshHasTickets,
 		setShowMyTicketModal: (open) => {
 			showMyTicketModal = open;
 		},
