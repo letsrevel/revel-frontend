@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tick } from 'svelte';
 import Harness from './RefreshOnReturnHarness.test.svelte';
 
-const refresh = vi.fn(async () => {});
+const refresh = vi.fn().mockResolvedValue(undefined);
 
 /** The document came with this navigation type. */
 function loadedBy(type: string, name = window.location.href): void {
