@@ -36,8 +36,6 @@
 		totalTickets?: number;
 		/** Callback to open the full ticket modal */
 		onViewAllTickets?: () => void;
-		/** Called after the person of the ticket changed — parent should refresh data. */
-		onPersonChanged?: () => void;
 	}
 
 	const {
@@ -49,8 +47,7 @@
 		onResumePayment,
 		isResumingPayment = false,
 		totalTickets = 1,
-		onViewAllTickets,
-		onPersonChanged
+		onViewAllTickets
 	}: Props = $props();
 
 	const entryWindow = $derived(tierEntryWindow(ticket.tier, timezone));
@@ -192,9 +189,7 @@
 		</div>
 
 		{#if ticket.day_member}
-			{#key ticket.id}
-				<TicketPersonPanel {ticket} onChanged={onPersonChanged} />
-			{/key}
+			<TicketPersonPanel dayMember={ticket.day_member} />
 		{/if}
 
 		<!-- Ticket Holder & Seat Info -->

@@ -86,7 +86,7 @@ export function loginHrefFor(
 // a single-use secret into a login URL. Not listed on purpose: `member-invite` and
 // `ownership-transfer/offer`, where the visitor signs in and comes back to the invitation.
 const AUTH_FLOW_PATH =
-	/^\/(login|register|logout|password-reset|verify|unsubscribe|day-member-pass|day-member-tickets|account\/confirm-email-change|account\/email-change-revert|account\/confirm-deletion|org\/[^/]+\/verify-contact-email|events\/confirm-action|ownership-transfer\/(?:confirm|cancel)|auth\/callback|auth\/oidc\/confirm|impersonate)(\/|$)/;
+	/^\/(login|register|logout|password-reset|verify|unsubscribe|day-member-pass|account\/confirm-email-change|account\/email-change-revert|account\/confirm-deletion|org\/[^/]+\/verify-contact-email|events\/confirm-action|ownership-transfer\/(?:confirm|cancel)|auth\/callback|auth\/oidc\/confirm|impersonate)(\/|$)/;
 
 /**
  * The header/nav "Log in" link. Returns to the current page, except:

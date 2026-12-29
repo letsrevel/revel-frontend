@@ -6,7 +6,7 @@ import DayMemberStateBadge from './DayMemberStateBadge.svelte';
 describe('DayMemberStateBadge', () => {
 	it.each([
 		['waiting', () => m['dayMember.stateWaiting']()],
-		['needs_person', () => m['dayMember.stateNeedsPerson']()],
+		['deleted', () => m['dayMember.stateDeleted']()],
 		['checked_in', () => m['dayMember.stateCheckedIn']()],
 		['cancelled', () => m['dayMember.stateCancelled']()]
 	])('names %s', (state, label) => {

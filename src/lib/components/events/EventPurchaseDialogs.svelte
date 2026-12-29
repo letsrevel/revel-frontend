@@ -103,7 +103,6 @@
 			await refreshUserStatus();
 			queryClient.invalidateQueries({ queryKey: ['event-status', event.id] });
 		}}
-		onPersonChanged={refreshUserStatus}
 	/>
 {/if}
 

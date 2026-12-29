@@ -55,8 +55,6 @@
 		onTicketCancelled?: () => void;
 		/** Called after the ticket holder name is changed — parent should refresh data. */
 		onTicketRenamed?: () => void;
-		/** Called after the person of a ticket changed — parent should refresh data. */
-		onPersonChanged?: () => void;
 	}
 
 	let {
@@ -71,8 +69,7 @@
 		onCancelReservation,
 		isCancellingReservation = false,
 		onTicketCancelled,
-		onTicketRenamed,
-		onPersonChanged
+		onTicketRenamed
 	}: Props = $props();
 
 	// Ordering only (never hides a rail): Google badge first on Android.
@@ -406,9 +403,7 @@
 				</div>
 
 				{#if ticket.day_member}
-					{#key ticket.id}
-						<TicketPersonPanel {ticket} onChanged={onPersonChanged} />
-					{/key}
+					<TicketPersonPanel dayMember={ticket.day_member} />
 				{/if}
 
 				<!-- Ticket Holder & Seat Info -->

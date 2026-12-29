@@ -5,7 +5,6 @@ import {
 	apiPersonErrors,
 	checkPerson,
 	isBuyerEmail,
-	isSamePerson,
 	normalizePerson
 } from './person';
 
@@ -56,28 +55,6 @@ describe('checkPerson', () => {
 	});
 });
 
-describe('isSamePerson', () => {
-	it('ignores outer spaces, the apostrophe shape and the case of the email', () => {
-		expect(
-			isSamePerson(
-				{ fullName: ' O’Brien ', email: ' A@B.co ' },
-				{ fullName: "O'Brien", email: 'a@b.co' }
-			)
-		).toBe(true);
-	});
-
-	it.each([
-		{ fullName: 'ada Lovelace', email: 'ada@example.com' },
-		{ fullName: 'Ada Lovelace', email: 'eda@example.com' }
-	])('sees a change in %o', (person) => {
-		expect(isSamePerson(person, ok)).toBe(false);
-	});
-
-	it('is false for a ticket without a person', () => {
-		expect(isSamePerson({ fullName: '', email: '' }, { fullName: null, email: null })).toBe(false);
-	});
-});
-
 describe('isBuyerEmail', () => {
 	it('ignores outer spaces and the case', () => {
 		expect(isBuyerEmail('  Me@X.co ', ' me@x.CO')).toBe(true);
@@ -98,6 +75,7 @@ describe('API codes', () => {
 		['day_member_duplicate', 'email', () => m['dayMember.errorDuplicate']()],
 		['day_member_is_buyer', 'email', () => m['dayMember.errorIsBuyer']()],
 		['day_member_declined', 'email', () => m['dayMember.errorDeclined']()],
+		['day_member_refused', 'form', () => m['dayMember.errorRefused']()],
 		['day_member_limit', 'form', () => m['dayMember.errorLimit']()]
 	])('maps %s', (code, field, text) => {
 		expect(Object.keys(apiPersonErrors(code) ?? {})).toEqual([field]);

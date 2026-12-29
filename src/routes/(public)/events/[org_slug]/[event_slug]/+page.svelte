@@ -586,7 +586,6 @@
 								isResumingPayment={resumePaymentMutation.isPending}
 								totalTickets={userTickets.length}
 								onViewAllTickets={openMyTicketModal}
-								onPersonChanged={refreshUserStatus}
 							/>
 						</div>
 					{/if}

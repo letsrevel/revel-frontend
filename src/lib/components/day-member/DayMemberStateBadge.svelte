@@ -10,7 +10,7 @@
 
 	const STATES: Record<string, { tone: Tone; label: () => string }> = {
 		waiting: { tone: 'info', label: () => m['dayMember.stateWaiting']() },
-		needs_person: { tone: 'warning', label: () => m['dayMember.stateNeedsPerson']() },
+		deleted: { tone: 'neutral', label: () => m['dayMember.stateDeleted']() },
 		checked_in: { tone: 'success', label: () => m['dayMember.stateCheckedIn']() },
 		cancelled: { tone: 'neutral', label: () => m['dayMember.stateCancelled']() }
 	};

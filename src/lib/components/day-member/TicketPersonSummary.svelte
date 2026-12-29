@@ -11,7 +11,7 @@
 	const { dayMember, class: className = '' }: Props = $props();
 </script>
 
-{#if dayMember.state === 'needs_person'}
+{#if dayMember.state === 'deleted'}
 	<div class={className}><DayMemberStateBadge state={dayMember.state} /></div>
 {:else if dayMember.full_name}
 	<p class="break-words text-sm font-medium {className}">

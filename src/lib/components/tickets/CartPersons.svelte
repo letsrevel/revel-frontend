@@ -22,11 +22,10 @@
 		/** For the seat of each ticket. */
 		chart: VenueChartSchema | null;
 		isProcessing: boolean;
-		isAuthenticated: boolean;
 		/** The holder name of the buyer's own ticket. */
 		children?: Snippet;
 	}
-	const { view, cart, persons, chart, isProcessing, isAuthenticated, children }: Props = $props();
+	const { view, cart, persons, chart, isProcessing, children }: Props = $props();
 
 	const tierId = $derived(view.tier.id);
 	const positions = $derived(personPositions(view));
@@ -93,7 +92,7 @@
 		{/if}
 		{#if held}
 			<p id={lockedId} class="text-sm text-muted-foreground">
-				{isAuthenticated ? m['dayMember.lockedPersons']() : m['dayMember.lockedPersonsGuest']()}
+				{m['dayMember.lockedPersons']()}
 			</p>
 		{/if}
 	</div>
@@ -130,7 +129,10 @@
 				</Button>
 			{/if}
 			{#if errors.form}
-				<p role="alert" class="text-sm text-destructive">{personErrorText(errors.form)}</p>
+				<!-- About the whole person, so no field takes the focus: the text does. -->
+				<p role="alert" tabindex="-1" data-person-focus class="text-sm text-destructive">
+					{personErrorText(errors.form)}
+				</p>
 			{/if}
 		</fieldset>
 	{/each}

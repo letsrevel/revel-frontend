@@ -263,6 +263,7 @@ describe.each([
 		],
 		['day_member_is_buyer', 400, () => m['dayMember.errorIsBuyer']()],
 		['day_member_declined', 400, () => m['dayMember.errorDeclined']()],
+		['day_member_refused', 400, () => m['dayMember.errorRefused']()],
 		['day_member_limit', 429, () => m['dayMember.errorLimit']()]
 	])('shows %s at its field and keeps the values', async (code, status, text) => {
 		checkout.mockResolvedValue(refusal(code, 1, status));
@@ -277,6 +278,21 @@ describe.each([
 		expect(emailOf(2)).toHaveValue('bob@example.org');
 		expect(screen.queryByText(`Server: ${code}`)).not.toBeInTheDocument();
 		expect(toast.error).not.toHaveBeenCalled();
+	});
+
+	it('moves the focus to a refusal of the whole person, and drops it on an edit', async () => {
+		checkout.mockResolvedValue(refusal('day_member_refused', 1, 400));
+		const user = userEvent.setup();
+		await openSheet({ isAuthenticated });
+		await type(user, 2, 'Bob Stone', 'bob@example.org');
+		await user.click(payButton());
+		const text = await within(fieldset(2)).findByText(m['dayMember.errorRefused']());
+		expect(text).toHaveTextContent(/contact the organizer or buy their own ticket/);
+		expect(text).not.toHaveTextContent(/ban|blacklist/i);
+		await waitFor(() => expect(text).toHaveFocus());
+		await waitFor(() => expect(nameOf(2)).toBeEnabled());
+		await user.type(nameOf(2), 'x');
+		expect(screen.queryByText(m['dayMember.errorRefused']())).not.toBeInTheDocument();
 	});
 
 	it('reloads the tiers when other people are not allowed now', async () => {
@@ -319,10 +335,7 @@ describe.each([
 	it('locks the people without any checkbox, and resumes with the same values', async () => {
 		const user = userEvent.setup();
 		const api = await holdPayment(user);
-		const reason = isAuthenticated
-			? m['dayMember.lockedPersons']()
-			: m['dayMember.lockedPersonsGuest']();
-		expect(screen.getByText(reason)).toBeInTheDocument();
+		expect(screen.getByText(m['dayMember.lockedPersons']())).toBeInTheDocument();
 		expect(nameOf(2)).toBeDisabled();
 		expect(ownBox()).toBeDisabled();
 

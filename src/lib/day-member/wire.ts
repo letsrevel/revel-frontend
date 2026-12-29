@@ -1,17 +1,5 @@
-/** Wire (API) to view types of the person of a ticket (#1611). */
-import type { BuyerDayMemberSchema } from '$lib/api/generated/types.gen';
-import type { DayMember, PersonErrors } from './person';
-
-export function toDayMember(wire: BuyerDayMemberSchema | null | undefined): DayMember | null {
-	if (!wire) return null;
-	return {
-		state: wire.state,
-		fullName: wire.full_name ?? null,
-		email: wire.email ?? null,
-		emailStatus: wire.email_status ?? null,
-		canChange: wire.can_change
-	};
-}
+/** Refusals of the API to view types (#1611). */
+import type { PersonErrors } from './person';
 
 /** Which fields a Django Ninja 422 names. */
 export function validationErrors(body: unknown): PersonErrors {
