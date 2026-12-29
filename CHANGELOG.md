@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Organizers can add up to three checkboxes to an event and to each ticket type, for example to accept house rules. (#1610)
+- **Checkboxes on events and ticket types**: organizers can add up to three checkboxes to an event and to each ticket type, for example to accept house rules. (#1610)
   - Each checkbox has a formatted text and can be required or optional.
   - Organizers can edit, reorder and remove the checkboxes.
   - The event editor, the ticket type form, the recurring event wizard and the series template have them.

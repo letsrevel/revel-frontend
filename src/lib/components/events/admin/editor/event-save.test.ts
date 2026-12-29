@@ -74,6 +74,7 @@ function makeCtx(): EventSaveContext {
 			inform: vi.fn().mockResolvedValue(undefined)
 		},
 		captureBaseline: vi.fn(),
+		onEventStored: vi.fn(),
 		handleTabChange: vi.fn(),
 		onImageStepSaved: (step, sent) => {
 			if (step === 'deleteLogo') ctx.deleteLogo = false;

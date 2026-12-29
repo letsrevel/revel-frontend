@@ -186,6 +186,32 @@ describe('EventEditor outside sale', () => {
 		}
 	);
 
+	it('unblocks the push when the event is stored but the schedule is refused', async () => {
+		vi.mocked(eventadmincoreUpdateEvent).mockResolvedValue({
+			data: { id: 'e1' },
+			response: new Response(null, { status: 200 })
+		} as never);
+		vi.mocked(eventadmincoreUpdateEventSchedule).mockResolvedValue({
+			error: { detail: 'No.' },
+			response: new Response(null, { status: 400 })
+		} as never);
+		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue({
+			data: { results: [] }
+		} as never);
+		const checkboxes = [{ id: 'b1', text: 'House rules', required: true }];
+		const { container } = mount({ existingEvent: { ...event, checkboxes } });
+		await fireEvent.click(
+			container.querySelector('[data-row] input[type="checkbox"]') as HTMLInputElement
+		);
+		await fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]);
+		await waitFor(() => expect(eventadmincoreUpdateEventSchedule).toHaveBeenCalled());
+		await waitFor(() => expect(screen.getAllByRole('button', { name: 'Save' })[0]).toBeEnabled());
+		expect(screen.queryByText('All changes saved')).toBeNull();
+
+		await fireEvent.click(screen.getAllByRole('button', { name: /^Listings/ })[0]);
+		expect(await screen.findByRole('button', { name: 'Update listing' })).toBeEnabled();
+	});
+
 	it('does not warn for an event that a saved required checkbox already blocks', async () => {
 		const checkboxes = [{ id: 'b1', text: 'House rules', required: true }];
 		const { container } = mount({ existingEvent: { ...event, checkboxes } });

@@ -87,6 +87,8 @@ export interface EventSaveContext {
 	 * sent (omit it to use the live form): an edit made while the save ran stays unsaved.
 	 */
 	captureBaseline: (sent?: EditorFormData) => void;
+	/** The event itself is stored; a later step can still be refused. */
+	onEventStored: (sent: EditorFormData) => void;
 	handleTabChange: (value: string) => void;
 }
 
@@ -371,6 +373,7 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 			const sentResourceIds = [...ctx.selectedResourceIds];
 
 			await updateEventMutation.mutateAsync({ id: eventId, data: updateData });
+			ctx.onEventStored(sentFormData);
 
 			// Images. Each step forgets its pending file as soon as it succeeds, so a retry
 			// after a later refusal does not upload or delete the same image again.

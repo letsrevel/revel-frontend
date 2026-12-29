@@ -242,7 +242,8 @@
 	);
 
 	// The event as last saved, for the outside-sale checks. Unknown while questionnaires load.
-	const savedForm = $derived(baseline?.formData as EditorFormData | undefined);
+	// The event can be stored when a later step of the save (the schedule) is refused.
+	let savedForm = $derived(baseline?.formData as EditorFormData | undefined);
 	const savedAccess = $derived.by((): AccessState | undefined => {
 		const form = savedForm;
 		if (!form || !linked.ready) return undefined;
@@ -410,6 +411,7 @@
 			return organization;
 		},
 		queryClient,
+		onEventStored: (sent) => (savedForm = sent),
 		captureBaseline: (sent) => {
 			// The saved state is what the save sent, not the live form: an edit made during the
 			// save stays unsaved. It has no pending image work; a file picked during the save stays dirty.
