@@ -710,7 +710,7 @@
 		"save": "Enregistrer les modifications",
 		"cancel": "Annuler",
 		"title": "Ajouter à la liste noire",
-		"description": "Ajoute une personne à la liste noire de l'organisation. Si l'entrée correspond à un compte, cette personne ne pourra pas envoyer de RSVP, acheter de billets ni rejoindre une liste d'attente. Son « oui » aux événements à RSVP qui n'ont pas commencé devient « non », et elle est retirée des listes d'attente. Les billets qu'elle a déjà restent. Si tu n'indiques qu'un nom, une personne au nom similaire doit te demander une vérification avant de pouvoir participer.",
+		"description": "Ajoute une personne à la liste noire de l'organisation. Si l'entrée correspond à un compte, cette personne ne pourra pas envoyer de RSVP, acheter de billets ni rejoindre une liste d'attente. Son « oui » aux événements à RSVP qui n'ont pas commencé devient « non », et elle est retirée des listes d'attente. Les billets qu'elle a déjà restent. Si l'entrée ne correspond à aucun compte, Revel compare son nom avec les noms d'autres personnes.",
 		"importantHeader": "Important",
 		"identifierMatchInfo": "Si les identifiants fournis (e-mail, Telegram, téléphone) correspondent à une personne enregistrée, l'entrée sera automatiquement liée à son compte.",
 		"gdprPersistInfo": "Les entrées manuelles avec e-mail/nom sont stockées indépendamment du compte utilisateur et restent en vigueur même si la personne supprime son compte.",

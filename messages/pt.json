@@ -919,7 +919,7 @@
 		"save": "Guardar alterações",
 		"cancel": "Cancelar",
 		"title": "Adicionar à lista negra",
-		"description": "Adiciona uma pessoa à lista negra da organização. Se a entrada corresponder a uma conta, essa pessoa não poderá confirmar presença, comprar bilhetes nem entrar numa lista de espera. O seu «Sim» aos eventos com confirmação de presença que ainda não começaram passa a «Não», e a pessoa sai das listas de espera. Os bilhetes que já tem mantêm-se. Se indicares só um nome, uma pessoa com um nome semelhante tem de te pedir verificação antes de poder participar.",
+		"description": "Adiciona uma pessoa à lista negra da organização. Se a entrada corresponder a uma conta, essa pessoa não poderá confirmar presença, comprar bilhetes nem entrar numa lista de espera. O seu «Sim» aos eventos com confirmação de presença que ainda não começaram passa a «Não», e a pessoa sai das listas de espera. Os bilhetes que já tem mantêm-se. Se a entrada não corresponder a nenhuma conta, o Revel compara o nome dela com os nomes de outras pessoas.",
 		"importantHeader": "Importante",
 		"identifierMatchInfo": "Se os identificadores fornecidos (email, Telegram, telefone) corresponderem a uma conta registada existente, a entrada será associada automaticamente a essa conta.",
 		"gdprPersistInfo": "As entradas manuais de email/nome são guardadas independentemente da conta e mantêm-se válidas mesmo que a conta seja eliminada.",

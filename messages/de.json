@@ -919,7 +919,7 @@
 		"save": "Änderungen speichern",
 		"cancel": "Abbrechen",
 		"title": "Zur Sperrliste hinzufügen",
-		"description": "Füge eine Person zur Sperrliste der Organisation hinzu. Wenn der Eintrag zu einem Konto passt, kann diese Person nicht zusagen, keine Tickets kaufen und keiner Warteliste beitreten. Ein „Ja“ zu noch nicht begonnenen Veranstaltungen mit Zusage wird zu „Nein“, und die Person wird von den Wartelisten entfernt. Bereits vorhandene Tickets bleiben. Wenn du nur einen Namen angibst, muss eine Person mit ähnlichem Namen dich um Verifizierung bitten, bevor sie teilnehmen kann.",
+		"description": "Füge eine Person zur Sperrliste der Organisation hinzu. Wenn der Eintrag zu einem Konto passt, kann diese Person nicht zusagen, keine Tickets kaufen und keiner Warteliste beitreten. Ein „Ja“ zu noch nicht begonnenen Veranstaltungen mit Zusage wird zu „Nein“, und die Person wird von den Wartelisten entfernt. Bereits vorhandene Tickets bleiben. Wenn der Eintrag zu keinem Konto passt, vergleicht Revel seinen Namen mit den Namen anderer Personen.",
 		"importantHeader": "Wichtig",
 		"identifierMatchInfo": "Wenn die angegebenen Identifikatoren (E-Mail, Telegram, Telefon) zu einem registrierten Konto passen, wird der Eintrag automatisch verknüpft.",
 		"gdprPersistInfo": "Manuelle E-Mail-/Namenseinträge werden unabhängig vom Benutzerkonto gespeichert und bleiben auch dann wirksam, wenn der*die Benutzer*in das Konto löscht.",

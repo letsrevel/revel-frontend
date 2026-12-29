@@ -919,7 +919,7 @@
 		"save": "Save Changes",
 		"cancel": "Cancel",
 		"title": "Add to Blacklist",
-		"description": "Add a person to the organization's blacklist. If the entry matches an account, that person cannot RSVP, buy tickets or join a waitlist. Their “yes” to RSVP events that have not started becomes “no”, and they leave the waitlists. Tickets that they already have stay. If you enter only a name, a person with a similar name must ask you for verification before they can take part.",
+		"description": "Add a person to the organization's blacklist. If the entry matches an account, that person cannot RSVP, buy tickets or join a waitlist. Their “yes” to RSVP events that have not started becomes “no”, and they leave the waitlists. Tickets that they already have stay. If the entry matches no account, Revel compares its name with the names of other people.",
 		"importantHeader": "Important",
 		"identifierMatchInfo": "If the provided identifiers (email, telegram, phone) match an existing registered user, the entry will automatically be linked to them.",
 		"gdprPersistInfo": "Manual email/name entries are stored independently of the user account and remain in effect even if the user deletes their account.",

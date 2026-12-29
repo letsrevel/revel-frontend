@@ -919,7 +919,7 @@
 		"save": "Salva modifiche",
 		"cancel": "Annulla",
 		"title": "Aggiungi alla blacklist",
-		"description": "Aggiungi una persona alla blacklist dell'organizzazione. Se la voce corrisponde a un account, quella persona non potrà confermare la presenza, comprare biglietti o iscriversi a una lista d'attesa. Il suo «sì» agli eventi con RSVP non ancora iniziati diventa «no», e la persona viene tolta dalle liste d'attesa. I biglietti che ha già restano. Se indichi solo un nome, una persona con un nome simile deve chiederti la verifica prima di poter partecipare.",
+		"description": "Aggiungi una persona alla blacklist dell'organizzazione. Se la voce corrisponde a un account, quella persona non potrà confermare la presenza, comprare biglietti o iscriversi a una lista d'attesa. Il suo «sì» agli eventi con RSVP non ancora iniziati diventa «no», e la persona viene tolta dalle liste d'attesa. I biglietti che ha già restano. Se la voce non corrisponde a nessun account, Revel confronta il suo nome con i nomi di altre persone.",
 		"importantHeader": "Importante",
 		"identifierMatchInfo": "Se gli identificatori forniti (email, Telegram, telefono) corrispondono a una persona registrata, la voce verrà collegata automaticamente al suo account.",
 		"gdprPersistInfo": "Le voci manuali con email/nome sono memorizzate indipendentemente dall'account utente e restano valide anche se la persona elimina il proprio account.",
