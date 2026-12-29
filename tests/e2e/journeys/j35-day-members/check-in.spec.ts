@@ -227,12 +227,18 @@ test.describe('J35 check-in of a day member @p1', () => {
 		const staff = await pageFor(browser, world.org.owner);
 		try {
 			const door = new DoorPage(staff);
+			const warning = `${banned.fullName} is banned from ${world.org.name}. This person does not become a member.`;
 			await door.open(world);
+			// The list row knows no ban: the window must load it before it opens.
+			await door.openFromList(banned.fullName);
+			await expect(door.bannedWarning).toHaveText(warning, { timeout: 15_000 });
+			await expect(door.makesMember).toHaveCount(0);
+			await staff.keyboard.press('Escape');
+			await expect(door.confirm).toBeHidden();
+
 			await door.scan(code);
 			await expect(door.confirm).toBeVisible({ timeout: 15_000 });
-			await expect(door.bannedWarning).toHaveText(
-				`${banned.fullName} is banned from ${world.org.name}. This person does not become a member.`
-			);
+			await expect(door.bannedWarning).toHaveText(warning);
 			await expect(door.makesMember).toHaveCount(0);
 			await expectNoAxeViolations(door.confirm, 'the check-in window of a banned person');
 			await shot(staff, testInfo, '60-door-banned', door.confirm);
