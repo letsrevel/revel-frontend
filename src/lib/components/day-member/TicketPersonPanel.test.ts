@@ -104,13 +104,15 @@ describe('TicketPersonPanel', () => {
 		expect(screen.getByRole('button', { name: 'Enter a person' })).toBeInTheDocument();
 	});
 
-	it('says that no change is left and gives no button', () => {
-		mount(TicketPersonPanel, {
-			ticket: ticket(member({ can_change: false, changes_left: 0 }))
-		});
-		expect(screen.getByText(/You cannot change this person again/)).toBeInTheDocument();
-		expect(screen.queryByRole('button')).not.toBeInTheDocument();
-	});
+	it.each([member({ can_change: false }), { ...nobody, can_change: false }])(
+		'offers no change and asks for nothing when the API allows none',
+		(person) => {
+			mount(TicketPersonPanel, { ticket: ticket(person) });
+			expect(screen.getByTestId('ticket-person-panel')).toBeInTheDocument();
+			expect(screen.queryByRole('button')).not.toBeInTheDocument();
+			expect(screen.queryByText(/Nobody is entered/)).not.toBeInTheDocument();
+		}
+	);
 
 	it('saves with the bearer token, shows the new person and refreshes', async () => {
 		fetchMock.mockResolvedValue(json(saved));

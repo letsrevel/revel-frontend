@@ -102,7 +102,7 @@ describe('load', () => {
 						{
 							ticketId: TICKET,
 							tierName: 'Day',
-							dayMember: { emailStatus: 'sent', canChange: true, changesLeft: 2 }
+							dayMember: { emailStatus: 'sent', canChange: true }
 						}
 					]
 				}
@@ -149,13 +149,13 @@ describe('load', () => {
 
 describe('save action', () => {
 	it('puts the normalized person to the ticket, with the token in the query', async () => {
-		respondToPut(200, { day_member: { ...wireMember, email_status: 'queued', changes_left: 1 } });
+		respondToPut(200, { day_member: { ...wireMember, email_status: 'queued' } });
 		const result = await save({ full_name: ' O’Brien ' });
 
 		expect(result).toMatchObject({
 			outcome: 'saved',
 			ticketId: TICKET,
-			dayMember: { emailStatus: 'queued', changesLeft: 1 }
+			dayMember: { emailStatus: 'queued' }
 		});
 		expect(sentMethods()).toEqual(['GET', 'PUT']);
 		const request = sentRequests()[1];

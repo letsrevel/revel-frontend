@@ -19,7 +19,6 @@ export interface DayMember {
 	/** `queued`, `sent` or `not_sent`. */
 	emailStatus: string | null;
 	canChange: boolean;
-	changesLeft: number;
 }
 
 export const NAME_MAX_LENGTH = 100;

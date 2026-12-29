@@ -16,8 +16,7 @@ const member: DayMember = {
 	fullName: 'Grace Hopper',
 	email: 'grace@example.com',
 	emailStatus: null,
-	canChange: true,
-	changesLeft: 2
+	canChange: true
 };
 
 function ok(...members: (DayMember | null)[]): DayMemberTicketsResult {
@@ -142,17 +141,19 @@ describe('day-member-tickets page', () => {
 		).not.toBeInTheDocument();
 	});
 
-	it.each(['waiting', 'needs_person'])('%s with no changes left: no form', (state) => {
-		renderPage(ok({ ...member, state, canChange: false, changesLeft: 0 }));
-		expect(screen.getByText(m['dayMember.noChangesLeft']())).toBeInTheDocument();
-		expect(nameFields()).toHaveLength(0);
-	});
+	it.each(['waiting', 'needs_person'])(
+		'%s that cannot be changed: no form and no request',
+		(state) => {
+			renderPage(ok({ ...member, state, canChange: false }));
+			expect(screen.queryByText(m['dayMember.needsPersonBody']())).not.toBeInTheDocument();
+			expect(nameFields()).toHaveLength(0);
+		}
+	);
 
 	it.each(['checked_in', 'cancelled'])('%s is read only', (state) => {
 		renderPage(ok({ ...member, state }));
 		expect(screen.getByText('grace@example.com')).toBeInTheDocument();
 		expect(nameFields()).toHaveLength(0);
-		expect(screen.queryByText(m['dayMember.noChangesLeft']())).not.toBeInTheDocument();
 	});
 
 	it('shows a refusal at the fields of its own ticket only, with the typed values', () => {

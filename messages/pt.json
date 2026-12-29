@@ -13313,17 +13313,6 @@
 		"enterPerson": "Inserir uma pessoa",
 		"changePerson": "Mudar de pessoa",
 		"changeHint": "O código QR antigo deixa de funcionar e a nova pessoa recebe um e-mail.",
-		"changesLeft": [
-			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
-				"match": {
-					"countPlural=one": "Podes mudar esta pessoa mais {count} vez.",
-					"countPlural=*": "Podes mudar esta pessoa mais {count} vezes."
-				}
-			}
-		],
-		"noChangesLeft": "Não podes mudar esta pessoa novamente. Contacta quem organiza.",
 		"savePerson": "Guardar e enviar o bilhete",
 		"cancelChange": "Cancelar",
 		"savedPerson": "Guardado. Enviamos o bilhete a esta pessoa por e-mail.",

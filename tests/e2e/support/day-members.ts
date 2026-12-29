@@ -352,7 +352,6 @@ export interface BuyerDayMember {
 	email: string | null;
 	email_status: 'queued' | 'sent' | 'not_sent' | null;
 	can_change: boolean;
-	changes_left: number;
 }
 
 export interface BuyerTicket {

@@ -13263,17 +13263,6 @@
 		"enterPerson": "Enter a person",
 		"changePerson": "Change person",
 		"changeHint": "The old QR code stops working, and the new person gets an email.",
-		"changesLeft": [
-			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
-				"match": {
-					"countPlural=one": "You can change this person {count} more time.",
-					"countPlural=*": "You can change this person {count} more times."
-				}
-			}
-		],
-		"noChangesLeft": "You cannot change this person again. Contact the organizer.",
 		"savePerson": "Save and send the ticket",
 		"cancelChange": "Cancel",
 		"savedPerson": "Saved. We send the ticket to this person by email.",

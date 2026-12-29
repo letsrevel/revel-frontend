@@ -13,7 +13,7 @@ const cancel = () => screen.queryByRole('button', { name: m['dayMember.cancelCha
 function setup(extra: Record<string, unknown> = {}) {
 	const onSave = vi.fn();
 	render(PersonChangeForm, {
-		props: { idPrefix: 'p1', initial, changesLeft: 2, onSave, ...extra } as never
+		props: { idPrefix: 'p1', initial, onSave, ...extra } as never
 	});
 	return { onSave, user: userEvent.setup() };
 }
@@ -24,10 +24,9 @@ describe('PersonChangeForm', () => {
 		expect(screen.queryByText(m['dayMember.changeHint']())).not.toBeInTheDocument();
 	});
 
-	it('shows the hint and the changes left, and Cancel only with onCancel', () => {
+	it('shows the hint, and Cancel only with onCancel', () => {
 		setup({ current: initial });
 		expect(screen.getByText(m['dayMember.changeHint']())).toBeInTheDocument();
-		expect(screen.getByText(m['dayMember.changesLeft']({ count: 2 }))).toBeInTheDocument();
 		expect(cancel()).not.toBeInTheDocument();
 	});
 

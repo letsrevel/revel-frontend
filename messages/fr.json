@@ -13265,17 +13265,6 @@
 		"enterPerson": "Saisir une personne",
 		"changePerson": "Changer de personne",
 		"changeHint": "L'ancien code QR cesse de fonctionner et la nouvelle personne reçoit un e-mail.",
-		"changesLeft": [
-			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
-				"match": {
-					"countPlural=one": "Tu peux encore changer cette personne {count} fois.",
-					"countPlural=*": "Tu peux encore changer cette personne {count} fois."
-				}
-			}
-		],
-		"noChangesLeft": "Tu ne peux plus changer cette personne. Contacte l'organisation.",
 		"savePerson": "Enregistrer et envoyer le billet",
 		"cancelChange": "Annuler",
 		"savedPerson": "Saisie enregistrée. Nous envoyons le billet à cette personne par e-mail.",

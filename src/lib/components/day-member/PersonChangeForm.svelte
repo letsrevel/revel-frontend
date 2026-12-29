@@ -30,23 +30,13 @@
 		initial: Person;
 		/** The stored person: saving it again changes nothing, so nothing is sent. */
 		current?: { fullName: string | null; email: string | null };
-		changesLeft: number;
 		/** Refusals of the server for these values. */
 		serverErrors?: PersonErrors;
 		/** No "Cancel" without it: a ticket with no person keeps the form open. */
 		onCancel?: () => void;
 	};
-	const {
-		idPrefix,
-		initial,
-		current,
-		changesLeft,
-		serverErrors,
-		onCancel,
-		action,
-		hidden,
-		onSave
-	}: Props = $props();
+	const { idPrefix, initial, current, serverErrors, onCancel, action, hidden, onSave }: Props =
+		$props();
 
 	let person = $state(untrack(() => ({ ...initial })));
 	let errors = $derived<PersonErrors>(serverErrors ?? {});
@@ -152,12 +142,9 @@
 		{unchanged ? m['dayMember.unchangedPerson']() : ''}
 	</p>
 
-	<div class="space-y-1 text-sm text-muted-foreground">
-		{#if current?.email}
-			<p>{m['dayMember.changeHint']()}</p>
-		{/if}
-		<p>{m['dayMember.changesLeft']({ count: changesLeft })}</p>
-	</div>
+	{#if current?.email}
+		<p class="text-sm text-muted-foreground">{m['dayMember.changeHint']()}</p>
+	{/if}
 
 	<div class="flex flex-col gap-2 sm:flex-row">
 		<Button type="submit" disabled={pending} class="min-h-11 gap-2">

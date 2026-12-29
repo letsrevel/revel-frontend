@@ -121,7 +121,6 @@
 			hidden={{ ticket_id: ticket.ticketId }}
 			initial={initialValues(member, state)}
 			current={member}
-			changesLeft={member.changesLeft}
 			serverErrors={state?.outcome === 'invalid' ? state.errors : undefined}
 			{onCancel}
 		/>
@@ -248,13 +247,11 @@
 							</p>
 
 							{#if member?.state === 'needs_person'}
-								<p class="rounded-md border border-highlight bg-highlight/10 p-3 text-sm">
-									{m['dayMember.needsPersonBody']()}
-								</p>
 								{#if member.canChange}
+									<p class="rounded-md border border-highlight bg-highlight/10 p-3 text-sm">
+										{m['dayMember.needsPersonBody']()}
+									</p>
 									{@render personForm(ticket, member, state)}
-								{:else if member.changesLeft === 0}
-									<p class="text-sm text-muted-foreground">{m['dayMember.noChangesLeft']()}</p>
 								{/if}
 							{:else if member?.state === 'waiting'}
 								{#if member.canChange}
@@ -275,8 +272,6 @@
 											{@render personForm(ticket, member, state, () => cancel(id))}
 										</div>
 									</details>
-								{:else if member.changesLeft === 0}
-									<p class="text-sm text-muted-foreground">{m['dayMember.noChangesLeft']()}</p>
 								{/if}
 							{/if}
 						</CardContent>

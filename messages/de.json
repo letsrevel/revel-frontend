@@ -13263,17 +13263,6 @@
 		"enterPerson": "Person eintragen",
 		"changePerson": "Person ändern",
 		"changeHint": "Der alte QR-Code funktioniert dann nicht mehr, und die neue Person erhält eine E-Mail.",
-		"changesLeft": [
-			{
-				"declarations": ["input count", "local countPlural = count: plural"],
-				"selectors": ["countPlural"],
-				"match": {
-					"countPlural=one": "Du kannst diese Person noch {count} Mal ändern.",
-					"countPlural=*": "Du kannst diese Person noch {count} Mal ändern."
-				}
-			}
-		],
-		"noChangesLeft": "Du kannst diese Person nicht noch einmal ändern. Wende dich an die Veranstalter*innen.",
 		"savePerson": "Speichern und Ticket senden",
 		"cancelChange": "Abbrechen",
 		"savedPerson": "Gespeichert. Wir schicken das Ticket per E-Mail an diese Person.",

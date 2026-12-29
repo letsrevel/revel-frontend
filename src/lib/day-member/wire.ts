@@ -9,8 +9,7 @@ export function toDayMember(wire: BuyerDayMemberSchema | null | undefined): DayM
 		fullName: wire.full_name ?? null,
 		email: wire.email ?? null,
 		emailStatus: wire.email_status ?? null,
-		canChange: wire.can_change,
-		changesLeft: wire.changes_left
+		canChange: wire.can_change
 	};
 }
 

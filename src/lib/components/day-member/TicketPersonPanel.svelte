@@ -146,7 +146,7 @@
 		</p>
 		<p role="alert" class="text-destructive empty:sr-only">{failure}</p>
 
-		{#if member.state === 'needs_person'}
+		{#if member.state === 'needs_person' && editable}
 			<p class="rounded-md border border-highlight bg-highlight/10 p-3">
 				{m['dayMember.needsPersonBody']()}
 			</p>
@@ -157,7 +157,6 @@
 				idPrefix="person-{uid}"
 				initial={{ fullName: member.fullName ?? '', email: member.email ?? '' }}
 				current={member}
-				changesLeft={member.changesLeft}
 				{serverErrors}
 				onSave={save}
 				onCancel={closeForm}
@@ -168,8 +167,6 @@
 					? m['dayMember.enterPerson']()
 					: m['dayMember.changePerson']()}
 			</Button>
-		{:else if !member.canChange && member.changesLeft === 0 && (member.state === 'waiting' || member.state === 'needs_person')}
-			<p class="text-muted-foreground">{m['dayMember.noChangesLeft']()}</p>
 		{/if}
 	</div>
 {/if}
