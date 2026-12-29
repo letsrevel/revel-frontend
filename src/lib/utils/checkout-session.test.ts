@@ -310,6 +310,20 @@ describe('a held reservation with checkbox answers', () => {
 		expect(retry.wouldResume('fp')).toBe(false);
 	});
 
+	it('does not ask for a new reservation when the handle goes away during the call', async () => {
+		const retry = createReservationRetry('user', {});
+		retry.remember('res-1', 'fp', { event: { rules: true }, tiers: {} });
+		let answer: (value: unknown) => void = () => undefined;
+		vi.mocked(eventpublicticketsCheckoutSession).mockReturnValue(
+			new Promise((resolve) => (answer = resolve)) as never
+		);
+		const resumed = retry.resume('fp');
+		retry.release();
+		answer(gone);
+
+		await expect(resumed).rejects.toMatchObject({ expired: true });
+	});
+
 	it('releases on a 404, and does not ask for a new reservation with the old ticks', async () => {
 		mockResult(eventpublicticketsCheckoutSession, gone);
 		const { retry, hooks } = held();

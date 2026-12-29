@@ -692,6 +692,23 @@ describe.each([
 			}
 		);
 
+		it('keeps the ticks of another purchase when the reservation is gone', async () => {
+			sdk.eventpublicdiscoveryCancelCheckout.mockResolvedValue({ data: {} });
+			sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue(status());
+			const { api } = await failedPayment();
+			await changePurchase(api);
+			expect(tierBox()).toBeChecked();
+
+			await settle(api, 'handleCancelReservation');
+
+			expect(tierBox()).toBeChecked();
+			expect(eventBox()).toBeChecked();
+			// The held purchase is not locked any more either.
+			api.cart.setQuantity(api.tiers[0], 2);
+			await tick();
+			expectFree();
+		});
+
 		it('keeps a reservation that was made while the status was loading', async () => {
 			sdk.eventpublicdiscoveryCancelCheckout.mockResolvedValue({ data: {} });
 			let answer: (value: unknown) => void = () => undefined;

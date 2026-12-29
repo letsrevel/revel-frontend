@@ -38,6 +38,7 @@ import {
 import { loadEventCheckboxes, type EventCheckboxes } from '$lib/utils/load-checkboxes';
 import { SheetCheckboxes } from '../tickets/sheet-checkboxes.svelte';
 import { lockFor } from '../tickets/purchase-key';
+import type { SentAnswers } from '$lib/utils/checkout-session';
 
 export interface CartPurchaseFlowDeps {
 	event: EventDetailSchema;
@@ -115,13 +116,18 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		});
 	}
 
+	/** Unticks the answers of a reservation that is gone, but not those of another purchase. */
+	function untickReleased(answers: SentAnswers) {
+		if (lockFor(answers, screenParams)) cart.untickCheckboxes(answers);
+	}
+
 	const cartController = createCartCheckoutController({
 		eventId,
 		queryClient,
 		refreshUserStatus: deps.refreshUserStatus,
 		setShowMyTicketModal: deps.setShowMyTicketModal,
 		onPurchaseComplete: handlePurchaseComplete,
-		onAnswersReleased: (answers) => cart.untickCheckboxes(answers)
+		onAnswersReleased: untickReleased
 	});
 
 	const guestCartController = createGuestCartCheckoutController({
@@ -129,7 +135,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		eventToken: deps.eventToken,
 		queryClient,
 		onPurchaseComplete: handlePurchaseComplete,
-		onAnswersReleased: (answers) => cart.untickCheckboxes(answers),
+		onAnswersReleased: untickReleased,
 		// Site key unreadable at load time but the backend enforces: re-run load so
 		// the retry gets the widget (mirrors /register).
 		onBadRequest: () => {

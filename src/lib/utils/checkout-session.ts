@@ -188,6 +188,8 @@ export function createReservationRetry(
 				if (!held.answers) drop();
 				return null;
 			}
+			// The handle can go away during the call (the status shows that it is gone).
+			const hadAnswers = !!held.answers;
 			try {
 				const checkoutUrl = await createCheckoutSession(kind, held.reservationId);
 				if (!held?.answers) held = null;
@@ -196,7 +198,6 @@ export function createReservationRetry(
 				if (error instanceof CheckoutSessionError && error.expired) {
 					// With answers, a new reservation needs new ticks: stop here, so that
 					// the old ones are never sent again without the buyer.
-					const hadAnswers = !!held?.answers;
 					release();
 					if (!hadAnswers) return null;
 				}
