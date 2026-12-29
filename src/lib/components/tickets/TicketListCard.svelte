@@ -10,6 +10,7 @@
 	import AddToWalletButton from './AddToWalletButton.svelte';
 	import AddToGoogleWalletButton from './AddToGoogleWalletButton.svelte';
 	import PendingDownloadsNotice from './PendingDownloadsNotice.svelte';
+	import TicketPersonSummary from '$lib/components/day-member/TicketPersonSummary.svelte';
 	import { Calendar, MapPin, Ticket, CalendarDays } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { detectWalletPlatform } from '$lib/utils/platform';
@@ -127,6 +128,9 @@
 							<SeriesPassBadge seriesPass={ticket.series_pass} class="mt-1" />
 						{/if}
 						<GroupTicketSummary {ticket} class="mt-1" />
+						{#if ticket.day_member}
+							<TicketPersonSummary dayMember={ticket.day_member} class="mt-1" />
+						{/if}
 					</div>
 					<TicketStatusBadge status={ticket.status} />
 				</div>

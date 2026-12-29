@@ -2,7 +2,7 @@
 	import { tick, untrack } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Hourglass, MailWarning, MailX, TriangleAlert } from '@lucide/svelte';
+	import { Hourglass, MailX, TriangleAlert } from '@lucide/svelte';
 	import type { ActionData, PageData } from './$types';
 	import type { SaveState } from './+page.server';
 	import type { DayMemberTicket } from '$lib/server/day-member-tickets';
@@ -11,6 +11,7 @@
 	import { Card, CardContent } from '$lib/components/ui/card';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
+	import DayMemberEmailStatus from '$lib/components/day-member/DayMemberEmailStatus.svelte';
 	import DayMemberStateBadge from '$lib/components/day-member/DayMemberStateBadge.svelte';
 	import PersonChangeForm from '$lib/components/day-member/PersonChangeForm.svelte';
 	import { formatDateTime } from '$lib/utils/date';
@@ -114,19 +115,6 @@
 			{onCancel}
 		/>
 	{/key}
-{/snippet}
-
-{#snippet emailStatus(status: string | null)}
-	{#if status === 'not_sent'}
-		<p class="flex gap-2 rounded-md border border-highlight bg-highlight/10 p-3 text-sm">
-			<MailWarning class="h-5 w-5 shrink-0" aria-hidden="true" />
-			{m['dayMember.emailNotSent']()}
-		</p>
-	{:else if status === 'queued'}
-		<p class="text-sm text-muted-foreground">{m['dayMember.emailQueued']()}</p>
-	{:else if status === 'sent'}
-		<p class="text-sm text-muted-foreground">{m['dayMember.emailSent']()}</p>
-	{/if}
 {/snippet}
 
 {#snippet retry()}
@@ -234,7 +222,7 @@
 							{/if}
 
 							{#if member?.state === 'waiting'}
-								{@render emailStatus(member.emailStatus)}
+								<DayMemberEmailStatus status={member.emailStatus} />
 							{/if}
 
 							<!-- Always in the DOM, so that a screen reader announces the new text. -->

@@ -48,6 +48,7 @@
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { EventCart } from '$lib/components/tickets/cart.svelte';
 	import { holdsOwnTicket } from '$lib/components/tickets/own-ticket';
+	import { ticketTitle } from '$lib/day-member/person';
 	import { viewerTiers } from '$lib/components/tickets/viewer-tiers';
 	import { cartTotal, cartTotalArgs } from '$lib/components/tickets/checkout-total';
 	import { discountApplicable } from '$lib/components/tickets/cart-discount';
@@ -568,7 +569,11 @@
 					     the EVENT's timezone (#818): same shape as the ticket list and its
 					     modal, and same clock time as the rest of this page. -->
 					{#if userTicket}
-						<div id="my-ticket" role="region" aria-label={m['eventPageNav.yourTicket']()}>
+						<div
+							id="my-ticket"
+							role="region"
+							aria-label={ticketTitle(userTicket, m['eventPageNav.yourTicket']())}
+						>
 							<MyTicket
 								ticket={userTicket}
 								eventName={event.name}
@@ -579,6 +584,7 @@
 								isResumingPayment={resumePaymentMutation.isPending}
 								totalTickets={userTickets.length}
 								onViewAllTickets={openMyTicketModal}
+								onPersonChanged={refreshUserStatus}
 							/>
 						</div>
 					{/if}

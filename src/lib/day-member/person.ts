@@ -137,6 +137,16 @@ export function personErrorText(code: PersonErrorCode): string {
 	return ERROR_TEXTS[code]();
 }
 
+/** The title of a shown ticket. For another person it must not say "your ticket". */
+export function ticketTitle(
+	ticket: { day_member?: { full_name?: string | null } | null },
+	ownTitle: string
+): string {
+	if (!ticket.day_member) return ownTitle;
+	const name = ticket.day_member.full_name;
+	return name ? m['dayMember.ticketFor']({ name }) : m['dayMember.buyerPageTitle']();
+}
+
 /** API codes and the field where each one belongs. */
 const API_ERRORS: Record<string, PersonErrors> = {
 	day_member_required: { fullName: 'name_required' },

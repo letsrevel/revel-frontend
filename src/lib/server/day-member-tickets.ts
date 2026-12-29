@@ -4,13 +4,13 @@
  * ever reaches a log line.
  */
 import { daymemberticketsGetTickets, daymemberticketsSetPerson } from '$lib/api/generated/sdk.gen';
-import type { BuyerDayMemberSchema } from '$lib/api/generated/types.gen';
 import {
 	apiPersonErrors,
 	type DayMember,
 	type Person,
 	type PersonErrors
 } from '$lib/day-member/person';
+import { toDayMember, validationErrors } from '$lib/day-member/wire';
 import { log } from '$lib/server/logger';
 
 export interface DayMemberTicket {
@@ -41,18 +41,6 @@ export type SaveDayMemberResult =
 	| { outcome: 'not_found' }
 	| { outcome: 'throttled' }
 	| { outcome: 'error' };
-
-function toDayMember(wire: BuyerDayMemberSchema | null | undefined): DayMember | null {
-	if (!wire) return null;
-	return {
-		state: wire.state,
-		fullName: wire.full_name ?? null,
-		email: wire.email ?? null,
-		emailStatus: wire.email_status ?? null,
-		canChange: wire.can_change,
-		changesLeft: wire.changes_left
-	};
-}
 
 export async function fetchDayMemberTickets(
 	token: string,
@@ -87,19 +75,6 @@ export async function fetchDayMemberTickets(
 	}
 	log.warning('day_member_tickets_unexpected', { status });
 	return { status: 'error' };
-}
-
-/** Which fields a Django Ninja 422 names. */
-function validationErrors(body: unknown): PersonErrors {
-	const detail = (body as { detail?: unknown } | null | undefined)?.detail;
-	const errors: PersonErrors = {};
-	for (const item of Array.isArray(detail) ? detail : []) {
-		const loc = (item as { loc?: unknown } | null)?.loc;
-		const field = Array.isArray(loc) ? loc.at(-1) : undefined;
-		if (field === 'full_name') errors.fullName = 'name_invalid';
-		if (field === 'email') errors.email = 'email_invalid';
-	}
-	return errors.fullName || errors.email ? errors : { form: 'save_failed' };
 }
 
 /** `ticketId` goes into the path: the caller must check that it is a UUID. */
