@@ -136,6 +136,61 @@ export async function createCheckboxEvent(options: {
 	};
 }
 
+/** An event without tickets, with event boxes: the boxes come with an RSVP "yes". */
+export async function createRsvpCheckboxEvent(
+	eventBoxes: BoxInput[],
+	overrides: Record<string, unknown> = {}
+): Promise<{ event: CreatedEvent; boxes: Box[] }> {
+	const event = await createTicketedEvent({
+		freeTier: false,
+		event: { requires_ticket: false, checkboxes: eventBoxes, ...overrides }
+	});
+	const api = await ownerApi();
+	const detail = await api.get<{ checkboxes?: Box[] }>(`/api/events/${event.id}`);
+	return { event, boxes: assertStored(detail.checkboxes, eventBoxes, 'RSVP event') };
+}
+
+// --- What the server holds -------------------------------------------------
+
+export interface AdminTicket {
+	id: string;
+	status: string;
+}
+
+/** The buyer's tickets of the event that are not cancelled, as the organizer sees them. */
+export async function heldTickets(eventId: string, buyerEmail: string): Promise<AdminTicket[]> {
+	const api = await ownerApi();
+	const page = await api.get<{ results: AdminTicket[] }>(
+		`/api/event-admin/${eventId}/tickets?search=${encodeURIComponent(buyerEmail)}`
+	);
+	return page.results.filter((ticket) => ticket.status !== 'cancelled');
+}
+
+/** The number of places of the tier that are taken (pending ones too). */
+export async function tierSold(eventId: string, tierId: string): Promise<number | undefined> {
+	const api = await ownerApi();
+	const page = await api.get<{ results: Array<{ id: string; quantity_sold: number }> }>(
+		`/api/event-admin/${eventId}/ticket-tiers`
+	);
+	return page.results.find((tier) => tier.id === tierId)?.quantity_sold;
+}
+
+// TODO(be#2071 section 5): call this in online-payment.spec.ts when the organizer
+// ticket detail gives `checkbox_answers`. It is planned, not built.
+export async function expectStoredAnswers(
+	eventId: string,
+	ticketId: string,
+	expected: Array<{ text: string; accepted: boolean }>
+): Promise<void> {
+	const api = await ownerApi();
+	const ticket = await api.get<{
+		checkbox_answers?: Array<{ text: string; accepted: boolean }>;
+	}>(`/api/event-admin/${eventId}/tickets/${ticketId}`);
+	const stored = (ticket.checkbox_answers ?? []).map(({ text, accepted }) => ({ text, accepted }));
+	expect(stored).toHaveLength(expected.length);
+	expect(stored).toEqual(expect.arrayContaining(expected));
+}
+
 // --- Page objects ----------------------------------------------------------
 
 /** The organizer's list of checkbox rows, in the event editor or the tier form. */
@@ -256,6 +311,8 @@ export class CheckboxGroup {
 	}
 }
 
+type ConfirmLabel = 'Reserve' | 'Claim' | 'Pay Now';
+
 /** The checkout sheet that opens from the cart. */
 export class CheckoutSheetPage {
 	readonly dialog: Locator;
@@ -273,11 +330,11 @@ export class CheckoutSheetPage {
 		await expect(this.dialog).toBeVisible();
 	}
 
-	button(label: 'Reserve' | 'Claim'): Locator {
+	button(label: ConfirmLabel): Locator {
 		return this.dialog.getByRole('button', { name: label, exact: true });
 	}
 
-	async confirm(label: 'Reserve' | 'Claim'): Promise<void> {
+	async confirm(label: ConfirmLabel): Promise<void> {
 		await this.button(label).click();
 	}
 
@@ -307,6 +364,25 @@ export function trackCheckoutRequests(page: Page): CheckoutBody[] {
 		bodies.push(request.postDataJSON() as CheckoutBody);
 	});
 	return bodies;
+}
+
+export interface RsvpRequest {
+	answer: string;
+	body: { note?: string; email?: string; checkboxes?: Answer[] } | null;
+}
+
+/** The RSVP requests that the page sends from now on. */
+export function trackRsvpRequests(page: Page): RsvpRequest[] {
+	const requests: RsvpRequest[] = [];
+	page.on('request', (request) => {
+		if (request.method() !== 'POST') return;
+		const match = new URL(request.url()).pathname.match(
+			/\/api\/events\/[^/]+\/rsvp\/(yes|no|maybe)(\/public)?$/
+		);
+		if (!match) return;
+		requests.push({ answer: match[1], body: request.postDataJSON() as RsvpRequest['body'] });
+	});
+	return requests;
 }
 
 // --- Accessibility ---------------------------------------------------------

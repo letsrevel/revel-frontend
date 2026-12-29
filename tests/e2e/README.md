@@ -28,7 +28,9 @@ the built frontend.
 
 Organizer-defined checkboxes on an event and a ticket tier. Each test makes its own event through
 the API. It needs the persona `owner`, Mailpit (guest confirmation) and a backend with be#2071:
-an older backend **fails** these specs, it does not skip them. No Stripe.
+an older backend **fails** these specs, it does not skip them. Only `online-payment.spec.ts` needs
+Stripe (the row above: `stripe listen` and the connected test account). It runs on `chromium` only,
+so it adds 3 skips on `mobile-chrome`.
 
 Set `E2E_SCREENSHOT_DIR` to save a full-page picture of each step (off by default; do not commit
 them):
@@ -45,9 +47,11 @@ shows the lower part of a dialog that scrolls. The numbers keep the journey orde
 | 01-09 | organizer sets the boxes (`organizer.spec.ts`) |
 | 10-19 | account checkout (`account-checkout.spec.ts`) |
 | 20-29 | guest checkout, long text at 320 px (`guest-checkout.spec.ts`) |
+| 30-39 | RSVP "yes" on an event without tickets, account and guest (`rsvp.spec.ts`) |
 | 40-49 | a text changes during checkout |
 | 50-59 | links in a text |
 | 80-89 | no boxes |
+| 90-99 | online payment that the buyer leaves and resumes (`online-payment.spec.ts`) |
 
 ## Running
 
@@ -139,6 +143,7 @@ itself does not type-check.
   the 2 chromium-only single-use referral-invite tests, and the chromium-only
   Stripe Connect onboarding test (each run creates a real Stripe test account).
   `j22 invoicing-mode` adds a 7th only when live VIES is down.
+  `j34-checkboxes/online-payment.spec.ts` adds 3 (mobile-chrome).
   `j15 suppressed-address` adds 4 (2 tests × 2 projects) only on a backend
   older than revel-backend#1045, which lacks the email webhook secret.
 - **Check-in**: use the QR scanner modal's manual-entry path (no camera in CI).
