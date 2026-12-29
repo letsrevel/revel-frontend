@@ -13216,7 +13216,7 @@
 		"adminNewOnly": "Uma alteração só se aplica a novas compras e respostas. As respostas guardadas mantêm o texto que a pessoa viu.",
 		"adminLinkHint": "Só é guardada a ligação, não a página para onde leva. Usa a ligação de uma versão datada que não muda.",
 		"adminListingHint": "Um tipo de bilhete não é sincronizado com o Eventbrite se o bilhete ou o seu evento tiver uma caixa obrigatória.",
-		"adminListingHintEvent": "Um evento com uma caixa obrigatória não pode estar à venda no Eventbrite. Uma venda ativa nesse site é interrompida.",
+		"adminListingHintEvent": "Um evento publicado com uma caixa obrigatória não pode estar à venda no Eventbrite.",
 		"adminAdd": "Adicionar caixa",
 		"adminText": "Texto da caixa {number}",
 		"adminRequired": "Obrigatória",

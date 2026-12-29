@@ -22,6 +22,9 @@ describe('stopsSale', () => {
 	it('is true for a new required checkbox of the event', () => {
 		expect(saleBlock({ ...open, hasRequiredCheckbox: true })).toBe('event_required_checkbox');
 		expect(stopsSale(open, { ...open, hasRequiredCheckbox: true })).toBe(true);
+		// The backend checks the checkbox before the questionnaire.
+		const both = { ...open, hasRequiredCheckbox: true, hasAdmissionQuestionnaire: true };
+		expect(saleBlock(both)).toBe('event_required_checkbox');
 	});
 
 	it('never stops the sale of a draft, but cancelling a draft does', () => {

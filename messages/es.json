@@ -13166,7 +13166,7 @@
 		"adminNewOnly": "Un cambio solo se aplica a las compras y respuestas nuevas. Las respuestas guardadas conservan el texto que vio la persona.",
 		"adminLinkHint": "Solo se guarda el enlace, no la página a la que lleva. Enlaza una versión con fecha que no cambie.",
 		"adminListingHint": "Un tipo de entrada no se sincroniza con Eventbrite si la entrada o su evento tiene una casilla obligatoria.",
-		"adminListingHintEvent": "Un evento con una casilla obligatoria no puede estar a la venta en Eventbrite. Una venta activa allí se detiene.",
+		"adminListingHintEvent": "Un evento publicado con una casilla obligatoria no puede estar a la venta en Eventbrite.",
 		"adminAdd": "Añadir casilla",
 		"adminText": "Texto de la casilla {number}",
 		"adminRequired": "Obligatoria",

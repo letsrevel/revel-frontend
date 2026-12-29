@@ -48,8 +48,8 @@ export function accessBlocks(state: AccessState): Exclude<SaleBlock, 'event_canc
 	if (state.event_type !== 'public') blocks.push('event_private');
 	if (state.status === 'closed') blocks.push('event_closed');
 	if (state.visibility !== 'public' && state.visibility !== 'unlisted') blocks.push('event_hidden');
-	if (state.hasAdmissionQuestionnaire) blocks.push('event_questionnaire');
 	if (state.hasRequiredCheckbox) blocks.push('event_required_checkbox');
+	if (state.hasAdmissionQuestionnaire) blocks.push('event_questionnaire');
 	return blocks;
 }
 

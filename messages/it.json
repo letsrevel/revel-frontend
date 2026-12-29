@@ -13176,7 +13176,7 @@
 		"adminNewOnly": "Una modifica vale solo per i nuovi acquisti e le nuove risposte. Le risposte salvate mantengono il testo che la persona ha visto.",
 		"adminLinkHint": "Viene salvato solo il link, non la pagina a cui porta. Usa il link di una versione con data che non cambia.",
 		"adminListingHint": "Un tipo di biglietto non viene sincronizzato con Eventbrite se il biglietto o il suo evento ha una casella obbligatoria.",
-		"adminListingHintEvent": "Un evento con una casella obbligatoria non può essere in vendita su Eventbrite. Una vendita già attiva si interrompe.",
+		"adminListingHintEvent": "Un evento pubblicato con una casella obbligatoria non può essere in vendita su Eventbrite.",
 		"adminAdd": "Aggiungi casella",
 		"adminText": "Testo della casella {number}",
 		"adminRequired": "Obbligatoria",

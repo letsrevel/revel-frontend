@@ -13166,7 +13166,7 @@
 		"adminNewOnly": "Eine Änderung gilt nur für neue Käufe und Zusagen. Gespeicherte Antworten behalten den Text, den die Person gesehen hat.",
 		"adminLinkHint": "Es wird nur der Link gespeichert, nicht die Seite dahinter. Verlinke eine datierte Version, die sich nicht ändert.",
 		"adminListingHint": "Ein Tickettyp wird nicht mit Eventbrite synchronisiert, wenn er oder sein Event eine Pflicht-Checkbox hat.",
-		"adminListingHintEvent": "Ein Event mit einer Pflicht-Checkbox kann nicht auf Eventbrite verkauft werden. Ein laufender Verkauf dort endet.",
+		"adminListingHintEvent": "Ein veröffentlichtes Event mit einer Pflicht-Checkbox kann nicht auf Eventbrite verkauft werden.",
 		"adminAdd": "Checkbox hinzufügen",
 		"adminText": "Text der Checkbox {number}",
 		"adminRequired": "Pflichtfeld",

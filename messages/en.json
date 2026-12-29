@@ -13166,7 +13166,7 @@
 		"adminNewOnly": "A change applies to new purchases and answers only. Stored answers keep the text that the person saw.",
 		"adminLinkHint": "Only the link is stored, not the page behind it. Link to a dated version that does not change.",
 		"adminListingHint": "A ticket type is not synced to Eventbrite when it, or its event, has a required checkbox.",
-		"adminListingHintEvent": "An event with a required checkbox cannot be on sale on Eventbrite. An active sale there stops.",
+		"adminListingHintEvent": "A published event with a required checkbox cannot be on sale on Eventbrite.",
 		"adminAdd": "Add checkbox",
 		"adminText": "Text of checkbox {number}",
 		"adminRequired": "Required",
