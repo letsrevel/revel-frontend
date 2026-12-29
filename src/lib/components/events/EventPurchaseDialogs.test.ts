@@ -62,3 +62,20 @@ describe('EventPurchaseDialogs — guest RSVP "yes"', () => {
 		expect(document.getElementById('rsvp-yes') !== null).toBe(hasYes);
 	});
 });
+
+describe('EventPurchaseDialogs — guest RSVP checkboxes (#1610)', () => {
+	beforeEach(async () => {
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		document.body.style.pointerEvents = '';
+	});
+
+	it('gives the boxes of the event to the guest dialog', () => {
+		renderDialogs({
+			status: 'open',
+			end: FUTURE,
+			checkboxes: [{ id: 'rules', text: 'I accept the house rules', required: true }]
+		});
+
+		expect(document.querySelector<HTMLInputElement>('input[type="checkbox"]')?.value).toBe('rules');
+	});
+});

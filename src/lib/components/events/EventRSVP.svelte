@@ -11,7 +11,14 @@
 		isEligibilityRefusal,
 		getEligibilityRefusalMessage
 	} from '$lib/utils/eligibility';
-	import { extractApiErrorDetail, isErrorDetail } from '$lib/utils/api-error-detail';
+	import {
+		extractApiErrorDetail,
+		isCheckboxError,
+		isErrorDetail
+	} from '$lib/utils/api-error-detail';
+	import { buildCheckboxAnswers, CheckboxRefusedError } from '$lib/utils/checkbox-answers';
+	import { loadEventCheckboxes } from '$lib/utils/load-checkboxes';
+	import { RsvpCheckboxState } from './rsvp-checkboxes.svelte';
 	import { cn } from '$lib/utils/cn';
 	import { acceptsNewYes } from '$lib/utils/rsvp-availability';
 	import RSVPButtons from './RSVPButtons.svelte';
@@ -23,6 +30,7 @@
 	import { invalidateAll } from '$app/navigation';
 
 	import type {
+		CheckboxAnswerInput,
 		EventDetailSchema,
 		EventRsvpSchema,
 		EventTokenPreviewSchema
@@ -82,6 +90,32 @@
 	const acceptsNotes = $derived(event?.accept_rsvp_notes === true);
 	let showNoteDialog = $state(false);
 	let noteDialogAnswer = $state<'yes' | 'no' | 'maybe'>('yes');
+	// The event checkboxes (#1610). Only a "yes" answers them. They share the note
+	// dialog, which stays open during the request while it shows them.
+	let eventBoxes = $derived(event?.checkboxes ?? []);
+	const boxAnswers = new RsvpCheckboxState();
+	let dialogShowsBoxes = $state(false);
+	/** The note that the dialog starts with when it opens. */
+	let dialogNote = $state('');
+	const dialogBoxes = $derived(dialogShowsBoxes && noteDialogAnswer === 'yes' ? eventBoxes : []);
+
+	interface RsvpVariables {
+		answer: 'yes' | 'no' | 'maybe';
+		note?: string;
+		checkboxes?: CheckboxAnswerInput[];
+	}
+
+	function sendRsvp({ answer, note, checkboxes }: RsvpVariables) {
+		const body = {
+			...(note !== undefined ? { note } : {}),
+			...(checkboxes ? { checkboxes } : {})
+		};
+		return eventpublicattendanceRsvpEvent({
+			path: { event_id: eventId, answer },
+			...(Object.keys(body).length > 0 ? { body } : {})
+		});
+	}
+
 	// Set when the organizer disabled notes mid-flight and the RSVP was
 	// re-submitted without the note (see the mutation's 400 fallback).
 	let noteNotSaved = $state(false);
@@ -111,23 +145,27 @@
 
 	// Mutation: RSVP to event
 	const rsvpMutation = createMutation(() => ({
-		mutationFn: async ({ answer, note }: { answer: 'yes' | 'no' | 'maybe'; note?: string }) => {
-			let response = await eventpublicattendanceRsvpEvent({
-				path: { event_id: eventId, answer },
-				...(note !== undefined ? { body: { note } } : {})
-			});
+		mutationFn: async (variables: RsvpVariables) => {
+			noteNotSaved = false;
+			let response = await sendRsvp(variables);
 
 			// The organizer disabled notes mid-flight: the RSVP itself is still
 			// valid, so retry once without the note and tell the user it was
 			// dropped rather than failing the whole action.
-			if (note !== undefined && response.error && isNoteRejection(response.error)) {
+			// A checkbox refusal also has a `detail`: it is never a note rejection.
+			if (
+				variables.note !== undefined &&
+				response.error &&
+				!isCheckboxError(response.error) &&
+				isNoteRejection(response.error)
+			) {
 				noteNotSaved = true;
-				response = await eventpublicattendanceRsvpEvent({
-					path: { event_id: eventId, answer }
-				});
+				response = await sendRsvp({ ...variables, note: undefined });
 			}
 
 			if (response.error || !response.data) {
+				if (isCheckboxError(response.error)) throw new CheckboxRefusedError(response.error);
+
 				// Narrow the 400 union before reading it. An eligibility refusal is
 				// kept as `cause` so onError can re-seat it into `userStatus` and let
 				// the ineligibility CTA re-render with the backend's next_step.
@@ -141,7 +179,7 @@
 
 			return response.data;
 		},
-		onMutate: async ({ answer }: { answer: 'yes' | 'no' | 'maybe'; note?: string }) => {
+		onMutate: async ({ answer }: RsvpVariables) => {
 			// Clear any previous errors
 			errorMessage = null;
 			showSuccess = false;
@@ -157,10 +195,9 @@
 
 			return { previousStatus };
 		},
-		onSuccess: (
-			data: EventRsvpSchema,
-			{ answer }: { answer: 'yes' | 'no' | 'maybe'; note?: string }
-		) => {
+		onSuccess: (data: EventRsvpSchema, { answer }: RsvpVariables) => {
+			showNoteDialog = false;
+
 			// Determine if this is a new RSVP or a change
 			const wasAttending = userStatus && isRSVP(userStatus) && userStatus.status === 'yes';
 			const isNowAttending = answer === 'yes';
@@ -212,15 +249,21 @@
 				showSuccess = false;
 			}, 5000);
 		},
-		onError: (
+		onError: async (
 			error: Error,
-			_variables: { answer: 'yes' | 'no' | 'maybe'; note?: string },
+			variables: RsvpVariables,
 			context: { previousStatus: UserEventStatus | null } | undefined
 		) => {
 			// Rollback optimistic update
 			if (context?.previousStatus !== undefined) {
 				userStatus = context.previousStatus;
 			}
+
+			// The dialog explains a checkbox refusal, so no error box shows with it.
+			if (error instanceof CheckboxRefusedError && variables.answer === 'yes') {
+				if (await showCheckboxRefusal(error, variables.note)) return;
+			}
+			showNoteDialog = false;
 
 			// The backend refused on eligibility grounds and told us why: adopt the
 			// fresh eligibility payload so the ineligibility message and its CTA
@@ -236,6 +279,31 @@
 			showSuccess = false;
 		}
 	}));
+
+	/** Open the dialog, or keep it open, with the boxes that the server wants. */
+	async function showCheckboxRefusal(error: CheckboxRefusedError, note?: string): Promise<boolean> {
+		const handled = await boxAnswers.refuse(error, {
+			boxes: eventBoxes,
+			load: async () => {
+				const loaded = await loadEventCheckboxes({
+					eventId,
+					eventToken: eventTokenDetails?.id,
+					withTiers: false
+				});
+				return loaded.event;
+			},
+			adopt: (boxes) => {
+				eventBoxes = boxes;
+				if (event) event.checkboxes = boxes;
+			}
+		});
+		if (!handled) return false;
+		noteDialogAnswer = 'yes';
+		dialogNote = note ?? '';
+		dialogShowsBoxes = true;
+		showNoteDialog = true;
+		return true;
+	}
 
 	/**
 	 * Check if user has claimed potluck items
@@ -260,6 +328,7 @@
 	 */
 	async function handleRSVPSelect(answer: 'yes' | 'no' | 'maybe'): Promise<void> {
 		noteNotSaved = false;
+		boxAnswers.reset();
 
 		// Check if user is changing from "yes" to "maybe" or "no"
 		const wasAttendingYes = currentRsvpAnswer === 'yes';
@@ -278,19 +347,23 @@
 			}
 		}
 
-		// No warning needed — capture a note first when the event accepts them
-		if (acceptsNotes) {
-			openNoteDialog(answer);
+		// No warning needed. A person who already said "yes" first sends no boxes:
+		// the server accepts this when the required boxes were accepted before.
+		const showBoxes = answer === 'yes' && !wasAttendingYes && eventBoxes.length > 0;
+		if (acceptsNotes || showBoxes) {
+			openNoteDialog(answer, showBoxes);
 			return;
 		}
 		rsvpMutation.mutate({ answer });
 	}
 
 	/**
-	 * Open the note-capture dialog for the chosen answer
+	 * Open the dialog for the chosen answer
 	 */
-	function openNoteDialog(answer: 'yes' | 'no' | 'maybe'): void {
+	function openNoteDialog(answer: 'yes' | 'no' | 'maybe', showBoxes = false): void {
 		noteDialogAnswer = answer;
+		dialogNote = currentNote;
+		dialogShowsBoxes = showBoxes;
 		showNoteDialog = true;
 	}
 
@@ -298,8 +371,15 @@
 	 * Handle note dialog confirmation
 	 */
 	function handleNoteConfirm(note: string): void {
-		showNoteDialog = false;
-		rsvpMutation.mutate({ answer: noteDialogAnswer, note });
+		const shown = dialogBoxes;
+		if (boxAnswers.markMissing(shown)) return;
+		boxAnswers.notice = null;
+		if (shown.length === 0) showNoteDialog = false;
+		rsvpMutation.mutate({
+			answer: noteDialogAnswer,
+			...(acceptsNotes ? { note } : {}),
+			...(shown.length > 0 ? { checkboxes: buildCheckboxAnswers(shown, boxAnswers.ticks) } : {})
+		});
 	}
 
 	/**
@@ -590,11 +670,15 @@
 		{/if}
 	</div>
 
-	<!-- Optional-note capture before submitting the RSVP -->
+	<!-- Note and checkboxes before submitting the RSVP -->
 	<RsvpNoteDialog
 		open={showNoteDialog}
 		answer={noteDialogAnswer}
-		initialNote={currentNote}
+		initialNote={dialogNote}
+		showNote={acceptsNotes}
+		checkboxes={dialogShowsBoxes && noteDialogAnswer === 'yes'
+			? { state: boxAnswers, boxes: dialogBoxes }
+			: undefined}
 		isSubmitting={rsvpMutation.isPending}
 		onConfirm={handleNoteConfirm}
 		onCancel={handleNoteCancel}

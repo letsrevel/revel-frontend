@@ -22,7 +22,12 @@
 	import { guestRsvpSchema, type GuestRsvpData } from '$lib/schemas/guestAttendance';
 	import { eventpublicguestGuestRsvp } from '$lib/api';
 	import { handleGuestAttendanceError } from '$lib/utils/guestAttendance';
-	import { isGuestActionError } from '$lib/utils/api-error-detail';
+	import { isCheckboxError, isGuestActionError } from '$lib/utils/api-error-detail';
+	import { buildCheckboxAnswers, CheckboxRefusedError } from '$lib/utils/checkbox-answers';
+	import { loadEventCheckboxes } from '$lib/utils/load-checkboxes';
+	import type { CheckboxSchema } from '$lib/api/generated/types.gen';
+	import RsvpCheckboxFields from './RsvpCheckboxFields.svelte';
+	import { RsvpCheckboxState } from './rsvp-checkboxes.svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import Turnstile from '$lib/components/auth/Turnstile.svelte';
 	import { GUEST_COMPATIBLE_STEPS } from './guest-cart-checkout-controller.svelte';
@@ -40,6 +45,10 @@
 		acceptsNotes?: boolean;
 		/** False: only "no" and "maybe", to change an earlier answer (#1597). */
 		allowYes?: boolean;
+		/** Event checkboxes, answered with a "yes" (#1610). */
+		checkboxes?: CheckboxSchema[];
+		/** The dialog loaded the boxes again: the page must use these. */
+		onCheckboxesReloaded?: (boxes: CheckboxSchema[]) => void;
 		onClose: () => void;
 		onSuccess?: () => void;
 	}
@@ -51,6 +60,8 @@
 		turnstileSiteKey = null,
 		acceptsNotes = false,
 		allowYes = true,
+		checkboxes = [],
+		onCheckboxesReloaded,
 		onClose,
 		onSuccess
 	}: Props = $props();
@@ -63,6 +74,11 @@
 	const answerOptions = $derived(
 		allowYes ? (['yes', 'no', 'maybe'] as const) : (['no', 'maybe'] as const)
 	);
+
+	// Event checkboxes: only a "yes" answers them.
+	let eventBoxes = $derived(checkboxes);
+	const boxAnswers = new RsvpCheckboxState();
+	const shownBoxes = $derived(formData.answer === 'yes' ? eventBoxes : []);
 
 	// Optional note for the organizers (only when the event accepts notes)
 	let note = $state('');
@@ -99,6 +115,7 @@
 			showSuccess = false;
 			requiresAccount = false;
 			turnstileToken = '';
+			boxAnswers.reset();
 		}
 	});
 
@@ -151,6 +168,10 @@
 	async function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
 		if (awaitingTurnstile || !validateForm()) return;
+		// Before any request: a Turnstile token works only one time.
+		const boxes = shownBoxes;
+		if (boxAnswers.markMissing(boxes)) return;
+		boxAnswers.notice = null;
 
 		isSubmitting = true;
 		errorMessage = null;
@@ -167,7 +188,8 @@
 					first_name: formData.first_name,
 					last_name: formData.last_name,
 					...(turnstileSiteKey && turnstileToken ? { turnstile_token: turnstileToken } : {}),
-					...(acceptsNotes && note.trim() ? { note: note.trim() } : {})
+					...(acceptsNotes && note.trim() ? { note: note.trim() } : {}),
+					...(boxes.length > 0 ? { checkboxes: buildCheckboxAnswers(boxes, boxAnswers.ticks) } : {})
 				}
 			});
 
@@ -180,6 +202,13 @@
 				// The runtime error payload can carry eligibility fields (next_step, reason)
 				// that are not part of the declared ResponseMessage type, so narrow from unknown.
 				const err: unknown = response.error;
+
+				// First: the rules below read the text, and these refusals have one too.
+				if (isCheckboxError(err)) {
+					const refusal = new CheckboxRefusedError(err);
+					if (!(await showCheckboxRefusal(refusal))) errorMessage = refusal.message;
+					return;
+				}
 
 				// Machine-readable code first (backend #952, issue #912): the email
 				// already belongs to a non-guest account. Keyed on `code`, never the
@@ -222,6 +251,20 @@
 			// Tokens are single-use: any outcome that keeps the dialog open needs a fresh one.
 			if (!showSuccess) turnstile?.reset();
 		}
+	}
+
+	function showCheckboxRefusal(error: CheckboxRefusedError): Promise<boolean> {
+		return boxAnswers.refuse(error, {
+			boxes: eventBoxes,
+			load: async () => {
+				const loaded = await loadEventCheckboxes({ eventId, eventToken, withTiers: false });
+				return loaded.event;
+			},
+			adopt: (boxes) => {
+				eventBoxes = boxes;
+				onCheckboxesReloaded?.(boxes);
+			}
+		});
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
@@ -413,6 +456,11 @@
 							</p>
 						{/if}
 					</div>
+
+					<!-- Event checkboxes, for a "yes" only -->
+					{#if formData.answer === 'yes'}
+						<RsvpCheckboxFields state={boxAnswers} boxes={shownBoxes} disabled={isSubmitting} />
+					{/if}
 
 					<!-- Optional note for the organizers -->
 					{#if acceptsNotes}
