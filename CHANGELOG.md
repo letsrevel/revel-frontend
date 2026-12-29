@@ -25,7 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Buyers with and without an account enter the name and email of each other person at checkout.
   - The names and emails cannot be changed after the purchase.
   - Each person gets an email with their own ticket and a link to their own ticket page, and needs no account.
-  - The email has the ticket as a PDF and, where the platform supports it, as a wallet pass. The ticket page has them too.
+  - The email has the ticket as a PDF and, where the platform supports it, as a wallet pass.
+  - The ticket page has the same files.
   - The ticket page shows the QR code, the texts of the organizer and the stored data.
   - The person can delete their data on that page until the check-in.
   - The person also gets an email when their ticket or the event is cancelled.
