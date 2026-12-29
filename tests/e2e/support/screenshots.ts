@@ -19,12 +19,12 @@ export async function shot(
 ): Promise<void> {
 	const dir = process.env.E2E_SCREENSHOT_DIR;
 	if (!dir) return;
-	mkdirSync(dir, { recursive: true });
 	const size = testInfo.project.name.startsWith('mobile') ? 'mobile' : 'desktop';
 	const retry = testInfo.retry > 0 ? `.retry${testInfo.retry}` : '';
 	const file = (base: string) => join(dir, `${base}.${size}${retry}.png`);
 
 	try {
+		mkdirSync(dir, { recursive: true });
 		await page.screenshot({ path: file(name), fullPage: true, animations: 'disabled' });
 		if (!scrollArea) return;
 		const before = await scrollArea.evaluate((element) => {
@@ -32,10 +32,13 @@ export async function shot(
 			element.scrollTop = element.scrollHeight;
 			return top;
 		});
-		await page.screenshot({ path: file(`${name}-b`), fullPage: true, animations: 'disabled' });
-		await scrollArea.evaluate((element, top) => {
-			element.scrollTop = top;
-		}, before);
+		try {
+			await page.screenshot({ path: file(`${name}-b`), fullPage: true, animations: 'disabled' });
+		} finally {
+			await scrollArea.evaluate((element, top) => {
+				element.scrollTop = top;
+			}, before);
+		}
 	} catch (error) {
 		// A missing picture must not fail a journey; a closed page is a real failure.
 		if (page.isClosed()) throw error;

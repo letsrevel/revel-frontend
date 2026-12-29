@@ -109,6 +109,8 @@ describe('EventActionSidebar: a refused "yes" keeps its dialog', () => {
 
 	it('marks the box after checkbox_required', async () => {
 		rsvp.mockResolvedValueOnce(refused('checkbox_required', ['photos']));
+		// The box is optional on the page, so the dialog loads the boxes again.
+		getEvent.mockResolvedValue({ data: { checkboxes: [RULES, { ...PHOTOS, required: true }] } });
 		const { user } = renderSidebar();
 		await chooseYes(user);
 		await user.click(box(/house rules/));
