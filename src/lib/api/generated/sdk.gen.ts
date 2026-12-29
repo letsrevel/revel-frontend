@@ -7691,7 +7691,7 @@ export const eventadminticketsTicketAttributionBreakdown = <ThrowOnError extends
 /**
  * Get Ticket
  *
- * Get a ticket by its ID.
+ * Get a ticket by its ID, or by the `guest:<uuid>` code of the person whom it was bought for.
  *
  * Carries the private note about the holder for staff who may check attendees in (the door
  * scanner's confirm dialog); ``null`` for other staff and for OAuth app tokens. The buyer's
