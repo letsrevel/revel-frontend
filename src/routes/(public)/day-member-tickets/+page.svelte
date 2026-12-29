@@ -28,7 +28,7 @@
 	const action = $derived(`?token=${encodeURIComponent(data.token)}`);
 
 	/** Saved persons: the action result holds only the last one. */
-	const updated = $state<Record<string, DayMember>>({});
+	const updated = $state<Record<string, DayMember | undefined>>({});
 	const open = $state<Record<string, boolean>>({});
 	/** A new version remounts the form with the current values. */
 	const version = $state<Record<string, number>>({});
@@ -49,12 +49,16 @@
 
 	$effect(() => {
 		const saved = form?.save;
-		if (saved?.outcome !== 'saved') return;
+		if (saved?.outcome !== 'saved' && saved?.outcome !== 'conflict') return;
 		untrack(() => {
-			if (saved.dayMember) updated[saved.ticketId] = saved.dayMember;
-			else void invalidateAll();
+			if (saved.outcome === 'saved' && saved.dayMember) updated[saved.ticketId] = saved.dayMember;
+			else {
+				// Read the tickets again: an earlier answer must not hide the new state.
+				updated[saved.ticketId] = undefined;
+				void invalidateAll();
+			}
 			reset(saved.ticketId);
-			// The submit button is gone: keep the focus on this ticket (WCAG 2.4.3).
+			// The form closes: keep the focus on this ticket (WCAG 2.4.3).
 			void tick().then(() => headings[saved.ticketId]?.focus());
 		});
 	});
@@ -73,6 +77,8 @@
 
 	function failureText(state: SaveState | undefined): string {
 		switch (state?.outcome) {
+			case 'conflict':
+				return state.detail;
 			case 'not_found':
 				return m['dayMember.buyerInvalidBody']();
 			case 'throttled':
@@ -84,8 +90,13 @@
 		}
 	}
 
+	/** Refused values stay in an open form; after a save or a conflict the stored ones show. */
+	function keepsInput(state: SaveState | undefined): state is SaveState {
+		return !!state && state.outcome !== 'saved' && state.outcome !== 'conflict';
+	}
+
 	function initialValues(member: DayMember, state: SaveState | undefined): Person {
-		if (state && state.outcome !== 'saved') return state.values;
+		if (keepsInput(state)) return state.values;
 		return { fullName: member.fullName ?? '', email: member.email ?? '' };
 	}
 </script>
@@ -131,6 +142,9 @@
 		<!-- A native POST reads the tickets again; when that fails, still say what was done. -->
 		{#if statusText(save)}
 			<p role="status" class="mb-6 text-center font-medium">{statusText(save)}</p>
+		{/if}
+		{#if save?.outcome === 'conflict'}
+			<p role="alert" class="mb-6 text-center text-sm text-destructive">{save.detail}</p>
 		{/if}
 		{#if result.status === 'not_found'}
 			<EmptyState
@@ -184,7 +198,9 @@
 		</p>
 
 		{#if orphan}
-			<p role="alert" class="mt-4 text-sm text-destructive">{m['dayMember.errorSave']()}</p>
+			<p role="alert" class="mt-4 text-sm text-destructive">
+				{save?.outcome === 'conflict' ? save.detail : m['dayMember.errorSave']()}
+			</p>
 		{/if}
 
 		<ul class="mt-8 space-y-4">
@@ -244,7 +260,7 @@
 								{#if member.canChange}
 									<!-- A disclosure, so that it opens without JavaScript. -->
 									<details
-										open={open[id] ?? (!!state && state.outcome !== 'saved')}
+										open={open[id] ?? keepsInput(state)}
 										ontoggle={(event) => (open[id] = event.currentTarget.open)}
 									>
 										<summary

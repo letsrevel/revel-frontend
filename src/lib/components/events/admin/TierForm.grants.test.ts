@@ -110,6 +110,23 @@ describe('TierForm "Grants membership" (#1167)', () => {
 		expect(screen.queryByTestId('max-tickets-grant-help')).not.toBeInTheDocument();
 	});
 
+	it('keeps a limit the organizer typed over the automatic 1 when the grant is cleared', async () => {
+		renderForm(freeTier({ max_tickets_per_user: null }));
+		await userEvent.selectOptions(picker(), 'mt-day');
+		await userEvent.clear(maxInput());
+		await userEvent.type(maxInput(), '5');
+
+		await userEvent.selectOptions(picker(), '');
+		expect(maxInput().value).toBe('5');
+
+		// The automatic value is forgotten: a typed 1 stays after the next round.
+		await userEvent.clear(maxInput());
+		await userEvent.type(maxInput(), '1');
+		await userEvent.selectOptions(picker(), 'mt-day');
+		await userEvent.selectOptions(picker(), '');
+		expect(maxInput().value).toBe('1');
+	});
+
 	it('disables the member-only audiences while a grant is set, with a hint', async () => {
 		renderForm(freeTier());
 		const audience = screen.getByLabelText(/who can purchase/i);

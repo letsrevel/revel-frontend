@@ -4,7 +4,11 @@
  * The token, name, email and code never go into a log line. A thrown error is
  * logged by its class name only, because its message can carry the request URL.
  * No Authorization header: the person has no login.
+ *
+ * The QR image is made here, so that the first HTML has it: the person needs it
+ * at the door, also without JavaScript. The raw code does not leave this module.
  */
+import QRCode from 'qrcode';
 import { daymemberpassDeleteData, daymemberpassGetPass } from '$lib/api/generated/sdk.gen';
 import type { DayMemberPassSchema } from '$lib/api/generated/types.gen';
 import { log } from '$lib/server/logger';
@@ -25,7 +29,8 @@ export interface WaitingPass extends EventSummary {
 	tierName: string;
 	fullName: string;
 	email: string;
-	code: string;
+	/** The check-in code as a QR image; `null` when it could not be made. */
+	qrDataUrl: string | null;
 	texts: string[];
 	deleteAfter: string;
 	/** Markdown, the "Your data" part of the email. Untrusted. */
@@ -52,7 +57,22 @@ function webUrl(value: string | null | undefined): string | null {
 	}
 }
 
-function toView(body: DayMemberPassSchema): DayMemberPass {
+/** `code` is the scan contract, encoded exactly as received. */
+async function qrImage(code: string): Promise<string | null> {
+	try {
+		return await QRCode.toDataURL(code, {
+			width: 256,
+			margin: 2,
+			color: { dark: '#000000', light: '#FFFFFF' }
+		});
+	} catch {
+		// The error is not logged: it can carry the code.
+		log.warning('day_member_pass_qr_failed');
+		return null;
+	}
+}
+
+async function toView(body: DayMemberPassSchema): Promise<DayMemberPass> {
 	const summary: EventSummary = {
 		eventName: body.event_name,
 		eventStart: body.event_start,
@@ -75,7 +95,7 @@ function toView(body: DayMemberPassSchema): DayMemberPass {
 				tierName: body.tier_name,
 				fullName: body.full_name,
 				email: body.email,
-				code: body.code,
+				qrDataUrl: await qrImage(body.code),
 				texts: body.texts ?? [],
 				deleteAfter: body.delete_after,
 				dataNotice: body.data_notice || null,
@@ -97,7 +117,7 @@ export async function getDayMemberPass(
 	try {
 		const res = await daymemberpassGetPass({ query: { token }, fetch });
 		const status = res.response?.status;
-		if (status === 200 && res.data) return toView(res.data);
+		if (status === 200 && res.data) return await toView(res.data);
 		if (status === 404) return { state: 'not_found' };
 		if (status === 429) return { state: 'throttled' };
 		log.warning('day_member_pass_load_unexpected', { status });

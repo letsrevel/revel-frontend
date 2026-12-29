@@ -64,7 +64,7 @@
 
 		<section class="flex flex-col items-center gap-3" aria-labelledby="pass-qr-title">
 			<h2 id="pass-qr-title" class="text-lg font-extrabold">{m['dayMember.qrTitle']()}</h2>
-			<PassQrCode code={pass.code} />
+			<PassQrCode dataUrl={pass.qrDataUrl} />
 		</section>
 
 		<p class="rounded-lg border bg-muted p-4 text-sm">{notice}</p>

@@ -38,6 +38,8 @@ export type SaveDayMemberResult =
 	| { outcome: 'saved'; dayMember: DayMember | null }
 	| { outcome: 'unchanged' }
 	| { outcome: 'invalid'; errors: PersonErrors }
+	/** A 409 without a known code: the ticket is not as we show it. `detail` is the API's text. */
+	| { outcome: 'conflict'; detail: string }
 	| { outcome: 'not_found' }
 	| { outcome: 'throttled' }
 	| { outcome: 'error' };
@@ -96,9 +98,13 @@ export async function saveDayMember(
 		if (status === 200) {
 			return { outcome: 'saved', dayMember: toDayMember(res.data?.day_member) };
 		}
-		const errors = apiPersonErrors((res.error as { code?: unknown } | undefined)?.code);
+		const body = res.error as { code?: unknown; detail?: unknown } | undefined;
+		const errors = apiPersonErrors(body?.code);
 		if (errors) return { outcome: 'invalid', errors };
 		if (status === 422) return { outcome: 'invalid', errors: validationErrors(res.error) };
+		if (status === 409 && typeof body?.detail === 'string') {
+			return { outcome: 'conflict', detail: body.detail };
+		}
 		if (status === 404) return { outcome: 'not_found' };
 		if (status === 429) return { outcome: 'throttled' };
 	} catch {

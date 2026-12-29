@@ -81,7 +81,8 @@
 	const limitMessage = $derived(limitMissing ? m['dayMember.adminLimitRequired']() : limitError);
 	const limitDescribedBy = $derived(
 		[
-			'max-tickets-per-user-help',
+			// "Leave empty" is wrong with a grant: the empty limit is refused then.
+			grantsMembership ? '' : 'max-tickets-per-user-help',
 			grantsMembership ? 'max-tickets-per-user-grant-help' : '',
 			limitMessage ? 'max-tickets-per-user-error' : ''
 		]
@@ -155,9 +156,6 @@
 			aria-invalid={limitMessage ? true : undefined}
 			aria-describedby={limitDescribedBy}
 		/>
-		<p id="max-tickets-per-user-help" class="mt-1 text-xs text-muted-foreground">
-			{m['tierForm.seatingConfig.maxTicketsHelp']()}
-		</p>
 		{#if grantsMembership}
 			<p
 				id="max-tickets-per-user-grant-help"
@@ -165,6 +163,10 @@
 				data-testid="max-tickets-grant-help"
 			>
 				{m['dayMember.adminLimitHelp']()}
+			</p>
+		{:else}
+			<p id="max-tickets-per-user-help" class="mt-1 text-xs text-muted-foreground">
+				{m['tierForm.seatingConfig.maxTicketsHelp']()}
 			</p>
 		{/if}
 		{#if limitMessage}

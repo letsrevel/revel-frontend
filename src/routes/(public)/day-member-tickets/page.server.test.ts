@@ -245,10 +245,25 @@ describe('save action', () => {
 		[404, 'not_found'],
 		[429, 'throttled'],
 		[400, 'error'],
+		[409, 'conflict'],
 		[500, 'error']
 	])('maps a PUT %s without a code to %s', async (status, outcome) => {
 		respondToPut(status, { detail: `${TOKEN} ${NEW_NAME} ${NEW_EMAIL}` });
 		expect((await save()).outcome).toBe(outcome);
 		expectNothingSecretLogged();
+	});
+
+	it('keeps the text of a 409 without a known code', async () => {
+		respondToPut(409, { detail: 'This person has checked in.', code: 'something_new' });
+		expect(await save()).toMatchObject({
+			outcome: 'conflict',
+			detail: 'This person has checked in.',
+			ticketId: TICKET
+		});
+	});
+
+	it('gives the generic error for a 409 whose detail is not a text', async () => {
+		respondToPut(409, { detail: [{ msg: 'no' }] });
+		expect((await save()).outcome).toBe('error');
 	});
 });

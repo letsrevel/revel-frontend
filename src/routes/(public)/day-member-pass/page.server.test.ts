@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import QRCode from 'qrcode';
 
 vi.mock('$lib/server/logger', () => ({
 	log: { warning: vi.fn(), error: vi.fn(), debug: vi.fn(), info: vi.fn() }
@@ -67,7 +68,7 @@ describe('day-member-pass load', () => {
 			state: 'waiting',
 			eventTimezone: 'Europe/Vienna',
 			fullName: 'Ada Lovelace',
-			code: 'guest:0000-1111',
+			eventLocationUrl: 'https://maps.example.org/x',
 			texts: ['**Rules**'],
 			dataNotice: 'Notice text',
 			contactEmail: 'contact@example.org'
@@ -76,6 +77,29 @@ describe('day-member-pass load', () => {
 		expect(url.pathname).toBe('/api/day-member-pass');
 		expect(url.searchParams.get('token')).toBe(TOKEN);
 		expect(sent()[0].headers.has('Authorization')).toBe(false);
+	});
+
+	it('makes the QR image on the server, and keeps the code out of the page data', async () => {
+		const toDataURL = vi.spyOn(QRCode, 'toDataURL');
+		respond(200, waiting);
+		const { pass } = await runLoad();
+		expect(pass).toMatchObject({ qrDataUrl: expect.stringMatching(/^data:image\/png;base64,/) });
+		expect(toDataURL).toHaveBeenCalledExactlyOnceWith('guest:0000-1111', {
+			width: 256,
+			margin: 2,
+			color: { dark: '#000000', light: '#FFFFFF' }
+		});
+		expect(JSON.stringify(pass)).not.toContain('guest:');
+	});
+
+	it('keeps the pass when the QR image fails, and logs only the event name', async () => {
+		vi.spyOn(QRCode, 'toDataURL').mockImplementationOnce(() => {
+			throw new Error('cannot encode guest:0000-1111');
+		});
+		respond(200, waiting);
+		const { pass } = await runLoad();
+		expect(pass).toMatchObject({ state: 'waiting', qrDataUrl: null });
+		expect(vi.mocked(log.warning).mock.calls).toEqual([['day_member_pass_qr_failed']]);
 	});
 
 	it.each(['', '&delete=1'])('only reads, also on a second load (%s)', async (extra) => {

@@ -1,9 +1,8 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import QRCode from 'qrcode';
 import Page from './+page.svelte';
 import type { DayMemberPass, DeleteOutcome, WaitingPass } from '$lib/server/day-member-pass';
-import { formatEventDate } from '$lib/utils/date';
+import { formatDate, formatEventDate } from '$lib/utils/date';
 import * as m from '$lib/paraglide/messages.js';
 
 /** Stands in for `enhance`: counts the submits that were not cancelled. */
@@ -20,10 +19,6 @@ vi.mock('$app/forms', () => ({
 		return { destroy: () => form.removeEventListener('submit', onSubmit) };
 	}
 }));
-vi.mock('qrcode', () => ({
-	default: { toDataURL: vi.fn(async () => 'data:image/png;base64,QR') }
-}));
-
 const waiting: WaitingPass = {
 	state: 'waiting',
 	eventName: 'Summer Night',
@@ -37,7 +32,7 @@ const waiting: WaitingPass = {
 	tierName: 'Door',
 	fullName: 'Ada Lovelace',
 	email: 'ada@example.com',
-	code: 'guest:0000-1111',
+	qrDataUrl: 'data:image/png;base64,QR',
 	texts: ['**Rules of the club**'],
 	deleteAfter: '2027-06-03T12:00:00Z',
 	dataNotice: 'We keep your **data** safe.',
@@ -62,8 +57,7 @@ const renderPage = (pass: DayMemberPass = waiting, result?: DeleteOutcome) =>
 function expectNoTicket(): void {
 	expect(screen.queryByRole('img')).not.toBeInTheDocument();
 	expect(screen.queryByText('Yes, delete my data')).not.toBeInTheDocument();
-	expect(document.body).not.toHaveTextContent(/Ada|ada@|Rules of the club|guest:/);
-	expect(QRCode.toDataURL).not.toHaveBeenCalled();
+	expect(document.body).not.toHaveTextContent(/Ada|ada@|Rules of the club/);
 }
 
 const heading = () => screen.getByRole('heading', { level: 1 });
@@ -71,7 +65,7 @@ const heading = () => screen.getByRole('heading', { level: 1 });
 describe('day-member-pass page', () => {
 	beforeEach(() => vi.clearAllMocks());
 
-	it('shows the ticket, with the date in the event timezone', async () => {
+	it('shows the ticket, with the date in the event timezone', () => {
 		renderPage();
 		expect(screen.getByText('Summer Night')).toBeInTheDocument();
 		const date = formatEventDate(waiting.eventStart, 'Europe/Vienna');
@@ -91,14 +85,38 @@ describe('day-member-pass page', () => {
 			screen.getByText(m['dayMember.waitingSubtitle']({ ...organization, event: 'Summer Night' }))
 		).toBeInTheDocument();
 		expect(screen.getByRole('heading', { name: m['dayMember.textsTitle']() })).toBeInTheDocument();
-		expect(screen.getByText(/we delete this data after Jun 3, 2027/)).toBeInTheDocument();
-		expect(await screen.findByRole('img', { name: 'QR code of your ticket' })).toBeInTheDocument();
-		expect(QRCode.toDataURL).toHaveBeenCalledWith('guest:0000-1111', expect.anything());
+		const deleteBy = formatDate(waiting.deleteAfter, 'Europe/Vienna');
+		expect(
+			screen.getByText(m['dayMember.dataDeleteAfter']({ date: deleteBy }))
+		).toBeInTheDocument();
+		// At once: the image comes with the page data, not from a client effect.
+		expect(screen.getByRole('img', { name: 'QR code of your ticket' })).toHaveAttribute(
+			'src',
+			waiting.qrDataUrl
+		);
 		expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
 			'content',
 			'noindex,nofollow'
 		);
 	});
+
+	it('says so when there is no QR code', () => {
+		renderPage({ ...waiting, qrDataUrl: null });
+		expect(screen.getByRole('alert')).toHaveTextContent(m['dayMember.qrFailed']());
+		expect(screen.queryByRole('img')).not.toBeInTheDocument();
+	});
+
+	it.each(['throttled', 'error'] as const)(
+		'offers a retry that reloads the page on the %s view',
+		(state) => {
+			renderPage({ state });
+			// By text: testing-library gives `href=""` no link role, browsers do.
+			const retry = screen.getByText(m['dayMember.retry']());
+			expect(retry.tagName).toBe('A');
+			expect(retry).toHaveAttribute('href', '');
+			expect(retry).toHaveAttribute('data-sveltekit-reload');
+		}
+	);
 
 	it('uses the other notice without texts, and gives no map link without a URL', () => {
 		renderPage({ ...waiting, texts: [], eventLocationUrl: null });
@@ -206,7 +224,6 @@ describe('day-member-pass page', () => {
 		['not_found', 'This link is not valid']
 	] as const)('replaces the ticket after the answer %s', async (result, title) => {
 		const view = renderPage();
-		vi.mocked(QRCode.toDataURL).mockClear();
 		await view.rerender(props(waiting, result));
 		expect(heading()).toHaveTextContent(title);
 		expectNoTicket();

@@ -85,7 +85,7 @@ post-processes the response (see [Canonical redirects](#canonical-redirects-from
 | `/events/{uuid}`, `/events/{uuid}/{uuid}`, `/events/{uuid}/series/{uuid}`        | Allowed (legacy UUID routes redirect to slug URLs, which are re-checked; `events/[id]` renders on the platform but 303s to the slug URL on a tenant host). Any other shape under a UUID goes to `/` |
 | `/embed/{tenant slug}...`                                                        | Allowed                                                                   |
 | `login`, `logout`, `register`, `password-reset`, `verify`                        | Allowed                                                                   |
-| `account` (except the four platform pages below), `dashboard`, `legal`, `unsubscribe`, `join` | Allowed                                                      |
+| `account` (except the four platform pages below), `dashboard`, `legal`, `unsubscribe`, `join`, `day-member-pass`, `day-member-tickets` | Allowed                                                      |
 | `/account/referral...`, `/account/developer-apps...`, `/account/connected-apps...`, `/account/ownership-transfers...` | 302 to the same path and query on the platform origin                   |
 | `api`, `_app`, `.well-known`, `auth/callback`, `auth/oidc/start/{provider}` (other `auth/*` paths, such as the platform-only `/auth/oidc/confirm`, go to `/`)                                             | Allowed                                                                   |
 | `robots.txt`, `feed.xml`, `opensearch.xml`, `oembed`                             | Allowed (each handler is tenant-aware, see [SEO](#seo-on-tenant-hosts))   |

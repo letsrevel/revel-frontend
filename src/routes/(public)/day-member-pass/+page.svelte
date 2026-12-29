@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { Hourglass, MailX, TriangleAlert } from '@lucide/svelte';
 	import type { ActionData, PageData } from './$types';
-	import { Button } from '$lib/components/ui/button';
+	import { Button, buttonVariants } from '$lib/components/ui/button';
 	import { Card, CardContent } from '$lib/components/ui/card';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
 	import PageHeader from '$lib/components/common/PageHeader.svelte';
@@ -128,9 +128,12 @@
 			body={view === 'throttled' ? m['dayMember.throttledBody']() : m['dayMember.errorBody']()}
 		>
 			{#snippet action()}
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- empty href: the current page, with no token in the markup -->
-				<Button href="" data-sveltekit-reload class="min-h-11">{m['dayMember.retry']()}</Button>
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				<!-- An empty href is this page with its query. Not `Button`: it takes "" as no link. -->
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+				<!-- svelte-ignore a11y_invalid_attribute -->
+				<a href="" data-sveltekit-reload class={buttonVariants({ class: 'min-h-11' })}>
+					{m['dayMember.retry']()}
+				</a>
 			{/snippet}
 		</EmptyState>
 	{/if}

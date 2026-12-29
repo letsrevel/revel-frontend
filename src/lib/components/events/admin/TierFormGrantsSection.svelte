@@ -48,20 +48,21 @@
 	);
 
 	// A new grant puts 1 into an empty limit, and clearing the grant empties it
-	// again. Only the grant drives this: a field the organizer empties stays empty.
+	// again if it still holds that 1. Only the grant drives this: a field the
+	// organizer empties stays empty, and a number they type stays.
 	const granted = $derived(hasGrant(grantId));
-	let savedMax: string | null = null;
+	let autoFilled = false;
 	$effect(() => {
 		const isGranted = granted;
 		untrack(() => {
 			if (isGranted) {
 				if (String(maxTicketsPerUser ?? '') === '') {
-					savedMax = '';
+					autoFilled = true;
 					maxTicketsPerUser = GRANT_DEFAULT_MAX_TICKETS;
 				}
-			} else if (savedMax !== null) {
-				maxTicketsPerUser = savedMax;
-				savedMax = null;
+			} else if (autoFilled) {
+				if (String(maxTicketsPerUser) === GRANT_DEFAULT_MAX_TICKETS) maxTicketsPerUser = '';
+				autoFilled = false;
 			}
 		});
 	});

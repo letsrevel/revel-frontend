@@ -2,11 +2,14 @@ import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as m from '$lib/paraglide/messages.js';
+import { invalidateAll } from '$app/navigation';
 import type { DayMember } from '$lib/day-member/person';
 import type { DayMemberTicketsResult } from '$lib/server/day-member-tickets';
 import { formatDateTime } from '$lib/utils/date';
 import Page from './+page.svelte';
 import type { SaveState } from './+page.server';
+
+vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(() => Promise.resolve()) }));
 
 const member: DayMember = {
 	state: 'waiting',
@@ -196,6 +199,53 @@ describe('day-member-tickets page', () => {
 		await vi.waitFor(() =>
 			expect(within(second).getByRole('heading', { name: 'Tier 1' })).toHaveFocus()
 		);
+	});
+
+	const conflict: SaveState = {
+		outcome: 'conflict',
+		detail: 'This person has checked in.',
+		ticketId: 't0',
+		values
+	};
+
+	it('conflict without JavaScript: the text at its ticket, the form closed and reset', () => {
+		renderPage(ok(member, member), conflict);
+		const [first, second] = cards();
+		expect(within(first).getByText(conflict.detail)).toHaveAttribute('role', 'alert');
+		expect(within(second).queryByText(conflict.detail)).not.toBeInTheDocument();
+		expect(first.querySelector('details')?.open).toBe(false);
+		expect(nameFields()[0]).toHaveValue('Grace Hopper');
+	});
+
+	it('conflict: reads the tickets again and keeps the text when the state has changed', async () => {
+		const { rerender, data } = renderPage(ok(member));
+		vi.mocked(invalidateAll).mockClear();
+		await rerender({ data, form: { save: conflict } } as never);
+		await vi.waitFor(() => expect(invalidateAll).toHaveBeenCalledOnce());
+		await vi.waitFor(() => expect(screen.getByRole('heading', { name: 'Tier 0' })).toHaveFocus());
+
+		const fresh = ok({ ...member, state: 'checked_in', canChange: false });
+		await rerender({ data: { ...data, result: fresh }, form: { save: conflict } } as never);
+		expect(screen.getByText(conflict.detail)).toHaveAttribute('role', 'alert');
+		expect(nameFields()).toHaveLength(0);
+	});
+
+	it('conflict: the fresh ticket wins over an earlier saved person', async () => {
+		const { rerender, data } = renderPage(ok(member));
+		const saved = {
+			outcome: 'saved',
+			dayMember: { ...member, fullName: 'Old Save' },
+			ticketId: 't0',
+			values
+		};
+		await rerender({ data, form: { save: saved } } as never);
+		await rerender({ data, form: { save: conflict } } as never);
+		expect(cards()[0]).not.toHaveTextContent('Old Save');
+	});
+
+	it('conflict: still says it when the tickets cannot be read again', () => {
+		renderPage({ status: 'error' }, conflict);
+		expect(screen.getByText(conflict.detail)).toHaveAttribute('role', 'alert');
 	});
 
 	it.each([

@@ -204,7 +204,7 @@ describe('TierForm day memberships for other people (#1611): notice', () => {
 	it('shows a stored confirmation instead of the notice, and sends no version', async () => {
 		renderForm(tierFixture({ max_tickets_per_user: 3, day_member_notice: confirmation() }));
 		expect(screen.getByTestId('day-member-notice-confirmed')).toHaveTextContent(
-			`You confirmed the notice for this ticket on ${formatDate(CONFIRMED_AT)}.`
+			`The notice for this ticket was confirmed on ${formatDate(CONFIRMED_AT)}.`
 		);
 		expect(screen.queryByRole('checkbox', { name: /I confirm this/ })).not.toBeInTheDocument();
 
