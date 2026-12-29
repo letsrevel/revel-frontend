@@ -13356,14 +13356,8 @@
 		"doorNameCheck": "Este nome é semelhante a uma entrada da lista negra. Verifica quem é esta pessoa.",
 		"registerAcceptedCheckIn": "Aceitação no check-in em {date}",
 		"registerInformedByStaff": "Check-in em {date}, pessoa informada pela equipa",
-		"registerTextsAccepted": "Textos aceites no check-in",
-		"registerTextsInformed": "Textos em vigor no momento do check-in",
 		"doorExpired": "Os dados deste bilhete foram eliminados depois do evento. Agora um check-in não cria nenhuma adesão.",
-		"registerTextsPurchase": "Caixas respondidas com o bilhete",
 		"registerAccepted": "Aceite",
-		"registerNotAccepted": "Não aceite",
-		"registerNoTexts": "Não há textos registados para esta entrada.",
-		"registerTextsLoadError": "Não foi possível carregar os textos.",
 		"buyerPageTitle": "Bilhetes para outras pessoas",
 		"buyerPageSubtitle": "Os teus bilhetes para {event} de {organization}."
 	}

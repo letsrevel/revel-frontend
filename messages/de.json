@@ -13306,14 +13306,8 @@
 		"doorNameCheck": "Dieser Name ähnelt einem Eintrag auf der Sperrliste. Prüfe, wer diese Person ist.",
 		"registerAcceptedCheckIn": "Beim Check-in am {date} akzeptiert",
 		"registerInformedByStaff": "Eingecheckt am {date}, vom Team informiert",
-		"registerTextsAccepted": "Beim Check-in akzeptierte Texte",
-		"registerTextsInformed": "Beim Check-in geltende Texte",
 		"doorExpired": "Die Daten zu diesem Ticket wurden nach dem Event gelöscht. Ein Check-in legt jetzt keine Mitgliedschaft mehr an.",
-		"registerTextsPurchase": "Mit dem Ticket beantwortete Checkboxen",
 		"registerAccepted": "Akzeptiert",
-		"registerNotAccepted": "Nicht akzeptiert",
-		"registerNoTexts": "Für diesen Eintrag sind keine Texte gespeichert.",
-		"registerTextsLoadError": "Die Texte konnten nicht geladen werden.",
 		"buyerPageTitle": "Tickets für andere Personen",
 		"buyerPageSubtitle": "Deine Tickets für {event} von {organization}."
 	}

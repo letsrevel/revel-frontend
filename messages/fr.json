@@ -13308,14 +13308,8 @@
 		"doorNameCheck": "Ce nom ressemble à une entrée de la liste noire. Vérifie qui est cette personne.",
 		"registerAcceptedCheckIn": "Accepté à l'enregistrement le {date}",
 		"registerInformedByStaff": "Arrivée enregistrée le {date}, information donnée par l'équipe",
-		"registerTextsAccepted": "Textes acceptés à l'enregistrement",
-		"registerTextsInformed": "Textes en vigueur à l'enregistrement",
 		"doorExpired": "Les données de ce billet ont été supprimées après l'événement. Un enregistrement ne crée plus d'adhésion maintenant.",
-		"registerTextsPurchase": "Réponses aux cases à cocher avec le billet",
 		"registerAccepted": "Accepté",
-		"registerNotAccepted": "Non accepté",
-		"registerNoTexts": "Aucun texte n'est enregistré pour cette entrée.",
-		"registerTextsLoadError": "Les textes n'ont pas pu être chargés.",
 		"buyerPageTitle": "Billets pour d'autres personnes",
 		"buyerPageSubtitle": "Tes billets pour {event} par {organization}."
 	}

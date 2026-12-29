@@ -13306,14 +13306,8 @@
 		"doorNameCheck": "This name is similar to an entry on the ban list. Check who this person is.",
 		"registerAcceptedCheckIn": "Accepted at the check-in on {date}",
 		"registerInformedByStaff": "Checked in on {date}, informed by staff",
-		"registerTextsAccepted": "Texts accepted at the check-in",
-		"registerTextsInformed": "Texts that applied at the check-in",
 		"doorExpired": "The data for this ticket was deleted after the event. A check-in now creates no membership.",
-		"registerTextsPurchase": "Checkboxes answered with the ticket",
 		"registerAccepted": "Accepted",
-		"registerNotAccepted": "Not accepted",
-		"registerNoTexts": "No texts are recorded for this entry.",
-		"registerTextsLoadError": "The texts did not load.",
 		"buyerPageTitle": "Tickets for other people",
 		"buyerPageSubtitle": "Your tickets for {event} by {organization}."
 	}

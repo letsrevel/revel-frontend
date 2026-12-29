@@ -13306,14 +13306,8 @@
 		"doorNameCheck": "Este nombre se parece a una entrada de la lista negra. Comprueba quién es esta persona.",
 		"registerAcceptedCheckIn": "Aceptación en el check-in el {date}",
 		"registerInformedByStaff": "Check-in el {date}, persona informada por el equipo",
-		"registerTextsAccepted": "Textos aceptados en el check-in",
-		"registerTextsInformed": "Textos vigentes en el momento del check-in",
 		"doorExpired": "Los datos de esta entrada se eliminaron después del evento. Ahora un check-in no crea ninguna membresía.",
-		"registerTextsPurchase": "Casillas respondidas con la entrada",
 		"registerAccepted": "Aceptado",
-		"registerNotAccepted": "No aceptado",
-		"registerNoTexts": "No hay textos registrados para esta entrada del registro.",
-		"registerTextsLoadError": "No se pudieron cargar los textos.",
 		"buyerPageTitle": "Entradas para otras personas",
 		"buyerPageSubtitle": "Tus entradas para {event} de {organization}."
 	}

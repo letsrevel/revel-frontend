@@ -13316,14 +13316,8 @@
 		"doorNameCheck": "Questo nome è simile a una voce della blacklist. Controlla chi è questa persona.",
 		"registerAcceptedCheckIn": "Accettazione al check-in il {date}",
 		"registerInformedByStaff": "Check-in il {date}, persona informata dallo staff",
-		"registerTextsAccepted": "Testi accettati al check-in",
-		"registerTextsInformed": "Testi in vigore al momento del check-in",
 		"doorExpired": "I dati di questo biglietto sono stati eliminati dopo l'evento. Ora un check-in non crea alcuna iscrizione.",
-		"registerTextsPurchase": "Caselle compilate con il biglietto",
 		"registerAccepted": "Accettato",
-		"registerNotAccepted": "Non accettato",
-		"registerNoTexts": "Per questa voce non sono registrati testi.",
-		"registerTextsLoadError": "Impossibile caricare i testi.",
 		"buyerPageTitle": "Biglietti per altre persone",
 		"buyerPageSubtitle": "I tuoi biglietti per {event} di {organization}."
 	}

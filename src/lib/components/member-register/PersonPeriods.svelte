@@ -6,6 +6,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import SectionHeader from '$lib/components/common/SectionHeader.svelte';
 	import StoredCheckboxAnswersDialog from '$lib/components/common/StoredCheckboxAnswersDialog.svelte';
+	import { acceptanceLine } from '$lib/member-register/acceptance';
 	import { formatDate, formatDateTime } from '$lib/utils/date';
 	import { loadRecordAnswers } from '$lib/utils/stored-checkbox-answers';
 	import { listMergedInto, listPersonPeriods, memberRegisterKeys } from '$lib/member-register/api';
@@ -87,6 +88,7 @@
 	{:else}
 		<ul class="space-y-3">
 			{#each periods as period (period.id ?? period.valid_from)}
+				{@const acceptance = acceptanceLine(period.acceptance_method, period.accepted_at)}
 				<li
 					class="space-y-1.5 rounded-lg border border-border bg-card p-3"
 					data-testid="person-period"
@@ -96,6 +98,9 @@
 						<span class="font-normal text-muted-foreground">· {kindLabel(period.kind)}</span>
 					</p>
 					<p class="text-sm">{range(period)}</p>
+					{#if acceptance}
+						<p class="text-sm" data-testid="person-period-acceptance">{acceptance}</p>
+					{/if}
 					<RegisterBadges record={period} />
 					{#if period.kind === 'temporary' && period.id}
 						<Button

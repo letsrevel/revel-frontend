@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Check, Minus } from '@lucide/svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { acceptanceLine } from '$lib/member-register/acceptance';
 	import { formatDateTime } from '$lib/utils/date';
 	import type { StoredAnswer } from '$lib/utils/stored-checkbox-answers';
 	import { hasLink } from './CheckboxAnswers.svelte';
@@ -21,12 +22,17 @@
 
 	const uid = $props.id();
 
-	const timeOf = (answer: StoredAnswer): string | null => answer.answered_at ?? answeredAt;
+	/** When and how: a text of a check-in was not "answered" with a tick. */
+	function timeLine(answer: StoredAnswer): string | null {
+		const time = answer.answered_at ?? answeredAt;
+		if (answer.accepted_via) return acceptanceLine(answer.accepted_via, time);
+		return time ? m['checkboxes.answeredAt']({ date: formatDateTime(time) }) : null;
+	}
 
-	/** The time that all answers share: it is shown once. */
+	/** The line that all answers share: it is shown once. */
 	const sharedTime = $derived.by(() => {
-		const times = new Set(answers.map(timeOf));
-		return times.size === 1 ? ([...times][0] ?? null) : null;
+		const lines = new Set(answers.map(timeLine));
+		return lines.size === 1 ? ([...lines][0] ?? null) : null;
 	});
 
 	const anyLink = $derived(answers.some((answer) => hasLink(answer.text)));
@@ -49,9 +55,6 @@
 			}))
 		].filter((group) => group.rows.length > 0);
 	});
-
-	const answeredOn = (time: string): string =>
-		m['checkboxes.answeredAt']({ date: formatDateTime(time) });
 </script>
 
 {#if answers.length === 0}
@@ -59,7 +62,7 @@
 {:else}
 	<div class="min-w-0 space-y-4">
 		{#if sharedTime}
-			<p class="text-sm text-muted-foreground">{answeredOn(sharedTime)}</p>
+			<p class="text-sm text-muted-foreground">{sharedTime}</p>
 		{/if}
 		{#if anyLink}
 			<p class="text-xs text-muted-foreground">{m['checkboxes.linksNewTab']()}</p>
@@ -71,7 +74,7 @@
 				</h3>
 				<ul class="min-w-0 space-y-2">
 					{#each group.rows as { answer, number } (number)}
-						{@const time = timeOf(answer)}
+						{@const time = timeLine(answer)}
 						<li class="min-w-0 space-y-2 rounded-md border border-border p-3">
 							<MarkdownContent
 								content={answer.text}
@@ -80,18 +83,27 @@
 								class="min-w-0 break-words focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							/>
 							<div class="flex flex-wrap items-center gap-2">
-								<StatusBadge
-									tone={answer.accepted ? 'success' : 'neutral'}
-									icon={answer.accepted ? Check : Minus}
-									label={answer.accepted
-										? m['checkboxes.answerAccepted']()
-										: m['checkboxes.answerNotAccepted']()}
-								/>
+								<!-- Informed by staff (or a way that we do not know): claim no acceptance. -->
+								{#if answer.accepted_via === 'check_in'}
+									<StatusBadge
+										tone="success"
+										icon={Check}
+										label={m['dayMember.registerAccepted']()}
+									/>
+								{:else if !answer.accepted_via}
+									<StatusBadge
+										tone={answer.accepted ? 'success' : 'neutral'}
+										icon={answer.accepted ? Check : Minus}
+										label={answer.accepted
+											? m['checkboxes.answerAccepted']()
+											: m['checkboxes.answerNotAccepted']()}
+									/>
+								{/if}
 								<span class="text-xs text-muted-foreground">
 									{answer.required ? m['checkboxes.required']() : m['checkboxes.optional']()}
 								</span>
 								{#if !sharedTime && time}
-									<span class="text-xs text-muted-foreground">{answeredOn(time)}</span>
+									<span class="text-xs text-muted-foreground">{time}</span>
 								{/if}
 							</div>
 						</li>
