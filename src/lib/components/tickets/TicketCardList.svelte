@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { canRenameHolder } from './ticket-rename';
 	import { canBlacklistHolder } from '$lib/utils/blacklist-request';
 	import { openInNewTab } from '$lib/utils/open-external';
 	import * as m from '$lib/paraglide/messages.js';
@@ -50,6 +51,7 @@
 	import GroupTicketSummary from './GroupTicketSummary.svelte';
 	import TicketDiscountBadge from './TicketDiscountBadge.svelte';
 	import DayMemberBadge from './DayMemberBadge.svelte';
+	import { dayMemberRowLabel, dayMemberName } from './door-day-member';
 	import { dayMemberBadgeState } from './day-member-badge';
 	import SeriesPassBadge from './SeriesPassBadge.svelte';
 	import { formatTicketAttributionLine } from '$lib/utils/attribution';
@@ -119,19 +121,20 @@
 
 <div class="space-y-4 md:hidden">
 	{#each tickets as ticket (ticket.id)}
-		{@const guestName = getGuestNameIfDifferent(ticket)}
+		{@const person = ticket.day_member}
+		{@const guestName = person ? dayMemberRowLabel(person) : getGuestNameIfDifferent(ticket)}
 		{@const seatInfo = getSeatDisplay(ticket)}
 		{@const attributionLine = formatTicketAttributionLine(ticket.attribution)}
 		<div class="rounded-lg border bg-card p-4">
 			<div class="mb-3 flex items-start justify-between gap-2">
 				<div class="flex min-w-0 flex-1 items-start gap-3">
 					<UserAvatar
-						profilePictureUrl={ticket.user.profile_picture_url}
-						previewUrl={ticket.user.profile_picture_preview_url}
-						thumbnailUrl={ticket.user.profile_picture_thumbnail_url}
-						displayName={staffViewDisplayName(ticket.user)}
-						firstName={ticket.user.first_name}
-						lastName={ticket.user.last_name}
+						profilePictureUrl={person ? null : ticket.user.profile_picture_url}
+						previewUrl={person ? null : ticket.user.profile_picture_preview_url}
+						thumbnailUrl={person ? null : ticket.user.profile_picture_thumbnail_url}
+						displayName={person ? dayMemberName(person) : staffViewDisplayName(ticket.user)}
+						firstName={person ? null : ticket.user.first_name}
+						lastName={person ? null : ticket.user.last_name}
 						size="md"
 						clickable={true}
 					/>
@@ -223,7 +226,7 @@
 						<SeriesPassBadge seriesPass={ticket.series_pass} />
 					</div>
 				{/if}
-				{#if dayMemberBadgeState(ticket.membership_record) !== 'hidden'}
+				{#if !person && dayMemberBadgeState(ticket.membership_record) !== 'hidden'}
 					<div class="flex justify-end">
 						<DayMemberBadge record={ticket.membership_record} />
 					</div>
@@ -398,7 +401,7 @@
 								{m['checkboxes.answersTitle']()}
 							</DropdownMenu.Item>
 						{/if}
-						{#if onRenameHolder && ticket.status !== 'checked_in' && ticket.status !== 'cancelled'}
+						{#if onRenameHolder && canRenameHolder(ticket)}
 							<DropdownMenu.Item onclick={() => onRenameHolder(ticket)}>
 								<Pencil class="mr-2 h-4 w-4" aria-hidden="true" />
 								{m['ticketCardList.renameHolder']?.() ?? 'Rename holder'}

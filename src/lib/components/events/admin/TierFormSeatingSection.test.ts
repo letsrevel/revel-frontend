@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
+import * as m from '$lib/paraglide/messages.js';
+import MaxTicketsField from './MaxTicketsField.svelte';
 import TierFormSeatingSection from './TierFormSeatingSection.svelte';
 import type {
 	PriceCategorySchema,
@@ -33,6 +35,7 @@ const pricingCategories: PriceCategorySchema[] = [
 function renderSection(
 	overrides: Partial<{
 		seatAssignmentMode: SeatAssignmentMode;
+		grantsMembership: boolean;
 		sectorId: string | null;
 		categoryPrices: Record<string, string>;
 		pricingCategories: PriceCategorySchema[];
@@ -74,6 +77,19 @@ function renderSection(
 }
 
 describe('TierFormSeatingSection', () => {
+	it.each([false, true])(
+		'says "leave empty" only when an empty limit is allowed (grant: %s)',
+		(grantsMembership) => {
+			renderSection({ grantsMembership });
+			const input = document.getElementById('tier-max-tickets-per-user') as HTMLInputElement;
+			const help = screen.queryByText(m['tierForm.seatingConfig.maxTicketsHelp']());
+			expect(help === null).toBe(grantsMembership);
+			const ids = input.getAttribute('aria-describedby')?.split(' ') ?? [];
+			expect(ids.length).toBeGreaterThan(0);
+			for (const id of ids) expect(document.getElementById(id)).not.toBeNull();
+		}
+	);
+
 	describe('assignment mode select', () => {
 		it('offers none, best_available and user_choice — and no random option', () => {
 			renderSection();
@@ -303,5 +319,16 @@ describe('TierFormSeatingSection', () => {
 			});
 			expect(screen.queryByRole('combobox', { name: /Standing Sector/i })).not.toBeInTheDocument();
 		});
+	});
+
+	it('names its limit field also when the event page has a field with the same label', () => {
+		// The ticketing step of the event stays in the page behind the tier dialog.
+		render(MaxTicketsField, {
+			props: { value: null, onChange: vi.fn(), tiers: [] } as never
+		});
+		renderSection();
+		const fields = screen.getAllByLabelText(m['tierForm.seatingConfig.maxTickets']());
+		expect(fields).toHaveLength(2);
+		expect(new Set(fields.map((field) => field.id)).size).toBe(2);
 	});
 });

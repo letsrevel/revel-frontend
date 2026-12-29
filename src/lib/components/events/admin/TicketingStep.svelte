@@ -62,6 +62,7 @@
 		organizationSlug: string;
 		/** Needed by the Verein preset (creates the admission questionnaire); the preset is hidden without it. */
 		organizationId?: string;
+		organizationName?: string;
 		/** The user may do every preset step (manage_members + create_questionnaire); the preset is hidden otherwise. */
 		canUseVereinPreset?: boolean;
 		organizationStripeConnected: boolean;
@@ -85,6 +86,7 @@
 		eventId,
 		organizationSlug,
 		organizationId = '',
+		organizationName,
 		canUseVereinPreset = false,
 		organizationStripeConnected,
 		billingNeedsAttention = false,
@@ -546,6 +548,7 @@
 		tier={editingTier}
 		{eventId}
 		{organizationSlug}
+		{organizationName}
 		{organizationStripeConnected}
 		{billingNeedsAttention}
 		{stripeEmail}

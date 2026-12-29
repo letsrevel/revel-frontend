@@ -10,6 +10,7 @@
 	import RenameTicketHolderDialog from './RenameTicketHolderDialog.svelte';
 	import ReseatDialog from './ReseatDialog.svelte';
 	import { groupSizeOf } from './ticket-group';
+	import { canRenameHolder } from './ticket-rename';
 	import type { createTicketCancelRefundAdmin } from './ticket-cancel-refund-admin.svelte';
 
 	/** The dialogs of the admin tickets page that act on the ticket of one row. */
@@ -71,7 +72,7 @@
 {/if}
 
 <!-- Rename holder Dialog -->
-{#if ticketToRename?.id}
+{#if ticketToRename?.id && canRenameHolder(ticketToRename)}
 	<RenameTicketHolderDialog
 		open={true}
 		ticketId={ticketToRename.id}

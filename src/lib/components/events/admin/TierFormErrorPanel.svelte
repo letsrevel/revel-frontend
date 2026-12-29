@@ -6,6 +6,7 @@
 	import { isBillingInfoRequiredError } from './tier-form-helpers';
 	import { isExcludedTiersField } from './tier-membership-links';
 	import { isGrantsField } from './tier-grants';
+	import { isLimitField } from './tier-day-members.svelte';
 
 	interface Props {
 		error: unknown;
@@ -26,10 +27,11 @@
 	}: Props = $props();
 
 	const allFieldErrors = $derived(extractFieldErrors(error));
-	// The excluded-tiers and grant messages render beside their pickers (also
-	// role=alert): skip them here so they are not announced twice.
+	// The excluded-tiers, grant and ticket-limit messages render beside their
+	// fields (also role=alert): skip them here so they are not announced twice.
+	const inline = [isExcludedTiersField, isGrantsField, isLimitField];
 	const fieldErrors = $derived(
-		allFieldErrors.filter(({ field }) => !isExcludedTiersField(field) && !isGrantsField(field))
+		allFieldErrors.filter(({ field }) => !inline.some((isInline) => isInline(field)))
 	);
 	const onlyInline = $derived(allFieldErrors.length > 0 && fieldErrors.length === 0);
 	const errorMsg = $derived(extractErrorMessage(error));

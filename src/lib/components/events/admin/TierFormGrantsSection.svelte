@@ -1,13 +1,14 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { Label } from '$lib/components/ui/label';
 	import type { MembershipTierSchema } from '$lib/api/generated/types.gen';
-	import { audienceBlocksGrant, GRANT_MAX_TICKETS, hasGrant } from './tier-grants';
+	import { audienceBlocksGrant, GRANT_DEFAULT_MAX_TICKETS, hasGrant } from './tier-grants';
 
 	interface Props {
 		/** `grants_membership_tier_id`; '' = grants nothing. */
 		grantId: string;
-		/** Locked to {@link GRANT_MAX_TICKETS} while a grant is set; restored when cleared. */
+		/** A new grant fills an empty field (see the effect below); clearing it empties it again. */
 		maxTicketsPerUser: string;
 		purchasableBy: string;
 		/** TEMPORARY tiers of the org only (`temporaryTiers()`): the sole kind the backend accepts. */
@@ -46,19 +47,24 @@
 		[helpId, blockedByAudience ? blockedId : '', error ? errorId : ''].filter(Boolean).join(' ')
 	);
 
-	// Granting needs exactly one ticket per person: force 1 and remember the prior
-	// value so clearing the grant puts it back.
-	let savedMax: string | null = null;
+	// A new grant puts 1 into an empty limit, and clearing the grant empties it
+	// again if it still holds that 1. Only the grant drives this: a field the
+	// organizer empties stays empty, and a number they type stays.
+	const granted = $derived(hasGrant(grantId));
+	let autoFilled = false;
 	$effect(() => {
-		if (hasGrant(grantId)) {
-			if (maxTicketsPerUser !== GRANT_MAX_TICKETS) {
-				savedMax ??= maxTicketsPerUser;
-				maxTicketsPerUser = GRANT_MAX_TICKETS;
+		const isGranted = granted;
+		untrack(() => {
+			if (isGranted) {
+				if (String(maxTicketsPerUser ?? '') === '') {
+					autoFilled = true;
+					maxTicketsPerUser = GRANT_DEFAULT_MAX_TICKETS;
+				}
+			} else if (autoFilled) {
+				if (String(maxTicketsPerUser) === GRANT_DEFAULT_MAX_TICKETS) maxTicketsPerUser = '';
+				autoFilled = false;
 			}
-		} else if (savedMax !== null) {
-			maxTicketsPerUser = savedMax;
-			savedMax = null;
-		}
+		});
 	});
 </script>
 

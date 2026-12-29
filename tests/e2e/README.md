@@ -55,6 +55,34 @@ shows the lower part of a dialog that scrolls. The numbers keep the journey orde
 | 80-89 | no boxes |
 | 90-99 | online payment that the buyer leaves and resumes (`online-payment.spec.ts`) |
 
+## Day membership journeys (`j35-day-members`, #1611)
+
+A buyer buys day-membership tickets for other people. Each test makes its own organization, event
+and buyer (one test uses the seed organization, see below). It needs Mailpit and a backend with be#2071 and be#2072: an older backend **fails**
+these specs, it does not skip them. The other tiers are free.
+
+- `files-and-cancellation.spec.ts` reads the PDF with `uv` and pypdf in the same backend checkout,
+  and the Apple pass with `unzip`. The Apple pass is checked only when the backend has certificates.
+- `clean-up.spec.ts` runs `erase_day_members --event <id> --ignore-retention` with `uv` in the
+  backend checkout. `E2E_BACKEND_DIR` names the folder (default `../revel-backend`, as in the
+  Makefile). It must use the database of the running backend.
+- The persons' addresses have no `+tag` (`isolatedEmail()`), because the backend drops tags when
+  it counts the emails to one address (3 in 24 h).
+- Page objects and arrange helpers are in `support/day-members.ts`.
+- The test of the locked people (`checkout.spec.ts`) sells an online ticket, so it uses the seed
+  organization that is connected to Stripe. It makes no payment and needs no `stripe listen`.
+
+`E2E_SCREENSHOT_DIR` works as for `j34-checkboxes`; the emails are pictured too:
+
+| Numbers | Journey |
+| --- | --- |
+| 01-09 | organizer: limit and notice, questionnaire event (`organizer.spec.ts`) |
+| 10-29 | checkout with and without a login, emails, locked people (`checkout.spec.ts`) |
+| 30-39 | person's page, delete (`person-page.spec.ts`) |
+| 40-49 | ticket files, cancelled ticket and event (`files-and-cancellation.spec.ts`) |
+| 50-69 | check-in by own code and buyer's copy, refused and banned person (`check-in.spec.ts`) |
+| 70-79 | clean-up (`clean-up.spec.ts`) |
+
 ## Running
 
 ```bash

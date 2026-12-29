@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
 	audienceBlocksGrant,
-	grantConflicts,
+	grantAudienceConflict,
 	grantsError,
 	grantsPayload,
 	hasGrant,
@@ -39,21 +39,14 @@ describe('grantsPayload', () => {
 	});
 });
 
-describe('grantConflicts', () => {
-	it('reports nothing without a grant', () => {
-		expect(grantConflicts('', 'members', '5')).toEqual({ audience: false, maxTickets: false });
-	});
-	it('flags a members-only audience', () => {
-		expect(grantConflicts('t1', 'members', '1').audience).toBe(true);
-		expect(grantConflicts('t1', 'invited_and_members', '1').audience).toBe(true);
-	});
-	it('flags a max other than exactly 1, including empty', () => {
-		expect(grantConflicts('t1', 'public', '2').maxTickets).toBe(true);
-		expect(grantConflicts('t1', 'public', '').maxTickets).toBe(true);
-		expect(grantConflicts('t1', 'public', '1')).toEqual({ audience: false, maxTickets: false });
+describe('grantAudienceConflict', () => {
+	it('holds only a granting tier with a members-only audience', () => {
+		expect(grantAudienceConflict('', 'members')).toBe(false);
+		expect(grantAudienceConflict('t1', 'members')).toBe(true);
+		expect(grantAudienceConflict('t1', 'invited_and_members')).toBe(true);
+		expect(grantAudienceConflict('t1', 'public')).toBe(false);
 	});
 });
-
 describe('grants field errors', () => {
 	it('recognises the model field and the attname', () => {
 		expect(isGrantsField('grants_membership_tier')).toBe(true);

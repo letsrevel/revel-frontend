@@ -2,13 +2,11 @@ import * as m from '$lib/paraglide/messages.js';
 import { createMutation } from '@tanstack/svelte-query';
 import { invalidateAll } from '$app/navigation';
 import { toast } from 'svelte-sonner';
-import { eventadminticketsCheckInTicket, eventadminticketsGetTicket } from '$lib/api';
 import type { MemberScanResponseSchema } from '$lib/api/generated/types.gen';
-import { isCheckInWindowError, isErrorDetail } from '$lib/utils/api-error-detail';
-import { staffViewDisplayName } from '$lib/utils/user-display';
 import { needsPaymentConfirmation } from '$lib/utils/ticket-helpers';
 import { isSeriesPassCode } from '$lib/utils/series-pass-qr';
 import { isMemberCode, normalizeMemberCode } from '$lib/utils/member-qr';
+import { isDayMemberCode, normalizeDayMemberCode } from '$lib/utils/day-member-qr';
 import { classifyCheckInResponse } from '$lib/utils/check-in-scan';
 import {
 	checkInMembershipLine,
@@ -18,15 +16,19 @@ import {
 import { createScanNoteState } from '$lib/components/checkin/scan-note-state.svelte';
 import { groupSizeOf } from './ticket-group';
 import { ScanError } from './scan-error';
-import { CheckInWindowError, checkInWindowTitle } from './check-in-window';
+import { CheckInWindowError } from './check-in-window';
+import { checkedInName, DayMemberCheckInError } from './door-day-member';
+import {
+	checkInRefusalTitle,
+	checkInScanFailureMessage,
+	isCheckInRefusal,
+	lookupFailureMessage,
+	requestCheckIn,
+	type CheckInAttempt
+} from './checkin-request';
+import { createCheckInQuestion } from './checkin-question.svelte';
 import { toCheckInTicket, type CheckInDialogTicket } from './checkin-adapter';
-
-/** A pass or member check-in refused by the window, waiting for staff to confirm or cancel. */
-interface WindowOverride {
-	error: CheckInWindowError;
-	code: string;
-	successMessage: (name: string) => string;
-}
+import { fetchDoorTicket } from './door-ticket-lookup';
 
 interface Options {
 	/** Event id for the event-admin ticket endpoints. */
@@ -36,36 +38,6 @@ interface Options {
 	/** The event's IANA timezone, for the check-in window times. */
 	getTimeZone?: () => string | null | undefined;
 	getOrganizationName?: () => string | null | undefined;
-}
-
-/**
- * The reason a failed ticket lookup shows staff: retrying only helps for some
- * statuses. Null when there is no specific reason (a 5xx without detail): the
- * scanner then keeps its generic "try again" text.
- */
-function lookupFailureMessage(status: number | undefined, error: unknown): string | null {
-	// 422 = the code is not even a valid id: request-validation jargon stays hidden.
-	if (status === 404 || status === 422) return m['eventTicketsAdmin.scanError_notFound']();
-	if (status === 401) return m['eventTicketsAdmin.scanError_sessionExpired']();
-	if (status === 403) return m['eventTicketsAdmin.scanError_forbidden']();
-	return isErrorDetail(error) ? error.detail : null;
-}
-
-/** A failed check-in request: the localized reason plus the HTTP status. */
-type CheckInRequestError = Error & { status?: number; silent: true };
-
-/**
- * The reason a failed pass or member check-in shows staff. A 401/403 uses the
- * ticket-path text. A 404/422 gets a code-neutral text: "Ticket not found for
- * this event" would be wrong for a membership card or a pass, and the backend's
- * own 404 detail is not translated.
- */
-function checkInScanFailureMessage(err: unknown): string {
-	const status = (err as { status?: number } | null)?.status;
-	if (status === 401) return m['eventTicketsAdmin.scanError_sessionExpired']();
-	if (status === 403) return m['eventTicketsAdmin.scanError_forbidden']();
-	if (status === 404 || status === 422) return m['eventTicketsAdmin.scanError_invalidCode']();
-	return err instanceof Error ? err.message : m['eventTicketsAdmin.checkInError']();
 }
 
 /**
@@ -79,27 +51,42 @@ function checkInScanFailureMessage(err: unknown): string {
  * Instantiate once at component init — it uses runes — and bind the dialogs in
  * the page template to the returned accessors.
  */
+/**
+ * Any open dialog of the page, also one that this flow does not own. One that
+ * fades out does not count, nor the closed mobile menu, which stays in the DOM.
+ */
+function otherDialogOpen(): boolean {
+	return !!document.querySelector(
+		':is([role="dialog"], [role="alertdialog"]):not([data-state="closed"], [inert])'
+	);
+}
+
 export function createTicketScanCheckIn(opts: Options) {
 	let showQRScanner = $state(false);
 	let showCheckInDialog = $state(false);
 	let ticketToCheckIn = $state<CheckInDialogTicket | null>(null);
+	/** The code that opened the dialog: the person's own `guest:` code, else the ticket id. */
+	let dialogCode = '';
 	let checkInDialogError = $state<string | null>(null);
 	/** Staff note and/or membership standing of the person just checked in (read-only, may be null). */
 	const scanNotes = createScanNoteState();
 
 	/** Window refusal on the confirm-dialog path: the dialog shows it and offers "check in anyway". */
 	let checkInWindowWarning = $state<CheckInWindowError | null>(null);
-	/** Window refusal for a pass or member check-in (no dialog open): a standalone confirm. */
-	let windowOverride = $state<WindowOverride | null>(null);
-	let windowOverridePending = $state(false);
+	/** A refusal with no confirm dialog of its own: a standalone question. */
+	const question = createCheckInQuestion({
+		send: (attempt) => checkInTicketMutation.mutateAsync({ ...attempt, fromScan: true }),
+		onDone: (data, asked) =>
+			routeScanOutcome(data, asked.successMessage, asked.attempt.preview?.note)
+	});
 
 	/**
-	 * Another prompt already owns the screen (an override, its forced retry, or a
-	 * ticket dialog): a late window refusal must not replace it, or staff could
-	 * force a different code than the one they are looking at. It only toasts.
+	 * Another prompt already owns the screen (a question, its retry, or a ticket
+	 * dialog): a late refusal must not replace it, or staff could answer for a
+	 * different code than the one they are looking at. It only toasts.
 	 */
-	function overrideSlotTaken(): boolean {
-		return !!windowOverride || windowOverridePending || !!ticketToCheckIn;
+	function promptSlotTaken(): boolean {
+		return question.isOpen || !!ticketToCheckIn;
 	}
 
 	/** The membership-card report: no ticket was burned, this is information. */
@@ -107,78 +94,47 @@ export function createTicketScanCheckIn(opts: Options) {
 	/** Set while a specific ticket row inside the member report is being resolved. */
 	let pendingMemberTicketId = $state<string | null>(null);
 
-	/** Bumped on every lookup start and scanner close, so a stale lookup can be spotted. */
+	/** Bumped on every lookup, dialog open and scanner close, to spot a stale lookup. */
 	let lookupToken = 0;
+	/** A list row's ticket detail is loading. */
+	let rowLookupPending = $state(false);
+
+	const target = () => ({ eventId: opts.getEventId(), accessToken: opts.getAccessToken() });
 
 	const checkInTicketMutation = createMutation(() => ({
-		// `code` is a ticket UUID, a series-pass payload (`series:<uuid>`), or a
+		// `code` is a ticket UUID, a series-pass payload (`series:<uuid>`), the own code
+		// of a person whose ticket somebody else bought (`guest:<uuid>`), or a
 		// membership card (`member:<uuid>`). The backend resolves pass codes to the
 		// holder's ticket for this event; membership cards are report-only unless
 		// the member holds exactly one non-cancelled ticket.
-		// `fromScan`: the scanner shows its own error, so `onError` skips the toast.
-		mutationFn: async ({
-			code,
-			pricePaid,
-			force
-		}: {
-			code: string;
-			pricePaid?: string;
-			force?: boolean;
-			fromScan?: boolean;
-		}) => {
-			// Only the keys that are set: `undefined` when neither applies.
-			const body =
-				pricePaid || force
-					? { ...(pricePaid ? { price_paid: pricePaid } : {}), ...(force ? { force: true } : {}) }
-					: undefined;
-			const response = await eventadminticketsCheckInTicket({
-				path: { event_id: opts.getEventId(), code },
-				body,
-				headers: { Authorization: `Bearer ${opts.getAccessToken()}` }
-			});
-
-			if (response.error) {
-				if (isCheckInWindowError(response.error)) {
-					throw new CheckInWindowError(
-						response.error,
-						response.response?.status ?? 400,
-						opts.getTimeZone?.() ?? undefined
-					);
-				}
-				const errorDetail =
-					(isErrorDetail(response.error) ? response.error.detail : null) ??
-					m['eventTicketsAdmin.checkInError']();
-				// silent: the onError below shows the specific message; without the
-				// flag the global mutations.onError in +layout.svelte adds a second
-				// generic "Action failed" toast for the same failure.
-				const failure: CheckInRequestError = Object.assign(new Error(errorDetail), {
-					status: response.response?.status,
-					silent: true as const
-				});
-				throw failure;
-			}
-
-			return response.data;
-		},
+		// `fromScan`: the caller shows its own error, so `onError` skips the toast.
+		mutationFn: (attempt: CheckInAttempt & { fromScan?: boolean }) =>
+			requestCheckIn({ ...target(), timeZone: opts.getTimeZone?.() }, attempt),
 		// Read at the start: staff can leave the page before the answer.
 		onMutate: () => opts.getOrganizationName?.(),
-		onSuccess: (data, _variables, organizationName) => {
+		onSuccess: (data, variables, organizationName) => {
 			// A blocking dialog only for a staff note not yet read (the confirm dialog's
 			// preview already showed it otherwise), carrying the membership with it.
 			// A membership alone goes into the check-in toast instead.
 			const outcome = classifyCheckInResponse(data);
 			const viaDialog = !!ticketToCheckIn;
 			const note = noteOrBannedWarning(outcome, {
-				previewedNote: ticketToCheckIn?.private_note,
+				previewedNote: variables.preview?.note,
+				previewedPerson: variables.preview?.person,
 				organizationName
 			});
 			scanNotes.show(note);
-			if (viaDialog && outcome.kind === 'checked_in' && !note) {
+			if (viaDialog && outcome.kind === 'checked_in') {
 				// Scan-initiated check-ins toast through routeScanOutcome; the confirm
 				// dialog path has no toast of its own, so only add one when it has news.
-				const line = checkInMembershipLine(outcome.result);
-				if (line)
-					toast.success(m['eventTicketsAdmin.checkInSuccessGeneric'](), { description: line });
+				// For a ticket of another person the news is who came in.
+				const line = note ? null : checkInMembershipLine(outcome.result);
+				const description = line ? { description: line } : {};
+				if (outcome.result.day_member) {
+					toast.success(memberSuccess(checkedInName(outcome.result)), description);
+				} else if (line) {
+					toast.success(m['eventTicketsAdmin.checkInSuccessGeneric'](), description);
+				}
 			}
 			showCheckInDialog = false;
 			ticketToCheckIn = null;
@@ -189,27 +145,26 @@ export function createTicketScanCheckIn(opts: Options) {
 		onError: (err, variables) => {
 			// Scan-initiated: the scanner shows its own error; a toast would be a second one.
 			if (variables.fromScan) return;
-			if (err instanceof CheckInWindowError) {
-				// The refused ticket's own dialog warns; with no dialog open (a member-report
-				// ticket) a standalone confirm opens; any other case only toasts.
-				if (ticketToCheckIn && ticketToCheckIn.id === variables.code) {
-					checkInWindowWarning = err;
-					// The warning replaces any older inline error from an earlier attempt.
-					checkInDialogError = null;
-				} else if (ticketToCheckIn) {
-					// The refusal belongs to another ticket than the open dialog: a warning
-					// there would let staff force the wrong ticket. Toast it instead.
-					toast.error(checkInWindowTitle(err));
-				} else if (overrideSlotTaken()) {
-					toast.error(checkInWindowTitle(err));
-				} else {
-					memberReport = null;
-					windowOverride = {
-						error: err,
-						code: variables.code,
-						successMessage: (name) => m['memberScan.checkedInSuccess']({ name })
-					};
+			if (isCheckInRefusal(err)) {
+				if (ticketToCheckIn && dialogCode === variables.code) {
+					if (err instanceof CheckInWindowError) {
+						// The refused ticket's own dialog warns.
+						checkInWindowWarning = err;
+						// The warning replaces any older inline error from an earlier attempt.
+						checkInDialogError = null;
+						return;
+					}
+					// A question about the person replaces the dialog of the same ticket.
+					closeCheckIn();
 				}
+				if (promptSlotTaken()) {
+					// The refusal belongs to another ticket than the open prompt: a warning
+					// there would let staff answer for the wrong ticket. Toast it instead.
+					toast.error(checkInRefusalTitle(err));
+					return;
+				}
+				memberReport = null;
+				question.ask({ attempt: variables, error: err, successMessage: memberSuccess });
 				return;
 			}
 			const message = err instanceof Error ? err.message : m['eventTicketsAdmin.checkInError']();
@@ -220,12 +175,18 @@ export function createTicketScanCheckIn(opts: Options) {
 		}
 	}));
 
+	const memberSuccess = (name: string): string => m['memberScan.checkedInSuccess']({ name });
+
 	/**
 	 * Route a 200 to the surface that should show it. A `member` outcome means
 	 * NOTHING was checked in — the report replaces the success toast rather than
 	 * accompanying it, or staff would walk away believing someone was admitted.
 	 */
-	function routeScanOutcome(payload: unknown, successMessage: (name: string) => string): void {
+	function routeScanOutcome(
+		payload: unknown,
+		successMessage: (name: string) => string,
+		previewedNote?: string | null
+	): void {
 		const outcome = classifyCheckInResponse(payload);
 		if (outcome.kind === 'member') {
 			memberReport = outcome.report;
@@ -234,13 +195,15 @@ export function createTicketScanCheckIn(opts: Options) {
 		if (outcome.kind === 'checked_in') {
 			// The staff-note dialog (if any) carries the membership; otherwise it
 			// rides in the toast, a live region, so it is announced with the result.
-			const line = scanNoteFrom(outcome.result) ? null : checkInMembershipLine(outcome.result);
+			const line = scanNoteFrom(outcome.result, { previewedNote })
+				? null
+				: checkInMembershipLine(outcome.result);
 			const size = groupSizeOf(outcome.result);
 			const parts = [
 				size != null ? m['groupTickets.checkIn.checkedInAll']({ count: size }) : null,
 				line
 			].filter((part): part is string => !!part);
-			toast.success(successMessage(staffViewDisplayName(outcome.result.user)), {
+			toast.success(successMessage(checkedInName(outcome.result)), {
 				...(parts.length ? { description: parts.join(' ') } : {})
 			});
 			return;
@@ -268,19 +231,23 @@ export function createTicketScanCheckIn(opts: Options) {
 		try {
 			data = await checkInTicketMutation.mutateAsync({ code, fromScan: true });
 		} catch (err) {
-			if (err instanceof CheckInWindowError) {
+			if (isCheckInRefusal(err)) {
 				const stale = token !== lookupToken;
-				if ((stale && showQRScanner) || overrideSlotTaken()) {
-					// A newer scan session (scanner reopened), an open override or a
+				if ((stale && showQRScanner) || promptSlotTaken()) {
+					// A newer scan session (scanner reopened), an open question or a
 					// ticket dialog owns the screen: do not replace it with this refusal.
 					// Toast it instead.
-					toast.error(checkInWindowTitle(err));
-					throw new ScanError(checkInWindowTitle(err), { cause: err });
+					toast.error(checkInRefusalTitle(err));
+					// The scanner logs this error, so it must not carry the person's name.
+					if (err instanceof DayMemberCheckInError) {
+						throw new ScanError(m['checkInWindow.description']());
+					}
+					throw new ScanError(checkInRefusalTitle(err), { cause: err });
 				}
 				// Not a scan failure: ask staff. Close the scanner like a success would
 				// (when staff closed it meanwhile, nothing newer exists: still ask).
 				if (!stale) closeScanner();
-				windowOverride = { error: err, code, successMessage };
+				question.ask({ attempt: { code }, error: err, successMessage });
 				return;
 			}
 			const reason = checkInScanFailureMessage(err);
@@ -297,15 +264,14 @@ export function createTicketScanCheckIn(opts: Options) {
 	/**
 	 * Handle a scanned or hand-typed code.
 	 *
-	 * Ticket QRs carry a bare UUID we can preview via GET before confirming.
+	 * Ticket QRs carry a bare UUID we can preview via GET before confirming, and so
+	 * does the own code of a person whose ticket somebody else bought (`guest:`).
 	 * Series-pass and membership QRs have no preview endpoint, so they go straight
 	 * to the check-in endpoint, which decides what (if anything) to burn.
 	 */
 	async function handleQRScan(code: string): Promise<void> {
 		if (isMemberCode(code)) {
-			return checkInByScan(normalizeMemberCode(code), (name) =>
-				m['memberScan.checkedInSuccess']({ name })
-			);
+			return checkInByScan(normalizeMemberCode(code), memberSuccess);
 		}
 
 		if (isSeriesPassCode(code)) {
@@ -316,41 +282,68 @@ export function createTicketScanCheckIn(opts: Options) {
 		// resolved onScan as a success ("Scan successful", camera left stopped); a
 		// rejection makes it log the error, show its processing error and resume
 		// the camera (#1305).
+		const ownCode = isDayMemberCode(code);
+		const lookupCode = ownCode ? normalizeDayMemberCode(code) : code;
 		const token = ++lookupToken;
-		const response = await eventadminticketsGetTicket({
-			path: { event_id: opts.getEventId(), ticket_id: code },
-			headers: { Authorization: `Bearer ${opts.getAccessToken()}` }
-		});
+		const response = await fetchDoorTicket(target(), lookupCode);
 
 		// The scanner was closed (or reopened for a newer lookup) meanwhile: drop it.
 		if (token !== lookupToken) return;
 
 		if (response.error || !response.data) {
 			const reason = lookupFailureMessage(response.response?.status, response.error);
-			if (reason) throw new ScanError(reason, { cause: response.error });
-			throw new Error('Ticket lookup failed', { cause: response.error });
+			// The scanner logs this error, and the body can repeat a person's code.
+			const options = ownCode ? undefined : { cause: response.error };
+			if (reason) throw new ScanError(reason, options);
+			throw new Error('Ticket lookup failed', options);
 		}
 
-		ticketToCheckIn = toCheckInTicket(response.data);
-		checkInDialogError = null;
-		checkInWindowWarning = null;
-		showCheckInDialog = true;
+		openCheckIn(response.data, ownCode ? lookupCode : undefined);
 		closeScanner();
 	}
 
-	/** Open the confirm dialog for a ticket picked from the table. */
-	function openCheckIn(ticket: Parameters<typeof toCheckInTicket>[0]): void {
+	/**
+	 * Open the confirm dialog for a ticket. `code` is the person's own code when that
+	 * was scanned: the check-in must send it, not the ticket id, because the backend
+	 * records how the person came in.
+	 */
+	function openCheckIn(ticket: Parameters<typeof toCheckInTicket>[0], code?: string): void {
+		lookupToken++;
 		ticketToCheckIn = toCheckInTicket(ticket);
+		dialogCode = code ?? ticketToCheckIn.id;
 		checkInDialogError = null;
 		checkInWindowWarning = null;
 		showCheckInDialog = true;
+	}
+
+	/**
+	 * Check in from a list row. The row of a ticket for another person lacks the ban
+	 * and name flags, so its detail is loaded first. A late answer is dropped when
+	 * staff moved on: it must not replace what is on the screen.
+	 */
+	async function openCheckInFromRow(row: Parameters<typeof toCheckInTicket>[0]): Promise<void> {
+		if (!row.day_member || !row.id) return openCheckIn(row);
+		if (rowLookupPending) return;
+		rowLookupPending = true;
+		const token = ++lookupToken;
+		const response = await fetchDoorTicket(target(), row.id).catch(() => null);
+		rowLookupPending = false;
+		if (token !== lookupToken || showQRScanner || promptSlotTaken() || memberReport) return;
+		if (otherDialogOpen()) return;
+		if (!response?.data || response.error) {
+			const reason = lookupFailureMessage(response?.response?.status, response?.error);
+			toast.error(reason ?? m['eventTicketsAdmin.checkInError']());
+			return;
+		}
+		openCheckIn(response.data);
 	}
 
 	function submitCheckIn(pricePaid?: string, submitOpts?: { force?: boolean }): void {
 		if (ticketToCheckIn) {
 			checkInTicketMutation.mutate({
-				code: ticketToCheckIn.id,
+				code: dialogCode,
 				pricePaid,
+				preview: { note: ticketToCheckIn.private_note, person: ticketToCheckIn.day_member },
 				...(submitOpts?.force ? { force: true } : {})
 			});
 		}
@@ -361,32 +354,6 @@ export function createTicketScanCheckIn(opts: Options) {
 		ticketToCheckIn = null;
 		checkInDialogError = null;
 		checkInWindowWarning = null;
-	}
-
-	/** Staff confirmed: repeat the pass or member check-in with `force`. */
-	async function confirmWindowOverride(): Promise<void> {
-		const pending = windowOverride;
-		if (!pending || windowOverridePending) return;
-		windowOverridePending = true;
-		try {
-			const data = await checkInTicketMutation.mutateAsync({
-				code: pending.code,
-				force: true,
-				fromScan: true
-			});
-			routeScanOutcome(data, pending.successMessage);
-		} catch (err) {
-			toast.error(checkInScanFailureMessage(err));
-		} finally {
-			// Clear only the prompt this retry consumed.
-			if (windowOverride === pending) windowOverride = null;
-			windowOverridePending = false;
-		}
-	}
-
-	function cancelWindowOverride(): void {
-		if (windowOverridePending) return;
-		windowOverride = null;
 	}
 
 	/**
@@ -407,10 +374,7 @@ export function createTicketScanCheckIn(opts: Options) {
 		if (pendingMemberTicketId) return;
 		pendingMemberTicketId = ticketId;
 		try {
-			const response = await eventadminticketsGetTicket({
-				path: { event_id: opts.getEventId(), ticket_id: ticketId },
-				headers: { Authorization: `Bearer ${opts.getAccessToken()}` }
-			});
+			const response = await fetchDoorTicket(target(), ticketId);
 
 			if (response.error || !response.data) {
 				toast.error(m['eventTicketsAdmin.checkInError']());
@@ -418,19 +382,21 @@ export function createTicketScanCheckIn(opts: Options) {
 			}
 
 			// A pending PWYC ticket needs a price (a group ticket included: one price
-			// for the whole group), so the dialog handles it.
-			if (needsPaymentConfirmation(response.data)) {
+			// for the whole group), so the dialog handles it. It also tells staff that
+			// a late check-in for another person creates no membership.
+			const person = response.data.day_member;
+			if (needsPaymentConfirmation(response.data) || person?.state === 'expired') {
 				memberReport = null;
 				openCheckIn(response.data);
 				return;
 			}
 
 			checkInTicketMutation.mutate(
-				{ code: ticketId },
+				{ code: ticketId, ...(person ? { preview: { person } } : {}) },
 				{
 					onSuccess: (data) => {
 						memberReport = null;
-						routeScanOutcome(data, (name) => m['memberScan.checkedInSuccess']({ name }));
+						routeScanOutcome(data, memberSuccess);
 					}
 				}
 			);
@@ -466,14 +432,30 @@ export function createTicketScanCheckIn(opts: Options) {
 		get checkInWindowWarning() {
 			return checkInWindowWarning;
 		},
+		/** The check-in window question, outside the confirm dialog. */
 		get windowOverride() {
-			return windowOverride;
+			const asked = question.window;
+			return asked && { error: asked.error, code: asked.attempt.code };
 		},
 		get windowOverridePending() {
-			return windowOverridePending;
+			return question.pending;
 		},
-		confirmWindowOverride,
-		cancelWindowOverride,
+		/** Staff confirmed: repeat the same check-in with `force`. */
+		confirmWindowOverride: () => question.answer({ force: true }),
+		cancelWindowOverride: question.cancel,
+		/** The question about the person of the ticket: who it is, and what staff can do. */
+		get personQuestion() {
+			return question.person;
+		},
+		get personQuestionPending() {
+			return question.pending;
+		},
+		get personQuestionError() {
+			return question.failure;
+		},
+		confirmPerson: () => question.answer({ confirmPerson: true }),
+		checkInWithoutMembership: () => question.answer({ withoutMembership: true }),
+		cancelPersonQuestion: question.cancel,
 		get scanNote() {
 			return scanNotes.current;
 		},
@@ -486,8 +468,12 @@ export function createTicketScanCheckIn(opts: Options) {
 		get pendingMemberTicketId() {
 			return pendingMemberTicketId;
 		},
+		get rowLookupPending() {
+			return rowLookupPending;
+		},
 		handleQRScan,
 		openCheckIn,
+		openCheckInFromRow,
 		submitCheckIn,
 		closeCheckIn,
 		checkInMemberTicket,

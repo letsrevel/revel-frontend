@@ -114,4 +114,38 @@ describe('StoredCheckboxAnswers', () => {
 		expect(screen.getByText(m['checkboxes.answersEmpty']())).toBeInTheDocument();
 		expect(screen.queryByRole('list')).not.toBeInTheDocument();
 	});
+
+	it('says "accepted at the check-in", not "ticked", for a check-in with the own code', () => {
+		render(StoredCheckboxAnswers, {
+			props: { answers: [answer({ accepted_via: 'check_in', answered_at: TIME })] }
+		});
+		const line = m['dayMember.registerAcceptedCheckIn']({ date: formatDateTime(TIME) });
+		expect(screen.getByText(line)).toBeInTheDocument();
+		expect(screen.queryByText(on(TIME))).not.toBeInTheDocument();
+		const row = screen.getByRole('listitem');
+		expect(within(row).getByText(m['dayMember.registerAccepted']())).toBeInTheDocument();
+		expect(within(row).queryByText(m['checkboxes.answerAccepted']())).not.toBeInTheDocument();
+	});
+
+	it('claims no acceptance when staff informed the person', () => {
+		const { container } = render(StoredCheckboxAnswers, {
+			props: {
+				answers: [answer({ text: 'Rule.', accepted_via: 'check_in_staff', answered_at: TIME })]
+			}
+		});
+		const line = m['dayMember.registerInformedByStaff']({ date: formatDateTime(TIME) });
+		expect(screen.getByText(line)).toBeInTheDocument();
+		expect(container).toHaveTextContent('Rule.');
+		expect(container).not.toHaveTextContent(/accept|ticked|answered/i);
+	});
+
+	it('claims nothing for a way that it does not know', () => {
+		const { container } = render(StoredCheckboxAnswers, {
+			props: {
+				answers: [answer({ text: 'Rule.', accepted_via: 'later' as never, answered_at: TIME })]
+			}
+		});
+		expect(container).toHaveTextContent('Rule.');
+		expect(container).not.toHaveTextContent(/accept|ticked|answered/i);
+	});
 });
