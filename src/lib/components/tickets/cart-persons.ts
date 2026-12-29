@@ -163,9 +163,12 @@ export function apiCartPersonErrors(
 	return result;
 }
 
-/** True when the cart needs the sheet because a person must be typed. */
+/**
+ * True when the cart needs the sheet: a tier allows other people. Also for one
+ * ticket: only the sheet lets the buyer say that it is not for them.
+ */
 export function needsSheetForPersons(groups: readonly PersonGroup[]): boolean {
-	return groups.some((group) => personPositions(group).length > 0);
+	return groups.some((group) => !!group.tier.day_members_allowed);
 }
 
 export type LockedPersons = Record<string, GroupPersons>;
@@ -174,17 +177,35 @@ function copyPersons(persons: readonly Person[]): Person[] {
 	return Array.from({ length: persons.length }, (_, i) => personAt(persons, i));
 }
 
-/** A plain copy of what was sent, to keep while the payment is held. */
+/**
+ * A plain copy of what was sent, to keep while the payment is held. Only tiers
+ * that allow other people, and only the positions that went out: a typed person
+ * that was not sent stays open.
+ */
 export function lockPersons(groups: readonly PersonGroup[]): LockedPersons {
 	return Object.fromEntries(
-		groups.map((group) => [
-			group.tier.id,
-			{ ownTicket: group.ownTicket, persons: copyPersons(group.persons) }
-		])
+		groups
+			.filter((group) => group.tier.day_members_allowed)
+			.map((group) => {
+				const sent = new Set(personPositions(group));
+				const persons = copyPersons(group.persons).map((person, position) =>
+					sent.has(position) ? person : { fullName: '', email: '' }
+				);
+				return [group.tier.id, { ownTicket: group.ownTicket, persons }];
+			})
 	);
 }
 
-/** The groups for the payload: a locked tier gives its locked values. */
+/** True when the lock holds what was sent for this position. */
+export function isLockedPosition(held: GroupPersons | undefined, position: number): boolean {
+	const person = held?.persons[position];
+	return !!(person?.fullName || person?.email);
+}
+
+/**
+ * The groups for the payload and the sheet: a locked tier gives its locked
+ * values. A position that was not sent keeps what is typed.
+ */
 export function applyLockedPersons<G extends PersonGroup>(
 	groups: readonly G[],
 	locked: LockedPersons | null | undefined
@@ -192,6 +213,10 @@ export function applyLockedPersons<G extends PersonGroup>(
 	return groups.map((group) => {
 		const held = locked?.[group.tier.id];
 		if (!held) return group;
-		return { ...group, ownTicket: held.ownTicket, persons: copyPersons(held.persons) };
+		const length = Math.max(group.persons.length, held.persons.length);
+		const persons = Array.from({ length }, (_, i) =>
+			personAt(isLockedPosition(held, i) ? held.persons : group.persons, i)
+		);
+		return { ...group, ownTicket: held.ownTicket, persons };
 	});
 }

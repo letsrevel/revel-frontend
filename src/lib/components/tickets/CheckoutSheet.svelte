@@ -30,6 +30,7 @@
 	import CheckboxAnswers from '$lib/components/common/CheckboxAnswers.svelte';
 	import type { EventCart, CartGroup } from './cart.svelte';
 	import { SheetCheckboxes } from './sheet-checkboxes.svelte';
+	import { SheetPersons } from './sheet-persons.svelte';
 	import { namesErrorKind } from './companion-names-error';
 	import { cartCountLabel } from './cart-count-label';
 	import type { CartSeatHoldRegistry } from './cart-seat-registry.svelte';
@@ -100,6 +101,8 @@
 		}) => boolean;
 		/** Marks, notice and locked answers of the checkboxes (the purchase flow's). */
 		checkboxes?: SheetCheckboxes;
+		/** Errors and locked values of the other people (the purchase flow's). */
+		persons?: SheetPersons;
 	}
 
 	let {
@@ -122,18 +125,21 @@
 		onChooseAnotherTier,
 		turnstileSiteKey = null,
 		wouldResume,
-		checkboxes = new SheetCheckboxes()
+		checkboxes = new SheetCheckboxes(),
+		persons = new SheetPersons()
 	}: Props = $props();
 
-	// The first marked box in display order gets the focus.
+	// The first marked box or field in display order gets the focus.
 	let body = $state<HTMLDivElement>();
 	async function focusFirstMarked(): Promise<void> {
 		await tick();
-		body?.querySelector<HTMLInputElement>('input[type="checkbox"][aria-invalid="true"]')?.focus();
+		body
+			?.querySelector<HTMLInputElement>('input[aria-invalid="true"], input[data-person-focus]')
+			?.focus();
 	}
 	let focusedRequest = 0;
 	$effect(() => {
-		const request = checkboxes.focusRequest;
+		const request = checkboxes.focusRequest + persons.focusRequest;
 		// A disabled box cannot take the focus: wait for the end of the request.
 		if (isProcessing) return;
 		if (request > focusedRequest) untrack(() => void focusFirstMarked());
@@ -235,10 +241,11 @@
 	// first. It's live (no "submit attempted" flag) and drives both the
 	// disabled confirm button and the footer hint below — the shipped
 	// disabled-with-hint UX, not per-field inline alerts on submit.
-	const validationError = $derived(sheetValidationError(cart.groups, requireTicketNames));
+	const personGroups = $derived(persons.groupsOf(cart));
+	const validationError = $derived(sheetValidationError(personGroups, requireTicketNames));
 	// A missing name in a group tier that names its companions gets the group wording.
 	const namesKind = $derived(
-		validationError === 'names' ? namesErrorKind(cart.groups, requireTicketNames) : 'single'
+		validationError === 'names' ? namesErrorKind(personGroups, requireTicketNames) : 'single'
 	);
 
 	// Guest-only gate (#853 PR 4): checked BEFORE validationError below — an
@@ -344,7 +351,9 @@
 		if (awaitingTurnstile()) return;
 		// Not a disabled button: it could not say which box is missing.
 		checkboxes.notice = null;
-		if (checkboxes.markMissing(cart)) return;
+		// Mark the people and the boxes at one time.
+		const wrongPerson = persons.check(cart);
+		if (checkboxes.markMissing(cart) || wrongPerson) return;
 		try {
 			await onConfirm({
 				discountCode: appliedDiscountCode,
@@ -376,7 +385,7 @@
 		interactOutsideBehavior={isProcessing ? 'ignore' : 'close'}
 		onOpenAutoFocus={(e) => {
 			// Opened with a marked box (refused direct "Buy"): the box keeps the focus.
-			if (!checkboxes.hasMarks) return;
+			if (!checkboxes.hasMarks && !persons.hasMarks) return;
 			e.preventDefault();
 			void focusFirstMarked();
 		}}
@@ -420,6 +429,7 @@
 					isGuest={!isAuthenticated}
 					onPwycKeydown={handlePwycKeydown}
 					{checkboxes}
+					{persons}
 					{isAuthenticated}
 				/>
 			{/each}

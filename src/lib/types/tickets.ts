@@ -14,7 +14,8 @@ import type { EventTicketTierSchema, TicketTierSchema } from '$lib/api/generated
  * This type says that we use tiers with IDs, plus the buyer's checkboxes. Only
  * the tier list of an event sends these (`EventTicketTierSchema`).
  */
-export type TierSchemaWithId = TicketTierSchema & Pick<EventTicketTierSchema, 'checkboxes'>;
+export type TierSchemaWithId = TicketTierSchema &
+	Pick<EventTicketTierSchema, 'checkboxes' | 'day_members_allowed'>;
 
 /**
  * Type guard to check if a TicketTierSchema has an id

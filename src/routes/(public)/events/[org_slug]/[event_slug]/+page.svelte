@@ -47,6 +47,7 @@
 	import { onMount } from 'svelte';
 	import { authStore } from '$lib/stores/auth.svelte';
 	import { EventCart } from '$lib/components/tickets/cart.svelte';
+	import { holdsOwnTicket } from '$lib/components/tickets/own-ticket';
 	import { viewerTiers } from '$lib/components/tickets/viewer-tiers';
 	import { cartTotal, cartTotalArgs } from '$lib/components/tickets/checkout-total';
 	import { discountApplicable } from '$lib/components/tickets/cart-discount';
@@ -297,7 +298,8 @@
 		remainingFor: (tierId) => tierRemainingTickets?.find((t) => t.tier_id === tierId),
 		eventRemaining: () => eventRemaining,
 		eventMaxTicketsPerUser: () => event.max_tickets_per_user ?? null,
-		eventCheckboxes: () => event.checkboxes
+		eventCheckboxes: () => event.checkboxes,
+		holdsOwnTicket: (tierId) => holdsOwnTicket(userTickets, tierId)
 	});
 
 	// Cart-lifetime seat-hold ownership (#853 PR 3): one SeatHoldController per
@@ -679,6 +681,7 @@
 		buyerName={ticketHolderDefaultName}
 		onChooseAnotherTier={handleGetTicketsClick}
 		checkboxes={purchaseFlow.checkboxes}
+		persons={purchaseFlow.persons}
 	/>
 {/if}
 

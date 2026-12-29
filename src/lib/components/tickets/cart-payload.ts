@@ -15,6 +15,7 @@ import type { CartGroup } from './cart.svelte';
 import type { CartCheckoutParams } from '../events/cart-checkout-controller.svelte';
 import { buildPurchaseTicketItems } from './purchase-items';
 import { peoplePerTicket } from './cart.svelte';
+import { applyLockedPersons, withDayMember, type LockedPersons } from './cart-persons';
 
 export interface GuestCartIdentity {
 	email: string;
@@ -46,7 +47,7 @@ export interface CartPayloadOptions {
 	requireTicketNames: boolean;
 	/** Buyer's fallback holder name (defaultGuestName(userName)). */
 	defaultName: string;
-	/** Answers of a held reservation: a box in them sends the sent tick. */
+	/** Answers of a held reservation: a box or a person in them sends the sent value. */
 	locked?: SentAnswers | null;
 }
 
@@ -54,7 +55,7 @@ export function buildCartItems(
 	groups: CartGroup[],
 	opts: CartPayloadOptions
 ): CheckoutGroupSchema[] {
-	return groups.map((group) => {
+	return applyLockedPersons(groups, opts.locked?.persons).map((group) => {
 		const people = peoplePerTicket(group.tier);
 		const names = Array.from(
 			{ length: group.quantity * people },
@@ -71,7 +72,7 @@ export function buildCartItems(
 				useHeldSeats: group.seatIds.length > 0,
 				peoplePerTicket: people,
 				requireGuestNames: group.tier.require_guest_names ?? false
-			})
+			}).map((ticket, position) => withDayMember(ticket, group, position))
 		};
 		if (group.tier.price_type === 'pwyc' && group.pwycAmount != null) {
 			item.pwyc_amount = Number.parseFloat(group.pwycAmount);
@@ -87,19 +88,26 @@ export function buildCartItems(
 	});
 }
 
-/** The answers in a request, to keep next to its reservation; none = `undefined`. */
+/**
+ * What a request sent, to keep next to its reservation; no box and no person =
+ * `undefined`. `persons` is `lockPersons` of the cart at the time of the request.
+ */
 export function sentAnswersOf(
 	items: CheckoutGroupSchema[],
-	eventAnswers: CheckboxAnswerInput[] | undefined
+	eventAnswers: CheckboxAnswerInput[] | undefined,
+	persons: LockedPersons = {}
 ): SentAnswers | undefined {
 	const ticksOf = (answers: CheckboxAnswerInput[] | undefined): CheckboxTicks =>
 		Object.fromEntries((answers ?? []).map((answer) => [answer.id, answer.accepted]));
 	const tiers = items.filter((item) => item.checkboxes?.length);
-	if (tiers.length === 0 && !eventAnswers?.length) return undefined;
-	return {
+	const hasPerson = items.some((item) => item.tickets?.some((ticket) => ticket.day_member));
+	if (tiers.length === 0 && !eventAnswers?.length && !hasPerson) return undefined;
+	const sent: SentAnswers = {
 		event: ticksOf(eventAnswers),
 		tiers: Object.fromEntries(tiers.map((item) => [item.tier_id, ticksOf(item.checkboxes)]))
 	};
+	if (Object.keys(persons).length > 0) sent.persons = persons;
+	return sent;
 }
 
 /**

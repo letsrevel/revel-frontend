@@ -15,6 +15,9 @@
 		isAuthenticated: boolean;
 		eventBoxes: CheckboxSchema[];
 		tiers: TierSchemaWithId[];
+		requireTicketNames?: boolean;
+		/** Tiers of which the buyer already holds an own ticket. */
+		heldTierIds?: string[];
 		onReady: (api: ReturnType<typeof setup>) => void;
 	}
 
@@ -26,14 +29,15 @@
 	function setup() {
 		const event = $state({
 			id: 'event-1',
-			require_ticket_names: false,
+			require_ticket_names: props.requireTicketNames ?? false,
 			checkboxes: props.eventBoxes
 		} as unknown as EventDetailSchema);
 		const tiers = $state(props.tiers);
 		const cart = new EventCart({
 			remainingFor: () => undefined,
 			eventRemaining: () => null,
-			eventCheckboxes: () => event.checkboxes
+			eventCheckboxes: () => event.checkboxes,
+			holdsOwnTicket: (tierId) => props.heldTierIds?.includes(tierId) ?? false
 		});
 		const registry = new CartSeatHoldRegistry();
 		const flow = createCartPurchaseFlow({
@@ -71,7 +75,7 @@
 		bind:open={flow.showCheckoutSheet}
 		{cart}
 		eventId="event-1"
-		requireTicketNames={false}
+		requireTicketNames={props.requireTicketNames ?? false}
 		isAuthenticated={flow.isAuthenticated}
 		authToken={null}
 		waivesPurchase={false}
@@ -82,5 +86,6 @@
 		{registry}
 		identity={flow.isAuthenticated ? undefined : flow.guestIdentity}
 		checkboxes={flow.checkboxes}
+		persons={flow.persons}
 	/>
 {/if}

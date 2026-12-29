@@ -192,11 +192,11 @@ describe('apiCartPersonErrors', () => {
 });
 
 describe('needsSheetForPersons', () => {
-	it('is true only when a position needs a person', () => {
+	it('is true for each tier that allows other people, also for one ticket', () => {
 		expect(needsSheetForPersons([])).toBe(false);
-		expect(needsSheetForPersons([group({ quantity: 1 })])).toBe(false);
+		expect(needsSheetForPersons([group({ quantity: 1 })])).toBe(true);
 		expect(needsSheetForPersons([group({ tier: { id: 'x' } })])).toBe(false);
-		expect(needsSheetForPersons([group({ quantity: 1 }), group({ ownTicket: false })])).toBe(true);
+		expect(needsSheetForPersons([group({ tier: { id: 'x' } }), group()])).toBe(true);
 	});
 });
 

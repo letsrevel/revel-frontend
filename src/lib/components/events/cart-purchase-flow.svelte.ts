@@ -36,9 +36,12 @@ import {
 	CheckboxRefusedError
 } from '$lib/utils/checkbox-answers';
 import { loadEventCheckboxes, type EventCheckboxes } from '$lib/utils/load-checkboxes';
+import type { SentAnswers } from '$lib/utils/checkout-session';
 import { SheetCheckboxes } from '../tickets/sheet-checkboxes.svelte';
 import { lockFor } from '../tickets/purchase-key';
-import type { SentAnswers } from '$lib/utils/checkout-session';
+import { SheetPersons } from '../tickets/sheet-persons.svelte';
+import { lockPersons, needsSheetForPersons } from '../tickets/cart-persons';
+import { DayMemberRefusedError, needsTierReload } from './day-member-refusal';
 
 export interface CartPurchaseFlowDeps {
 	event: EventDetailSchema;
@@ -116,9 +119,14 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		});
 	}
 
-	/** Unticks the answers of a reservation that is gone, but not those of another purchase. */
-	function untickReleased(answers: SentAnswers) {
-		if (lockFor(answers, screenParams)) cart.untickCheckboxes(answers);
+	/** A held reservation is gone: untick its boxes, keep its people typed. */
+	function releaseSent(answers: SentAnswers): void {
+		cart.untickCheckboxes(answers);
+		cart.restorePersons(answers.persons);
+	}
+
+	function sentPersons() {
+		return lockPersons(persons.groupsOf(cart));
 	}
 
 	const cartController = createCartCheckoutController({
@@ -127,7 +135,8 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		refreshUserStatus: deps.refreshUserStatus,
 		setShowMyTicketModal: deps.setShowMyTicketModal,
 		onPurchaseComplete: handlePurchaseComplete,
-		onAnswersReleased: untickReleased
+		onAnswersReleased: releaseSent,
+		getSentPersons: sentPersons
 	});
 
 	const guestCartController = createGuestCartCheckoutController({
@@ -135,7 +144,8 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		eventToken: deps.eventToken,
 		queryClient,
 		onPurchaseComplete: handlePurchaseComplete,
-		onAnswersReleased: untickReleased,
+		onAnswersReleased: releaseSent,
+		getSentPersons: sentPersons,
 		// Site key unreadable at load time but the backend enforces: re-run load so
 		// the retry gets the widget (mirrors /register).
 		onBadRequest: () => {
@@ -164,11 +174,11 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		)
 	);
 
-	/** What "Pay" would send now, with the buyer's own ticks: the lock compares it. */
-	function screenParams() {
+	/** What "Pay" would send now with the held persons: the lock compares it. */
+	function screenParams(held: SentAnswers) {
 		const { discountCode, billingInfo } = checkboxes.inputs;
-		const items = buildCartCheckoutItems(null);
-		const answers = eventAnswers(null);
+		const items = buildCartCheckoutItems(held);
+		const answers = eventAnswers(held);
 		return liveAuth.isAuthenticated
 			? buildCartCheckoutParams(items, discountCode, billingInfo, answers)
 			: buildGuestCartCheckoutParams(
@@ -181,12 +191,19 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 				);
 	}
 
+	// Errors and locked values of the other people (#1611).
+	const persons = new SheetPersons(
+		() => checkboxes.locked?.persons,
+		() => (liveAuth.isAuthenticated ? (authStore.user?.email ?? null) : guestIdentity.email)
+	);
+
 	// Closing the sheet (confirm, cancel, or the stranded-cart guard above)
 	// discards any inline purchase error — the next open starts clean.
 	$effect(() => {
 		if (!showCheckoutSheet) {
 			cartPurchaseError = null;
 			checkboxes.reset();
+			persons.reset();
 		}
 	});
 
@@ -247,6 +264,49 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		return buildCheckboxAnswers(cart.eventCheckboxes, { ...cart.eventTicks, ...locked?.event });
 	}
 
+	/** Loads the boxes and tiers again. An emptied cart takes nothing from a late answer. */
+	async function reloadTiers(): Promise<EventCheckboxes | 'stale' | 'failed'> {
+		const epoch = cart.epoch;
+		// A sign-in empties the cart too.
+		const stale = () => cart.epoch !== epoch || cart.isEmpty;
+		reloading = true;
+		try {
+			const loaded = await loadEventCheckboxes({
+				eventId,
+				eventToken: deps.eventToken,
+				withTiers: true
+			});
+			return stale() ? 'stale' : loaded;
+		} catch {
+			return stale() ? 'stale' : 'failed';
+		} finally {
+			reloading = false;
+		}
+	}
+
+	/** A sale refused because of a person: show it at the fields (#1611). */
+	async function handlePersonRefusal({ refusal, message }: DayMemberRefusedError): Promise<void> {
+		showCheckoutSheet = true;
+		const found = persons.refuse(cart, refusal);
+		// What belongs to no field is said above the buttons.
+		const general = !found || !!found.general;
+		cartPurchaseError = general ? new Error(message) : null;
+		if (!needsTierReload(refusal, general)) return;
+		const loaded = await reloadTiers();
+		if (loaded === 'stale' || loaded === 'failed') return;
+		deps.onCheckboxesReloaded(loaded);
+		cart.applyCheckboxes(loaded, { untick: false });
+		// The fields can be gone now: the sheet still says why.
+		cartPurchaseError = new Error(message);
+	}
+
+	/** Refusals that the sheet shows itself. `null` for any other error. */
+	function handleRefusal(error: unknown): Promise<void> | null {
+		if (error instanceof CheckboxRefusedError) return handleCheckboxRefusal(error);
+		if (error instanceof DayMemberRefusedError) return handlePersonRefusal(error);
+		return null;
+	}
+
 	/** A sale refused because of the checkbox answers: act on its `code`. */
 	async function handleCheckboxRefusal(error: CheckboxRefusedError): Promise<void> {
 		cartPurchaseError = null;
@@ -264,26 +324,13 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 			return;
 		}
 
-		const epoch = cart.epoch;
-		// An emptied cart (a sign-in empties it too) takes nothing from a late answer.
-		const stale = () => cart.epoch !== epoch || cart.isEmpty;
-		reloading = true;
-		let loaded: EventCheckboxes;
-		try {
-			loaded = await loadEventCheckboxes({
-				eventId,
-				eventToken: deps.eventToken,
-				withTiers: true
-			});
-		} catch {
-			if (stale()) return;
+		const loaded = await reloadTiers();
+		if (loaded === 'stale') return;
+		if (loaded === 'failed') {
 			showCheckoutSheet = true;
 			checkboxes.notice = m['checkboxes.reloadFailed']();
 			return;
-		} finally {
-			reloading = false;
 		}
-		if (stale()) return;
 		const untick = action === 'reload-untick';
 		deps.onCheckboxesReloaded(loaded);
 		cart.applyCheckboxes(loaded, { untick });
@@ -320,6 +367,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		// who signed in mid-page must not be forced through the guest sheet.
 		if (
 			cart.needsSheet(event.require_ticket_names, !liveAuth.isAuthenticated) ||
+			needsSheetForPersons(persons.groupsOf(cart)) ||
 			deps.getInitialDiscountCode()
 		) {
 			showCheckoutSheet = true;
@@ -334,7 +382,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		await cartBaHolds.submitCart(params, cartSubmitDeps, {
 			onHoldFailure: (message) => toast.error(message),
 			onError: (e) => {
-				if (e instanceof CheckboxRefusedError) refusal = handleCheckboxRefusal(e);
+				refusal = handleRefusal(e) ?? undefined;
 				if (!(e instanceof CheckoutRefusedError)) return;
 				showCheckoutSheet = true;
 				cartPurchaseError = e;
@@ -390,7 +438,8 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		const handlers = {
 			onHoldFailure: (message: string) => (cartPurchaseError = new Error(message)),
 			onError: (e: unknown) => {
-				if (e instanceof CheckboxRefusedError) refusal = handleCheckboxRefusal(e);
+				const handled = handleRefusal(e);
+				if (handled) refusal = handled;
 				else cartPurchaseError = e;
 			}
 		};
@@ -453,6 +502,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 			return liveAuth.isAuthenticated;
 		},
 		checkboxes,
+		persons,
 		/** A pending reservation is cancelled (authenticated only). */
 		captureRelease: () => cartController.captureRelease(),
 		handleCartBuy,
