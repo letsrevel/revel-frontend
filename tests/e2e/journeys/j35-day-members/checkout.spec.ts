@@ -11,6 +11,7 @@ import {
 	HOUSE_RULES,
 	newPerson,
 	pageFor,
+	PassPage,
 	personInbox,
 	PHOTOS,
 	refusal,
@@ -220,10 +221,19 @@ test.describe('J35 buying day memberships for others @p1', () => {
 
 		await checkout.confirmGuestEmail(extractLink(message, /confirm-action\?token=/));
 		await shot(page, testInfo, '22-guest-confirmed');
-		const { message: toPerson } = await personInbox(mira);
-		// This buyer gave no name.
-		expect(toPerson.Subject).toBe(`Your ticket for ${world.event.name}`);
+		const { message: toPerson, path } = await personInbox(mira);
+		// This buyer gave no name, so the person sees the buyer's email address.
+		expect(toPerson.Subject).toBe(`Your ticket for ${world.event.name} from ${buyer.email}`);
+		expect(toPerson.Text.replace(/\s+/g, ' ')).toContain(`${buyer.email} bought a ticket for you`);
+		expect(toPerson.HTML).toContain(buyer.email);
 		await shotEmail(page, testInfo, '23-guest-email-person', toPerson);
+
+		const view = new PassPage(page);
+		await gotoHydrated(page, path);
+		await expect(view.heading('Your ticket')).toBeVisible();
+		await expect(view.main).toContainText(buyer.email);
+		await expectNoAxeViolations(view.main, "the person's page with the buyer's email address");
+		await shot(page, testInfo, '24-guest-person-page');
 	});
 
 	// No payment is made, so this needs no `stripe listen`; the organization must be
