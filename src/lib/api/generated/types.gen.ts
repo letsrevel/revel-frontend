@@ -12181,6 +12181,155 @@ export type MemberRegisterExportRequestSchema = {
 };
 
 /**
+ * MembershipRecordDetailSchema
+ *
+ * One register entry, with its copy of the checkbox answers behind a day membership (#2071).
+ */
+export type MembershipRecordDetailSchema = {
+    /**
+     * User Id
+     */
+    user_id?: string | null;
+    /**
+     * Tier Id
+     */
+    tier_id?: string | null;
+    /**
+     * Event Id
+     */
+    event_id?: string | null;
+    /**
+     * Ticket Id
+     */
+    ticket_id?: string | null;
+    kind: MembershipRecordKind;
+    source: MembershipRecordSource;
+    ended_reason?: MembershipRecordEndedReason | null;
+    /**
+     * Valid From
+     */
+    valid_from: string;
+    /**
+     * Valid Until
+     */
+    valid_until?: string | null;
+    /**
+     * Accepted At
+     */
+    accepted_at?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Has Account
+     */
+    has_account: boolean;
+    /**
+     * Invited At
+     */
+    invited_at?: string | null;
+    invite_status: MembershipRecordInviteStatus;
+    /**
+     * Can Invite
+     */
+    can_invite: boolean;
+    /**
+     * Invite Blocked Reason
+     */
+    invite_blocked_reason?: string | null;
+    /**
+     * Has Duplicate Claim
+     */
+    has_duplicate_claim: boolean;
+    /**
+     * Merged Into Id
+     */
+    merged_into_id?: string | null;
+    linked_via?: MembershipRecordLinkMethod | null;
+    /**
+     * Linked At
+     */
+    linked_at?: string | null;
+    /**
+     * Has Note
+     */
+    has_note: boolean;
+    /**
+     * Is Current
+     */
+    is_current: boolean;
+    member_status?: MembershipStatus | null;
+    subscription?: RegisterSubscriptionSummarySchema | null;
+    /**
+     * Name Check Pending
+     *
+     * The name in this unlinked entry is similar to a name on the blacklist.
+     */
+    name_check_pending: boolean;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Tier Name
+     */
+    tier_name?: string | null;
+    /**
+     * Questionnaire Name
+     */
+    questionnaire_name?: string | null;
+    /**
+     * Accepted Checkboxes
+     */
+    accepted_checkboxes: Array<RegisterCheckboxAnswerSchema>;
+};
+
+/**
+ * RegisterCheckboxAnswerSchema
+ *
+ * One answer as a member register entry keeps its own copy. Other stored keys are ignored.
+ */
+export type RegisterCheckboxAnswerSchema = {
+    /**
+     * Scope
+     */
+    scope: 'event' | 'tier';
+    /**
+     * Tier Name
+     *
+     * Empty for a checkbox of the event.
+     */
+    tier_name: string;
+    /**
+     * Text
+     *
+     * Markdown.
+     */
+    text: string;
+    /**
+     * Required
+     */
+    required: boolean;
+    /**
+     * Accepted
+     */
+    accepted: boolean;
+    /**
+     * Answered At
+     */
+    answered_at?: string | null;
+};
+
+/**
  * MembershipRecordUpdateSchema
  *
  * Partial update of a register entry. Explicit null is rejected for required columns.
@@ -16384,6 +16533,10 @@ export type AdminTicketSchema = {
      */
     group_members?: Array<GroupMemberSchema>;
     /**
+     * Has Checkbox Answers
+     */
+    has_checkbox_answers: boolean;
+    /**
      * Id
      */
     id?: string | null;
@@ -16748,6 +16901,10 @@ export type AdminTicketDetailSchema = {
      */
     group_members?: Array<GroupMemberSchema>;
     /**
+     * Has Checkbox Answers
+     */
+    has_checkbox_answers: boolean;
+    /**
      * Id
      */
     id?: string | null;
@@ -16763,6 +16920,46 @@ export type AdminTicketDetailSchema = {
      * Private Note
      */
     private_note?: string | null;
+    /**
+     * Checkbox Answers
+     */
+    checkbox_answers?: Array<CheckboxAnswerSchema> | null;
+    /**
+     * Checkbox Answered At
+     */
+    checkbox_answered_at?: string | null;
+};
+
+/**
+ * CheckboxAnswerSchema
+ *
+ * One stored answer, as staff read it. ``text`` is the text that the buyer saw.
+ */
+export type CheckboxAnswerSchema = {
+    /**
+     * Scope
+     */
+    scope: 'event' | 'tier';
+    /**
+     * Tier Name
+     *
+     * Empty for a checkbox of the event.
+     */
+    tier_name: string;
+    /**
+     * Text
+     *
+     * Markdown.
+     */
+    text: string;
+    /**
+     * Required
+     */
+    required: boolean;
+    /**
+     * Accepted
+     */
+    accepted: boolean;
 };
 
 /**
@@ -17428,6 +17625,10 @@ export type RsvpDetailSchema = {
     updated_at: string;
     membership?: MinimalOrganizationMemberSchema | null;
     /**
+     * Has Checkbox Answers
+     */
+    has_checkbox_answers: boolean;
+    /**
      * Note
      */
     note?: string | null;
@@ -17459,6 +17660,10 @@ export type StaffRsvpSchema = {
     updated_at: string;
     membership?: MinimalOrganizationMemberSchema | null;
     /**
+     * Has Checkbox Answers
+     */
+    has_checkbox_answers: boolean;
+    /**
      * Note
      */
     note?: string | null;
@@ -17483,6 +17688,49 @@ export type RsvpCreateSchema = {
      * Note
      */
     note?: string;
+};
+
+/**
+ * RSVPAdminDetailSchema
+ *
+ * Single-RSVP admin view. Adds the newest checkbox answers of the RSVP (#2071).
+ */
+export type RsvpAdminDetailSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Event Id
+     */
+    event_id: string;
+    user: StaffViewUserSchema;
+    status: RsvpStatus;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    membership?: MinimalOrganizationMemberSchema | null;
+    /**
+     * Has Checkbox Answers
+     */
+    has_checkbox_answers: boolean;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Checkbox Answers
+     */
+    checkbox_answers?: Array<CheckboxAnswerSchema> | null;
+    /**
+     * Checkbox Answered At
+     */
+    checkbox_answered_at?: string | null;
 };
 
 /**
@@ -17800,6 +18048,10 @@ export type StaffIssuedTicketSchema = {
      * Group Members
      */
     group_members?: Array<GroupMemberSchema>;
+    /**
+     * Has Checkbox Answers
+     */
+    has_checkbox_answers: boolean;
     /**
      * Id
      */
@@ -22025,7 +22277,7 @@ export type ConnectionStatus = 'pending' | 'active' | 'revoked' | 'error';
  *
  * Spec §9. Keep values stable — they are a contract with the frontend.
  */
-export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'ownership_change_pending' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_group' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'tier_below_online_minimum' | 'import_failed' | 'event_hidden' | 'event_closed' | 'event_cancelled' | 'event_questionnaire' | 'sale_stopped' | 'sale_stop_failed';
+export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'ownership_change_pending' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_required_checkbox' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_group' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'tier_below_online_minimum' | 'import_failed' | 'event_hidden' | 'event_closed' | 'event_cancelled' | 'event_questionnaire' | 'sale_stopped' | 'sale_stop_failed';
 
 /**
  * IntegrationErrorSchema
@@ -34094,7 +34346,7 @@ export type OrganizationadminmemberregisterGetMemberRegisterRecordResponses = {
     /**
      * OK
      */
-    200: MembershipRecordSchema;
+    200: MembershipRecordDetailSchema;
 };
 
 export type OrganizationadminmemberregisterGetMemberRegisterRecordResponse = OrganizationadminmemberregisterGetMemberRegisterRecordResponses[keyof OrganizationadminmemberregisterGetMemberRegisterRecordResponses];
@@ -39186,7 +39438,7 @@ export type EventadminrsvpsGetRsvpResponses = {
     /**
      * OK
      */
-    200: RsvpDetailSchema;
+    200: RsvpAdminDetailSchema;
 };
 
 export type EventadminrsvpsGetRsvpResponse = EventadminrsvpsGetRsvpResponses[keyof EventadminrsvpsGetRsvpResponses];

@@ -5497,7 +5497,7 @@ export const organizationadminmemberregisterDeleteMemberRegisterRecord = <ThrowO
 /**
  * Get Member Register Record
  *
- * Get one register entry.
+ * Get one register entry, with its copy of the checkbox answers.
  */
 export const organizationadminmemberregisterGetMemberRegisterRecord = <ThrowOnError extends boolean = false>(options: Options<OrganizationadminmemberregisterGetMemberRegisterRecordData, ThrowOnError>): RequestResult<OrganizationadminmemberregisterGetMemberRegisterRecordResponses, OrganizationadminmemberregisterGetMemberRegisterRecordErrors, ThrowOnError> => (options.client ?? client).get<OrganizationadminmemberregisterGetMemberRegisterRecordResponses, OrganizationadminmemberregisterGetMemberRegisterRecordErrors, ThrowOnError>({
     security: [{
@@ -6338,6 +6338,10 @@ export const eventpublicattendanceCreateInvitationRequest = <ThrowOnError extend
  * chars) when the event has ``accept_rsvp_notes`` enabled; each submission overrides the
  * stored note (omitted/empty = cleared). Returns 400 if a note is sent while the event does
  * not accept notes.
+ *
+ * A "yes" needs an entry in ``checkboxes`` for every required checkbox of the event: else 400 with the
+ * code ``checkbox_required``, or 409 ``checkbox_changed`` when a text changed. A repeated "yes" needs no
+ * entries when the required ones were accepted before. "No" and "maybe" ignore them.
  */
 export const eventpublicattendanceRsvpEvent = <ThrowOnError extends boolean = false>(options: Options<EventpublicattendanceRsvpEventData, ThrowOnError>): RequestResult<EventpublicattendanceRsvpEventResponses, EventpublicattendanceRsvpEventErrors, ThrowOnError> => (options.client ?? client).post<EventpublicattendanceRsvpEventResponses, EventpublicattendanceRsvpEventErrors, ThrowOnError>({
     security: [{
@@ -7668,7 +7672,8 @@ export const eventadminticketsTicketAttributionBreakdown = <ThrowOnError extends
  * Get a ticket by its ID.
  *
  * Carries the private note about the holder for staff who may check attendees in (the door
- * scanner's confirm dialog); ``null`` for other staff and for OAuth app tokens.
+ * scanner's confirm dialog); ``null`` for other staff and for OAuth app tokens. The buyer's
+ * checkbox answers are ``null`` for OAuth app tokens only.
  */
 export const eventadminticketsGetTicket = <ThrowOnError extends boolean = false>(options: Options<EventadminticketsGetTicketData, ThrowOnError>): RequestResult<EventadminticketsGetTicketResponses, EventadminticketsGetTicketErrors, ThrowOnError> => (options.client ?? client).get<EventadminticketsGetTicketResponses, EventadminticketsGetTicketErrors, ThrowOnError>({
     security: [{
@@ -8011,7 +8016,7 @@ export const eventadminrsvpsDeleteRsvp = <ThrowOnError extends boolean = false>(
 /**
  * Get Rsvp
  *
- * Get details of a specific RSVP.
+ * Get details of a specific RSVP. The checkbox answers are ``null`` for OAuth app tokens.
  */
 export const eventadminrsvpsGetRsvp = <ThrowOnError extends boolean = false>(options: Options<EventadminrsvpsGetRsvpData, ThrowOnError>): RequestResult<EventadminrsvpsGetRsvpResponses, EventadminrsvpsGetRsvpErrors, ThrowOnError> => (options.client ?? client).get<EventadminrsvpsGetRsvpResponses, EventadminrsvpsGetRsvpErrors, ThrowOnError>({
     security: [{

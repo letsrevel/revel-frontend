@@ -10534,6 +10534,7 @@
 	"integrations.error.tier_members_only": "Tickets nur für Mitglieder werden nicht übertragen.",
 	"integrations.error.tier_grants_membership": "Nicht auf {platform} eingetragen: Diese Ticketart gewährt eine Tagesmitgliedschaft, die nur über Revel vergeben werden kann.",
 	"integrations.error.tier_purchase_restricted": "Nicht auf {platform} gelistet: „Wer kann kaufen“ muss auf „Jeder“ stehen, um diese Stufe extern zu verkaufen.",
+	"integrations.error.tier_required_checkbox": "Nicht auf {platform} eingetragen: Dieser Tickettyp oder sein Event hat eine Pflicht-Checkbox, die nur auf Revel beantwortet werden kann.",
 	"integrations.error.tier_seated": "Tickets mit Sitzplatzzuweisung werden nicht übertragen.",
 	"integrations.error.tier_offline_payment": "Tickets, die vor Ort oder per Überweisung bezahlt werden, werden nicht übertragen.",
 	"integrations.error.tier_no_capacity": "Lege eine Stückzahl für dieses Ticket oder eine Kapazität für das Event fest, um es zu übertragen.",
@@ -13175,6 +13176,15 @@
 		"adminLimit": "Du kannst bis zu {max} Checkboxen hinzufügen.",
 		"errorBlank": "Gib einen Text ein oder entferne diese Checkbox.",
 		"errorTooLong": "Der Text ist zu lang. Das Limit sind {max} Zeichen.",
-		"errorDuplicate": "Dieser Text ist derselbe wie bei einer anderen Checkbox."
+		"errorDuplicate": "Dieser Text ist derselbe wie bei einer anderen Checkbox.",
+		"answersTitle": "Checkbox-Antworten",
+		"answersIntro": "Die Texte stehen hier so, wie die Person sie gesehen hat.",
+		"answeredAt": "Beantwortet am {date}",
+		"answerAccepted": "Angekreuzt",
+		"answerNotAccepted": "Nicht angekreuzt",
+		"answersEmpty": "Es sind keine Checkbox-Antworten gespeichert.",
+		"answersLoading": "Checkbox-Antworten werden geladen …",
+		"answersError": "Die Checkbox-Antworten konnten nicht geladen werden. Bitte versuche es erneut.",
+		"answersOpenFor": "Checkbox-Antworten von {name}"
 	}
 }

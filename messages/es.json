@@ -10534,6 +10534,7 @@
 	"integrations.error.tier_members_only": "Las entradas solo para miembros no se envían.",
 	"integrations.error.tier_grants_membership": "No se publica en {platform}: este tipo de entrada concede una membresía de un día, que solo puede emitirse a través de Revel.",
 	"integrations.error.tier_purchase_restricted": "No aparece en {platform}: “Quién puede comprar” debe estar en “Cualquiera” para vender este nivel en plataformas externas.",
+	"integrations.error.tier_required_checkbox": "No se publica en {platform}: este tipo de entrada, o su evento, tiene una casilla obligatoria que solo se puede responder en Revel.",
 	"integrations.error.tier_seated": "Las entradas con asiento asignado no se envían.",
 	"integrations.error.tier_offline_payment": "Las entradas que se pagan en puerta o por transferencia no se envían.",
 	"integrations.error.tier_no_capacity": "Define una cantidad para esta entrada o un aforo para el evento para enviarla.",
@@ -13175,6 +13176,15 @@
 		"adminLimit": "Puedes añadir hasta {max} casillas.",
 		"errorBlank": "Escribe un texto o quita esta casilla.",
 		"errorTooLong": "El texto es demasiado largo. El límite es de {max} caracteres.",
-		"errorDuplicate": "Este texto es igual al de otra casilla."
+		"errorDuplicate": "Este texto es igual al de otra casilla.",
+		"answersTitle": "Respuestas a las casillas",
+		"answersIntro": "Los textos aparecen tal como los vio la persona.",
+		"answeredAt": "Respondido el {date}",
+		"answerAccepted": "Marcada",
+		"answerNotAccepted": "Sin marcar",
+		"answersEmpty": "No hay respuestas a casillas guardadas.",
+		"answersLoading": "Cargando las respuestas a las casillas…",
+		"answersError": "No hemos podido cargar las respuestas a las casillas. Inténtalo de nuevo.",
+		"answersOpenFor": "Respuestas a las casillas de {name}"
 	}
 }

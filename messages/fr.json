@@ -10534,6 +10534,7 @@
 	"integrations.error.tier_members_only": "Les billets réservés aux membres ne sont pas envoyés.",
 	"integrations.error.tier_grants_membership": "Non publié sur {platform} : ce type de billet accorde une adhésion d'un jour, qui ne peut être délivrée que via Revel.",
 	"integrations.error.tier_purchase_restricted": "Non listé sur {platform} : « Qui peut acheter » doit être réglé sur « Tout le monde » pour vendre ce tarif en externe.",
+	"integrations.error.tier_required_checkbox": "Non publié sur {platform} : ce type de billet, ou son événement, a une case obligatoire à laquelle on ne peut répondre que sur Revel.",
 	"integrations.error.tier_seated": "Les billets avec places attribuées ne sont pas envoyés.",
 	"integrations.error.tier_offline_payment": "Les billets payés sur place ou par virement ne sont pas envoyés.",
 	"integrations.error.tier_no_capacity": "Définissez une quantité pour ce billet ou une capacité pour l'événement afin de l'envoyer.",
@@ -13177,6 +13178,15 @@
 		"adminLimit": "Tu peux ajouter jusqu'à {max} cases.",
 		"errorBlank": "Saisis un texte ou supprime cette case.",
 		"errorTooLong": "Le texte est trop long. La limite est de {max} caractères.",
-		"errorDuplicate": "Ce texte est le même que celui d'une autre case."
+		"errorDuplicate": "Ce texte est le même que celui d'une autre case.",
+		"answersTitle": "Réponses aux cases à cocher",
+		"answersIntro": "Les textes sont affichés tels que la personne les a vus.",
+		"answeredAt": "Répondu le {date}",
+		"answerAccepted": "Cochée",
+		"answerNotAccepted": "Non cochée",
+		"answersEmpty": "Aucune réponse aux cases à cocher n'est enregistrée.",
+		"answersLoading": "Chargement des réponses aux cases à cocher…",
+		"answersError": "Impossible de charger les réponses aux cases à cocher. Réessaie.",
+		"answersOpenFor": "Réponses aux cases à cocher de {name}"
 	}
 }

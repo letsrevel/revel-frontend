@@ -10534,6 +10534,7 @@
 	"integrations.error.tier_members_only": "Os bilhetes só para membros não são enviados.",
 	"integrations.error.tier_grants_membership": "Não listado em {platform}: este tipo de bilhete concede uma adesão de um dia, que só pode ser emitida através do Revel.",
 	"integrations.error.tier_purchase_restricted": "Não listado em {platform}: “Quem pode comprar” deve estar em “Qualquer pessoa” para vender este nível externamente.",
+	"integrations.error.tier_required_checkbox": "Não listado em {platform}: este tipo de bilhete, ou o seu evento, tem uma caixa obrigatória que só pode ser respondida no Revel.",
 	"integrations.error.tier_seated": "Os bilhetes com lugar marcado não são enviados.",
 	"integrations.error.tier_offline_payment": "Os bilhetes pagos à porta ou por transferência não são enviados.",
 	"integrations.error.tier_no_capacity": "Define uma quantidade para este bilhete ou uma lotação para o evento para o enviar.",
@@ -13225,6 +13226,15 @@
 		"adminLimit": "Podes adicionar até {max} caixas.",
 		"errorBlank": "Escreve um texto ou remove esta caixa.",
 		"errorTooLong": "O texto é demasiado longo. O limite é de {max} caracteres.",
-		"errorDuplicate": "Este texto é igual ao de outra caixa."
+		"errorDuplicate": "Este texto é igual ao de outra caixa.",
+		"answersTitle": "Respostas às caixas",
+		"answersIntro": "Os textos aparecem como a pessoa os viu.",
+		"answeredAt": "Respondido em {date}",
+		"answerAccepted": "Assinalada",
+		"answerNotAccepted": "Não assinalada",
+		"answersEmpty": "Não há respostas às caixas guardadas.",
+		"answersLoading": "A carregar as respostas às caixas…",
+		"answersError": "Não foi possível carregar as respostas às caixas. Tenta novamente.",
+		"answersOpenFor": "Respostas às caixas de {name}"
 	}
 }
