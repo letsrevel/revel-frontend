@@ -3316,6 +3316,7 @@ export type UserTicketSchema = {
      * Checked In At
      */
     checked_in_at?: string | null;
+    day_member?: BuyerDayMemberSchema | null;
 };
 
 /**
@@ -12014,6 +12015,7 @@ export type MembershipRecordSchema = {
      * Questionnaire Name
      */
     questionnaire_name?: string | null;
+    acceptance_method?: MembershipRecordAcceptanceMethod | null;
 };
 
 /**
@@ -12224,155 +12226,6 @@ export type MemberRegisterExportRequestSchema = {
      * Include entries absorbed by a merge (default: hidden). Ignored with `active_on`.
      */
     include_merged?: boolean;
-};
-
-/**
- * MembershipRecordDetailSchema
- *
- * One register entry, with its copy of the checkbox answers behind a day membership (#2071).
- */
-export type MembershipRecordDetailSchema = {
-    /**
-     * User Id
-     */
-    user_id?: string | null;
-    /**
-     * Tier Id
-     */
-    tier_id?: string | null;
-    /**
-     * Event Id
-     */
-    event_id?: string | null;
-    /**
-     * Ticket Id
-     */
-    ticket_id?: string | null;
-    kind: MembershipRecordKind;
-    source: MembershipRecordSource;
-    ended_reason?: MembershipRecordEndedReason | null;
-    /**
-     * Valid From
-     */
-    valid_from: string;
-    /**
-     * Valid Until
-     */
-    valid_until?: string | null;
-    /**
-     * Accepted At
-     */
-    accepted_at?: string | null;
-    /**
-     * Created At
-     */
-    created_at: string;
-    /**
-     * Has Account
-     */
-    has_account: boolean;
-    /**
-     * Invited At
-     */
-    invited_at?: string | null;
-    invite_status: MembershipRecordInviteStatus;
-    /**
-     * Can Invite
-     */
-    can_invite: boolean;
-    /**
-     * Invite Blocked Reason
-     */
-    invite_blocked_reason?: string | null;
-    /**
-     * Has Duplicate Claim
-     */
-    has_duplicate_claim: boolean;
-    /**
-     * Merged Into Id
-     */
-    merged_into_id?: string | null;
-    linked_via?: MembershipRecordLinkMethod | null;
-    /**
-     * Linked At
-     */
-    linked_at?: string | null;
-    /**
-     * Has Note
-     */
-    has_note: boolean;
-    /**
-     * Is Current
-     */
-    is_current: boolean;
-    member_status?: MembershipStatus | null;
-    subscription?: RegisterSubscriptionSummarySchema | null;
-    /**
-     * Name Check Pending
-     *
-     * The name in this unlinked entry is similar to a name on the blacklist.
-     */
-    name_check_pending: boolean;
-    /**
-     * Id
-     */
-    id?: string | null;
-    /**
-     * Full Name
-     */
-    full_name: string;
-    /**
-     * Email
-     */
-    email?: string | null;
-    /**
-     * Tier Name
-     */
-    tier_name?: string | null;
-    /**
-     * Questionnaire Name
-     */
-    questionnaire_name?: string | null;
-    /**
-     * Accepted Checkboxes
-     */
-    accepted_checkboxes: Array<RegisterCheckboxAnswerSchema>;
-};
-
-/**
- * RegisterCheckboxAnswerSchema
- *
- * One answer as a member register entry keeps its own copy. Other stored keys are ignored.
- */
-export type RegisterCheckboxAnswerSchema = {
-    /**
-     * Scope
-     */
-    scope: 'event' | 'tier';
-    /**
-     * Tier Name
-     *
-     * Empty for a checkbox of the event.
-     */
-    tier_name: string;
-    /**
-     * Text
-     *
-     * Markdown.
-     */
-    text: string;
-    /**
-     * Required
-     */
-    required: boolean;
-    /**
-     * Accepted
-     */
-    accepted: boolean;
-    /**
-     * Answered At
-     */
-    answered_at?: string | null;
 };
 
 /**
@@ -16612,10 +16465,6 @@ export type AdminTicketSchema = {
      */
     group_members?: Array<GroupMemberSchema>;
     /**
-     * Has Checkbox Answers
-     */
-    has_checkbox_answers: boolean;
-    /**
      * Id
      */
     id?: string | null;
@@ -16627,6 +16476,7 @@ export type AdminTicketSchema = {
      * Created At
      */
     created_at: string;
+    day_member?: TicketDayMemberSummarySchema | null;
 };
 
 /**
@@ -16980,10 +16830,6 @@ export type AdminTicketDetailSchema = {
      */
     group_members?: Array<GroupMemberSchema>;
     /**
-     * Has Checkbox Answers
-     */
-    has_checkbox_answers: boolean;
-    /**
      * Id
      */
     id?: string | null;
@@ -16999,46 +16845,7 @@ export type AdminTicketDetailSchema = {
      * Private Note
      */
     private_note?: string | null;
-    /**
-     * Checkbox Answers
-     */
-    checkbox_answers?: Array<CheckboxAnswerSchema> | null;
-    /**
-     * Checkbox Answered At
-     */
-    checkbox_answered_at?: string | null;
-};
-
-/**
- * CheckboxAnswerSchema
- *
- * One stored answer, as staff read it. ``text`` is the text that the buyer saw.
- */
-export type CheckboxAnswerSchema = {
-    /**
-     * Scope
-     */
-    scope: 'event' | 'tier';
-    /**
-     * Tier Name
-     *
-     * Empty for a checkbox of the event.
-     */
-    tier_name: string;
-    /**
-     * Text
-     *
-     * Markdown.
-     */
-    text: string;
-    /**
-     * Required
-     */
-    required: boolean;
-    /**
-     * Accepted
-     */
-    accepted: boolean;
+    day_member?: DoorDayMemberSchema | null;
 };
 
 /**
@@ -17109,6 +16916,7 @@ export type ConfirmedTicketSchema = {
      * Holder Banned
      */
     holder_banned: boolean;
+    day_member?: BuyerDayMemberSchema | null;
 };
 
 /**
@@ -17312,6 +17120,7 @@ export type CheckInResponseSchema = {
      * Checked In At
      */
     checked_in_at?: string | null;
+    day_member?: DoorDayMemberSchema | null;
 };
 
 /**
@@ -17413,6 +17222,18 @@ export type CheckInPayloadSchema = {
      * Force
      */
     force?: boolean;
+    /**
+     * Confirm Person
+     *
+     * Staff checked that this person is there
+     */
+    confirm_person?: boolean;
+    /**
+     * Without Membership
+     *
+     * Let the person in without a membership
+     */
+    without_membership?: boolean;
 };
 
 /**
@@ -17704,10 +17525,6 @@ export type RsvpDetailSchema = {
     updated_at: string;
     membership?: MinimalOrganizationMemberSchema | null;
     /**
-     * Has Checkbox Answers
-     */
-    has_checkbox_answers: boolean;
-    /**
      * Note
      */
     note?: string | null;
@@ -17739,10 +17556,6 @@ export type StaffRsvpSchema = {
     updated_at: string;
     membership?: MinimalOrganizationMemberSchema | null;
     /**
-     * Has Checkbox Answers
-     */
-    has_checkbox_answers: boolean;
-    /**
      * Note
      */
     note?: string | null;
@@ -17767,49 +17580,6 @@ export type RsvpCreateSchema = {
      * Note
      */
     note?: string;
-};
-
-/**
- * RSVPAdminDetailSchema
- *
- * Single-RSVP admin view. Adds the newest checkbox answers of the RSVP (#2071).
- */
-export type RsvpAdminDetailSchema = {
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Event Id
-     */
-    event_id: string;
-    user: StaffViewUserSchema;
-    status: RsvpStatus;
-    /**
-     * Created At
-     */
-    created_at: string;
-    /**
-     * Updated At
-     */
-    updated_at: string;
-    membership?: MinimalOrganizationMemberSchema | null;
-    /**
-     * Has Checkbox Answers
-     */
-    has_checkbox_answers: boolean;
-    /**
-     * Note
-     */
-    note?: string | null;
-    /**
-     * Checkbox Answers
-     */
-    checkbox_answers?: Array<CheckboxAnswerSchema> | null;
-    /**
-     * Checkbox Answered At
-     */
-    checkbox_answered_at?: string | null;
 };
 
 /**
@@ -18128,10 +17898,6 @@ export type StaffIssuedTicketSchema = {
      */
     group_members?: Array<GroupMemberSchema>;
     /**
-     * Has Checkbox Answers
-     */
-    has_checkbox_answers: boolean;
-    /**
      * Id
      */
     id?: string | null;
@@ -18147,6 +17913,7 @@ export type StaffIssuedTicketSchema = {
      * Holder Banned
      */
     holder_banned: boolean;
+    day_member?: TicketDayMemberSummarySchema | null;
 };
 
 /**
@@ -23316,6 +23083,234 @@ export type AttendeeNameSharingSchema = {
      * Shared
      */
     shared: boolean;
+};
+
+/**
+ * DayMemberCheckInErrorSchema
+ *
+ * 409 of a check-in. The name and the texts are set only for ``day_member_confirm_person``.
+ */
+export type DayMemberCheckInErrorSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    code: DayMemberErrorCode;
+    /**
+     * Full Name
+     */
+    full_name?: string | null;
+    /**
+     * Organization Name
+     */
+    organization_name?: string | null;
+    /**
+     * Texts
+     *
+     * Markdown texts that the check-in accepts
+     */
+    texts?: Array<string>;
+};
+
+/**
+ * DoorDayMemberSchema
+ *
+ * The person of a ticket for door staff. Show this name, not the buyer's.
+ */
+export type DoorDayMemberSchema = {
+    state: DoorDayMemberState;
+    /**
+     * Full Name
+     */
+    full_name?: string | null;
+    /**
+     * Informed
+     *
+     * The email with the texts was sent
+     */
+    informed: boolean;
+    /**
+     * Banned
+     *
+     * The check-in creates no membership
+     */
+    banned: boolean;
+    /**
+     * Name Check
+     *
+     * The name is similar to a blacklist entry
+     */
+    name_check: boolean;
+};
+
+/**
+ * DoorDayMemberState
+ *
+ * The state of the person of a ticket, as door staff see it. ``expired``: deleted after the event.
+ */
+export type DoorDayMemberState = 'waiting' | 'missing' | 'confirmed' | 'expired';
+
+/**
+ * TicketDayMemberSummarySchema
+ *
+ * The person of a ticket in the staff ticket list.
+ */
+export type TicketDayMemberSummarySchema = {
+    state: DoorDayMemberState;
+    /**
+     * Full Name
+     */
+    full_name?: string | null;
+};
+
+/**
+ * MembershipRecordAcceptanceMethod
+ */
+export type MembershipRecordAcceptanceMethod = 'check_in' | 'check_in_staff';
+
+/**
+ * RegisterCheckboxAnswerSchema
+ */
+export type RegisterCheckboxAnswerSchema = {
+    /**
+     * Scope
+     */
+    scope: 'event' | 'tier';
+    /**
+     * Tier Name
+     */
+    tier_name: string;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Required
+     */
+    required: boolean;
+    /**
+     * Accepted
+     */
+    accepted: boolean;
+    /**
+     * Answered At
+     */
+    answered_at?: string | null;
+    accepted_via?: MembershipRecordAcceptanceMethod | null;
+};
+
+/**
+ * MembershipRecordDetailSchema
+ *
+ * A register entry. ``source == backfill`` means the dates are approximate.
+ */
+export type MembershipRecordDetailSchema = {
+    /**
+     * User Id
+     */
+    user_id?: string | null;
+    /**
+     * Tier Id
+     */
+    tier_id?: string | null;
+    /**
+     * Event Id
+     */
+    event_id?: string | null;
+    /**
+     * Ticket Id
+     */
+    ticket_id?: string | null;
+    kind: MembershipRecordKind;
+    source: MembershipRecordSource;
+    ended_reason?: MembershipRecordEndedReason | null;
+    /**
+     * Valid From
+     */
+    valid_from: string;
+    /**
+     * Valid Until
+     */
+    valid_until?: string | null;
+    /**
+     * Accepted At
+     */
+    accepted_at?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Has Account
+     */
+    has_account: boolean;
+    /**
+     * Invited At
+     */
+    invited_at?: string | null;
+    invite_status: MembershipRecordInviteStatus;
+    /**
+     * Can Invite
+     */
+    can_invite: boolean;
+    /**
+     * Invite Blocked Reason
+     */
+    invite_blocked_reason?: string | null;
+    /**
+     * Has Duplicate Claim
+     */
+    has_duplicate_claim: boolean;
+    /**
+     * Merged Into Id
+     */
+    merged_into_id?: string | null;
+    linked_via?: MembershipRecordLinkMethod | null;
+    /**
+     * Linked At
+     */
+    linked_at?: string | null;
+    /**
+     * Has Note
+     */
+    has_note: boolean;
+    /**
+     * Is Current
+     */
+    is_current: boolean;
+    member_status?: MembershipStatus | null;
+    subscription?: RegisterSubscriptionSummarySchema | null;
+    /**
+     * Name Check Pending
+     *
+     * The name in this unlinked entry is similar to a name on the blacklist.
+     */
+    name_check_pending: boolean;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Tier Name
+     */
+    tier_name?: string | null;
+    /**
+     * Questionnaire Name
+     */
+    questionnaire_name?: string | null;
+    acceptance_method?: MembershipRecordAcceptanceMethod | null;
+    /**
+     * Accepted Checkboxes
+     */
+    accepted_checkboxes: Array<RegisterCheckboxAnswerSchema>;
 };
 
 /**
@@ -39280,6 +39275,10 @@ export type EventadminticketsCheckInTicketErrors = {
      */
     403: ErrorDetail;
     /**
+     * Conflict
+     */
+    409: DayMemberCheckInErrorSchema;
+    /**
      * Unprocessable Content
      */
     422: RequestValidationError;
@@ -39769,7 +39768,7 @@ export type EventadminrsvpsGetRsvpResponses = {
     /**
      * OK
      */
-    200: RsvpAdminDetailSchema;
+    200: RsvpDetailSchema;
 };
 
 export type EventadminrsvpsGetRsvpResponse = EventadminrsvpsGetRsvpResponses[keyof EventadminrsvpsGetRsvpResponses];
