@@ -120,7 +120,10 @@ describe('day-member-pass page', () => {
 
 	it.each(files)('leaves out only "%s" when it has no URL', (name, key) => {
 		renderPage({ ...waiting, [key]: null });
-		const shown = files.filter(([label]) => screen.queryByRole('link', { name: label }));
+		const shown = files.filter(
+			// Not by role: an anchor without a URL has no link role.
+			([label]) => screen.queryByText(label) ?? screen.queryByAltText(label)
+		);
 		expect(shown.map(([label]) => label)).toEqual(
 			files.map(([label]) => label).filter((label) => label !== name)
 		);
