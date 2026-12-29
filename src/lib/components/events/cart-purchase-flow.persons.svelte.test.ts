@@ -168,6 +168,17 @@ describe.each([
 		expect(checkout).not.toHaveBeenCalled();
 	});
 
+	it.each([true, false])(
+		'tells only a guest without a name that the person sees their email (names asked: %s)',
+		async (requireTicketNames) => {
+			await openSheet({ isAuthenticated, quantity: 2, requireTicketNames });
+			expect(screen.getByText(m['dayMember.personDataHint']())).toBeInTheDocument();
+			expect(screen.queryAllByText(m['dayMember.guestEmailShown']())).toHaveLength(
+				isAuthenticated || requireTicketNames ? 0 : 1
+			);
+		}
+	);
+
 	it('lets the buyer take one ticket for another person', async () => {
 		const user = userEvent.setup();
 		await openSheet({ isAuthenticated, quantity: 1 });

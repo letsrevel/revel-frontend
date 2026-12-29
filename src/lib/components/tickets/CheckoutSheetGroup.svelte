@@ -203,7 +203,14 @@
 		{/if}
 	</div>
 
-	<CartPersons {view} {cart} {persons} {chart} {isProcessing}>
+	<CartPersons
+		{view}
+		{cart}
+		{persons}
+		{chart}
+		{isProcessing}
+		buyerEmailShown={isGuest && !requireTicketNames}
+	>
 		{#if showNames}
 			<!-- No per-field inline alert here: the disabled confirm button +
 			     footer hint (below) is the shipped submit gate. -->

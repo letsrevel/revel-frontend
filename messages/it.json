@@ -13244,6 +13244,7 @@
 		"personName": "Nome completo",
 		"personEmail": "Email",
 		"personDataHint": "Inviamo a questa persona il suo biglietto via email. Dopo l'acquisto non puoi cambiare il nome e l'email, quindi controllali ora. La persona può eliminare i suoi dati fino al check-in. Se non fa il check-in, li eliminiamo dopo l'evento.",
+		"guestEmailShown": "La persona vede il tuo indirizzo email, così sa chi ha comprato il biglietto.",
 		"errorNameRequired": "Inserisci il nome completo di questa persona.",
 		"errorNameInvalid": "Usa solo lettere, spazi, punti, trattini e apostrofi (100 caratteri al massimo). Metti uno spazio dopo un punto.",
 		"errorEmailRequired": "Inserisci l'email di questa persona.",

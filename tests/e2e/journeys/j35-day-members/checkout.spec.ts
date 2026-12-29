@@ -209,6 +209,11 @@ test.describe('J35 buying day memberships for others @p1', () => {
 		await checkout.person(2).fill(mira);
 		await checkout.acceptBoxes();
 		await checkout.fillGuest(buyer.email);
+		await expect(
+			checkout.sheet.dialog.getByText(
+				'They see your email address, so that they know who bought the ticket.'
+			)
+		).toBeVisible();
 		await expectNoAxeViolations(checkout.sheet.dialog, 'the guest sheet with a person');
 		await shot(page, testInfo, '20-guest-checkout-filled', checkout.sheet.body);
 		await checkout.claim();
