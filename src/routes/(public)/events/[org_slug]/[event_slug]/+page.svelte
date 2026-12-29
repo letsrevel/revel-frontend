@@ -65,6 +65,7 @@
 	import { readTierMapPref, writeTierMapPref } from '$lib/components/tickets/seat-view-toggle';
 	import { toast } from 'svelte-sonner';
 	import { applyLoadedCheckboxes } from '$lib/utils/load-checkboxes';
+	import { refreshOnReturn } from '$lib/components/events/refresh-on-return.svelte';
 
 	const { data }: { data: PageData } = $props();
 
@@ -277,6 +278,7 @@
 		},
 		captureReservationRelease: () => purchaseFlow.captureRelease()
 	});
+	refreshOnReturn(() => authStore.isAuthenticated, refreshUserStatus);
 
 	// BE #902 populates event_remaining on BOTH my-status shapes (status AND
 	// eligibility — the first-time-buyer case), so read it unconditionally.

@@ -9,6 +9,7 @@ import { QueryClient } from '@tanstack/svelte-query';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import * as m from '$lib/paraglide/messages.js';
+import { authStore } from '$lib/stores/auth.svelte';
 import { load } from './+page.server';
 import Page from './+page.svelte';
 
@@ -82,6 +83,7 @@ const tier = {
 };
 
 beforeEach(() => {
+	authStore.resetForSwap();
 	vi.clearAllMocks();
 	sdk.eventpublicdetailsGetEventBySlugs.mockResolvedValue({
 		data: {
@@ -111,9 +113,8 @@ beforeEach(() => {
 
 const eventBox = (id = 'e1') => screen.getByRole('checkbox', { name: `Rule ${id}` });
 
-/** A signed-in buyer: one ticket, the sheet open, all boxes ticked, "Pay". */
-async function pay() {
-	const user = userEvent.setup();
+/** The page of a signed-in buyer. */
+async function open() {
 	const url = new URL('https://revel.test/events/org/gig');
 	const data = await load({
 		params: { org_slug: 'org', event_slug: 'gig' },
@@ -127,6 +128,12 @@ async function pay() {
 	render(QueryClientTestWrapper, {
 		props: { client: new QueryClient(), component: Page as never, componentProps: { data } }
 	});
+}
+
+/** One ticket, the sheet open, all boxes ticked, "Pay". */
+async function pay() {
+	const user = userEvent.setup();
+	await open();
 	await user.click(screen.getByRole('button', { name: m['cart.addOne']({ tierName: 'Entry' }) }));
 	const bar = screen.getByTestId('cart-summary-bar');
 	await user.click(within(bar).getByRole('button', { name: /^(Buy|Claim)$/ }));
@@ -168,5 +175,32 @@ describe('event page checkboxes', () => {
 		await waitFor(() => expect(eventBox()).not.toHaveAttribute('aria-disabled'));
 		expect(eventBox()).not.toBeChecked();
 		expect(eventBox('t1')).not.toBeChecked();
+	});
+
+	it('shows the pending ticket after a return from the payment page, and keeps the cart', async () => {
+		const user = userEvent.setup();
+		await open();
+		await user.click(screen.getByRole('button', { name: m['cart.addOne']({ tierName: 'Entry' }) }));
+		const pending = {
+			id: 'ticket-1',
+			status: 'pending',
+			tier: { id: 'tier-1', payment_method: 'online' },
+			payment: { id: 'payment-1', status: 'pending' }
+		};
+		sdk.eventpublicattendanceGetMyEventStatus.mockClear();
+		sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue({
+			data: { event_id: 'event-1', tickets: [pending], can_purchase_more: true }
+		});
+		authStore.setAccessToken('jwt');
+
+		const event = new Event('pageshow');
+		Object.defineProperty(event, 'persisted', { value: true });
+		window.dispatchEvent(event);
+
+		await waitFor(() => expect(sdk.eventpublicattendanceGetMyEventStatus).toHaveBeenCalledTimes(1));
+		// "Resume Payment" and the cancel read these tickets.
+		const props = dialogs.mock.calls[0][1] as { userTickets: unknown[] };
+		await waitFor(() => expect(props.userTickets).toEqual([pending]));
+		expect(screen.getByTestId('cart-summary-bar')).toBeInTheDocument();
 	});
 });
