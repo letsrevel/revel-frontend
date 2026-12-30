@@ -16,7 +16,7 @@
 </script>
 
 <Tabs.List
-	class="mb-6 h-auto w-full justify-start overflow-x-auto overflow-y-hidden gap-1 rounded-none border-b border-border bg-transparent p-0 [justify-content:flex-start]"
+	class="mb-6 h-auto w-full justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-none border-b border-border bg-transparent p-0 [justify-content:flex-start]"
 >
 	{#each tabs as tab (tab.value)}
 		<Tabs.Trigger value={tab.value} class={triggerClass}>
