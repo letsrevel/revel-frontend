@@ -1,5 +1,5 @@
 import * as m from '$lib/paraglide/messages.js';
-import { getDateLocale } from '$lib/utils/date';
+import { getNumberLocale } from '$lib/utils/date';
 import { backendMessage } from '$lib/utils/api-error-detail';
 import { RegisterApiError } from './api';
 
@@ -42,7 +42,7 @@ export interface DescribedError {
 export function formatWait(seconds: number): string {
 	const hours = seconds >= 3600;
 	const value = hours ? Math.ceil(seconds / 3600) : Math.max(1, Math.ceil(seconds / 60));
-	return new Intl.NumberFormat(getDateLocale(), {
+	return new Intl.NumberFormat(getNumberLocale(), {
 		style: 'unit',
 		unit: hours ? 'hour' : 'minute',
 		unitDisplay: 'long'

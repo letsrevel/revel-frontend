@@ -4,7 +4,7 @@ import type {
 	Weekday,
 	WeekdayOrdinal
 } from '$lib/types/recurrence';
-import { formatDateLongMonth, getDateLocale } from './date';
+import { formatDateLongMonth, getNumberLocale } from './date';
 import { formatWeekdayName } from './calendar';
 import * as m from '$lib/paraglide/messages.js';
 
@@ -34,7 +34,7 @@ export interface FormatRecurrenceOptions {
 //   "… until December 31, 2026" / "… for 12 occurrences"
 //
 // Cadence text comes from paraglide messages, weekday names and the weekday
-// list from Intl (`getDateLocale()`), and the boundary DATE from
+// list from Intl (`getNumberLocale()`), and the boundary DATE from
 // `formatDateLongMonth`. The boundary suffix is appended when `includeBoundary`
 // (default true) and the rule has one. The `locale` option is unused and kept
 // only for call-site compatibility.
@@ -132,7 +132,7 @@ function normaliseWeekdays(weekdays: readonly number[] | null | undefined): Week
 }
 
 function humanList(parts: string[]): string {
-	return new Intl.ListFormat(getDateLocale(), { type: 'conjunction' }).format(parts);
+	return new Intl.ListFormat(getNumberLocale(), { type: 'conjunction' }).format(parts);
 }
 
 // --- parseExdates ----------------------------------------------------------

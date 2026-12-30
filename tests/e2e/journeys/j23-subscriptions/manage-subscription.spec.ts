@@ -46,7 +46,7 @@ const ORG_PATH = `/org/${ORG_SLUG}`;
 /**
  * Dates render through `date.ts`, which always uses a TEXTUAL month (the
  * house rule that keeps DD/MM vs MM/DD ambiguity out of the UI) — `formatDate`
- * picks the SHORT form, e.g. "Aug 27, 2026". Asserting the presence of a month
+ * picks the SHORT form, e.g. "27 Aug 2026". Asserting the presence of a month
  * name proves a real formatted date without recomputing the backend's period
  * boundary (or its timezone) here.
  */

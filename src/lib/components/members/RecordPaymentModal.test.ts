@@ -100,7 +100,7 @@ describe('RecordPaymentModal calendar first-period prefill', () => {
 		open(calendarSub('pending'));
 		const amount = await screen.findByLabelText('Amount');
 		expect(amount).toHaveValue(4);
-		expect(screen.getByText(/First period until December 31, 2026/)).toBeInTheDocument();
+		expect(screen.getByText(/First period until 31 December 2026/)).toBeInTheDocument();
 		// The suggestion is the expected amount: no warning until it is edited.
 		expect(screen.queryByText(/different from the plan price/)).not.toBeInTheDocument();
 		await userEvent.clear(amount);
@@ -127,7 +127,7 @@ describe('RecordPaymentModal calendar first-period prefill', () => {
 		const sub = calendarSub('pending');
 		(sub.plan as unknown as Record<string, unknown>).first_period_price = '0.00';
 		open(sub);
-		expect(await screen.findByText(/December 31, 2026 is free/)).toBeInTheDocument();
+		expect(await screen.findByText(/31 December 2026 is free/)).toBeInTheDocument();
 	});
 
 	it('says the amount is based on today so staff adjust when backdating', async () => {

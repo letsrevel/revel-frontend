@@ -30,11 +30,10 @@ describe('formatDateLongMonth locale switching (#510)', () => {
 });
 
 describe('formatDateTimeVerbose locale switching (#510)', () => {
-	it('en → contains "June" and uses 12-hour AM/PM', () => {
+	it('en → day before month and 24-hour clock (#1628)', () => {
 		getLocale.mockReturnValue('en');
-		const out = formatDateTimeVerbose(JUNE_UTC);
-		expect(out).toContain('June');
-		expect(out).toMatch(/AM|PM/);
+		const out = formatDateTimeVerbose(JUNE_UTC, 'UTC');
+		expect(out).toBe('7 June 2026 at 12:00');
 	});
 
 	it('fr → contains "juin" and does NOT use AM/PM (24-hour)', () => {

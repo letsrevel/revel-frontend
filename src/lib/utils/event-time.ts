@@ -38,8 +38,8 @@ export function eventZoneDiffersFromViewer(
 }
 
 /**
- * Time of day in the event's timezone ("8:00 PM"), with the short zone
- * abbreviation appended only when it differs from the viewer's ("8:00 PM GMT+1").
+ * Time of day in the event's timezone ("20:00" in English), with the short zone
+ * abbreviation appended only when it differs from the viewer's ("20:00 CET").
  */
 export function formatEventTimeLabel(
 	dateString: string,

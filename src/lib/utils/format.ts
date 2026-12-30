@@ -2,12 +2,12 @@
  * Formatting utilities for prices and currencies.
  *
  * All currency formatting is pinned to the active UI language (via
- * `getDateLocale()`), never the runtime's default locale — the server's ICU
+ * `getNumberLocale()`), never the runtime's default locale — the server's ICU
  * locale and the browser's can differ, which made SSR render "95,00 €" and
  * the client re-render "€95.00" on the same page.
  */
 
-import { getDateLocale } from './date';
+import { getNumberLocale } from './date';
 
 /**
  * Format a price with currency using Intl.NumberFormat.
@@ -22,7 +22,7 @@ export function formatPrice(
 	const numPrice = typeof price === 'string' ? parseFloat(price) : price;
 	if (numPrice === 0) return freeLabel;
 	const currencyCode = currency?.toUpperCase() || 'USD';
-	return new Intl.NumberFormat(getDateLocale(), {
+	return new Intl.NumberFormat(getNumberLocale(), {
 		style: 'currency',
 		currency: currencyCode
 	}).format(numPrice);
@@ -42,14 +42,14 @@ export function formatMoney(
 	const safe = Number.isFinite(parsed) ? parsed : 0;
 	const currencyCode = currency?.toUpperCase() || 'USD';
 	try {
-		return new Intl.NumberFormat(getDateLocale(), {
+		return new Intl.NumberFormat(getNumberLocale(), {
 			style: 'currency',
 			currency: currencyCode
 		}).format(safe);
 	} catch {
 		// Intl.NumberFormat throws RangeError on a malformed currency code
 		// (not exactly 3 letters). Fall back to USD rather than break rendering.
-		return new Intl.NumberFormat(getDateLocale(), {
+		return new Intl.NumberFormat(getNumberLocale(), {
 			style: 'currency',
 			currency: 'USD'
 		}).format(safe);
@@ -78,7 +78,7 @@ export function formatMoneyRange(
  */
 export function formatPercent(ratio: number | null | undefined, maximumFractionDigits = 1): string {
 	const safe = Number.isFinite(ratio) ? (ratio as number) : 0;
-	return new Intl.NumberFormat(getDateLocale(), {
+	return new Intl.NumberFormat(getNumberLocale(), {
 		style: 'percent',
 		maximumFractionDigits
 	}).format(safe);
@@ -93,5 +93,5 @@ export function formatRate(value: string | number | null | undefined): string {
 	if (raw.trim() === '') return raw;
 	const n = Number(raw);
 	if (!Number.isFinite(n)) return raw;
-	return new Intl.NumberFormat(getDateLocale(), { maximumFractionDigits: 2 }).format(n);
+	return new Intl.NumberFormat(getNumberLocale(), { maximumFractionDigits: 2 }).format(n);
 }

@@ -228,7 +228,7 @@ describe('PlansList calendar plans', () => {
 		renderList();
 		expect(await screen.findByText('Calendar year from January')).toBeInTheDocument();
 		expect(screen.getByTestId('plan-first-period-quote')).toHaveTextContent(
-			'First period until December 31, 2026: €12.50'
+			'First period until 31 December 2026: €12.50'
 		);
 	});
 

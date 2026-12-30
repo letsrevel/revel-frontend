@@ -61,8 +61,8 @@ describe('formatMonthName', () => {
 
 describe('formatPeriodLastDay', () => {
 	it('renders the inclusive last day in UTC for an exclusive end', () => {
-		expect(formatPeriodLastDay('2027-01-01T00:00:00Z')).toBe('December 31, 2026');
-		expect(formatPeriodLastDay('2026-03-01T00:00:00Z')).toBe('February 28, 2026');
+		expect(formatPeriodLastDay('2027-01-01T00:00:00Z')).toBe('31 December 2026');
+		expect(formatPeriodLastDay('2026-03-01T00:00:00Z')).toBe('28 February 2026');
 	});
 });
 
@@ -106,7 +106,7 @@ describe('firstPeriodQuote', () => {
 	});
 	it('returns the quote with the inclusive last day', () => {
 		expect(firstPeriodQuote(base)).toEqual({
-			lastDay: 'December 31, 2026',
+			lastDay: '31 December 2026',
 			price: '3.50',
 			isFree: false,
 			pricing: 'prorated'
@@ -122,12 +122,12 @@ describe('formatPlanBoundary', () => {
 	const boundary = '2027-01-01T00:00:00Z';
 
 	it('renders a calendar boundary in UTC, whatever the viewer timezone', () => {
-		expect(formatPlanBoundary(boundary, cal, 'start')).toBe('Jan 1, 2027');
-		expect(formatPlanBoundary(boundary, cal, 'start', 'long')).toBe('January 1, 2027');
+		expect(formatPlanBoundary(boundary, cal, 'start')).toBe('1 Jan 2027');
+		expect(formatPlanBoundary(boundary, cal, 'start', 'long')).toBe('1 January 2027');
 	});
 	it('renders the inclusive last day for an end boundary', () => {
-		expect(formatPlanBoundary(boundary, cal, 'end')).toBe('Dec 31, 2026');
-		expect(formatPlanBoundary(boundary, cal, 'end', 'long')).toBe('December 31, 2026');
+		expect(formatPlanBoundary(boundary, cal, 'end')).toBe('31 Dec 2026');
+		expect(formatPlanBoundary(boundary, cal, 'end', 'long')).toBe('31 December 2026');
 	});
 	it('leaves rolling plans untouched (local formatting, no shift)', async () => {
 		const { formatDate } = await import('./date');
@@ -142,9 +142,9 @@ describe('formatDateLineDate', () => {
 	const cal = { period_alignment: 'calendar' } as const;
 	it('uses start wording for renewal and last day for cancels / period ends', () => {
 		const date = '2027-01-01T00:00:00Z';
-		expect(formatDateLineDate({ kind: 'renewal', date }, cal)).toBe('Jan 1, 2027');
-		expect(formatDateLineDate({ kind: 'cancels', date }, cal)).toBe('Dec 31, 2026');
-		expect(formatDateLineDate({ kind: 'period_ends', date }, cal)).toBe('Dec 31, 2026');
+		expect(formatDateLineDate({ kind: 'renewal', date }, cal)).toBe('1 Jan 2027');
+		expect(formatDateLineDate({ kind: 'cancels', date }, cal)).toBe('31 Dec 2026');
+		expect(formatDateLineDate({ kind: 'period_ends', date }, cal)).toBe('31 Dec 2026');
 	});
 	it('is a dash without a date', () => {
 		expect(formatDateLineDate({ kind: 'renewal', date: null }, cal)).toBe('—');

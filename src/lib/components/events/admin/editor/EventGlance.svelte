@@ -44,8 +44,8 @@
 	const slab = $derived(startValid && startIso ? getDateSlabParts(startIso) : null);
 	const srDate = $derived(startValid && startIso ? formatEventDateForScreenReader(startIso) : '');
 	// Date and time sit on separate lines so a narrow rail never wraps mid-phrase:
-	// "Sun, Jul 26" over "7:00 PM – 11:00 PM" (same day) or
-	// "7:00 PM – Mon, Jul 27, 1:00 AM" (multi-day).
+	// "Sun 26 Jul" over "19:00 – 23:00" (same day) or
+	// "19:00 – Mon 27 Jul, 01:00" (multi-day).
 	const whenDate = $derived(startValid && startIso ? formatEventDayLabel(startIso) : '');
 	const whenTime = $derived.by((): string => {
 		if (!startValid || !startIso) return '';

@@ -1,7 +1,7 @@
 import { formatTimeOfDay } from '$lib/utils/date';
 
 /**
- * Locale-aware label for a whole hour of the day ("9:00 AM" for en-US, "9:00"
+ * Locale-aware label for a whole hour of the day ("09:00" for en-GB, "9:00"
  * for de-DE). The hour is a wall-clock hour with no date or zone, so it is
  * formatted as a fixed UTC instant through the shared `formatTimeOfDay`.
  */

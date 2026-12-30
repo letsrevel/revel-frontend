@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 // A fixed winter instant (no DST ambiguity):
-//   19:00 UTC  →  14:00 (2:00 PM) EST in New York,  20:00 (8:00 PM) CET in Vienna.
+//   19:00 UTC  →  14:00 (GMT-5) in New York,  20:00 (CET) in Vienna.
 const WINTER_UTC = '2026-02-06T19:00:00Z';
 
 // Fixed "now" for every wall-clock-dependent test. Freezing time makes the
@@ -59,38 +59,36 @@ describe('formatEventDate with an explicit timezone (#474)', () => {
 		const ny = formatEventDate(WINTER_UTC, 'America/New_York');
 		const vienna = formatEventDate(WINTER_UTC, 'Europe/Vienna');
 
-		expect(ny).toContain('2:00 PM');
-		expect(vienna).toContain('8:00 PM');
+		expect(ny).toContain('14:00');
+		expect(vienna).toContain('20:00');
 		expect(ny).not.toBe(vienna);
 	});
 
 	it('appends a timezone abbreviation when a timezone is supplied', () => {
-		// New York's short name is reliably "EST" in winter across ICU versions.
-		// (Vienna renders as "GMT+1"/"GMT+2" in en-US on current full-ICU Node —
-		// the most ICU-version-sensitive assumption in this file.)
-		expect(formatEventDate(WINTER_UTC, 'America/New_York')).toContain('EST');
+		// en-GB has no abbreviation for US zones, so New York reads as an offset.
+		expect(formatEventDate(WINTER_UTC, 'America/New_York')).toContain('GMT-5');
 	});
 
 	it('omits the timezone abbreviation when no timezone is supplied (backward compatible)', () => {
-		expect(formatEventDate(WINTER_UTC)).not.toContain('EST');
+		expect(formatEventDate(WINTER_UTC)).not.toMatch(/GMT|CET|EST/);
 	});
 
 	it('omits the abbreviation when withAbbreviation is false (paired with a tz label)', () => {
 		const out = formatEventDate(WINTER_UTC, 'America/New_York', false);
-		expect(out).toContain('2:00 PM');
-		expect(out).not.toContain('EST');
+		expect(out).toContain('14:00');
+		expect(out).not.toContain('GMT-5');
 	});
 });
 
 describe('formatEventTimezoneLabel', () => {
 	it('combines the place name with the DST-aware offset', () => {
 		expect(formatEventTimezoneLabel(WINTER_UTC, 'America/New_York', 'New York')).toBe(
-			'New York (EST)'
+			'New York (GMT-5)'
 		);
 	});
 
 	it('falls back to the IANA zone tail when no place is given', () => {
-		expect(formatEventTimezoneLabel(WINTER_UTC, 'America/New_York')).toBe('New York (EST)');
+		expect(formatEventTimezoneLabel(WINTER_UTC, 'America/New_York')).toBe('New York (GMT-5)');
 	});
 });
 
@@ -104,7 +102,7 @@ describe('formatEventDateRange same-day detection is timezone-aware', () => {
 		const ny = formatEventDateRange(start, end, 'America/New_York');
 		// formatRange output: locale range dash, shared day-period collapsed.
 		// (\s also matches the narrow no-break space ICU puts before "PM".)
-		expect(ny).toMatch(/5:00\s*–\s*10:00\sPM/);
+		expect(ny).toMatch(/17:00\s*–\s*22:00/);
 		expect(ny.match(/•/g)?.length).toBe(1);
 	});
 
@@ -121,15 +119,15 @@ describe('formatEventDateRange same-day detection is timezone-aware', () => {
 	});
 
 	it('labels each end with its own offset across a DST transition', () => {
-		// Europe/Vienna springs forward on 2026-03-29: 23:00 Mar 28 is GMT+1,
-		// 13:00 Mar 29 is GMT+2. The end must not inherit the start's offset.
+		// Europe/Vienna springs forward on 2026-03-29: 23:00 Mar 28 is CET,
+		// 13:00 Mar 29 is CEST. The end must not inherit the start's offset.
 		const out = formatEventDateRange(
 			'2026-03-28T22:00:00Z',
 			'2026-03-29T11:00:00Z',
 			'Europe/Vienna'
 		);
-		expect(out).toContain('11:00 PM GMT+1');
-		expect(out).toContain('1:00 PM GMT+2');
+		expect(out).toContain('23:00 CET');
+		expect(out).toContain('13:00 CEST');
 	});
 
 	it('labels each end with its own offset when a DST transition falls within a single local day', () => {
@@ -142,8 +140,8 @@ describe('formatEventDateRange same-day detection is timezone-aware', () => {
 			'2026-10-25T11:00:00Z',
 			'Europe/Vienna'
 		);
-		expect(out).toContain('1:00 AM GMT+2');
-		expect(out).toContain('12:00 PM GMT+1');
+		expect(out).toContain('01:00 CEST');
+		expect(out).toContain('12:00 CET');
 		// Date still shown only once (same-day collapse preserved).
 		expect(out.match(/•/g)?.length).toBe(1);
 	});
@@ -154,8 +152,8 @@ describe('formatDate applies the timezone to the calendar day without an abbrevi
 	const iso = '2026-02-06T23:00:00Z';
 
 	it('rolls the date forward/back according to the timezone', () => {
-		expect(formatDate(iso, 'America/New_York')).toContain('Feb 6');
-		expect(formatDate(iso, 'Europe/Vienna')).toContain('Feb 7');
+		expect(formatDate(iso, 'America/New_York')).toContain('6 Feb');
+		expect(formatDate(iso, 'Europe/Vienna')).toContain('7 Feb');
 	});
 
 	it('does not append a timezone abbreviation to a date-only value', () => {
@@ -163,7 +161,7 @@ describe('formatDate applies the timezone to the calendar day without an abbrevi
 	});
 });
 
-describe('getDateLocale falls back to en-US for an unmapped UI language', () => {
+describe('getDateLocale falls back to en-GB for an unmapped UI language', () => {
 	it('renders English month names when the UI language is unknown', () => {
 		mockLocale.value = 'xx';
 		expect(formatDate(WINTER_UTC, 'America/New_York')).toContain('Feb');
@@ -173,21 +171,21 @@ describe('getDateLocale falls back to en-US for an unmapped UI language', () => 
 describe('formatDateTime and screen-reader format carry the timezone', () => {
 	it('formatDateTime includes the localized time and abbreviation', () => {
 		const out = formatDateTime(WINTER_UTC, 'America/New_York');
-		expect(out).toContain('2:00 PM');
-		expect(out).toContain('EST');
+		expect(out).toContain('14:00');
+		expect(out).toContain('GMT-5');
 	});
 
 	it('formatDateTime also accepts an already-parsed Date', () => {
 		const out = formatDateTime(new Date(WINTER_UTC), 'America/New_York');
-		expect(out).toContain('2:00 PM');
-		expect(out).toContain('EST');
+		expect(out).toContain('14:00');
+		expect(out).toContain('GMT-5');
 	});
 
 	it('screen-reader format spells out the date in the event timezone', () => {
 		const out = formatEventDateForScreenReader(WINTER_UTC, 'America/New_York');
 		expect(out).toContain('February');
-		expect(out).toContain('2:00 PM');
-		expect(out).toContain('EST');
+		expect(out).toContain('14:00');
+		expect(out).toContain('GMT-5');
 	});
 
 	it('screen-reader format appends the spoken "Uhr" after the minutes in German', () => {
@@ -209,8 +207,8 @@ describe('formatDateTime and screen-reader format carry the timezone', () => {
 describe('formatTimeOfDay', () => {
 	it('renders only the clock time in the supplied timezone, no abbreviation', () => {
 		const out = formatTimeOfDay(WINTER_UTC, 'America/New_York');
-		expect(out).toContain('2:00 PM');
-		expect(out).not.toContain('EST');
+		expect(out).toContain('14:00');
+		expect(out).not.toContain('GMT-5');
 		expect(out).not.toContain('February');
 	});
 });
@@ -274,15 +272,16 @@ describe('formatDateTimeVerbose (#510)', () => {
 		expect(out).toMatch(/\d+:\d+/);
 	});
 
-	it('includes AM/PM for en-US locale', () => {
-		const out = formatDateTimeVerbose('2026-06-07T12:00:00Z');
-		expect(out).toMatch(/AM|PM/);
+	it('uses a padded 24-hour clock in English (#1628)', () => {
+		expect(formatDateTimeVerbose('2026-06-07T00:05:00Z', 'UTC')).toBe('7 June 2026 at 00:05');
+		expect(formatTimeOfDay('2026-06-07T09:00:00Z', 'UTC')).toBe('09:00');
+		expect(formatTimeOfDay('2026-06-07T21:00:00Z', 'UTC')).toBe('21:00');
 	});
 
 	it('respects a supplied timezone', () => {
-		// 2026-02-06T19:00:00Z → 2:00 PM EST in New York
+		// 2026-02-06T19:00:00Z → 14:00 in New York
 		const out = formatDateTimeVerbose('2026-02-06T19:00:00Z', 'America/New_York');
-		expect(out).toContain('2:00 PM');
+		expect(out).toContain('14:00');
 		expect(out).toContain('February');
 	});
 });
@@ -470,7 +469,7 @@ describe('isRSVPClosingSoon', () => {
 });
 
 describe('every supported UI language uses a textual month in the short forms', () => {
-	// Derived from LOCALE_MAP in date.ts — adding a language there
+	// Derived from LOCALE_MAP in date-locale.ts — adding a language there
 	// automatically extends the invariant checks below.
 
 	// The invariant guarded here: the `month: 'short'` skeletons used across

@@ -113,10 +113,10 @@ describe('check-in window refusal (#1526)', () => {
 
 			const warning = flow.checkInWindowWarning;
 			expect(warning?.timeZone).toBe('Pacific/Auckland');
-			// 18:00Z is 07:00 AM on Dec 21 in Auckland (NZDT, UTC+13); no other zone the
+			// 18:00Z is 07:00 on 21 Dec in Auckland (NZDT, UTC+13); no other zone the
 			// suite might run in gives that wall time, and Auckland's abbreviation is shown.
 			const text = checkInWindowText(warning as NonNullable<typeof warning>);
-			expect(text).toMatch(/Dec 21, 2026,? 7:00\s?AM/);
+			expect(text).toMatch(/21 Dec 2026,? 07:00/);
 			expect(text).toMatch(/GMT\+13|NZDT/);
 		});
 
