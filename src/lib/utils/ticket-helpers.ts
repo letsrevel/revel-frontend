@@ -18,6 +18,20 @@ export function getGuestNameIfDifferent(ticket: any): string | null {
 }
 
 /**
+ * Pronouns to print next to a row's main name, or null.
+ * The profile's pronouns belong to the account, so they never describe another
+ * typed name. A day member's row names a different person: none at all.
+ */
+export function getTicketPronouns(
+	ticket: Pick<AdminTicketSchema, 'day_member' | 'guest_name' | 'guest_pronouns' | 'user'>
+): string | null {
+	if (ticket.day_member) return null;
+	const typed = ticket.guest_pronouns?.trim() || null;
+	if (getGuestNameIfDifferent(ticket)) return typed;
+	return typed ?? (ticket.user.pronouns?.trim() || null);
+}
+
+/**
  * Get venue/sector/seat display info from tier and seat
  */
 export function getSeatDisplay(ticket: any): string | null {
