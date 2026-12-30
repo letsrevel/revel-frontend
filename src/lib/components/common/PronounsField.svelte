@@ -61,6 +61,13 @@
 		input?.focus();
 	}
 
+	// `manual` changes together with the value. In a later input handler it is too late: an
+	// empty value would first swap this input for the select, and the focus would be lost.
+	function type(text: string): void {
+		manual = true;
+		value = text;
+	}
+
 	async function backToOptions(): Promise<void> {
 		manual = false;
 		value = '';
@@ -79,8 +86,7 @@
 				{name}
 				type="text"
 				required={requiredCustom}
-				bind:value
-				oninput={() => (manual = true)}
+				bind:value={() => value, type}
 				aria-invalid={!!error}
 				aria-describedby={error ? errorId : undefined}
 				{disabled}

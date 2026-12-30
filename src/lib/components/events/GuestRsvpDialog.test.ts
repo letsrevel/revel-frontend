@@ -511,3 +511,33 @@ describe('GuestRsvpDialog — pronouns', () => {
 		await waitFor(() => expect(select()).toHaveValue(''));
 	});
 });
+
+describe('GuestRsvpDialog — note', () => {
+	beforeEach(async () => {
+		vi.clearAllMocks();
+		eventpublicguestGuestRsvp.mockResolvedValue({
+			data: { message: 'Check your email' },
+			error: undefined,
+			response: { ok: true, status: 200 }
+		});
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		document.body.style.pointerEvents = '';
+	});
+	const note = () => screen.queryByRole('textbox', { name: m['rsvpNoteDialog.noteLabel']() });
+
+	it('takes 500 characters, the limit of an RSVP, and sends the note', async () => {
+		renderDialog({ acceptsNotes: true });
+		expect(note()).toHaveAttribute('maxlength', '500');
+		expect(note()).toHaveAccessibleDescription(m['rsvpNoteDialog.counter']({ count: 0, max: 500 }));
+		await fireEvent.input(note() as HTMLElement, { target: { value: ' no nuts ' } });
+		await fillAndSubmit();
+
+		await waitFor(() => expect(eventpublicguestGuestRsvp).toHaveBeenCalled());
+		expect(eventpublicguestGuestRsvp.mock.calls[0][0].body.note).toBe('no nuts');
+	});
+
+	it('is not there when the event does not accept notes', () => {
+		renderDialog();
+		expect(note()).toBeNull();
+	});
+});

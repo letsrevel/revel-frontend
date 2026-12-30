@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect } from 'vitest';
+import { tick } from 'svelte';
 import * as m from '$lib/paraglide/messages.js';
 import PronounsFieldHarness from './PronounsFieldHarness.test.svelte';
 
@@ -66,6 +67,22 @@ describe('PronounsField', () => {
 		await user.type(textbox(), 'he/him');
 		expect(textbox().value).toBe('he/him');
 		expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+	});
+
+	it('keeps the same input when the only effect of a key press is the new value', async () => {
+		const { value } = setup('ze/zir');
+		const input = textbox();
+		input.focus();
+		// A browser updates the page between two listeners of one event, jsdom does not. So stop
+		// the event at the input: no handler of the page can come later to repair the state.
+		input.addEventListener('input', (event) => event.stopPropagation());
+		input.value = '';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		await tick();
+
+		expect(value()).toBe('');
+		expect(textbox()).toBe(input);
+		expect(input).toHaveFocus();
 	});
 
 	it.each(['', 'ze/zir'])('does not take the focus on the first render (%j)', async (initial) => {

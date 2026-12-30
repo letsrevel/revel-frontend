@@ -168,6 +168,7 @@
 	// value is read untracked so clearing the field doesn't instantly refill
 	// it; soleHolderPrefill never overwrites what the buyer typed.
 	let lastPrefill = '';
+	let lastPrefillTier = '';
 	$effect(() => {
 		if (!open || !requireTicketNames) return;
 		const group = isAuthenticated
@@ -180,10 +181,19 @@
 			? buyerName.trim()
 			: `${identity?.firstName.trim() ?? ''} ${identity?.lastName.trim() ?? ''}`.trim();
 		untrack(() => {
+			// The buyer's own ticket is now another one: take our name off the old one.
+			if (lastPrefillTier && lastPrefillTier !== group.tier.id) {
+				if (cart.groupFor(lastPrefillTier)?.guestNames[0] === lastPrefill) {
+					cart.setGuestName(lastPrefillTier, 0, '');
+				}
+				lastPrefill = '';
+				lastPrefillTier = '';
+			}
 			const next = soleHolderPrefill(group.guestNames[0] ?? '', lastPrefill, name);
 			if (next === null) return;
 			cart.setGuestName(group.tier.id, 0, next);
 			lastPrefill = next;
+			lastPrefillTier = group.tier.id;
 		});
 	});
 

@@ -6,7 +6,7 @@
  * overwrites an empty field or its own previous prefill. A guest's name also
  * goes on the first own ticket of a larger cart.
  */
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, waitFor } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 const toastInfo = vi.hoisted(() => vi.fn());
@@ -244,6 +244,49 @@ describe('CheckoutSheet single-ticket holder name pre-fill', () => {
 			await user.type(screen.getByLabelText(m['guest_attendance.first_name_label']()), 'Ada');
 
 			expect(cart.groups[0].guestNames).toEqual(['Ada', '', '', '']);
+		});
+
+		it('follows the own ticket to another tier and back, with the corrected name', async () => {
+			const user = userEvent.setup();
+			const othersTier = { ...freeTier, id: 'tier-others', day_members_allowed: true };
+			const { cart } = renderSheet({
+				isAuthenticated: false,
+				identity: new GuestIdentity(),
+				tier: othersTier
+			});
+			cart.setQuantity(freeTier, 1);
+			const names = () => cart.groups.map((group) => group.guestNames[0] ?? '');
+			const lastName = screen.getByLabelText(m['guest_attendance.last_name_label']());
+			await user.type(lastName, 'Lovelace');
+			expect(names()).toEqual(['Lovelace', '']);
+
+			// The first ticket is now for another person: the name moves to the next own one.
+			cart.setOwnTicket(othersTier.id, false);
+			await waitFor(() => expect(names()).toEqual(['', 'Lovelace']));
+			await user.clear(lastName);
+			await user.type(lastName, 'Byron');
+			expect(names()).toEqual(['', 'Byron']);
+
+			cart.setOwnTicket(othersTier.id, true);
+			await waitFor(() => expect(names()).toEqual(['Byron', '']));
+		});
+
+		it('leaves a typed name where it is when the own ticket changes', async () => {
+			const user = userEvent.setup();
+			const othersTier = { ...freeTier, id: 'tier-others', day_members_allowed: true };
+			const { cart } = renderSheet({
+				isAuthenticated: false,
+				identity: new GuestIdentity(),
+				tier: othersTier
+			});
+			cart.setQuantity(freeTier, 1);
+			await user.type(screen.getByLabelText(m['guest_attendance.last_name_label']()), 'Lovelace');
+			cart.setGuestName(othersTier.id, 0, 'Charles Babbage');
+
+			cart.setOwnTicket(othersTier.id, false);
+
+			await waitFor(() => expect(cart.groups[1].guestNames[0]).toBe('Lovelace'));
+			expect(cart.groups[0].guestNames[0]).toBe('Charles Babbage');
 		});
 
 		it('does not use buyerName for a guest', () => {
