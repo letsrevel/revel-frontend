@@ -1691,6 +1691,7 @@
 		]
 	},
 	"errorPage": {
+		"tryAgain": "Reintentar",
 		"changeAnswerHint": "Si respondiste que sí a un evento con este enlace, todavía puedes cambiar tu respuesta.",
 		"changeAnswer": "Cambiar tu respuesta",
 		"defaultMessage": "Se ha producido un error",
@@ -1769,6 +1770,7 @@
 		"commentsOptional": "Comentarios (opcional)"
 	},
 	"eventActionSidebar": {
+		"statusLoadFailed": "No hemos podido cargar tu estado para este evento. Vuelve a intentarlo para ver tus opciones de entradas o de asistencia.",
 		"youreAttending": "Vas a asistir",
 		"youreCheckedIn": "Ya has hecho el check-in",
 		"ticketPending": "Tu entrada está pendiente",
@@ -9858,6 +9860,7 @@
 	"seriesAdminPage.noUpcomingOccurrences": "Todavía no hay próximas ocurrencias.",
 	"seriesAdminPage.loadingPastOccurrences": "Cargando ocurrencias pasadas…",
 	"seriesAdminPage.noPastOccurrences": "Todavía no hay ocurrencias pasadas.",
+	"seriesAdminPage.pastLoadFailed": "No se han podido cargar las ocurrencias pasadas.",
 	"attendeesAdmin.blacklistError": "No se ha podido añadir a la lista negra",
 	"attendeesAdmin.blacklistSuccess": "Se ha añadido a {name} a la lista negra",
 	"attendeesAdmin.userIdNotAvailable": "ID de usuario no disponible",
@@ -10225,6 +10228,8 @@
 		"viewSeriesLink": "Ver la serie completa"
 	},
 	"seriesPassAdmin": {
+		"tiersLoadFailed": "No se han podido cargar los tipos de entrada de estos eventos.",
+		"holdersLoadFailed": "No se han podido cargar las personas titulares del pase.",
 		"tabLabel": "Pases",
 		"tabHeading": "Pases de temporada",
 		"tabDescription": "Vende un único pase que cubre varios eventos de esta serie, con un descuento proporcional por los eventos que ya han pasado.",

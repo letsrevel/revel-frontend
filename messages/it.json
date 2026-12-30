@@ -1691,6 +1691,7 @@
 		]
 	},
 	"errorPage": {
+		"tryAgain": "Riprova",
 		"changeAnswerHint": "Se hai risposto sì a un evento con questo link, puoi ancora cambiare la tua risposta.",
 		"changeAnswer": "Cambia la tua risposta",
 		"defaultMessage": "Si è verificato un errore",
@@ -1769,6 +1770,7 @@
 		"commentsOptional": "Commenti (Facoltativo)"
 	},
 	"eventActionSidebar": {
+		"statusLoadFailed": "Non è stato possibile caricare il tuo stato per questo evento. Riprova per vedere le tue opzioni per i biglietti o la partecipazione.",
 		"youreAttending": "Stai partecipando",
 		"youreCheckedIn": "Sei registrato",
 		"ticketPending": "Il tuo biglietto è in sospeso",
@@ -9858,6 +9860,7 @@
 	"seriesAdminPage.noUpcomingOccurrences": "Ancora nessuna occorrenza in programma.",
 	"seriesAdminPage.loadingPastOccurrences": "Caricamento delle occorrenze passate…",
 	"seriesAdminPage.noPastOccurrences": "Ancora nessuna occorrenza passata.",
+	"seriesAdminPage.pastLoadFailed": "Non è stato possibile caricare le occorrenze passate.",
 	"attendeesAdmin.blacklistError": "Impossibile inserire la persona nella lista nera",
 	"attendeesAdmin.blacklistSuccess": "{name} è stato inserito nella lista nera",
 	"attendeesAdmin.userIdNotAvailable": "ID utente non disponibile",
@@ -10225,6 +10228,8 @@
 		"viewSeriesLink": "Vedi tutta la serie"
 	},
 	"seriesPassAdmin": {
+		"tiersLoadFailed": "Non è stato possibile caricare le categorie di biglietto di questi eventi.",
+		"holdersLoadFailed": "Non è stato possibile caricare le persone titolari del pass.",
 		"tabLabel": "Pass",
 		"tabHeading": "Abbonamenti",
 		"tabDescription": "Vendi un unico pass che copre più eventi di questa serie, con uno sconto pro-rata per gli eventi già passati.",

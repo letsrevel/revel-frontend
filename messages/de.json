@@ -1691,6 +1691,7 @@
 		]
 	},
 	"errorPage": {
+		"tryAgain": "Erneut versuchen",
 		"changeAnswerHint": "Wenn du über diesen Link für ein Event zugesagt hast, kannst du deine Antwort noch ändern.",
 		"changeAnswer": "Antwort ändern",
 		"defaultMessage": "Ein Fehler ist aufgetreten",
@@ -1769,6 +1770,7 @@
 		"commentsOptional": "Kommentare (Optional)"
 	},
 	"eventActionSidebar": {
+		"statusLoadFailed": "Dein Status für dieses Event konnte nicht geladen werden. Versuche es erneut, um deine Ticket- oder RSVP-Optionen zu sehen.",
 		"youreAttending": "Du nimmst teil",
 		"youreCheckedIn": "Du bist eingecheckt",
 		"ticketPending": "Dein Ticket ist ausstehend",
@@ -9858,6 +9860,7 @@
 	"seriesAdminPage.noUpcomingOccurrences": "Noch keine anstehenden Termine.",
 	"seriesAdminPage.loadingPastOccurrences": "Vergangene Termine werden geladen…",
 	"seriesAdminPage.noPastOccurrences": "Noch keine vergangenen Termine.",
+	"seriesAdminPage.pastLoadFailed": "Die vergangenen Termine konnten nicht geladen werden.",
 	"attendeesAdmin.blacklistError": "Nutzer*in konnte nicht auf die Sperrliste gesetzt werden",
 	"attendeesAdmin.blacklistSuccess": "{name} wurde auf die Sperrliste gesetzt",
 	"attendeesAdmin.userIdNotAvailable": "Nutzer-ID nicht verfügbar",
@@ -10225,6 +10228,8 @@
 		"viewSeriesLink": "Zur ganzen Reihe"
 	},
 	"seriesPassAdmin": {
+		"tiersLoadFailed": "Die Ticketkategorien dieser Events konnten nicht geladen werden.",
+		"holdersLoadFailed": "Die Inhaber*innen dieses Passes konnten nicht geladen werden.",
 		"tabLabel": "Pässe",
 		"tabHeading": "Saisonpässe",
 		"tabDescription": "Verkaufe einen Pass für mehrere Events dieser Reihe, mit anteiligem Rabatt für bereits vergangene Events.",

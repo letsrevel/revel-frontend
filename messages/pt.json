@@ -1691,6 +1691,7 @@
 		]
 	},
 	"errorPage": {
+		"tryAgain": "Tentar novamente",
 		"changeAnswerHint": "Se respondeste sim a um evento com este link, ainda podes alterar a tua resposta.",
 		"changeAnswer": "Alterar a tua resposta",
 		"defaultMessage": "Ocorreu um erro",
@@ -1769,6 +1770,7 @@
 		"commentsOptional": "Comentários (opcional)"
 	},
 	"eventActionSidebar": {
+		"statusLoadFailed": "Não foi possível carregar o teu estado para este evento. Tenta novamente para veres as tuas opções de bilhete ou de presença.",
 		"youreAttending": "Vais participar",
 		"youreCheckedIn": "Já fizeste check-in",
 		"ticketPending": "O teu bilhete está pendente",
@@ -9858,6 +9860,7 @@
 	"seriesAdminPage.noUpcomingOccurrences": "Ainda sem ocorrências futuras.",
 	"seriesAdminPage.loadingPastOccurrences": "A carregar ocorrências passadas…",
 	"seriesAdminPage.noPastOccurrences": "Ainda sem ocorrências passadas.",
+	"seriesAdminPage.pastLoadFailed": "Não foi possível carregar as ocorrências passadas.",
 	"attendeesAdmin.blacklistError": "Não foi possível adicionar a pessoa à lista negra",
 	"attendeesAdmin.blacklistSuccess": "{name} está agora na lista negra",
 	"attendeesAdmin.userIdNotAvailable": "ID de utilizador não disponível",
@@ -10225,6 +10228,8 @@
 		"viewSeriesLink": "Ver a série completa"
 	},
 	"seriesPassAdmin": {
+		"tiersLoadFailed": "Não foi possível carregar os tipos de bilhete destes eventos.",
+		"holdersLoadFailed": "Não foi possível carregar as pessoas titulares do passe.",
 		"tabLabel": "Passes",
 		"tabHeading": "Passes de época",
 		"tabDescription": "Vende um único passe que cobre vários eventos desta série, com um desconto pro-rata para os eventos que já aconteceram.",
