@@ -8,6 +8,7 @@
 		rows?: number;
 		disabled?: boolean;
 		describedBy?: string;
+		error?: string;
 		[key: string]: unknown;
 	}
 	let {
@@ -17,9 +18,18 @@
 		placeholder,
 		rows,
 		disabled,
-		describedBy
+		describedBy,
+		error
 	}: Props = $props();
 </script>
 
 <label for={id}>{label}</label>
-<textarea {id} {placeholder} {rows} {disabled} aria-describedby={describedBy} bind:value></textarea>
+<textarea
+	{id}
+	{placeholder}
+	{rows}
+	{disabled}
+	aria-describedby={describedBy}
+	aria-invalid={error ? true : undefined}
+	bind:value></textarea>
+{#if error}<p role="alert">{error}</p>{/if}

@@ -3,13 +3,26 @@
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages.js';
 	import type {
+		CheckboxSchema,
 		SeriesPassSchema,
 		SeriesPassQuoteSchema,
 		SeriesPassCheckoutResponseSchema
 	} from '$lib/api/generated/types.gen';
 	import { seriespassCheckoutSeriesPass } from '$lib/api';
 	import { createCheckoutSession, CheckoutSessionError } from '$lib/utils/checkout-session';
-	import { invalidateAfterPurchase, seriesPassQueryKeys } from '$lib/queries/series-passes';
+	import {
+		invalidateAfterPurchase,
+		seriesPassQueryKeys,
+		seriesPassQuoteOptions
+	} from '$lib/queries/series-passes';
+	import { isCheckboxError } from '$lib/utils/api-error-detail';
+	import {
+		buildCheckboxAnswers,
+		CheckboxRefusedError,
+		type CheckboxTicks
+	} from '$lib/utils/checkbox-answers';
+	import { CheckboxFormState } from '$lib/components/common/checkbox-form.svelte';
+	import CheckboxFormFields from '$lib/components/common/CheckboxFormFields.svelte';
 	import { getEligibilityRefusalMessage } from '$lib/utils/eligibility';
 	import {
 		classifyCheckoutRefusal,
@@ -97,8 +110,71 @@
 	// Kept across a failed session step so retrying skips re-reserving.
 	let reservationId: string | null = null;
 
+	// The checkboxes of all covered events and ticket types (#1610), from the quote.
+	// A reservation keeps the answers it was made with (also none), so they are then locked. The
+	// quote can lose its boxes meanwhile (sold out): the locked ones stay on the page.
+	let quoteBoxes = $derived(quote.checkboxes ?? []);
+	const boxAnswers = new CheckboxFormState();
+	interface Answered {
+		boxes: CheckboxSchema[];
+		ticks: CheckboxTicks;
+	}
+	let sent = $state.raw<Answered | null>(null);
+	const shownBoxes = $derived(sent?.boxes ?? quoteBoxes);
+
+	/** Show the boxes that the server wants. False when the dialog has none to show. */
+	async function showCheckboxRefusal(
+		error: CheckboxRefusedError,
+		boxes: CheckboxSchema[]
+	): Promise<boolean> {
+		let unavailable: string | null = null;
+		const handled = await boxAnswers.refuse(error, {
+			boxes,
+			load: async () => {
+				const options = seriesPassQuoteOptions(seriesId, pass.id ?? '');
+				// A request that is already on its way can carry the old texts.
+				await queryClient.cancelQueries({ queryKey: options.queryKey, exact: true });
+				const fresh = await queryClient.fetchQuery({ ...options, staleTime: 0 });
+				if (!fresh.purchasable) unavailable = fresh.reason || m['seriesPass.notAvailable']();
+				return fresh.checkboxes ?? [];
+			},
+			adopt: (fresh) => (quoteBoxes = fresh)
+		});
+		// A pass that cannot be bought any more has no boxes: say why instead.
+		if (unavailable) boxAnswers.notice = unavailable;
+		return handled;
+	}
+
+	/** The server says that the reservation is gone: its answers are free, and unticked. */
+	function releaseReservation(): void {
+		reservationId = null;
+		sent = null;
+		boxAnswers.reset();
+		if (quoteBoxes.length === 0) return;
+		boxAnswers.notice = m['checkboxes.updated']();
+		boxAnswers.focusPending = true;
+	}
+
+	function confirm(): void {
+		if (sent) {
+			checkoutMutation.mutate(null);
+			return;
+		}
+		if (boxAnswers.markMissing(quoteBoxes)) return;
+		boxAnswers.notice = null;
+		if (quoteBoxes.length === 0) {
+			checkoutMutation.mutate(null);
+			return;
+		}
+		// One tick for every box, also `false`: a box without one would not lock.
+		const ticks = Object.fromEntries(
+			quoteBoxes.map((box) => [box.id, boxAnswers.ticks[box.id] === true])
+		);
+		checkoutMutation.mutate({ boxes: quoteBoxes, ticks });
+	}
+
 	const checkoutMutation = createMutation(() => ({
-		mutationFn: async (): Promise<SeriesPassCheckoutResponseSchema> => {
+		mutationFn: async (answered: Answered | null): Promise<SeriesPassCheckoutResponseSchema> => {
 			// Retrying is allowed (the organizer may have moved the event); the
 			// alert stays until the next answer replaces or clears it.
 			refusal = null;
@@ -110,7 +186,11 @@
 					return { checkout_url: await createCheckoutSession('series-pass', reservationId) };
 				} catch (error) {
 					if (error instanceof CheckoutSessionError && error.expired) {
+						// A new reservation needs new ticks, also for boxes that came meanwhile:
+						// stop here, and never send the old ones again.
+						if (sent?.boxes.length || quoteBoxes.length) throw error;
 						reservationId = null;
+						sent = null;
 					} else {
 						throw error;
 					}
@@ -118,8 +198,13 @@
 			}
 			const response = await seriespassCheckoutSeriesPass({
 				path: { pass_id: pass.id ?? '' },
-				body: { attribution: readAttributionFromCurrentUrl() }
+				body: {
+					attribution: readAttributionFromCurrentUrl(),
+					...(answered ? { checkboxes: buildCheckboxAnswers(answered.boxes, answered.ticks) } : {})
+				}
 			});
+			// Only `code` tells it apart: the same statuses carry other refusals.
+			if (isCheckboxError(response.error)) throw new CheckboxRefusedError(response.error);
 			if (response.response?.status === 422) {
 				refusal = extractErrorMessage(response.error, m['compliance.checkout.passFallback']());
 				throw new Error(refusal);
@@ -156,6 +241,7 @@
 			const data = response.data;
 			if (data.requires_payment && data.reservation_id) {
 				reservationId = data.reservation_id;
+				sent = answered ?? { boxes: [], ticks: {} };
 				return { ...data, checkout_url: await createCheckoutSession('series-pass', reservationId) };
 			}
 			return data;
@@ -189,8 +275,19 @@
 			// the buyer without feedback on a checkout click.
 			toast.error(m['seriesPass.checkoutFailed']());
 		},
-		onError: (error) => {
+		onError: async (error, answered) => {
+			if (
+				error instanceof CheckboxRefusedError &&
+				(await showCheckboxRefusal(error, answered?.boxes ?? []))
+			) {
+				return;
+			}
 			if (error instanceof CheckoutSessionError) {
+				if (error.expired) {
+					releaseReservation();
+					toast.error(m['eventPage.paymentStartFailedExpired']());
+					return;
+				}
 				// Reserve succeeded but the Stripe session didn't: the pass is still
 				// held server-side and the retry button reuses the reservation.
 				toast.error(m['seriesPass.paymentStartFailed']());
@@ -238,6 +335,15 @@
 			{#if !isFree && !isOnline}
 				<p class="text-sm text-muted-foreground">{m['seriesPass.offlineNote']()}</p>
 			{/if}
+
+			<CheckboxFormFields
+				state={boxAnswers}
+				legend={m['checkboxes.legendPass']()}
+				boxes={shownBoxes}
+				disabled={checkoutMutation.isPending}
+				locked={sent?.ticks}
+				lockedReason={m['checkboxes.lockedGuest']()}
+			/>
 
 			{#if refusal}
 				<div
@@ -301,7 +407,7 @@
 				{m['seriesPass.cancelButton']()}
 			</Button>
 			<Button
-				onclick={() => checkoutMutation.mutate()}
+				onclick={confirm}
 				disabled={checkoutMutation.isPending}
 				aria-describedby={refusal
 					? 'series-pass-refusal'

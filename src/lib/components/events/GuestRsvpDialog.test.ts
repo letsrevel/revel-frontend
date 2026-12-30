@@ -414,3 +414,35 @@ describe('GuestRsvpDialog — allowYes=false', () => {
 		expect(document.getElementById('rsvp-no')).toHaveAttribute('aria-checked', 'true');
 	});
 });
+
+// An error that appears on the blur moves the form, and the click that caused
+// the blur misses its target.
+describe('GuestRsvpDialog — errors on blur', () => {
+	beforeEach(async () => {
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		document.body.style.pointerEvents = '';
+	});
+
+	it('shows no error when an empty field loses the focus', async () => {
+		renderDialog();
+		for (const label of [/email address/i, /first name/i, /last name/i]) {
+			await fireEvent.blur(screen.getByLabelText(label));
+		}
+
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+		expect(screen.getByLabelText(/email address/i)).toHaveAccessibleDescription(
+			"We'll send your confirmation here"
+		);
+	});
+
+	it('puts the error of a wrong email in the place of the hint, linked to the field', async () => {
+		renderDialog();
+		const email = screen.getByLabelText(/email address/i);
+		await fireEvent.input(email, { target: { value: 'guest@' } });
+		await fireEvent.blur(email);
+
+		expect(email).toHaveAttribute('aria-invalid', 'true');
+		expect(email).toHaveAccessibleDescription('Please enter a valid email address');
+		expect(screen.queryByText("We'll send your confirmation here")).not.toBeInTheDocument();
+	});
+});

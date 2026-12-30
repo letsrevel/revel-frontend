@@ -47,3 +47,37 @@ describe('sanitizeHtml class attribute', () => {
 		expect(out).toContain('class="a"');
 	});
 });
+
+describe('sanitizeHtml linksInNewTab', () => {
+	const options = { linksInNewTab: true };
+
+	it('sets target and rel on every link, raw HTML included', () => {
+		const out = parse(
+			sanitizeHtml('<p><a href="/a">a</a> <a href="https://example.com">b</a></p>', options)
+		);
+		const links = [...out.querySelectorAll('a')];
+		expect(links).toHaveLength(2);
+		for (const link of links) {
+			expect(link.getAttribute('target')).toBe('_blank');
+			expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+		}
+	});
+
+	it('overwrites a target and rel that the author wrote', () => {
+		const out = parse(sanitizeHtml('<a href="/a" target="_top" rel="opener">a</a>', options));
+		const link = out.querySelector('a');
+		expect(link?.getAttribute('target')).toBe('_blank');
+		expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
+	});
+
+	it('leaves an anchor without href and the text alone', () => {
+		const out = parse(sanitizeHtml('<a>x</a> <code>&lt;a href="/a"&gt;</code>', options));
+		expect(out.querySelector('a')?.hasAttribute('target')).toBe(false);
+		expect(out.querySelector('code')?.textContent).toBe('<a href="/a">');
+	});
+
+	it('is off by default, also after a call that had it on', () => {
+		sanitizeHtml('<a href="/a">a</a>', options);
+		expect(sanitizeHtml('<a href="/a">a</a>')).toBe('<a href="/a">a</a>');
+	});
+});

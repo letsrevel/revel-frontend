@@ -9,7 +9,7 @@
 	import { eventadmincoreUpdateEventStatus } from '$lib/api/generated/sdk.gen';
 	import type { EventInListSchema } from '$lib/api/generated/types.gen';
 	import { invalidateSeries } from '$lib/queries/event-series';
-	import { screenedQueryOptions } from '$lib/queries/live-listings';
+	import { accessExtrasQueryOptions } from '$lib/queries/live-listings';
 	import { formatEventDate } from '$lib/utils/date';
 	import { stopsSale } from '$lib/utils/sale-stop';
 	import SaleStopNotice from '$lib/components/events/admin/listings/SaleStopNotice.svelte';
@@ -47,14 +47,14 @@
 
 	const queryClient = useQueryClient();
 
-	// The event does not carry its questionnaires, and those of its series count too.
-	const screened = createQuery(() => screenedQueryOptions(open ? event : null));
+	// The event does not carry its checkboxes and questionnaires, and those of its series count too.
+	const extras = createQuery(() => accessExtrasQueryOptions(open ? event : null));
 	const stops = $derived(
 		!!event &&
 			stopsSale(event, {
 				...event,
 				status: 'open',
-				hasAdmissionQuestionnaire: screened.data ?? false
+				...extras.data
 			})
 	);
 

@@ -18,15 +18,29 @@ export function hasAdmissionQuestionnaire(list: readonly QuestionnaireLink[]): b
 	return list.some(isAdmissionQuestionnaire);
 }
 
+/** A required box of the event can be answered only on Revel (#1610). */
+export function hasRequiredCheckbox(
+	boxes: readonly { required?: boolean }[] | null | undefined
+): boolean {
+	return (boxes ?? []).some((box) => box.required ?? true);
+}
+
 export interface AccessState {
 	status?: string | null;
 	event_type?: string | null;
 	visibility?: string | null;
 	hasAdmissionQuestionnaire?: boolean;
+	/** A required checkbox of the event itself, not of a ticket type. */
+	hasRequiredCheckbox?: boolean;
 }
 
 export type SaleBlock =
-	'event_cancelled' | 'event_private' | 'event_closed' | 'event_hidden' | 'event_questionnaire';
+	| 'event_cancelled'
+	| 'event_private'
+	| 'event_closed'
+	| 'event_hidden'
+	| 'event_questionnaire'
+	| 'event_required_checkbox';
 
 /** Every rule that says "not open to everybody" (`_access_block`), in the backend's order. */
 export function accessBlocks(state: AccessState): Exclude<SaleBlock, 'event_cancelled'>[] {
@@ -34,6 +48,7 @@ export function accessBlocks(state: AccessState): Exclude<SaleBlock, 'event_canc
 	if (state.event_type !== 'public') blocks.push('event_private');
 	if (state.status === 'closed') blocks.push('event_closed');
 	if (state.visibility !== 'public' && state.visibility !== 'unlisted') blocks.push('event_hidden');
+	if (state.hasRequiredCheckbox) blocks.push('event_required_checkbox');
 	if (state.hasAdmissionQuestionnaire) blocks.push('event_questionnaire');
 	return blocks;
 }

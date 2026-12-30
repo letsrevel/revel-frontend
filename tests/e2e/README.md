@@ -24,6 +24,37 @@ the built frontend.
 | Custom domains (tenant) | backend `bootstrap_test_events` under `DEBUG` (revel-backend #1161); `PLATFORM_HOSTS` + `PUBLIC_CUSTOM_DOMAIN_URL_TEMPLATE` on the frontend | `j30-custom-domains` serves two dedicated fixtures owned by `tenant.owner@example.com` (persona `tenantOwner`): `tenant-test-org` on `tenant.localhost` (events `tenant-rsvp-event`, `tenant-free-ticket-event`; brand #B0306A / #2E86DE) and `tenant-paid-org` on `paid.localhost` (event `tenant-paid-event`, 10.00 EUR, platform Stripe account). The shared fixtures carry no domains. **Probe:** `GET /api/organizations/by-domain/<host>` must be 200, and for the tenant-mode specs the frontend must render that org for `Host: <host>`; otherwise the specs **self-skip** with the reason. `playwright.config.ts` passes `PLATFORM_HOSTS=localhost`, `PLATFORM_ORIGIN=http://localhost:5173` and `PUBLIC_CUSTOM_DOMAIN_URL_TEMPLATE=http://{hostname}:5173` to the web server (override via env), so platform links and canonical 301s land on the served tenant host (`http://tenant.localhost:5173/...`) and can be followed; `localhost` is always a platform host, so no other spec changes behaviour. Chromium resolves `*.localhost` natively, so **desktop `chromium` only** (the config `testIgnore`s the directory on `mobile-chrome`; Firefox/WebKit never run journeys). A server reused via `reuseExistingServer` must itself have been started with those env vars. `session-revocation.spec.ts` uses its own fixture, `tenant-revoke-org` on `revoke.localhost` (same owner): it flips that org's `custom_domain_enabled` kill switch in the real Django admin (superuser `admin@revel.io` from the seed, override with `E2E_SUPERUSER_EMAIL`/`E2E_SUPERUSER_PASSWORD`), which would take a shared fixture host down for the specs running in parallel. The paid-checkout specs also need the Stripe row above; the return-to-tenant-host test is `test.fixme` until backend #1153, `account-return.spec.ts` covers account-email flows (password reset, registration verify) started on a tenant host (the emailed link stays on the platform with `return_host`, and the user returns to the tenant login afterwards; needs backend #1173), and the brand-colour test until `brand_theme` is applied app-wide |
 | Custom domain URL template (backend) | `CUSTOM_DOMAIN_URL_TEMPLATE='http://{hostname}:5173'` | Set automatically by the backend's `make run-e2e` / `make run-e2e-daemon`. Must stay in step with `PUBLIC_CUSTOM_DOMAIN_URL_TEMPLATE` (`playwright.config.ts`) so tenant-host email links reach the E2E frontend instead of `https://tenant.localhost/...` (`ERR_CONNECTION_REFUSED`, `j30-custom-domains/seated-guest.spec.ts`) |
 
+## Checkbox journeys (`j34-checkboxes`, #1610)
+
+Organizer-defined checkboxes on an event and a ticket tier. Each test makes its own event through
+the API. It needs the persona `owner`, Mailpit (guest confirmation) and a backend with be#2071:
+an older backend **fails** these specs, it does not skip them. Only `online-payment.spec.ts` needs
+Stripe (the row above: `stripe listen` and the connected test account). It runs on `chromium` only,
+so it adds 3 skips on `mobile-chrome`.
+
+Set `E2E_SCREENSHOT_DIR` to save a full-page picture of each step (off by default; do not commit
+them):
+
+```bash
+E2E_SCREENSHOT_DIR=/tmp/checkbox-shots pnpm test:e2e tests/e2e/journeys/j34-checkboxes
+```
+
+The files are `<number>-<name>.desktop.png` or `.mobile.png`; a retry adds `.retry1`. A `-b` file
+shows the lower part of a dialog that scrolls. The numbers keep the journey order:
+
+| Numbers | Journey |
+| --- | --- |
+| 01-09 | organizer sets the boxes (`organizer.spec.ts`) |
+| 10-19 | account checkout (`account-checkout.spec.ts`) |
+| 20-29 | guest checkout, long text at 320 px (`guest-checkout.spec.ts`) |
+| 30-39 | RSVP "yes" on an event without tickets, account and guest (`rsvp.spec.ts`) |
+| 40-49 | a text changes during checkout |
+| 50-59 | links in a text |
+| 60-69 | series pass with the boxes of all its events and ticket types (`series-pass.spec.ts`) |
+| 70-79 | staff read the stored answers of a ticket, an RSVP and a register entry (`staff-answers.spec.ts`) |
+| 80-89 | no boxes |
+| 90-99 | online payment that the buyer leaves and resumes (`online-payment.spec.ts`) |
+
 ## Running
 
 ```bash
@@ -110,10 +141,11 @@ itself does not type-check.
   Django admin, so a staff/debug read route is what a directly *observed*
   forwarder verdict would need. Deliberately not a skip — the payment paths are
   the last coverage we can afford to lose silently, and the healthy skip
-  baseline stays **6**, all on mobile-chrome: 3 desktop-only `isMobile` skips,
+  baseline is **9**, all on mobile-chrome: 6 desktop-only `isMobile` skips
+  (3 of them in `j34-checkboxes/online-payment.spec.ts`),
   the 2 chromium-only single-use referral-invite tests, and the chromium-only
   Stripe Connect onboarding test (each run creates a real Stripe test account).
-  `j22 invoicing-mode` adds a 7th only when live VIES is down.
+  `j22 invoicing-mode` adds one more only when live VIES is down.
   `j15 suppressed-address` adds 4 (2 tests × 2 projects) only on a backend
   older than revel-backend#1045, which lacks the email webhook secret.
 - **Check-in**: use the QR scanner modal's manual-entry path (no camera in CI).

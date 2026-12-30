@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hasAdmissionQuestionnaire, saleBlock, stopsSale } from './sale-stop';
+import { hasAdmissionQuestionnaire, hasRequiredCheckbox, saleBlock, stopsSale } from './sale-stop';
 
 const open = { status: 'open', event_type: 'public', visibility: 'public' };
 
@@ -19,6 +19,14 @@ describe('stopsSale', () => {
 		expect(stopsSale(open, { ...open, hasAdmissionQuestionnaire: true })).toBe(true);
 	});
 
+	it('is true for a new required checkbox of the event', () => {
+		expect(saleBlock({ ...open, hasRequiredCheckbox: true })).toBe('event_required_checkbox');
+		expect(stopsSale(open, { ...open, hasRequiredCheckbox: true })).toBe(true);
+		// The backend checks the checkbox before the questionnaire.
+		const both = { ...open, hasRequiredCheckbox: true, hasAdmissionQuestionnaire: true };
+		expect(saleBlock(both)).toBe('event_required_checkbox');
+	});
+
 	it('never stops the sale of a draft, but cancelling a draft does', () => {
 		const draft = { ...open, status: 'draft' };
 		expect(stopsSale(draft, { ...draft, visibility: 'private' })).toBe(false);
@@ -29,6 +37,15 @@ describe('stopsSale', () => {
 		const hidden = { ...open, visibility: 'private' };
 		expect(saleBlock(hidden)).toBe('event_hidden');
 		expect(stopsSale(hidden, { ...hidden, event_type: 'private' })).toBe(false);
+	});
+});
+
+describe('hasRequiredCheckbox', () => {
+	it('counts only required boxes; an unset switch means required', () => {
+		expect(hasRequiredCheckbox([{ required: false }, { required: true }])).toBe(true);
+		expect(hasRequiredCheckbox([{}])).toBe(true);
+		expect(hasRequiredCheckbox([{ required: false }])).toBe(false);
+		expect(hasRequiredCheckbox(undefined)).toBe(false);
 	});
 });
 

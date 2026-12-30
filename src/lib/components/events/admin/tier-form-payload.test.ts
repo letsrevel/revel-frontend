@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { TicketTierDetailSchema } from '$lib/api/generated/types.gen';
 import { buildTierPayload, type TierPayloadInput } from './tier-form-payload';
+import { checkboxRowsFrom, newCheckboxRow } from './checkbox-draft';
 
 function input(overrides: Partial<TierPayloadInput> = {}): TierPayloadInput {
 	return {
@@ -141,5 +142,35 @@ describe('buildTierPayload', () => {
 		expect(p.people_per_ticket).toBe(1);
 		expect(p.require_guest_names).toBe(false);
 		expect(p.grants_membership_tier_id).toBeNull();
+	});
+});
+
+describe('buildTierPayload checkboxes (#1610)', () => {
+	const stored = [{ id: 'a', text: ' House rules\n', required: true }];
+	const tier = { id: 't1', checkboxes: stored } as TicketTierDetailSchema;
+
+	it('omits an unchanged list, which keeps the stored one', () => {
+		const p = buildTierPayload(input({ tier, checkboxes: checkboxRowsFrom(stored) }));
+		expect(p).not.toHaveProperty('checkboxes');
+	});
+
+	it('sends a changed list, with each kept text byte for byte', () => {
+		const rows = [...checkboxRowsFrom(stored), newCheckboxRow('Photos', false)];
+		const p = buildTierPayload(input({ tier, checkboxes: rows }));
+		expect(p.checkboxes).toEqual([
+			{ text: ' House rules\n', required: true },
+			{ text: 'Photos', required: false }
+		]);
+	});
+
+	it('sends [] when every box was removed', () => {
+		expect(buildTierPayload(input({ tier, checkboxes: [] })).checkboxes).toEqual([]);
+	});
+
+	it('sends a new tier its boxes only when it has some', () => {
+		expect(buildTierPayload(input({ checkboxes: [] }))).not.toHaveProperty('checkboxes');
+		expect(buildTierPayload(input({ checkboxes: [newCheckboxRow('a')] })).checkboxes).toEqual([
+			{ text: 'a', required: true }
+		]);
 	});
 });

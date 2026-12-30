@@ -8,6 +8,11 @@ import {
 	diffVisibilitySettings,
 	type ResolvedVisibilitySettings
 } from '$lib/utils/event-visibility';
+import {
+	checkboxesChanged,
+	checkboxesPayload,
+	type CheckboxRow
+} from '$lib/components/events/admin/checkbox-draft';
 import { toWholePositiveOrNull, type TemplateFlagKey } from './template-edit-fields';
 
 /** The editable values of TemplateEditDialog, as the form holds them. */
@@ -23,6 +28,7 @@ export interface TemplateEditFormValues {
 	checkInLeadMinutes: number;
 	flags: Record<TemplateFlagKey, boolean>;
 	visibilitySettings: ResolvedVisibilitySettings;
+	checkboxes?: CheckboxRow[];
 }
 
 /**
@@ -84,6 +90,9 @@ export function buildTemplateEditDiff(
 		values.visibilitySettings
 	);
 	if (Object.keys(visibilityPatch).length > 0) d.visibility_settings = visibilityPatch;
+
+	if (values.checkboxes && checkboxesChanged(values.checkboxes, original.checkboxes))
+		d.checkboxes = checkboxesPayload(values.checkboxes);
 
 	return d;
 }

@@ -45,7 +45,11 @@
 	import NextStepCard from './editor/NextStepCard.svelte';
 	import type { NavTab } from './editor/EditorSectionNav.svelte';
 	import { mergeLoadedResources } from './editor/resource-merge';
-	import { hasAdmissionQuestionnaire, type AccessState } from '$lib/utils/sale-stop';
+	import {
+		hasAdmissionQuestionnaire,
+		hasRequiredCheckbox,
+		type AccessState
+	} from '$lib/utils/sale-stop';
 
 	interface Props {
 		organization: OrganizationRetrieveSchema;
@@ -238,7 +242,8 @@
 	);
 
 	// The event as last saved, for the outside-sale checks. Unknown while questionnaires load.
-	const savedForm = $derived(baseline?.formData as EditorFormData | undefined);
+	// The event can be stored when a later step of the save (the schedule) is refused.
+	let savedForm = $derived(baseline?.formData as EditorFormData | undefined);
 	const savedAccess = $derived.by((): AccessState | undefined => {
 		const form = savedForm;
 		if (!form || !linked.ready) return undefined;
@@ -249,7 +254,8 @@
 			hasAdmissionQuestionnaire: hasAdmissionQuestionnaire([
 				...linked.questionnaires,
 				...linked.forSeries(form.event_series_id)
-			])
+			]),
+			hasRequiredCheckbox: hasRequiredCheckbox(form.checkbox_rows)
 		};
 	});
 	// A save does not reload `existingEvent`, so the push blockers read the saved form.
@@ -260,7 +266,9 @@
 			...existingEvent,
 			event_type: savedForm?.event_type ?? existingEvent.event_type,
 			visibility: savedForm?.visibility ?? existingEvent.visibility,
-			is_open_ended: savedForm?.is_open_ended ?? existingEvent.is_open_ended
+			is_open_ended: savedForm?.is_open_ended ?? existingEvent.is_open_ended,
+			checkboxes:
+				savedForm?.checkbox_rows?.map((r) => ({ ...r, id: r.key })) ?? existingEvent.checkboxes
 		}
 	);
 
@@ -403,6 +411,7 @@
 			return organization;
 		},
 		queryClient,
+		onEventStored: (sent) => (savedForm = sent),
 		captureBaseline: (sent) => {
 			// The saved state is what the save sent, not the live form: an edit made during the
 			// save stays unsaved. It has no pending image work; a file picked during the save stays dirty.

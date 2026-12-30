@@ -1,11 +1,12 @@
 <script lang="ts">
 	/** Multi-group checkout sheet (#853 PR 2): the sole place where names, PWYC
 	 * amounts, discount code, and billing info come together for a cart with
-	 * several tiers. Per-group data (names/PWYC amount) lives on `cart` — it
-	 * survives a close — so writes go through `cart.setGuestName`/
-	 * `setPwycAmount` only. Only the discount input/results and the
+	 * several tiers. Per-group data (names/PWYC amount/checkbox ticks) and
+	 * the event ticks live on `cart` — they survive a close — so writes go
+	 * through `cart.setGuestName`/`setPwycAmount`/`toggleEventCheckbox`/
+	 * `toggleTierCheckbox` only. Only the discount input/results and the
 	 * accordion-open flags are sheet-local (see `EventCart.needsSheet`). */
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { toast } from 'svelte-sonner';
 	import { loginHrefFor } from '$lib/utils/safe-redirect';
@@ -26,7 +27,9 @@
 	import CheckoutBillingSection from './CheckoutBillingSection.svelte';
 	import GuestIdentityFields from './GuestIdentityFields.svelte';
 	import GuestOnlinePaymentNotice from './GuestOnlinePaymentNotice.svelte';
+	import CheckboxAnswers from '$lib/components/common/CheckboxAnswers.svelte';
 	import type { EventCart, CartGroup } from './cart.svelte';
+	import { SheetCheckboxes } from './sheet-checkboxes.svelte';
 	import { namesErrorKind } from './companion-names-error';
 	import { cartCountLabel } from './cart-count-label';
 	import type { CartSeatHoldRegistry } from './cart-seat-registry.svelte';
@@ -95,6 +98,8 @@
 			discountCode: string;
 			billingInfo: BuyerBillingInfoSchema | null;
 		}) => boolean;
+		/** Marks, notice and locked answers of the checkboxes (the purchase flow's). */
+		checkboxes?: SheetCheckboxes;
 	}
 
 	let {
@@ -116,8 +121,24 @@
 		buyerName = '',
 		onChooseAnotherTier,
 		turnstileSiteKey = null,
-		wouldResume
+		wouldResume,
+		checkboxes = new SheetCheckboxes()
 	}: Props = $props();
+
+	// The first marked box in display order gets the focus.
+	let body = $state<HTMLDivElement>();
+	async function focusFirstMarked(): Promise<void> {
+		await tick();
+		body?.querySelector<HTMLInputElement>('input[type="checkbox"][aria-invalid="true"]')?.focus();
+	}
+	let focusedRequest = 0;
+	$effect(() => {
+		const request = checkboxes.focusRequest;
+		// A disabled box cannot take the focus: wait for the end of the request.
+		if (isProcessing) return;
+		if (request > focusedRequest) untrack(() => void focusFirstMarked());
+		focusedRequest = request;
+	});
 
 	// Display only: a waived single place reads "Complimentary" instead of the
 	// price. The cart, the totals and the purchase request are untouched.
@@ -229,6 +250,18 @@
 		!isAuthenticated && identity ? guestIdentityError(identity, requireTicketNames) : null
 	);
 
+	/** The applied discount code and the billing info, as "Pay" would send them. */
+	function sheetInputs() {
+		return {
+			discountCode: appliedDiscountCode,
+			billingInfo: billingSection?.getBillingInfo() ?? null
+		};
+	}
+	// The lock of sent checkbox answers holds only for the same code and billing.
+	$effect(() => {
+		if (open) checkboxes.inputs = sheetInputs();
+	});
+
 	// Turnstile (guests only): the token is single-use, so the widget is reset
 	// after every attempt that leaves the sheet open (see handleConfirm).
 	let turnstileToken = $state('');
@@ -239,10 +272,7 @@
 	// Called from the markup/handlers (not a $derived): billing info isn't reactive.
 	function awaitingTurnstile(): boolean {
 		if (!noToken) return false;
-		return !wouldResume?.({
-			discountCode: appliedDiscountCode,
-			billingInfo: billingSection?.getBillingInfo() ?? null
-		});
+		return !wouldResume?.(sheetInputs());
 	}
 	// Closing unmounts the widget; a token left behind would be stale (spent or expired).
 	$effect(() => {
@@ -312,6 +342,9 @@
 		if (validationError) return;
 		if (billingSection && !billingSection.validate()) return;
 		if (awaitingTurnstile()) return;
+		// Not a disabled button: it could not say which box is missing.
+		checkboxes.notice = null;
+		if (checkboxes.markMissing(cart)) return;
 		try {
 			await onConfirm({
 				discountCode: appliedDiscountCode,
@@ -341,6 +374,12 @@
 		showCloseButton={!isProcessing}
 		escapeKeydownBehavior={isProcessing ? 'ignore' : 'close'}
 		interactOutsideBehavior={isProcessing ? 'ignore' : 'close'}
+		onOpenAutoFocus={(e) => {
+			// Opened with a marked box (refused direct "Buy"): the box keeps the focus.
+			if (!checkboxes.hasMarks) return;
+			e.preventDefault();
+			void focusFirstMarked();
+		}}
 	>
 		<DialogHeader>
 			<DialogTitle class="text-3xl font-black leading-[1.12]">{m['cartSheet.title']()}</DialogTitle>
@@ -356,7 +395,7 @@
 			</DialogDescription>
 		</DialogHeader>
 
-		<div class="min-h-0 flex-1 space-y-4 overflow-y-auto py-2">
+		<div bind:this={body} class="min-h-0 flex-1 space-y-4 overflow-y-auto py-2">
 			<!-- Purchaser identity (#853 PR 4): only for an unauthenticated buyer,
 			     and only once `identity` is actually threaded through (Task 5). -->
 			{#if !isAuthenticated && identity}
@@ -380,6 +419,8 @@
 					{registry}
 					isGuest={!isAuthenticated}
 					onPwycKeydown={handlePwycKeydown}
+					{checkboxes}
+					{isAuthenticated}
 				/>
 			{/each}
 
@@ -489,6 +530,24 @@
 				</div>
 			{/if}
 
+			<!-- The event's checkboxes: one time per cart, read before paying. -->
+			<CheckboxAnswers
+				legend={m['checkboxes.legendEvent']()}
+				boxes={cart.eventCheckboxes}
+				ticks={cart.eventTicks}
+				errorIds={checkboxes.eventErrors}
+				locked={checkboxes.locked?.event}
+				lockedReason={isAuthenticated
+					? m['checkboxes.lockedUser']()
+					: m['checkboxes.lockedGuest']()}
+				disabled={isProcessing}
+				idPrefix="cart-event-checkbox"
+				onToggle={(id, accepted) => {
+					cart.toggleEventCheckbox(id, accepted);
+					if (accepted) checkboxes.unmarkEvent(id);
+				}}
+			/>
+
 			<!-- #853 PR 4: cart-wide, guests only, redirect-to-Stripe heads-up. -->
 			{#if !isAuthenticated && cart.paymentMethod === 'online'}
 				<GuestOnlinePaymentNotice />
@@ -508,6 +567,12 @@
 		</div>
 
 		<DialogFooter class="flex-col gap-2 sm:flex-col sm:space-x-0">
+			{#if checkboxes.notice}
+				<p role="alert" class="text-center text-sm text-highlight-foreground dark:text-highlight">
+					<AlertCircle class="mr-1 inline-block h-4 w-4" aria-hidden="true" />
+					{checkboxes.notice}
+				</p>
+			{/if}
 			{#if guestError && !isProcessing}
 				<!-- Guest identity gate takes priority: without a usable email/name
 				     there is nothing to submit, regardless of the cart's own state. -->
@@ -589,7 +654,7 @@
 					<p>
 						{orLoginParts.before}{#if orLoginParts.link}<!-- eslint-disable svelte/no-navigation-without-resolve -- loginHrefFor() wraps resolve(); it only appends the query --><a
 								href={loginHrefFor(window.location)}
-								class="text-primary hover:underline"
+								class="text-primary underline"
 							>
 								{orLoginParts.link}
 							</a><!-- eslint-enable svelte/no-navigation-without-resolve -->{/if}{orLoginParts.after}

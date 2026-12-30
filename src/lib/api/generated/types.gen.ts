@@ -5514,6 +5514,32 @@ export type EventSeriesEditSchema = {
 };
 
 /**
+ * CheckboxSchema
+ *
+ * One checkbox of an event or a ticket tier, in display order.
+ *
+ * A plain pydantic model: the stored entry is a ``{text, required}`` dict, and the ``id`` comes from the text.
+ */
+export type CheckboxSchema = {
+    /**
+     * Id
+     *
+     * Fingerprint of the text. Send it back in the answer.
+     */
+    id: string;
+    /**
+     * Text
+     *
+     * Markdown.
+     */
+    text: string;
+    /**
+     * Required
+     */
+    required: boolean;
+};
+
+/**
  * EventComplianceSchema
  *
  * What the countries reaching this event allow today (EU layer 1, #1057-#1067).
@@ -5540,6 +5566,8 @@ export type EventComplianceSchema = {
 
 /**
  * EventDetailSchema
+ *
+ * The detail of one event.
  */
 export type EventDetailSchema = {
     /**
@@ -5755,6 +5783,10 @@ export type EventDetailSchema = {
      * True when the organization can receive attendee names in webhook messages (#1683): the frontend then shows the attendee notice.
      */
     attendee_names_shared?: boolean;
+    /**
+     * Checkboxes
+     */
+    checkboxes?: Array<CheckboxSchema>;
 };
 
 /**
@@ -5820,9 +5852,31 @@ export type OrgVisibilityTooLowSchema = {
 };
 
 /**
+ * Checkbox
+ *
+ * One checkbox that a buyer or RSVP answers. The list order is the display order.
+ */
+export type Checkbox = {
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Required
+     */
+    required?: boolean;
+};
+
+/**
  * EventCreateSchema
  */
 export type EventCreateSchema = {
+    /**
+     * Checkboxes
+     *
+     * Up to 3 checkboxes that a buyer or RSVP answers, in display order; markdown text. Omitted or null keeps the stored list; an empty list clears it.
+     */
+    checkboxes?: Array<Checkbox> | null;
     /**
      * City Id
      */
@@ -9045,6 +9099,12 @@ export type PropagateScope = 'none' | 'future_unmodified' | 'all_future';
  */
 export type TemplateEditSchema = {
     /**
+     * Checkboxes
+     *
+     * Up to 3 checkboxes that a buyer or RSVP answers, in display order; markdown text. Omitted or null keeps the stored list; an empty list clears it.
+     */
+    checkboxes?: Array<Checkbox> | null;
+    /**
      * Name
      */
     name?: string | null;
@@ -9194,6 +9254,227 @@ export type CancelOccurrenceSchema = {
      * Occurrence Date
      */
     occurrence_date: string;
+};
+
+/**
+ * GeneratedEventSchema
+ *
+ * An event in full, without the checkbox texts: for a response that lists many events.
+ */
+export type GeneratedEventSchema = {
+    /**
+     * Logo Thumbnail Url
+     */
+    logo_thumbnail_url?: string | null;
+    /**
+     * Cover Art Thumbnail Url
+     */
+    cover_art_thumbnail_url?: string | null;
+    /**
+     * Cover Art Social Url
+     */
+    cover_art_social_url?: string | null;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
+    /**
+     * Id
+     */
+    id: string;
+    event_type: EventType;
+    visibility: Visibility;
+    organization: MinimalOrganizationSchema;
+    status: EventStatus;
+    event_series?: MinimalEventSeriesSchema | null;
+    venue?: VenueSchema | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Invitation Message
+     */
+    invitation_message?: string | null;
+    /**
+     * Max Attendees
+     */
+    max_attendees?: number | null;
+    /**
+     * Max Tickets Per User
+     */
+    max_tickets_per_user?: number | null;
+    /**
+     * Waitlist Open
+     */
+    waitlist_open?: boolean | null;
+    /**
+     * Start
+     */
+    start: string;
+    /**
+     * End
+     */
+    end: string;
+    /**
+     * Is Open Ended
+     */
+    is_open_ended?: boolean;
+    /**
+     * Timezone
+     */
+    timezone: string;
+    /**
+     * Rsvp Before
+     */
+    rsvp_before?: string | null;
+    /**
+     * Logo
+     */
+    logo?: string | null;
+    /**
+     * Cover Art
+     */
+    cover_art?: string | null;
+    /**
+     * Requires Ticket
+     */
+    requires_ticket: boolean;
+    /**
+     * Requires Full Profile
+     */
+    requires_full_profile: boolean;
+    /**
+     * Potluck Open
+     */
+    potluck_open: boolean;
+    /**
+     * Attendee Count
+     */
+    attendee_count?: number | null;
+    /**
+     * Is Full
+     */
+    is_full?: boolean;
+    visibility_settings?: EventVisibilitySettings;
+    /**
+     * Accept Invitation Requests
+     */
+    accept_invitation_requests: boolean;
+    /**
+     * Accept Rsvp Notes
+     */
+    accept_rsvp_notes: boolean;
+    /**
+     * Apply Before
+     */
+    apply_before?: string | null;
+    /**
+     * Can Attend Without Login
+     */
+    can_attend_without_login: boolean;
+    /**
+     * Require Ticket Names
+     */
+    require_ticket_names: boolean;
+    /**
+     * Is Virtual
+     */
+    is_virtual?: boolean;
+    /**
+     * Is Template
+     */
+    is_template?: boolean;
+    /**
+     * Is Modified
+     */
+    is_modified?: boolean;
+    /**
+     * Occurrence Index
+     */
+    occurrence_index?: number | null;
+    /**
+     * Updated At
+     */
+    updated_at?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string | null;
+    /**
+     * Seats Held
+     */
+    seats_held?: number | null;
+    /**
+     * Is Bookmarked
+     */
+    is_bookmarked?: boolean;
+    /**
+     * Cancellation Reason
+     */
+    cancellation_reason?: string | null;
+    city?: CitySchema | null;
+    /**
+     * Address
+     */
+    address?: string | null;
+    /**
+     * Location Maps Url
+     */
+    location_maps_url?: string | null;
+    /**
+     * Location Maps Embed
+     */
+    location_maps_embed?: string | null;
+    /**
+     * Check In Starts At
+     */
+    check_in_starts_at?: string | null;
+    /**
+     * Check In Lead Minutes
+     */
+    check_in_lead_minutes: number;
+    /**
+     * Check In Ends At
+     */
+    check_in_ends_at?: string | null;
+    /**
+     * Schedule
+     */
+    schedule?: Array<EventScheduleSession>;
+    /**
+     * Faq
+     */
+    faq?: Array<FaqEntry>;
+    /**
+     * Vat Country Code
+     */
+    vat_country_code?: string;
+    /**
+     * Effective Vat Country
+     */
+    effective_vat_country?: string;
+    /**
+     * Vat Country Mismatch
+     *
+     * Organizer warning (#869): the event's VAT country differs from the organization's — a local VAT registration or OSS may be needed; ask a tax adviser.
+     */
+    vat_country_mismatch?: boolean;
+    compliance: EventComplianceSchema;
+    /**
+     * Attendee Names Shared
+     *
+     * True when the organization can receive attendee names in webhook messages (#1683): the frontend then shows the attendee notice.
+     */
+    attendee_names_shared?: boolean;
 };
 
 /**
@@ -11900,6 +12181,155 @@ export type MemberRegisterExportRequestSchema = {
 };
 
 /**
+ * MembershipRecordDetailSchema
+ *
+ * One register entry, with its copy of the checkbox answers behind a day membership (#2071).
+ */
+export type MembershipRecordDetailSchema = {
+    /**
+     * User Id
+     */
+    user_id?: string | null;
+    /**
+     * Tier Id
+     */
+    tier_id?: string | null;
+    /**
+     * Event Id
+     */
+    event_id?: string | null;
+    /**
+     * Ticket Id
+     */
+    ticket_id?: string | null;
+    kind: MembershipRecordKind;
+    source: MembershipRecordSource;
+    ended_reason?: MembershipRecordEndedReason | null;
+    /**
+     * Valid From
+     */
+    valid_from: string;
+    /**
+     * Valid Until
+     */
+    valid_until?: string | null;
+    /**
+     * Accepted At
+     */
+    accepted_at?: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Has Account
+     */
+    has_account: boolean;
+    /**
+     * Invited At
+     */
+    invited_at?: string | null;
+    invite_status: MembershipRecordInviteStatus;
+    /**
+     * Can Invite
+     */
+    can_invite: boolean;
+    /**
+     * Invite Blocked Reason
+     */
+    invite_blocked_reason?: string | null;
+    /**
+     * Has Duplicate Claim
+     */
+    has_duplicate_claim: boolean;
+    /**
+     * Merged Into Id
+     */
+    merged_into_id?: string | null;
+    linked_via?: MembershipRecordLinkMethod | null;
+    /**
+     * Linked At
+     */
+    linked_at?: string | null;
+    /**
+     * Has Note
+     */
+    has_note: boolean;
+    /**
+     * Is Current
+     */
+    is_current: boolean;
+    member_status?: MembershipStatus | null;
+    subscription?: RegisterSubscriptionSummarySchema | null;
+    /**
+     * Name Check Pending
+     *
+     * The name in this unlinked entry is similar to a name on the blacklist.
+     */
+    name_check_pending: boolean;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Tier Name
+     */
+    tier_name?: string | null;
+    /**
+     * Questionnaire Name
+     */
+    questionnaire_name?: string | null;
+    /**
+     * Accepted Checkboxes
+     */
+    accepted_checkboxes: Array<RegisterCheckboxAnswerSchema>;
+};
+
+/**
+ * RegisterCheckboxAnswerSchema
+ *
+ * One answer as a member register entry keeps its own copy. Other stored keys are ignored.
+ */
+export type RegisterCheckboxAnswerSchema = {
+    /**
+     * Scope
+     */
+    scope: 'event' | 'tier';
+    /**
+     * Tier Name
+     *
+     * Empty for a checkbox of the event.
+     */
+    tier_name: string;
+    /**
+     * Text
+     *
+     * Markdown.
+     */
+    text: string;
+    /**
+     * Required
+     */
+    required: boolean;
+    /**
+     * Accepted
+     */
+    accepted: boolean;
+    /**
+     * Answered At
+     */
+    answered_at?: string | null;
+};
+
+/**
  * MembershipRecordUpdateSchema
  *
  * Partial update of a register entry. Explicit null is rejected for required columns.
@@ -12945,6 +13375,32 @@ export type EventRsvpSchema = {
 };
 
 /**
+ * CheckboxErrorCode
+ *
+ * Stable discriminators for refused checkbox answers (#2071). Renaming a value is a breaking change.
+ */
+export type CheckboxErrorCode = 'checkbox_required' | 'checkbox_duplicate' | 'checkbox_changed';
+
+/**
+ * CheckboxErrorSchema
+ *
+ * Refusal of a purchase or RSVP because of its checkbox answers.
+ *
+ * ``detail`` is translated and must never be matched on. ``checkbox_ids`` are the boxes concerned.
+ */
+export type CheckboxErrorSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    code: CheckboxErrorCode;
+    /**
+     * Checkbox Ids
+     */
+    checkbox_ids: Array<string>;
+};
+
+/**
  * EventUserEligibility
  *
  * Result of an eligibility check for a user on an event.
@@ -13349,6 +13805,22 @@ export type EventInvitationRequestCreateSchema = {
 };
 
 /**
+ * CheckboxAnswerInput
+ *
+ * The answer to one checkbox.
+ */
+export type CheckboxAnswerInput = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Accepted
+     */
+    accepted: boolean;
+};
+
+/**
  * RSVPNoteSchema
  *
  * Optional JSON body for the RSVP endpoint.
@@ -13358,6 +13830,12 @@ export type RsvpNoteSchema = {
      * Note
      */
     note?: string;
+    /**
+     * Checkboxes
+     *
+     * One entry per checkbox that you showed: its `id` and the tick. The `id` tells which text was shown: an edited text has a new id.
+     */
+    checkboxes?: Array<CheckboxAnswerInput>;
 };
 
 /**
@@ -13705,6 +14183,181 @@ export type QuestionnaireSubmissionSchema = {
 };
 
 /**
+ * EventTicketTierSchema
+ *
+ * A tier in the tier list of ONE event. Nested and cross-event tiers never carry the checkbox texts.
+ */
+export type EventTicketTierSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Event Id
+     */
+    event_id: string;
+    /**
+     * Price
+     */
+    price: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Total Available
+     */
+    total_available: number | null;
+    /**
+     * Groups Available
+     */
+    groups_available: number | null;
+    /**
+     * Restricted To Membership Tiers
+     */
+    restricted_to_membership_tiers?: Array<MembershipTierSchema> | null;
+    /**
+     * Excluded Membership Tiers
+     */
+    excluded_membership_tiers?: Array<MembershipTierSchema> | null;
+    seat_assignment_mode: SeatAssignmentMode;
+    /**
+     * Max Tickets Per User
+     */
+    max_tickets_per_user?: number | null;
+    venue?: VenueSchema | null;
+    sector?: VenueSectorSchema | null;
+    /**
+     * Can Purchase
+     */
+    can_purchase?: boolean;
+    /**
+     * Capacity Waived
+     *
+     * The tier or the event is sold out, but this viewer's invitation, invitation link or waitlist offer still allows one ticket of this tier.
+     */
+    capacity_waived?: boolean;
+    /**
+     * Invoicing Available
+     */
+    invoicing_available?: boolean;
+    refund_policy?: RefundPolicy | null;
+    seat_pricing?: TierSeatPricingSchema | null;
+    /**
+     * Effective Check In Opens At
+     */
+    effective_check_in_opens_at?: string | null;
+    /**
+     * Effective Check In Closes At
+     */
+    effective_check_in_closes_at?: string | null;
+    /**
+     * Cancellation Deadline Minutes
+     */
+    cancellation_deadline_minutes?: number | null;
+    /**
+     * Cancellation Deadline Hours
+     *
+     * Deprecated: use cancellation_deadline_minutes. Whole hours, rounded down.
+     */
+    cancellation_deadline_hours?: number | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Price Type
+     *
+     * Whether this tier has a fixed price or allows pay-what-you-can pricing
+     */
+    price_type?: string;
+    /**
+     * Pwyc Min
+     *
+     * Minimum amount for pay-what-you-can pricing
+     */
+    pwyc_min?: string;
+    /**
+     * Pwyc Max
+     *
+     * Maximum amount for pay-what-you-can pricing (optional)
+     */
+    pwyc_max?: string | null;
+    /**
+     * Sales Start At
+     *
+     * When ticket sales begin for this tier
+     */
+    sales_start_at?: string | null;
+    /**
+     * Sales End At
+     *
+     * When ticket sales end for this tier
+     */
+    sales_end_at?: string | null;
+    /**
+     * Sales Paused
+     *
+     * Organizer kill switch: hides the tier from checkout until resumed. Independent of the sales window.
+     */
+    sales_paused?: boolean;
+    /**
+     * Check In Opens Offset
+     *
+     * When check-in opens for this tier, relative to the event start (may be negative). Null = the event's check-in window.
+     */
+    check_in_opens_offset?: string | null;
+    /**
+     * Check In Closes Offset
+     *
+     * When check-in closes for this tier, relative to the event start. Null = the event's check-in window.
+     */
+    check_in_closes_offset?: string | null;
+    /**
+     * Purchasable By
+     */
+    purchasable_by?: string;
+    /**
+     * Payment Method
+     */
+    payment_method?: string;
+    /**
+     * Manual Payment Instructions
+     */
+    manual_payment_instructions?: string | null;
+    /**
+     * People Per Ticket
+     *
+     * People admitted by one ticket of this tier (a group). 1 = one person.
+     */
+    people_per_ticket?: number;
+    /**
+     * Require Guest Names
+     *
+     * Require a name for every companion of a group ticket at checkout. The lead ticket follows the event rule.
+     */
+    require_guest_names?: boolean;
+    /**
+     * Display Order
+     */
+    display_order?: number;
+    /**
+     * Allow User Cancellation
+     *
+     * When True, ticket holders can cancel their own tickets under this tier's refund policy.
+     */
+    allow_user_cancellation?: boolean;
+    /**
+     * Checkboxes
+     */
+    checkboxes?: Array<CheckboxSchema>;
+};
+
+/**
  * SectorAvailabilitySchema
  *
  * Sector with seat availability info.
@@ -13845,6 +14498,12 @@ export type CheckoutGroupSchema = {
      * Accessible pool for this group's BEST_AVAILABLE block
      */
     accessible_required?: boolean;
+    /**
+     * Checkboxes
+     *
+     * One entry per checkbox that you showed: its `id` and the tick. The `id` tells which text was shown: an edited text has a new id.
+     */
+    checkboxes?: Array<CheckboxAnswerInput>;
 };
 
 /**
@@ -13866,6 +14525,12 @@ export type MultiTierCheckoutPayload = {
      */
     discount_code?: string | null;
     billing_info?: BuyerBillingInfoSchema | null;
+    /**
+     * Checkboxes
+     *
+     * One entry per checkbox that you showed: its `id` and the tick. The `id` tells which text was shown: an edited text has a new id.
+     */
+    checkboxes?: Array<CheckboxAnswerInput>;
 };
 
 /**
@@ -14556,6 +15221,12 @@ export type GuestRsvpRequestSchema = {
      * Note
      */
     note?: string;
+    /**
+     * Checkboxes
+     *
+     * One entry per checkbox that you showed: its `id` and the tick. The `id` tells which text was shown: an edited text has a new id.
+     */
+    checkboxes?: Array<CheckboxAnswerInput>;
 };
 
 /**
@@ -14642,6 +15313,12 @@ export type GuestMultiTierCheckoutPayload = {
      * Optional billing info for invoicing
      */
     billing_info?: BuyerBillingInfoSchema | null;
+    /**
+     * Checkboxes
+     *
+     * One entry per checkbox that you showed: its `id` and the tick. The `id` tells which text was shown: an edited text has a new id.
+     */
+    checkboxes?: Array<CheckboxAnswerInput>;
 };
 
 /**
@@ -14916,6 +15593,12 @@ export type PaginatedResponseSchemaEventInvitationRequestInternalSchema = {
  * EventEditSchema
  */
 export type EventEditSchema = {
+    /**
+     * Checkboxes
+     *
+     * Up to 3 checkboxes that a buyer or RSVP answers, in display order; markdown text. Omitted or null keeps the stored list; an empty list clears it.
+     */
+    checkboxes?: Array<Checkbox> | null;
     /**
      * City Id
      */
@@ -15305,6 +15988,10 @@ export type TicketTierDetailSchema = {
      */
     external_sales?: Array<ExternalSalesSchema>;
     /**
+     * Checkboxes
+     */
+    checkboxes?: Array<CheckboxSchema>;
+    /**
      * Id
      */
     id?: string | null;
@@ -15472,6 +16159,12 @@ export type RefundPolicyInput = {
  * TicketTierCreateSchema
  */
 export type TicketTierCreateSchema = {
+    /**
+     * Checkboxes
+     *
+     * Up to 3 checkboxes that a buyer or RSVP answers, in display order; markdown text. Omitted or null keeps the stored list; an empty list clears it.
+     */
+    checkboxes?: Array<Checkbox> | null;
     payment_method?: PaymentMethod;
     /**
      * Price
@@ -15618,6 +16311,12 @@ export type TicketTierCreateSchema = {
  * TicketTierUpdateSchema
  */
 export type TicketTierUpdateSchema = {
+    /**
+     * Checkboxes
+     *
+     * Up to 3 checkboxes that a buyer or RSVP answers, in display order; markdown text. Omitted or null keeps the stored list; an empty list clears it.
+     */
+    checkboxes?: Array<Checkbox> | null;
     payment_method?: PaymentMethod;
     /**
      * Price
@@ -15833,6 +16532,10 @@ export type AdminTicketSchema = {
      * Group Members
      */
     group_members?: Array<GroupMemberSchema>;
+    /**
+     * Has Checkbox Answers
+     */
+    has_checkbox_answers: boolean;
     /**
      * Id
      */
@@ -16198,6 +16901,10 @@ export type AdminTicketDetailSchema = {
      */
     group_members?: Array<GroupMemberSchema>;
     /**
+     * Has Checkbox Answers
+     */
+    has_checkbox_answers: boolean;
+    /**
      * Id
      */
     id?: string | null;
@@ -16213,6 +16920,46 @@ export type AdminTicketDetailSchema = {
      * Private Note
      */
     private_note?: string | null;
+    /**
+     * Checkbox Answers
+     */
+    checkbox_answers?: Array<CheckboxAnswerSchema> | null;
+    /**
+     * Checkbox Answered At
+     */
+    checkbox_answered_at?: string | null;
+};
+
+/**
+ * CheckboxAnswerSchema
+ *
+ * One stored answer, as staff read it. ``text`` is the text that the buyer saw.
+ */
+export type CheckboxAnswerSchema = {
+    /**
+     * Scope
+     */
+    scope: 'event' | 'tier';
+    /**
+     * Tier Name
+     *
+     * Empty for a checkbox of the event.
+     */
+    tier_name: string;
+    /**
+     * Text
+     *
+     * Markdown.
+     */
+    text: string;
+    /**
+     * Required
+     */
+    required: boolean;
+    /**
+     * Accepted
+     */
+    accepted: boolean;
 };
 
 /**
@@ -16878,6 +17625,10 @@ export type RsvpDetailSchema = {
     updated_at: string;
     membership?: MinimalOrganizationMemberSchema | null;
     /**
+     * Has Checkbox Answers
+     */
+    has_checkbox_answers: boolean;
+    /**
      * Note
      */
     note?: string | null;
@@ -16909,6 +17660,10 @@ export type StaffRsvpSchema = {
     updated_at: string;
     membership?: MinimalOrganizationMemberSchema | null;
     /**
+     * Has Checkbox Answers
+     */
+    has_checkbox_answers: boolean;
+    /**
      * Note
      */
     note?: string | null;
@@ -16933,6 +17688,49 @@ export type RsvpCreateSchema = {
      * Note
      */
     note?: string;
+};
+
+/**
+ * RSVPAdminDetailSchema
+ *
+ * Single-RSVP admin view. Adds the newest checkbox answers of the RSVP (#2071).
+ */
+export type RsvpAdminDetailSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Event Id
+     */
+    event_id: string;
+    user: StaffViewUserSchema;
+    status: RsvpStatus;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    membership?: MinimalOrganizationMemberSchema | null;
+    /**
+     * Has Checkbox Answers
+     */
+    has_checkbox_answers: boolean;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Checkbox Answers
+     */
+    checkbox_answers?: Array<CheckboxAnswerSchema> | null;
+    /**
+     * Checkbox Answered At
+     */
+    checkbox_answered_at?: string | null;
 };
 
 /**
@@ -17250,6 +18048,10 @@ export type StaffIssuedTicketSchema = {
      * Group Members
      */
     group_members?: Array<GroupMemberSchema>;
+    /**
+     * Has Checkbox Answers
+     */
+    has_checkbox_answers: boolean;
     /**
      * Id
      */
@@ -17635,6 +18437,9 @@ export type SeriesPassComplianceSchema = {
  * payload). Both are empty/null for anonymous callers, owners, staff, exempt members, when the
  * requirement is satisfied, and when the pass is not purchasable (`purchasable` false). They do
  * not reflect other checkout blockers, such as already holding the pass.
+ *
+ * `checkboxes` lists the checkboxes of all covered upcoming events and tiers, each text once (empty when
+ * `purchasable` is false). Send one answer per `id` in `checkboxes` of the checkout.
  */
 export type SeriesPassQuoteSchema = {
     /**
@@ -17674,6 +18479,10 @@ export type SeriesPassQuoteSchema = {
      * Questionnaire Events
      */
     questionnaire_events: Array<SeriesPassQuestionnaireEventSchema>;
+    /**
+     * Checkboxes
+     */
+    checkboxes: Array<CheckboxSchema>;
 };
 
 /**
@@ -17781,6 +18590,12 @@ export type SeriesPassCheckoutPayload = {
      * Optional billing info for invoicing
      */
     billing_info?: BuyerBillingInfoSchema | null;
+    /**
+     * Checkboxes
+     *
+     * One entry per checkbox that you showed: its `id` and the tick. The `id` tells which text was shown: an edited text has a new id.
+     */
+    checkboxes?: Array<CheckboxAnswerInput>;
 };
 
 /**
@@ -21469,7 +22284,7 @@ export type ConnectionStatus = 'pending' | 'active' | 'revoked' | 'error';
  *
  * Spec §9. Keep values stable — they are a contract with the frontend.
  */
-export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'ownership_change_pending' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_group' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'tier_below_online_minimum' | 'import_failed' | 'event_hidden' | 'event_closed' | 'event_cancelled' | 'event_questionnaire' | 'sale_stopped' | 'sale_stop_failed';
+export type IntegrationErrorCode = 'provider_unknown' | 'provider_not_connected' | 'already_connected' | 'connection_pending' | 'connection_revoked' | 'provider_rate_limited' | 'provider_rejected' | 'state_invalid' | 'account_unknown' | 'webhook_registration_failed' | 'ownership_change_pending' | 'event_private' | 'event_open_ended' | 'event_no_tickets' | 'tier_variable_price' | 'tier_members_only' | 'tier_grants_membership' | 'tier_required_checkbox' | 'tier_purchase_restricted' | 'tier_seated' | 'tier_group' | 'tier_offline_payment' | 'tier_no_capacity' | 'tier_currency_mismatch' | 'remote_event_missing' | 'remote_only_tier' | 'unpublish_refused' | 'image_missing' | 'pause_failed' | 'tier_not_linked' | 'stripe_not_connected' | 'tier_below_online_minimum' | 'import_failed' | 'event_hidden' | 'event_closed' | 'event_cancelled' | 'event_questionnaire' | 'event_required_checkbox' | 'sale_stopped' | 'sale_stop_failed';
 
 /**
  * IntegrationErrorSchema
@@ -29974,7 +30789,7 @@ export type OrganizationadminrecurringeventsGenerateEventsResponses = {
      *
      * OK
      */
-    200: Array<EventDetailSchema>;
+    200: Array<GeneratedEventSchema>;
 };
 
 export type OrganizationadminrecurringeventsGenerateEventsResponse = OrganizationadminrecurringeventsGenerateEventsResponses[keyof OrganizationadminrecurringeventsGenerateEventsResponses];
@@ -33538,7 +34353,7 @@ export type OrganizationadminmemberregisterGetMemberRegisterRecordResponses = {
     /**
      * OK
      */
-    200: MembershipRecordSchema;
+    200: MembershipRecordDetailSchema;
 };
 
 export type OrganizationadminmemberregisterGetMemberRegisterRecordResponse = OrganizationadminmemberregisterGetMemberRegisterRecordResponses[keyof OrganizationadminmemberregisterGetMemberRegisterRecordResponses];
@@ -34763,7 +35578,7 @@ export type EventpublicdiscoveryConfirmGuestActionErrors = {
      *
      * Bad Request
      */
-    400: EventUserEligibility | ErrorDetail;
+    400: EventUserEligibility | ErrorDetail | CheckboxErrorSchema;
     /**
      * Unauthorized
      */
@@ -34772,6 +35587,10 @@ export type EventpublicdiscoveryConfirmGuestActionErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: CheckboxErrorSchema;
     /**
      * Unprocessable Content
      */
@@ -35314,7 +36133,7 @@ export type EventpublicattendanceRsvpEventErrors = {
      *
      * Bad Request
      */
-    400: EventUserEligibility | ErrorDetail;
+    400: EventUserEligibility | ErrorDetail | CheckboxErrorSchema;
     /**
      * Unauthorized
      */
@@ -35323,6 +36142,10 @@ export type EventpublicattendanceRsvpEventErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: CheckboxErrorSchema;
     /**
      * Unprocessable Content
      */
@@ -35635,7 +36458,7 @@ export type EventpublicticketsListTiersResponses = {
      *
      * OK
      */
-    200: Array<TicketTierSchema>;
+    200: Array<EventTicketTierSchema>;
 };
 
 export type EventpublicticketsListTiersResponse = EventpublicticketsListTiersResponses[keyof EventpublicticketsListTiersResponses];
@@ -35704,7 +36527,7 @@ export type EventpublicticketsMultiTierCheckoutErrors = {
      *
      * Bad Request
      */
-    400: EventUserEligibility | ErrorDetail;
+    400: EventUserEligibility | ErrorDetail | CheckboxErrorSchema;
     /**
      * Unauthorized
      */
@@ -35718,9 +36541,11 @@ export type EventpublicticketsMultiTierCheckoutErrors = {
      */
     404: ErrorDetail;
     /**
+     * Response
+     *
      * Conflict
      */
-    409: ErrorDetail;
+    409: CheckboxErrorSchema | ErrorDetail;
     /**
      * Unprocessable Content
      */
@@ -36164,7 +36989,7 @@ export type EventpublicguestGuestRsvpErrors = {
      *
      * Bad Request
      */
-    400: EventUserEligibility | ErrorDetail | GuestActionErrorSchema;
+    400: EventUserEligibility | ErrorDetail | GuestActionErrorSchema | CheckboxErrorSchema;
     /**
      * Unauthorized
      */
@@ -36173,6 +36998,10 @@ export type EventpublicguestGuestRsvpErrors = {
      * Forbidden
      */
     403: ErrorDetail;
+    /**
+     * Conflict
+     */
+    409: CheckboxErrorSchema;
     /**
      * Unprocessable Content
      */
@@ -36208,7 +37037,7 @@ export type EventpublicguestGuestMultiTierCheckoutErrors = {
      *
      * Bad Request
      */
-    400: EventUserEligibility | ErrorDetail | GuestActionErrorSchema;
+    400: EventUserEligibility | ErrorDetail | GuestActionErrorSchema | CheckboxErrorSchema;
     /**
      * Unauthorized
      */
@@ -36222,9 +37051,11 @@ export type EventpublicguestGuestMultiTierCheckoutErrors = {
      */
     404: ErrorDetail;
     /**
+     * Response
+     *
      * Conflict
      */
-    409: ErrorDetail;
+    409: CheckboxErrorSchema | ErrorDetail;
     /**
      * Unprocessable Content
      */
@@ -38614,7 +39445,7 @@ export type EventadminrsvpsGetRsvpResponses = {
     /**
      * OK
      */
-    200: RsvpDetailSchema;
+    200: RsvpAdminDetailSchema;
 };
 
 export type EventadminrsvpsGetRsvpResponse = EventadminrsvpsGetRsvpResponses[keyof EventadminrsvpsGetRsvpResponses];
@@ -40005,9 +40836,11 @@ export type SeriespassCheckoutSeriesPassData = {
 
 export type SeriespassCheckoutSeriesPassErrors = {
     /**
+     * Response
+     *
      * Bad Request
      */
-    400: EventUserEligibility;
+    400: EventUserEligibility | CheckboxErrorSchema;
     /**
      * Unauthorized
      */
@@ -40021,9 +40854,11 @@ export type SeriespassCheckoutSeriesPassErrors = {
      */
     404: ErrorDetail;
     /**
+     * Response
+     *
      * Conflict
      */
-    409: ErrorDetail;
+    409: CheckboxErrorSchema | ErrorDetail;
     /**
      * Unprocessable Content
      */

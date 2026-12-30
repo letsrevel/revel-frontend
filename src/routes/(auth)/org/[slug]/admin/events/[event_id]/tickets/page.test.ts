@@ -5,11 +5,15 @@ import { QueryClient } from '@tanstack/svelte-query';
 import { toast } from 'svelte-sonner';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import TicketsPage from './+page.svelte';
-import { eventadminticketsConfirmTicketPayment } from '$lib/api/generated/sdk.gen';
+import {
+	eventadminticketsConfirmTicketPayment,
+	eventadminticketsGetTicket
+} from '$lib/api/generated/sdk.gen';
 
 vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
-	eventadminticketsConfirmTicketPayment: vi.fn()
+	eventadminticketsConfirmTicketPayment: vi.fn(),
+	eventadminticketsGetTicket: vi.fn()
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), invalidateAll: vi.fn() }));
 vi.mock('svelte-sonner', () => ({
@@ -108,5 +112,40 @@ describe('admin tickets page: banned holder warning', () => {
 		// The warning comes 200 ms late: wait longer, or this cannot fail.
 		await new Promise((resolve) => setTimeout(resolve, 350));
 		expect(toast.warning).not.toHaveBeenCalled();
+	});
+});
+
+describe('admin tickets page: stored checkbox answers', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	it('reads the ticket of the row and shows its answers', async () => {
+		vi.mocked(eventadminticketsGetTicket).mockResolvedValue({
+			data: {
+				checkbox_answers: [
+					{ scope: 'event', text: 'House rules.', required: true, accepted: true }
+				],
+				checkbox_answered_at: '2026-12-01T10:00:00Z'
+			}
+		} as never);
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient(),
+				component: TicketsPage,
+				componentProps: {
+					data: { ...data, tickets: [{ ...ticket, has_checkbox_answers: true }] }
+				}
+			}
+		});
+		const user = userEvent.setup();
+
+		const [more] = await screen.findAllByRole('button', { name: /more actions/i });
+		await user.click(more);
+		await user.click(await screen.findByText('Checkbox answers'));
+
+		const dialog = await screen.findByRole('dialog', { name: 'Checkbox answers of Sam Guest' });
+		expect(await within(dialog).findByText('House rules.')).toBeInTheDocument();
+		expect(eventadminticketsGetTicket).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ path: { event_id: 'evt-1', ticket_id: 'ticket-1' } })
+		);
 	});
 });

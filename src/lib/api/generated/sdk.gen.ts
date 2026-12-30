@@ -5497,7 +5497,7 @@ export const organizationadminmemberregisterDeleteMemberRegisterRecord = <ThrowO
 /**
  * Get Member Register Record
  *
- * Get one register entry.
+ * Get one register entry, with its copy of the checkbox answers.
  */
 export const organizationadminmemberregisterGetMemberRegisterRecord = <ThrowOnError extends boolean = false>(options: Options<OrganizationadminmemberregisterGetMemberRegisterRecordData, ThrowOnError>): RequestResult<OrganizationadminmemberregisterGetMemberRegisterRecordResponses, OrganizationadminmemberregisterGetMemberRegisterRecordErrors, ThrowOnError> => (options.client ?? client).get<OrganizationadminmemberregisterGetMemberRegisterRecordResponses, OrganizationadminmemberregisterGetMemberRegisterRecordErrors, ThrowOnError>({
     security: [{
@@ -6338,6 +6338,10 @@ export const eventpublicattendanceCreateInvitationRequest = <ThrowOnError extend
  * chars) when the event has ``accept_rsvp_notes`` enabled; each submission overrides the
  * stored note (omitted/empty = cleared). Returns 400 if a note is sent while the event does
  * not accept notes.
+ *
+ * A "yes" needs an entry in ``checkboxes`` for every required checkbox of the event: else 400 with the
+ * code ``checkbox_required``, or 409 ``checkbox_changed`` when a text changed. A repeated "yes" needs no
+ * entries when the required ones were accepted before. "No" and "maybe" ignore them.
  */
 export const eventpublicattendanceRsvpEvent = <ThrowOnError extends boolean = false>(options: Options<EventpublicattendanceRsvpEventData, ThrowOnError>): RequestResult<EventpublicattendanceRsvpEventResponses, EventpublicattendanceRsvpEventErrors, ThrowOnError> => (options.client ?? client).post<EventpublicattendanceRsvpEventResponses, EventpublicattendanceRsvpEventErrors, ThrowOnError>({
     security: [{
@@ -6399,8 +6403,9 @@ export const eventpublicattendanceBookmarkEvent = <ThrowOnError extends boolean 
  *
  * Allows users to join the event waitlist when the event is at capacity. Users will be
  * notified when spots become available. Returns 400 if the event doesn't have an open
- * waitlist, 409 if the event has available capacity (the FE should refresh and let the
- * user register directly), or a 4xx eligibility error if some other gate blocks the user.
+ * waitlist or you already have a place, 409 if the event has available capacity (the FE should
+ * refresh and let the user register directly), or a 4xx eligibility error if some other gate
+ * blocks the user.
  */
 export const eventpublicattendanceJoinWaitlist = <ThrowOnError extends boolean = false>(options: Options<EventpublicattendanceJoinWaitlistData, ThrowOnError>): RequestResult<EventpublicattendanceJoinWaitlistResponses, EventpublicattendanceJoinWaitlistErrors, ThrowOnError> => (options.client ?? client).post<EventpublicattendanceJoinWaitlistResponses, EventpublicattendanceJoinWaitlistErrors, ThrowOnError>({
     security: [{
@@ -7668,7 +7673,8 @@ export const eventadminticketsTicketAttributionBreakdown = <ThrowOnError extends
  * Get a ticket by its ID.
  *
  * Carries the private note about the holder for staff who may check attendees in (the door
- * scanner's confirm dialog); ``null`` for other staff and for OAuth app tokens.
+ * scanner's confirm dialog); ``null`` for other staff and for OAuth app tokens. The buyer's
+ * checkbox answers are ``null`` for OAuth app tokens only.
  */
 export const eventadminticketsGetTicket = <ThrowOnError extends boolean = false>(options: Options<EventadminticketsGetTicketData, ThrowOnError>): RequestResult<EventadminticketsGetTicketResponses, EventadminticketsGetTicketErrors, ThrowOnError> => (options.client ?? client).get<EventadminticketsGetTicketResponses, EventadminticketsGetTicketErrors, ThrowOnError>({
     security: [{
@@ -8011,7 +8017,7 @@ export const eventadminrsvpsDeleteRsvp = <ThrowOnError extends boolean = false>(
 /**
  * Get Rsvp
  *
- * Get details of a specific RSVP.
+ * Get details of a specific RSVP. The checkbox answers are ``null`` for OAuth app tokens.
  */
 export const eventadminrsvpsGetRsvp = <ThrowOnError extends boolean = false>(options: Options<EventadminrsvpsGetRsvpData, ThrowOnError>): RequestResult<EventadminrsvpsGetRsvpResponses, EventadminrsvpsGetRsvpErrors, ThrowOnError> => (options.client ?? client).get<EventadminrsvpsGetRsvpResponses, EventadminrsvpsGetRsvpErrors, ThrowOnError>({
     security: [{
@@ -8751,6 +8757,8 @@ export const seriespassGetSeriesPassQuote = <ThrowOnError extends boolean = fals
  * and again during the purchase, for a pass hidden or deactivated in between.
  * - 400: A series admission questionnaire is missing, pending review or failed (eligibility payload).
  * - 409: Not currently purchasable (sold out, outside sales window, already held).
+ * - 400 ``checkbox_required`` / ``checkbox_duplicate``, 409 ``checkbox_changed``: the answers do not match
+ * the checkboxes of the covered events and tiers (see the quote).
  * - 422: A paid pass whose payment channel is blocked where a covered event is held
  * (``CountryComplianceError``, e.g. online payment for events in Italy).
  * - 429: A covered future event's tier just sold out.

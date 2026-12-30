@@ -5,18 +5,21 @@ import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelt
 import {
 	eventadmincoreCancellationRefundPreview,
 	eventintegrationsListListings,
+	eventpublicdetailsGetEvent,
 	questionnaireListOrgQuestionnaires
 } from '$lib/api/generated/sdk.gen';
 import CancelEventDialog from '../CancelEventDialog.svelte';
 import CancelOccurrenceDialog from '$lib/components/event-series/admin/CancelOccurrenceDialog.svelte';
 import PublishOccurrenceDialog from '$lib/components/event-series/admin/PublishOccurrenceDialog.svelte';
 import EventQuestionnaireAssignmentModal from '../EventQuestionnaireAssignmentModal.svelte';
+import AttendanceCheckboxes from '../editor/sections/AttendanceCheckboxes.svelte';
 import AccessSection from '../editor/sections/AccessSection.svelte';
 
 vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
 	eventadmincoreCancellationRefundPreview: vi.fn(),
 	eventintegrationsListListings: vi.fn(),
+	eventpublicdetailsGetEvent: vi.fn(),
 	questionnaireListOrgQuestionnaires: vi.fn()
 }));
 vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn() }));
@@ -52,6 +55,7 @@ beforeEach(() => {
 		]
 	} as never);
 	vi.mocked(eventadmincoreCancellationRefundPreview).mockResolvedValue({ error: {} } as never);
+	vi.mocked(eventpublicdetailsGetEvent).mockResolvedValue({ data: { checkboxes: [] } } as never);
 });
 
 describe('CancelEventDialog sale warning', () => {
@@ -137,6 +141,14 @@ describe('PublishOccurrenceDialog sale warning', () => {
 		expect(await screen.findByText(TEXT)).toBeInTheDocument();
 	});
 
+	it('warns when the public draft has a required checkbox', async () => {
+		vi.mocked(eventpublicdetailsGetEvent).mockResolvedValue({
+			data: { checkboxes: [{ id: 'b1', text: 'Rules', required: true }] }
+		} as never);
+		mount(PublishOccurrenceDialog, { ...props, event: { ...event, visibility: 'public' } });
+		expect(await screen.findByText(TEXT)).toBeInTheDocument();
+	});
+
 	it('warns when the draft is hidden, and not when it is public', async () => {
 		const { unmount } = mount(PublishOccurrenceDialog, {
 			...props,
@@ -189,6 +201,30 @@ describe('EventQuestionnaireAssignmentModal sale warning', () => {
 	])('does not warn for %s', async (_name, selected, extra) => {
 		open(selected, extra);
 		await screen.findByText('adm');
+		await sleep();
+		expect(screen.queryByText(TEXT)).toBeNull();
+	});
+});
+
+describe('AttendanceCheckboxes sale warning', () => {
+	const savedAccess = { visibility: 'public', event_type: 'public', status: 'open' };
+	const rows = (required: boolean) => ({
+		checkbox_rows: [{ key: 'row-1', text: 'House rules', required }]
+	});
+	const props = { formData: rows(true), savedAccess, onUpdate: vi.fn(), eventId: 'e1' };
+
+	it('warns when a new required checkbox stops the sale', async () => {
+		mount(AttendanceCheckboxes, props);
+		expect(await screen.findByText(TEXT)).toBeInTheDocument();
+	});
+
+	it.each([
+		['an optional checkbox', { formData: rows(false) }],
+		['a saved required checkbox', { savedAccess: { ...savedAccess, hasRequiredCheckbox: true } }],
+		['a draft', { savedAccess: { ...savedAccess, status: 'draft' } }],
+		['an unknown saved state', { savedAccess: undefined }]
+	])('does not warn for %s', async (_name, extra) => {
+		mount(AttendanceCheckboxes, { ...props, ...extra });
 		await sleep();
 		expect(screen.queryByText(TEXT)).toBeNull();
 	});

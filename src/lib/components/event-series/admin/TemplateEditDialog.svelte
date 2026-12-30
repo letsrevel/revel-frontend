@@ -6,7 +6,6 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import { Textarea } from '$lib/components/ui/textarea';
 	import { AlertTriangle, FileText, Loader2 } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { organizationadminrecurringeventsGetSeriesTemplateEvent } from '$lib/api/generated/sdk.gen';
@@ -31,6 +30,13 @@
 	import TemplateCheckInField from './TemplateCheckInField.svelte';
 	import TemplateSettingWarnings from './TemplateSettingWarnings.svelte';
 	import { buildTemplateEditDiff } from './template-edit-diff';
+	import TemplateDetailsFields from './TemplateDetailsFields.svelte';
+	import TemplateCheckboxesSection from './TemplateCheckboxesSection.svelte';
+	import {
+		checkboxRowsFrom,
+		checkboxesValid,
+		type CheckboxRow
+	} from '$lib/components/events/admin/checkbox-draft';
 	import { DEFAULT_CHECK_IN_LEAD_MINUTES } from '$lib/components/events/admin/check-in-lead';
 	import EventVisibilityFields from '$lib/components/events/admin/EventVisibilityFields.svelte';
 	import {
@@ -97,6 +103,8 @@
 	// three sibling booleans.
 	let visibilitySettings = $state<ResolvedVisibilitySettings>({ ...VISIBILITY_DEFAULTS });
 
+	let checkboxList = $state<CheckboxRow[]>([]);
+
 	// Original snapshot for dirty-tracking. The backend rejects unknown fields
 	// (`additionalProperties=false`) — sending only changed fields is the
 	// cheapest way to respect that contract.
@@ -152,6 +160,7 @@
 		flags.can_attend_without_login = !!t.can_attend_without_login;
 		flags.is_open_ended = !!t.is_open_ended;
 		visibilitySettings = resolveVisibilitySettings(t.visibility_settings);
+		checkboxList = checkboxRowsFrom(t.checkboxes);
 		original = t;
 	});
 
@@ -184,7 +193,8 @@
 			maxTicketsPerUser,
 			checkInLeadMinutes,
 			flags,
-			visibilitySettings
+			visibilitySettings,
+			checkboxes: checkboxList
 		});
 	});
 
@@ -402,54 +412,12 @@
 				</p>
 
 				<div class="mt-6 space-y-8">
-					<!-- Details -->
-					<section class="space-y-4">
-						<h3 class="text-sm font-semibold">
-							{m['recurringEvents.templateDialog.sections.details']()}
-						</h3>
-						<div class="space-y-2">
-							<Label for="template-name">
-								{m['recurringEvents.templateDialog.fields.nameLabel']()}
-							</Label>
-							<Input
-								id="template-name"
-								type="text"
-								bind:value={name}
-								placeholder={m['recurringEvents.templateDialog.fields.namePlaceholder']()}
-								maxlength={150}
-								disabled={updateMutation.isPending}
-								data-testid="template-edit-name"
-							/>
-						</div>
-						<div class="space-y-2">
-							<Label for="template-description">
-								{m['recurringEvents.templateDialog.fields.descriptionLabel']()}
-							</Label>
-							<Textarea
-								id="template-description"
-								bind:value={description}
-								placeholder={m['recurringEvents.templateDialog.fields.descriptionPlaceholder']()}
-								rows={4}
-								disabled={updateMutation.isPending}
-								data-testid="template-edit-description"
-							/>
-						</div>
-						<div class="space-y-2">
-							<Label for="template-invitation-message">
-								{m['recurringEvents.templateDialog.fields.invitationMessageLabel']()}
-							</Label>
-							<Textarea
-								id="template-invitation-message"
-								bind:value={invitationMessage}
-								placeholder={m[
-									'recurringEvents.templateDialog.fields.invitationMessagePlaceholder'
-								]()}
-								rows={3}
-								disabled={updateMutation.isPending}
-								data-testid="template-edit-invitation-message"
-							/>
-						</div>
-					</section>
+					<TemplateDetailsFields
+						bind:name
+						bind:description
+						bind:invitationMessage
+						disabled={updateMutation.isPending}
+					/>
 
 					<!-- Visibility & access -->
 					<section class="space-y-4 border-t border-border pt-6">
@@ -644,6 +612,8 @@
 						/>
 					</section>
 
+					<TemplateCheckboxesSection bind:rows={checkboxList} disabled={updateMutation.isPending} />
+
 					<TemplateLockedFields
 						{startDisplay}
 						{endDisplay}
@@ -678,7 +648,10 @@
 					<Button
 						type="button"
 						onclick={handleContinue}
-						disabled={!hasChanges || ticketsInvalid || updateMutation.isPending}
+						disabled={!hasChanges ||
+							ticketsInvalid ||
+							!checkboxesValid(checkboxList) ||
+							updateMutation.isPending}
 						data-testid="template-edit-continue"
 					>
 						{m['recurringEvents.templateDialog.buttons.continueToPropagate']()}

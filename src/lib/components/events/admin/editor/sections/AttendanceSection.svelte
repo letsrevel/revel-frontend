@@ -5,6 +5,8 @@
 	import CapacityFields from '../../CapacityFields.svelte';
 	import EditorSection from './EditorSection.svelte';
 	import EditorSubGroup from './EditorSubGroup.svelte';
+	import AttendanceCheckboxes from './AttendanceCheckboxes.svelte';
+	import type { AccessState } from '$lib/utils/sale-stop';
 	import type { EditorFormData, EditorUpdate } from '../types';
 	import AdminWarningList from '$lib/components/admin-warnings/AdminWarningList.svelte';
 	import { compactWarnings, withAction } from '$lib/utils/admin-warnings/types';
@@ -17,9 +19,20 @@
 		onUpdate: EditorUpdate;
 		/** Saved event id (edit mode). */
 		eventId?: string | null;
+		validationErrors?: Record<string, string>;
+		/** The event as last saved: a required checkbox may stop an outside sale. */
+		savedAccess?: AccessState;
 	}
 
-	const { formData, selectedVenue, isEditMode, onUpdate, eventId = null }: Props = $props();
+	const {
+		formData,
+		selectedVenue,
+		isEditMode,
+		onUpdate,
+		eventId = null,
+		validationErrors = {},
+		savedAccess
+	}: Props = $props();
 
 	// RsvpFields is not rendered for ticketed events, so a stale RSVP deadline is flagged here.
 	const rsvpWarnings = $derived.by(() => {
@@ -70,6 +83,16 @@
 				</div>
 			</label>
 		</EditorSubGroup>
+	{/if}
+
+	{#if isEditMode}
+		<AttendanceCheckboxes
+			{formData}
+			{onUpdate}
+			{eventId}
+			{savedAccess}
+			showErrors={!!validationErrors.checkboxes}
+		/>
 	{/if}
 
 	<AdminWarningList

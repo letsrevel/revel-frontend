@@ -1,5 +1,6 @@
 import * as m from '$lib/paraglide/messages.js';
 import { isValidMapEmbedInput } from '$lib/utils/maps';
+import { checkboxesValid, type CheckboxRow } from './checkbox-draft';
 
 /** Validate the Details step: a city is required and a map embed must be well formed (#1367). */
 export function validateDetailsFields(
@@ -7,6 +8,7 @@ export function validateDetailsFields(
 		venue_id?: string | null;
 		city_id?: string | number | null;
 		location_maps_embed?: string | null;
+		checkbox_rows?: CheckboxRow[];
 	},
 	initialMapsEmbed?: string | null
 ): Record<string, string> {
@@ -16,6 +18,9 @@ export function validateDetailsFields(
 	}
 	const embedError = validateMapsEmbedField(formData, initialMapsEmbed);
 	if (embedError) errors.location_maps_embed = embedError;
+	if (formData.checkbox_rows && !checkboxesValid(formData.checkbox_rows)) {
+		errors.checkboxes = m['eventWizard.error_fixValidation']();
+	}
 	return errors;
 }
 

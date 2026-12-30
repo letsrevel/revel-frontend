@@ -9,6 +9,7 @@ import { goto, invalidate } from '$app/navigation';
 import { refusalMessage, type EventSave, type EventSaveContext } from './event-save.svelte';
 import type { EditorFormData } from './types';
 import { buildEditorSections } from './sections';
+import { newCheckboxRow } from '../checkbox-draft';
 import { FaqDraft } from '$lib/components/faq/faq-draft.svelte';
 
 const sdk = vi.hoisted(() => ({
@@ -73,6 +74,7 @@ function makeCtx(): EventSaveContext {
 			inform: vi.fn().mockResolvedValue(undefined)
 		},
 		captureBaseline: vi.fn(),
+		onEventStored: vi.fn(),
 		handleTabChange: vi.fn(),
 		onImageStepSaved: (step, sent) => {
 			if (step === 'deleteLogo') ctx.deleteLogo = false;
@@ -692,5 +694,38 @@ describe('event save: refused fields are shown at their inputs (be#1996)', () =>
 		expect(ctx.validationErrors).toEqual({});
 		expect(ctx.errorMessage).toBe('Too strict.');
 		expect(ctx.handleTabChange).not.toHaveBeenCalled();
+	});
+});
+
+describe('event save: checkboxes (#1610)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		associations.saveResourceAssociations.mockResolvedValue(undefined);
+		associations.saveTagAssociations.mockResolvedValue([]);
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue({ data: {}, error: undefined });
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue({ data: {}, error: undefined });
+	});
+
+	it('blocks the save on an invalid row and marks the Attendance section', async () => {
+		const ctx = makeCtx();
+		ctx.formData.checkbox_rows = [newCheckboxRow(' ')];
+		await mountSave(ctx).handleSave(false);
+
+		expect(sdk.eventadmincoreUpdateEvent).not.toHaveBeenCalled();
+		const marked = buildEditorSections(ctx.validationErrors).filter((s) => s.hasError);
+		expect(marked.map((s) => s.id)).toEqual(['section-attendance']);
+	});
+
+	it('sends the list and takes the sent rows as the saved state', async () => {
+		const ctx = makeCtx();
+		ctx.formData.checkbox_rows = [newCheckboxRow('Rules')];
+		await mountSave(ctx).handleSave(false);
+
+		expect(sdk.eventadmincoreUpdateEvent.mock.calls[0][0].body.checkboxes).toEqual([
+			{ text: 'Rules', required: true }
+		]);
+		expect(vi.mocked(ctx.captureBaseline).mock.calls[0][0]?.checkbox_rows).toEqual(
+			ctx.formData.checkbox_rows
+		);
 	});
 });

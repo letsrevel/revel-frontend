@@ -9,6 +9,7 @@ import AttendeesPage from './+page.svelte';
 import {
 	eventadminrsvpsCreateRsvp,
 	eventadminrsvpsDeleteRsvp,
+	eventadminrsvpsGetRsvp,
 	eventadminrsvpsListRsvps,
 	eventadminrsvpsUpdateRsvp
 } from '$lib/api/generated/sdk.gen';
@@ -17,6 +18,7 @@ vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
 	eventadminrsvpsCreateRsvp: vi.fn(),
 	eventadminrsvpsDeleteRsvp: vi.fn(),
+	eventadminrsvpsGetRsvp: vi.fn(),
 	eventadminrsvpsListRsvps: vi.fn(),
 	eventadminrsvpsUpdateRsvp: vi.fn()
 }));
@@ -297,5 +299,30 @@ describe('admin attendees page: refreshed data', () => {
 		const radios = within(dialog).getAllByRole<HTMLInputElement>('radio');
 		expect(radios.map((radio) => radio.value)).toEqual(['yes', 'maybe', 'no']);
 		expect(radios[0]).toBeChecked();
+	});
+});
+
+describe('admin attendees page: stored checkbox answers', () => {
+	it('reads the RSVP of the row and shows its answers', async () => {
+		vi.mocked(eventadminrsvpsGetRsvp).mockResolvedValue({
+			data: {
+				checkbox_answers: [
+					{ scope: 'event', text: 'House rules.', required: true, accepted: true }
+				],
+				checkbox_answered_at: '2026-12-01T10:00:00Z'
+			}
+		} as never);
+		const { user } = renderPage(
+			pageData({ rsvps: [{ ...rsvp('r1', 'yes', 'Alex'), has_checkbox_answers: true }] })
+		);
+
+		const [open] = screen.getAllByRole('button', { name: 'Checkbox answers of Alex Doe' });
+		await user.click(open);
+
+		const dialog = await screen.findByRole('dialog', { name: 'Checkbox answers of Alex Doe' });
+		expect(await within(dialog).findByText('House rules.')).toBeInTheDocument();
+		expect(eventadminrsvpsGetRsvp).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ path: { event_id: 'evt-1', rsvp_id: 'r1' } })
+		);
 	});
 });

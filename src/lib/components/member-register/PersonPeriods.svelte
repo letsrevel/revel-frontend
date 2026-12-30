@@ -5,7 +5,9 @@
 	import type { MembershipRecordSchema } from '$lib/api/generated/types.gen';
 	import { Button } from '$lib/components/ui/button';
 	import SectionHeader from '$lib/components/common/SectionHeader.svelte';
-	import { formatDate } from '$lib/utils/date';
+	import StoredCheckboxAnswersDialog from '$lib/components/common/StoredCheckboxAnswersDialog.svelte';
+	import { formatDate, formatDateTime } from '$lib/utils/date';
+	import { loadRecordAnswers } from '$lib/utils/stored-checkbox-answers';
 	import { listMergedInto, listPersonPeriods, memberRegisterKeys } from '$lib/member-register/api';
 	import { kindLabel } from '$lib/member-register/badges';
 	import RegisterBadges from './RegisterBadges.svelte';
@@ -49,6 +51,15 @@
 		return [...rows].sort((a, b) => Date.parse(b.valid_from) - Date.parse(a.valid_from));
 	});
 
+	// Only a temporary (day) membership comes from a ticket, so only it can hold
+	// checkbox answers. The rows carry no flag: the answer list can be empty.
+	let answersFor = $state<MembershipRecordSchema | null>(null);
+
+	/** Tells two periods apart in the button name; the start has its time. */
+	function periodName(period: MembershipRecordSchema): string {
+		return `${period.tier_name || '-'}, ${formatDateTime(period.valid_from)}`;
+	}
+
 	function range(period: MembershipRecordSchema): string {
 		return period.valid_until
 			? m['memberPeople.sheet.periodRange']({
@@ -86,6 +97,17 @@
 					</p>
 					<p class="text-sm">{range(period)}</p>
 					<RegisterBadges record={period} />
+					{#if period.kind === 'temporary' && period.id}
+						<Button
+							variant="outline"
+							size="sm"
+							data-testid="person-period-answers"
+							aria-label={m['checkboxes.answersOpenFor']({ name: periodName(period) })}
+							onclick={() => (answersFor = period)}
+						>
+							{m['checkboxes.answersTitle']()}
+						</Button>
+					{/if}
 					{#if period.merged_into_id && period.id !== record.id && onOpenRecord}
 						<Button
 							variant="outline"
@@ -101,3 +123,13 @@
 		</ul>
 	{/if}
 </section>
+
+{#if answersFor?.id}
+	{@const recordId = answersFor.id}
+	<StoredCheckboxAnswersDialog
+		name={answersFor.full_name}
+		queryKey={memberRegisterKeys.recordAnswers(slug, recordId)}
+		load={() => loadRecordAnswers({ slug, recordId, accessToken })}
+		onClose={() => (answersFor = null)}
+	/>
+{/if}

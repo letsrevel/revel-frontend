@@ -42,6 +42,8 @@
 	import { acceptsNewYes } from '$lib/utils/rsvp-availability';
 	import EditRsvpDialog from '$lib/components/attendees/EditRsvpDialog.svelte';
 	import CreateRsvpDialog from '$lib/components/attendees/CreateRsvpDialog.svelte';
+	import StoredCheckboxAnswersDialog from '$lib/components/common/StoredCheckboxAnswersDialog.svelte';
+	import { loadRsvpAnswers } from '$lib/utils/stored-checkbox-answers';
 	import type {
 		BlacklistCreateSchema,
 		RsvpDetailSchema,
@@ -69,6 +71,9 @@
 	// Delete confirmation state
 	let deletingRsvp = $state<RsvpDetailSchema | null>(null);
 	let showDeleteDialog = $state(false);
+
+	// The RSVP whose stored checkbox answers are open
+	let rsvpForAnswers = $state<RsvpDetailSchema | null>(null);
 
 	// Make member modal state
 	let showMakeMemberModal = $state(false);
@@ -534,6 +539,7 @@
 			onEdit={openEditModal}
 			onDelete={openDeleteDialog}
 			onBlacklist={openBlacklistDialog}
+			onShowAnswers={(rsvp) => (rsvpForAnswers = rsvp)}
 		/>
 
 		<AttendeeCardList
@@ -544,6 +550,7 @@
 			onEdit={openEditModal}
 			onDelete={openDeleteDialog}
 			onBlacklist={openBlacklistDialog}
+			onShowAnswers={(rsvp) => (rsvpForAnswers = rsvp)}
 		/>
 
 		<!-- Pagination -->
@@ -592,6 +599,17 @@
 	onSubmit={submitRsvpUpdate}
 	onCancel={closeEditModal}
 />
+
+<!-- Stored checkbox answers (read-only) -->
+{#if rsvpForAnswers}
+	{@const rsvpId = rsvpForAnswers.id}
+	<StoredCheckboxAnswersDialog
+		name={staffViewDisplayName(rsvpForAnswers.user)}
+		queryKey={['event-admin', data.event.id, 'rsvp-checkbox-answers', rsvpId]}
+		load={() => loadRsvpAnswers({ eventId: data.event.id, id: rsvpId, accessToken })}
+		onClose={() => (rsvpForAnswers = null)}
+	/>
+{/if}
 
 <!-- Delete Confirmation Dialog -->
 <ConfirmDialog

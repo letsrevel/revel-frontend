@@ -21,6 +21,7 @@ import {
 import type {
 	MemberInvitationSchema,
 	MembershipRecordCreateSchema,
+	MembershipRecordDetailSchema,
 	MembershipRecordSchema,
 	OrgUserLookupSchema,
 	PaginatedResponseSchemaMemberInvitationSchema,
@@ -104,6 +105,9 @@ export const memberRegisterKeys = {
 	total: (slug: string) => ['organization', slug, 'member-register', 'total'] as const,
 	periods: (slug: string, userId: string) =>
 		['organization', slug, 'member-register', 'periods', userId] as const,
+	/** The stored checkbox answers of one entry (read with the single GET). */
+	recordAnswers: (slug: string, recordId: string) =>
+		['organization', slug, 'member-register', 'record-answers', recordId] as const,
 	/** Entries absorbed into one (account-less) survivor. */
 	mergedInto: (slug: string, recordId: string) =>
 		['organization', slug, 'member-register', 'merged-into', recordId] as const,
@@ -397,7 +401,7 @@ export async function getRecord(
 	slug: string,
 	accessToken: string | null | undefined,
 	recordId: string
-): Promise<MembershipRecordSchema> {
+): Promise<MembershipRecordDetailSchema> {
 	const res = await organizationadminmemberregisterGetMemberRegisterRecord({
 		path: { slug, record_id: recordId },
 		headers: authHeaders(accessToken)

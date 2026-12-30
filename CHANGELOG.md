@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Checkboxes on events and ticket types**: organizers can add up to three checkboxes to an event and to each ticket type, for example to accept house rules. (#1610)
+  - Each checkbox has a formatted text and can be required or optional.
+  - Organizers can edit, reorder and remove the checkboxes.
+  - The event editor, the ticket type form, the recurring event wizard and the series template have them.
+  - Buyers with and without an account answer them at checkout.
+  - On an event without tickets, people answer them when they say yes.
+  - Buyers of a series pass answer the checkboxes of all its upcoming events and ticket types in one list.
+  - The checkboxes always start unticked.
+  - Links in a text open in a new tab.
+  - If the organizer changes a text during a checkout, the new text shows unticked and the cart stays.
+  - An event with a required checkbox cannot be on sale on Eventbrite, and the editor warns before a save stops a live sale there.
+  - Staff can read the stored answers of a ticket, an RSVP and a day membership, with the texts as the person saw them.
+
+### Changed
+- A "yes" to an event without tickets now shows as "You're attending" only after the server accepted it. (#1610)
+
+### Fixed
+- A refused "yes" to an event without tickets now always shows the reason. (#1610)
+  - The dialog and the note stay open, unless the person can no longer attend the event.
+- After a step back from the payment page, the event page now shows the pending ticket without a reload. (#1610)
+- In the RSVP dialog for guests, a click on an answer is no longer lost when the email field is empty or wrong. (#1610)
+- A link in a formatted text now keeps its full contrast when the mouse is on it. (#1610)
+- The "Log in" link in the guest checkout and in the RSVP dialog for guests is now underlined. (#1610)
+
 ## [2.70.0] - 2026-12-29
 
 ### Added

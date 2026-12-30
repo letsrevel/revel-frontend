@@ -4,6 +4,7 @@ import type {
 	OrganizationRetrieveSchema
 } from '$lib/api/generated/types.gen';
 import { toDateTimeLocal } from '$lib/utils/datetime';
+import { checkboxRowsFrom } from '../checkbox-draft';
 import type { EditorFormData } from './types';
 
 /** The editor's form state as first loaded: from the event, else the create defaults. */
@@ -64,6 +65,8 @@ export function initialEditorFormData({
 		organization_logo: organization.logo || undefined,
 		organization_cover_art: organization.cover_art || undefined,
 		location_maps_url: existingEvent?.location_maps_url || null,
-		location_maps_embed: existingEvent?.location_maps_embed || null
+		location_maps_embed: existingEvent?.location_maps_embed || null,
+		// Undefined on create (and when the event carries no list): the payload omits it.
+		checkbox_rows: existingEvent?.checkboxes && checkboxRowsFrom(existingEvent.checkboxes)
 	};
 }

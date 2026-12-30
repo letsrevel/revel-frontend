@@ -34,6 +34,7 @@ const MESSAGES: Record<IntegrationErrorCode, (args: Args) => string> = {
 	tier_variable_price: () => m['integrations.error.tier_variable_price'](),
 	tier_members_only: () => m['integrations.error.tier_members_only'](),
 	tier_grants_membership: (a) => m['integrations.error.tier_grants_membership'](a),
+	tier_required_checkbox: (a) => m['integrations.error.tier_required_checkbox'](a),
 	tier_purchase_restricted: (a) => m['integrations.error.tier_purchase_restricted'](a),
 	tier_seated: () => m['integrations.error.tier_seated'](),
 	tier_group: () => m['groupTickets.integrations.tierGroup'](),
@@ -53,6 +54,7 @@ const MESSAGES: Record<IntegrationErrorCode, (args: Args) => string> = {
 	event_closed: (a) => m['integrations.error.event_closed'](a),
 	event_cancelled: (a) => m['integrations.error.event_cancelled'](a),
 	event_questionnaire: (a) => m['integrations.error.event_questionnaire'](a),
+	event_required_checkbox: (a) => m['integrations.error.event_required_checkbox'](a),
 	sale_stopped: (a) => m['integrations.error.sale_stopped'](a),
 	sale_stop_failed: (a) => m['integrations.error.sale_stop_failed'](a)
 };
