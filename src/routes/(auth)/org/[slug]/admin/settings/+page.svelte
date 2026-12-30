@@ -136,15 +136,18 @@
 		selectedCity = city;
 	}
 
-	// Process all child component changes when form is submitted
-	// Resolves to false when the tags are not saved.
-	async function processChildChanges(): Promise<boolean> {
-		// Tags first: a stored image reloads the page, which would cut off the tag requests.
-		// Hold the image save of this organization: the page can show another one after the wait.
+	// Prepare the save of the tags and images of the organization on the page now. Call it at
+	// the submit: the page can show another organization before the form answer arrives.
+	// The save resolves to false when the tags are not saved.
+	function prepareChildSave(): () => Promise<boolean> {
+		const saveTags = saveTagChanges;
 		const saveImages = saveImageChanges;
-		const tagsSaved = (await saveTagChanges?.()) ?? true;
-		await saveImages?.();
-		return tagsSaved;
+		return async () => {
+			// Tags first: a stored image reloads the page, which would cut off the tag requests.
+			const tagsSaved = (await saveTags?.()) ?? true;
+			await saveImages?.();
+			return tagsSaved;
+		};
 	}
 </script>
 
@@ -317,9 +320,10 @@
 		method="POST"
 		use:enhance={() => {
 			isSubmitting = true;
+			const saveChildChanges = prepareChildSave();
 			return async ({ update }) => {
 				// Process image and tag changes
-				tagSaveFailed = !(await processChildChanges());
+				tagSaveFailed = !(await saveChildChanges());
 
 				// Submit form data (description, address, city, visibility)
 				await update();

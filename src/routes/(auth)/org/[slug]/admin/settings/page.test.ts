@@ -463,6 +463,24 @@ describe('org settings: tags of the right organization, before the images', () =
 		);
 	});
 
+	it('saves the tags and images of the submit when the page changes before the form answer', async () => {
+		const user = userEvent.setup();
+		const { load } = mount({ ...A, tags: [], logo: '/a.png' });
+		await user.click(screen.getAllByRole('button', { name: /remove/i })[0]);
+		await user.type(screen.getByLabelText('Tags'), 'mine{Enter}');
+		const afterAnswer = forms.submit?.() as AfterSubmit;
+		await load({ ...B, tags: ['theirs'] });
+		await afterAnswer({ update: vi.fn().mockResolvedValue(undefined) });
+
+		expect(addTags).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ path: { slug: 'a' }, body: { tags: ['mine'] } })
+		);
+		expect(removeTags).not.toHaveBeenCalled();
+		expect(deleteLogo).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ path: { slug: 'a' } })
+		);
+	});
+
 	it('drops an unsaved image change when the page shows another organization', async () => {
 		const user = userEvent.setup();
 		const { load, submit } = mount({ ...A, tags: [], logo: '/a.png' });
