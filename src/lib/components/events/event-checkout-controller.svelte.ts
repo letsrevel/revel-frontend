@@ -11,6 +11,7 @@ import {
 	type EventTicketSchemaActual,
 	type UserEventStatus
 } from '$lib/utils/eligibility';
+import { reloadPage } from '$lib/utils/reload-page';
 import { isTemporaryFailureInBrowser } from '$lib/utils/temporary-failure';
 import * as m from '$lib/paraglide/messages.js';
 import { toast } from 'svelte-sonner';
@@ -62,7 +63,7 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 	const { eventId, queryClient, getUserTickets, setUserStatus, setShowMyTicketModal } = deps;
 
 	/** The new status, or `null` when the request failed. */
-	async function fetchUserStatus(): Promise<UserEventStatus | null> {
+	async function fetchUserStatus(onNotFound?: () => void): Promise<UserEventStatus | null> {
 		try {
 			const response = await eventpublicattendanceGetMyEventStatus({
 				path: { event_id: eventId },
@@ -72,11 +73,9 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 				setUserStatus(response.data);
 				return response.data;
 			}
-			// The page shows this event, so a 404 is no refusal: this call could not see it,
-			// for example without the invitation link.
-			if (!isTemporaryFailureInBrowser(response) && response.response?.status !== 404) {
-				deps.onStatusRefused?.();
-			}
+			// The page shows this event, so a 404 is no refusal: this call could not see it.
+			if (response.response?.status === 404) onNotFound?.();
+			else if (!isTemporaryFailureInBrowser(response)) deps.onStatusRefused?.();
 		} catch (err) {
 			console.error('Failed to refresh user status:', err);
 		}
@@ -88,6 +87,14 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 	 */
 	async function refreshUserStatus() {
 		await fetchUserStatus();
+	}
+
+	/**
+	 * The person tries again after the status failed on load. On a 404 only the server can
+	 * tell why: it has the invitation cookie, and it knows if the event is gone.
+	 */
+	async function retryUserStatus(): Promise<void> {
+		await fetchUserStatus(reloadPage);
 	}
 
 	/**
@@ -198,6 +205,7 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 
 	return {
 		refreshUserStatus,
+		retryUserStatus,
 		refreshHasTickets,
 		refreshAndRelease,
 		resumePaymentMutation,

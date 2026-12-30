@@ -259,6 +259,7 @@
 	// Ticket checkout controller — pending-ticket resume/cancel only (purchasing is the cart below).
 	const {
 		refreshUserStatus,
+		retryUserStatus,
 		refreshHasTickets,
 		refreshAndRelease,
 		resumePaymentMutation,
@@ -476,7 +477,7 @@
 		isResumingPayment={resumePaymentMutation.isPending}
 		onGuestRsvpClick={openGuestRsvpDialog}
 		{statusUnknown}
-		onRetryStatus={refreshUserStatus}
+		onRetryStatus={retryUserStatus}
 		onInvitationRequestSuccess={refreshUserStatus}
 		onWhitelistRequestSuccess={refreshUserStatus}
 	/>

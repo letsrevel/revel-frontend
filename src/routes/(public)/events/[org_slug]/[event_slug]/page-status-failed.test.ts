@@ -25,6 +25,8 @@ vi.mock('$lib/api', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api')>()),
 	...api
 }));
+const reloadPage = vi.hoisted(() => vi.fn());
+vi.mock('$lib/utils/reload-page', () => ({ reloadPage }));
 vi.mock('$lib/server/logger', () => ({
 	log: { warning: vi.fn(), error: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
@@ -212,8 +214,7 @@ describe('event page: the status request failed', () => {
 	});
 
 	// 401: in the browser it says only that the page has no usable token yet.
-	// 404: the page shows the event, so only this call could not see it.
-	it.each([...FAILURES, ['401', answer(401)] as const, ['404', answer(404)] as const])(
+	it.each([...FAILURES, ['401', answer(401)] as const])(
 		'keeps the message after a retry that fails: %s',
 		async (_name, failure) => {
 			await visit(noAnswer, true);
@@ -225,8 +226,20 @@ describe('event page: the status request failed', () => {
 			);
 			await waitFor(() => expect(failedTexts()).toHaveLength(2));
 			expectNothingOffered();
+			expect(reloadPage).not.toHaveBeenCalled();
 		}
 	);
+
+	// Only the server can tell why: it has the invitation cookie, and it knows if the event is gone.
+	it('a retry that gets a 404 loads the page again, and offers nothing', async () => {
+		await visit(noAnswer, true);
+		expect(reloadPage).not.toHaveBeenCalled();
+		api.eventpublicattendanceGetMyEventStatus.mockResolvedValue(answer(404));
+		await userEvent.click(retryButtons()[0]);
+
+		await waitFor(() => expect(reloadPage).toHaveBeenCalledTimes(1));
+		expectNothingOffered();
+	});
 
 	it('a retry that is refused (403) ends the temporary error', async () => {
 		await visit(noAnswer, true);
