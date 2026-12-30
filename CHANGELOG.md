@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The tag filter finds all dates of the series, also the dates that are created later.
   - The event pages do not show the tags of the series yet.
   - If the tags cannot be saved, the series is still created and a message tells the organizer.
+  - The wizard shows the tag input only to people who can edit event series.
 - **Tag spelling in the event editor**: after a save, each tag shows the spelling that is stored, without a reload. (#1325)
 - **Tags in the organization settings**: unsaved tag changes stay when the page data reloads, and two quick saves do not send the same tag twice. (#1326)
   - If the tags cannot be saved, the page tells the organizer, keeps the changes, and still saves the other settings.

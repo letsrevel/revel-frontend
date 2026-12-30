@@ -139,8 +139,10 @@
 	// Process all child component changes when form is submitted
 	// Resolves to false when the tags are not saved.
 	async function processChildChanges(): Promise<boolean> {
+		// Tags first: a stored image reloads the page, which would cut off the tag requests.
+		const tagsSaved = (await saveTagChanges?.()) ?? true;
 		await saveImageChanges?.();
-		return (await saveTagChanges?.()) ?? true;
+		return tagsSaved;
 	}
 </script>
 
@@ -376,12 +378,14 @@
 			/>
 
 			<!-- Tags -->
-			<OrgTagManager
-				slug={data.organization.slug}
-				{accessToken}
-				initialTags={data.organization.tags || []}
-				onRegisterSave={(fn) => (saveTagChanges = fn)}
-			/>
+			{#key data.organization.slug}
+				<OrgTagManager
+					slug={data.organization.slug}
+					{accessToken}
+					initialTags={data.organization.tags || []}
+					onRegisterSave={(fn) => (saveTagChanges = fn)}
+				/>
+			{/key}
 		</section>
 
 		<!-- Social Media Links -->

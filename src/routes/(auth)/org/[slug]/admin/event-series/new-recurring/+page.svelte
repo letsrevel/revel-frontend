@@ -58,5 +58,6 @@
 		userCity={data.userCity}
 		orgCity={data.orgCity}
 		questionnaires={data.questionnaires}
+		canEditEventSeries={data.canEditEventSeries}
 	/>
 </div>

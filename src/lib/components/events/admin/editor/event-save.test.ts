@@ -788,5 +788,7 @@ describe('event save: tag chips show the stored casing (#1325)', () => {
 		await mountSave(ctx).handleSave(false);
 
 		expect(ctx.formData.tags).toBeUndefined();
+		expect(ctx.errorMessage).toBeNull();
+		expect(ctx.captureBaseline).toHaveBeenCalledOnce();
 	});
 });

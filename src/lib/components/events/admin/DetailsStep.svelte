@@ -61,6 +61,7 @@
 		validationErrors?: Record<string, string>;
 		/** Map embed as last saved (see LocationSection). */
 		savedMapsEmbed?: string | null;
+		showTags?: boolean;
 		onCitySelect?: (city: CitySchema | null) => void;
 		onVenueSelect?: (venue: VenueDetailSchema | null) => void;
 		onUpdate: (
@@ -94,6 +95,7 @@
 		selectedVenue = null,
 		validationErrors = {},
 		savedMapsEmbed,
+		showTags = true,
 		onCitySelect = () => {
 			/* noop */
 		},
@@ -443,14 +445,16 @@
 				{/if}
 
 				<!-- Tags -->
-				<DetailsStepTagsInput
-					tags={formData.tags ?? []}
-					bind:tagInput
-					bind:tagSuggestions
-					bind:showSuggestions
-					bind:selectedSuggestionIndex
-					{onUpdate}
-				/>
+				{#if showTags}
+					<DetailsStepTagsInput
+						tags={formData.tags ?? []}
+						bind:tagInput
+						bind:tagSuggestions
+						bind:showSuggestions
+						bind:selectedSuggestionIndex
+						{onUpdate}
+					/>
+				{/if}
 			</div>
 		{/if}
 	</div>

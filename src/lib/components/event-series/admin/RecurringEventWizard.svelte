@@ -53,9 +53,17 @@
 		userCity: CitySchema | null;
 		orgCity: CitySchema | null;
 		questionnaires?: OrganizationQuestionnaireInListSchema[];
+		/** The tags are saved on the series, which needs this permission. Without it, there is no tag input. */
+		canEditEventSeries: boolean;
 	}
 
-	const { organization, userCity, orgCity, questionnaires = [] }: Props = $props();
+	const {
+		organization,
+		userCity,
+		orgCity,
+		questionnaires = [],
+		canEditEventSeries
+	}: Props = $props();
 
 	type Step = 'event' | 'recurrence';
 	let currentStep = $state<Step>('event');
@@ -509,6 +517,7 @@
 			<DetailsStep
 				{formData}
 				savedMapsEmbed={null}
+				showTags={canEditEventSeries}
 				{questionnaires}
 				organizationSlug={organization.slug}
 				{selectedCity}

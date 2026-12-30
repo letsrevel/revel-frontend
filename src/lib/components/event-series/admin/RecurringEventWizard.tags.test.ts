@@ -31,8 +31,8 @@ beforeEach(() => {
 	sdk.addTags.mockResolvedValue({ data: [] });
 });
 
-/** Fills the event step, adds the tags and goes to the recurrence step. */
-async function fillWizard(tags: string[]): Promise<HTMLElement> {
+/** Fills the event step, opens the advanced section. */
+async function openWizard(canEditEventSeries: boolean): Promise<void> {
 	render(QueryClientTestWrapper, {
 		props: {
 			client: new QueryClient({ defaultOptions: { mutations: { retry: false } } }),
@@ -40,7 +40,8 @@ async function fillWizard(tags: string[]): Promise<HTMLElement> {
 			componentProps: {
 				organization: { id: 'o1', slug: 'acme', name: 'Acme' } as OrganizationRetrieveSchema,
 				userCity: null,
-				orgCity: { id: 1, name: 'Vienna' } as CitySchema
+				orgCity: { id: 1, name: 'Vienna' } as CitySchema,
+				canEditEventSeries
 			}
 		}
 	});
@@ -50,13 +51,22 @@ async function fillWizard(tags: string[]): Promise<HTMLElement> {
 	await fill(/^Start Date/, '2030-06-01T18:00');
 	await fill(/^End Date/, '2030-06-01T22:00');
 	await fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
+}
+
+async function toCreateButton(): Promise<HTMLElement> {
+	await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+	return screen.findByRole('button', { name: 'Create series' });
+}
+
+/** Fills the event step, adds the tags and goes to the recurrence step. */
+async function fillWizard(tags: string[]): Promise<HTMLElement> {
+	await openWizard(true);
 	const input = screen.getByRole('combobox', { name: 'Tags' });
 	for (const tag of tags) {
 		await fireEvent.input(input, { target: { value: tag } });
 		await fireEvent.keyDown(input, { key: 'Enter' });
 	}
-	await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-	return screen.findByRole('button', { name: 'Create series' });
+	return toCreateButton();
 }
 
 const SERIES_URL = expect.stringContaining('series-9');
@@ -87,6 +97,17 @@ describe('RecurringEventWizard: tags (#1324)', () => {
 		await fireEvent.click(await fillWizard([]));
 
 		await waitFor(() => expect(goto).toHaveBeenCalledOnce());
+		expect(sdk.addTags).not.toHaveBeenCalled();
+		expect(toast.error).not.toHaveBeenCalled();
+	});
+
+	it('has no tag input and sends no tag request without the series permission', async () => {
+		await openWizard(false);
+		expect(screen.queryByRole('combobox', { name: 'Tags' })).not.toBeInTheDocument();
+		await fireEvent.click(await toCreateButton());
+
+		await waitFor(() => expect(goto).toHaveBeenCalledOnce());
+		expect(sdk.create).toHaveBeenCalledOnce();
 		expect(sdk.addTags).not.toHaveBeenCalled();
 		expect(toast.error).not.toHaveBeenCalled();
 	});

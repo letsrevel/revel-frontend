@@ -22,7 +22,7 @@ import { orgVisibilityBody } from '$lib/utils/org-visibility-error';
 import { dedupeTags } from '$lib/utils/tags';
 
 /**
- * Series requests that can make an event live (#1470). Each one wraps the call in
+ * Series requests. Those that can make an event live (#1470) wrap the call in
  * `withOrgVisibility`: on `org_visibility_too_low` the organizer picks a
  * visibility and the same request is sent again with `org_visibility`.
  * `OrgVisibilityCancelled` means the organizer dismissed the prompt; callers stay silent.

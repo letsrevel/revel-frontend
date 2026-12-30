@@ -37,24 +37,17 @@
 	// Counts every search start and every search end. An answer is stale when it differs.
 	let searchSeq = 0;
 
-	// The organization that `tags` and `savedTags` belong to.
-	let loadedSlug = untrack(() => slug);
+	// Fixed for this instance: the prop already reads as the next organization when a
+	// running save outlives the instance. The parent must key this component by slug.
+	const ownSlug = untrack(() => slug);
 	// The last save call. The next one starts after it.
 	let lastSave: Promise<boolean> | null = null;
 
-	// Sync when parent data changes. A reload keeps the unsaved edits; another
-	// organization (the page reuses this component) starts from its own tags.
+	// Sync when parent data changes. A reload keeps the unsaved edits.
 	$effect(() => {
-		const nextSlug = slug;
 		const next = [...initialTagsProp];
 		untrack(() => {
-			if (nextSlug === loadedSlug) {
-				tags = rebaseTags(savedTags, tags, next);
-			} else {
-				loadedSlug = nextSlug;
-				tags = next;
-				clearTagInput();
-			}
+			tags = rebaseTags(savedTags, tags, next);
 			savedTags = next;
 		});
 	});
@@ -125,22 +118,17 @@
 		const key = tagKey(cleaned);
 		const tagToAdd = tagSuggestions.find((s) => tagKey(s) === key) ?? cleaned;
 
-		if (!hasTag(tags, tagToAdd)) {
-			tags = [...tags, tagToAdd];
-		}
-		clearTagInput();
-	}
-
-	/**
-	 * Empty the input and end any search: a late answer must not reopen the list.
-	 */
-	function clearTagInput(): void {
+		// End any search: a late answer must not reopen the list.
 		if (tagSearchTimeout) {
 			clearTimeout(tagSearchTimeout);
 			tagSearchTimeout = null;
 		}
 		searchSeq++;
 		isLoadingTagSuggestions = false;
+
+		if (!hasTag(tags, tagToAdd)) {
+			tags = [...tags, tagToAdd];
+		}
 		tagInput = '';
 		tagSuggestions = [];
 		showTagSuggestions = false;
@@ -159,25 +147,18 @@
 	 * Calls run one after the other. Resolves to false when a change is not stored.
 	 */
 	function saveTagAssociations(): Promise<boolean> {
-		const slugAtCall = loadedSlug;
-		const { added, removed } = diffTags(savedTags, tags);
-		const hadChanges = added.length + removed.length > 0;
-		// A waiting call whose organization is gone cannot send its changes.
-		const run = (): Promise<boolean> =>
-			slugAtCall === loadedSlug ? sendTagChanges() : Promise.resolve(!hadChanges);
-		lastSave = lastSave ? lastSave.then(run) : run();
+		lastSave = lastSave ? lastSave.then(sendTagChanges) : sendTagChanges();
 		return lastSave;
 	}
 
 	/** Sends the changes that are unsaved now. Never rejects. */
 	async function sendTagChanges(): Promise<boolean> {
-		const target = loadedSlug;
 		const { added, removed } = diffTags(savedTags, tags);
 
 		if (added.length + removed.length > 0) {
 			if (!accessToken) return false;
 			const options = {
-				path: { slug: target },
+				path: { slug: ownSlug },
 				headers: { Authorization: `Bearer ${accessToken}` }
 			};
 
@@ -188,9 +169,7 @@
 						body: { tags: added }
 					});
 					if (response.error) return false;
-					if (target === loadedSlug) {
-						applySaved(dedupeTags([...savedTags, ...added]), response.data);
-					}
+					applySaved(dedupeTags([...savedTags, ...added]), response.data);
 				}
 
 				if (removed.length > 0) {
@@ -199,12 +178,10 @@
 						body: { tags: removed }
 					});
 					if (response.error) return false;
-					if (target === loadedSlug) {
-						applySaved(
-							savedTags.filter((tag) => !hasTag(removed, tag)),
-							response.data
-						);
-					}
+					applySaved(
+						savedTags.filter((tag) => !hasTag(removed, tag)),
+						response.data
+					);
 				}
 			} catch (error) {
 				console.error('Failed to save tags:', error);
@@ -213,7 +190,7 @@
 		}
 
 		// A case-only edit sent no request: show the casing the backend keeps.
-		if (target === loadedSlug) tags = keepStoredCasing(tags, savedTags);
+		tags = keepStoredCasing(tags, savedTags);
 		return true;
 	}
 

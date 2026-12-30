@@ -29,7 +29,7 @@ function renderIt(
 	accessToken: string | null = 'tok'
 ): {
 	save: () => Promise<boolean>;
-	load: (tags: string[], slug?: string) => Promise<void>;
+	load: (tags: string[]) => Promise<void>;
 } {
 	let save: (() => Promise<boolean>) | undefined;
 	const onRegisterSave = (fn: () => Promise<boolean>): void => {
@@ -43,7 +43,7 @@ function renderIt(
 			if (!save) throw new Error('save callback was not registered');
 			return save();
 		},
-		load: (tags, slug = 'org') => rerender({ slug, accessToken, initialTags: tags, onRegisterSave })
+		load: (tags) => rerender({ slug: 'org', accessToken, initialTags: tags, onRegisterSave })
 	};
 }
 
@@ -170,61 +170,6 @@ describe('OrgTagManager', () => {
 			expect(chips()).toEqual(['b']);
 			await save();
 			expect(removeTags).toHaveBeenCalledWith(expect.objectContaining({ body: { tags: ['a'] } }));
-		});
-	});
-
-	describe('organization change', () => {
-		it('drops the unsaved tags and input of the old organization', async () => {
-			const user = userEvent.setup();
-			const { save, load } = renderIt(['a']);
-			await user.type(input(), 'mine{Enter}');
-			await user.click(screen.getByRole('button', { name: 'Remove a tag' }));
-			await user.type(input(), 'half');
-			await load(['b'], 'other');
-			expect(chips()).toEqual(['b']);
-			expect(input().value).toBe('');
-			await save();
-			expect(addTags).not.toHaveBeenCalled();
-			expect(removeTags).not.toHaveBeenCalled();
-		});
-
-		it('finishes a running save for the old slug without writing into the new one', async () => {
-			const user = userEvent.setup();
-			const pendingAdd = deferred<{ data: { name: string }[] }>();
-			addTags.mockReturnValueOnce(pendingAdd.promise);
-			const { save, load } = renderIt(['a']);
-			await user.click(screen.getByRole('button', { name: 'Remove a tag' }));
-			await user.type(input(), 'mine{Enter}');
-			const saving = save();
-			await load(['b'], 'other');
-			pendingAdd.resolve({ data: [{ name: 'mine' }] });
-			await expect(saving).resolves.toBe(true);
-			expect(removeTags).toHaveBeenCalledWith(
-				expect.objectContaining({ path: { slug: 'org' }, body: { tags: ['a'] } })
-			);
-			expect(chips()).toEqual(['b']);
-
-			// Nothing from the old organization is unsaved in the new one.
-			await save();
-			expect(addTags).toHaveBeenCalledTimes(1);
-			expect(removeTags).toHaveBeenCalledTimes(1);
-		});
-
-		it('reports a waiting save as not stored and sends nothing for it', async () => {
-			const user = userEvent.setup();
-			const pendingAdd = deferred<Record<string, never>>();
-			addTags.mockReturnValueOnce(pendingAdd.promise);
-			const { save, load } = renderIt([]);
-			await user.type(input(), 'first{Enter}');
-			const first = save();
-			await user.type(input(), 'second{Enter}');
-			const waiting = save();
-			await load([], 'other');
-			await user.type(input(), 'theirs{Enter}');
-			pendingAdd.resolve({});
-			await expect(first).resolves.toBe(true);
-			await expect(waiting).resolves.toBe(false);
-			expect(addTags).toHaveBeenCalledTimes(1);
 		});
 	});
 

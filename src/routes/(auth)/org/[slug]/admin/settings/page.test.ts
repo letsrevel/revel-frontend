@@ -18,9 +18,13 @@ vi.mock('$app/forms', () => ({
 	}
 }));
 const addTags = vi.hoisted(() => vi.fn());
+const removeTags = vi.hoisted(() => vi.fn());
+const deleteLogo = vi.hoisted(() => vi.fn());
 vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
-	organizationadminmembersAddTags: addTags
+	organizationadminmembersAddTags: addTags,
+	organizationadminmembersRemoveTags: removeTags,
+	organizationadmincoreDeleteLogo: deleteLogo
 }));
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock('svelte-sonner', () => ({ toast: { error: toastError, success: vi.fn() } }));
@@ -310,5 +314,123 @@ describe('org settings: tag save failure', () => {
 		await submit();
 		expect(screen.getByText(banner)).toBeInTheDocument();
 		expect(toastError).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('org settings: tags of the right organization, before the images', () => {
+	function mount(org: Record<string, unknown>) {
+		addTags.mockReset().mockResolvedValue({});
+		removeTags.mockReset().mockResolvedValue({});
+		deleteLogo.mockReset().mockResolvedValue({});
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const props = (over: Record<string, unknown>) => ({
+			client,
+			component: Page,
+			componentProps: {
+				data: {
+					isOwner: false,
+					canEditOrganization: false,
+					organization: makeOrg(over),
+					membershipQuestionnaires: [],
+					warningCounts: COUNTS,
+					continueSetupHref: null
+				},
+				form: null
+			}
+		});
+		const { rerender } = render(QueryClientTestWrapper, { props: props(org) });
+		return {
+			load: (over: Record<string, unknown>) => rerender(props(over)),
+			submit: () =>
+				(forms.submit?.() as AfterSubmit)({ update: vi.fn().mockResolvedValue(undefined) })
+		};
+	}
+	const chip = (tag: string) => screen.queryByRole('button', { name: `Remove ${tag} tag` });
+	const A = { id: 'org-a', slug: 'a' };
+	const B = { id: 'org-b', slug: 'b' };
+
+	it('drops the unsaved tags when the page shows another organization', async () => {
+		const user = userEvent.setup();
+		const { load, submit } = mount({ ...A, tags: ['old'] });
+		await user.type(screen.getByLabelText('Tags'), 'mine{Enter}');
+		await load({ ...B, tags: ['theirs'] });
+
+		expect(chip('theirs')).toBeInTheDocument();
+		expect(chip('mine')).not.toBeInTheDocument();
+		expect(chip('old')).not.toBeInTheDocument();
+		await submit();
+		expect(addTags).not.toHaveBeenCalled();
+		expect(removeTags).not.toHaveBeenCalled();
+	});
+
+	it('finishes a running save for the old organization only', async () => {
+		const user = userEvent.setup();
+		const { load, submit } = mount({ ...A, tags: ['old'] });
+		let answer!: (value: unknown) => void;
+		addTags.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+		await user.click(screen.getByRole('button', { name: 'Remove old tag' }));
+		await user.type(screen.getByLabelText('Tags'), 'mine{Enter}');
+		const running = submit();
+		await load({ ...B, tags: ['old'] });
+		answer({ data: [{ name: 'old' }, { name: 'mine' }] });
+		await running;
+
+		expect(removeTags).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ path: { slug: 'a' }, body: { tags: ['old'] } })
+		);
+		expect(chip('old')).toBeInTheDocument();
+		await submit();
+		expect(addTags).toHaveBeenCalledOnce();
+		expect(removeTags).toHaveBeenCalledOnce();
+	});
+
+	it('does not remove a new tag after a switch to another organization and back during the save', async () => {
+		const user = userEvent.setup();
+		const { load, submit } = mount({ ...A, tags: [] });
+		let answer!: (value: unknown) => void;
+		addTags.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+		await user.type(screen.getByLabelText('Tags'), 'mine{Enter}');
+		const running = submit();
+		await load({ ...B, tags: [] });
+		await load({ ...A, tags: [] });
+		answer({ data: [{ name: 'mine' }] });
+		await running;
+		await load({ ...A, tags: ['mine'] });
+
+		expect(chip('mine')).toBeInTheDocument();
+		await submit();
+		expect(removeTags).not.toHaveBeenCalled();
+	});
+
+	it('sends a waiting save to the organization it belongs to', async () => {
+		const user = userEvent.setup();
+		const { load, submit } = mount({ ...A, tags: [] });
+		let answer!: (value: unknown) => void;
+		addTags.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+		await user.type(screen.getByLabelText('Tags'), 'first{Enter}');
+		const running = submit();
+		await user.type(screen.getByLabelText('Tags'), 'second{Enter}');
+		const waiting = submit();
+		await load({ ...B, tags: [] });
+		answer({});
+		await Promise.all([running, waiting]);
+
+		expect(addTags).toHaveBeenCalledTimes(2);
+		expect(addTags).toHaveBeenLastCalledWith(
+			expect.objectContaining({ path: { slug: 'a' }, body: { tags: ['second'] } })
+		);
+	});
+
+	it('saves the tags before the images', async () => {
+		const user = userEvent.setup();
+		const { submit } = mount({ ...A, tags: [], logo: '/logo.png' });
+		await user.click(screen.getAllByRole('button', { name: /remove/i })[0]);
+		await user.type(screen.getByLabelText('Tags'), 'mine{Enter}');
+		await submit();
+
+		expect(deleteLogo).toHaveBeenCalledOnce();
+		expect(addTags.mock.invocationCallOrder[0]).toBeLessThan(
+			deleteLogo.mock.invocationCallOrder[0]
+		);
 	});
 });
