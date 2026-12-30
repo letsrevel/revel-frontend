@@ -173,6 +173,7 @@
 	});
 </script>
 
+<!-- w-0 min-w-full: the scroll strip must not set the width of the form around it (#1623). -->
 <div
 	role="toolbar"
 	aria-label={m['markdownEditor.toolbarAriaLabel']()}
@@ -180,7 +181,7 @@
 	tabindex="-1"
 	bind:this={toolbarEl}
 	onkeydown={onKeydown}
-	class="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-md border border-border bg-muted p-1.5 md:flex-wrap md:overflow-visible"
+	class="flex w-0 min-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-md border border-border bg-muted p-1.5 md:flex-wrap md:overflow-visible"
 >
 	{#each commands as cmd, i (cmd.key)}
 		<button

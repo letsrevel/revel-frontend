@@ -64,7 +64,7 @@
 	</p>
 {/if}
 
-<div class="flex justify-between gap-2 border-t border-border pt-4">
+<div class="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
 	<div>
 		{#if isEditing}
 			<Button type="button" variant="destructive" onclick={handleDeleteClick} disabled={isPending}>
@@ -72,7 +72,7 @@
 			</Button>
 		{/if}
 	</div>
-	<div class="flex gap-2">
+	<div class="ml-auto flex flex-wrap justify-end gap-2">
 		<Button type="button" variant="outline" onclick={onClose} disabled={isPending}>
 			{m['tierForm.cancel']()}
 		</Button>

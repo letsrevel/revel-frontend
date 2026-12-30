@@ -39,7 +39,12 @@
 			<h3 id={headingId} class="font-bold">{m['verein.preset.card.title']()}</h3>
 			<p class="text-sm text-muted-foreground">{m['verein.preset.card.body']()}</p>
 			<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-				<Button type="button" variant="outline" onclick={() => (open = true)}>
+				<Button
+					type="button"
+					variant="outline"
+					class="h-auto min-h-11 whitespace-normal"
+					onclick={() => (open = true)}
+				>
 					{m['verein.preset.card.button']()}
 				</Button>
 				<a

@@ -144,7 +144,9 @@ test.describe('J8 member management @p1', () => {
 				timeout: 5_000
 			});
 			await expect(
-				manageModal.getByText(/lose access to every event in this organization/).first()
+				manageModal
+					.getByText(/can no longer RSVP or buy tickets for any event of this organization/)
+					.first()
 			).toBeVisible();
 			// This member holds a tier but pays nothing, so the panel must NOT
 			// claim a subscription is being cancelled (BE #805 / FE: the billing
