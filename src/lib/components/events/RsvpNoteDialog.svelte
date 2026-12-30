@@ -7,8 +7,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
-	import { Label } from '$lib/components/ui/label';
-	import { Textarea } from '$lib/components/ui/textarea';
+	import NoteField from '$lib/components/common/NoteField.svelte';
 	import { cn } from '$lib/utils/cn';
 	import type { CheckboxSchema, RsvpStatus } from '$lib/api/generated/types.gen';
 	import CheckboxFormFields from '$lib/components/common/CheckboxFormFields.svelte';
@@ -111,25 +110,13 @@
 				/>
 			{/if}
 			{#if showNote}
-				<div class="space-y-2">
-					<Label for="rsvp-note">{m['rsvpNoteDialog.noteLabel']()}</Label>
-					<Textarea
-						id="rsvp-note"
-						bind:value={note}
-						maxlength={MAX_NOTE_LENGTH}
-						rows={4}
-						disabled={isSubmitting}
-						placeholder={m['rsvpNoteDialog.notePlaceholder']()}
-						aria-describedby="rsvp-note-counter"
-					/>
-					<p
-						id="rsvp-note-counter"
-						class="text-right text-xs text-muted-foreground"
-						aria-live="polite"
-					>
-						{m['rsvpNoteDialog.counter']({ count: note.length, max: MAX_NOTE_LENGTH })}
-					</p>
-				</div>
+				<NoteField
+					bind:value={note}
+					id="rsvp-note"
+					maxLength={MAX_NOTE_LENGTH}
+					rows={4}
+					disabled={isSubmitting}
+				/>
 			{/if}
 		</div>
 

@@ -14,7 +14,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import { Textarea } from '$lib/components/ui/textarea';
+	import NoteField from '$lib/components/common/NoteField.svelte';
 	import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { UserPlus, CheckCircle2, AlertCircle } from '@lucide/svelte';
@@ -475,25 +475,13 @@
 
 					<!-- Optional note for the organizers -->
 					{#if acceptsNotes}
-						<div class="space-y-2">
-							<Label for="guest-rsvp-note">{m['rsvpNoteDialog.noteLabel']()}</Label>
-							<Textarea
-								id="guest-rsvp-note"
-								bind:value={note}
-								maxlength={500}
-								rows={3}
-								disabled={isSubmitting}
-								placeholder={m['rsvpNoteDialog.notePlaceholder']()}
-								aria-describedby="guest-rsvp-note-counter"
-							/>
-							<p
-								id="guest-rsvp-note-counter"
-								class="text-right text-xs text-muted-foreground"
-								aria-live="polite"
-							>
-								{m['rsvpNoteDialog.counter']({ count: note.length, max: 500 })}
-							</p>
-						</div>
+						<NoteField
+							bind:value={note}
+							id="guest-rsvp-note"
+							maxLength={500}
+							rows={3}
+							disabled={isSubmitting}
+						/>
 					{/if}
 
 					{#if turnstileSiteKey}
