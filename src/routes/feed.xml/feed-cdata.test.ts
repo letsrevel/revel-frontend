@@ -46,8 +46,8 @@ describe('feed.xml CDATA', () => {
 	});
 	// The route formats the date in the process timezone; derive the expected
 	// text the same way so the assertions hold under any TZ.
-	/* eslint-disable no-restricted-syntax -- mirrors the route's fixed en-US RSS date */
-	const DATE = new Date('2099-01-01T18:00:00Z').toLocaleDateString('en-US', {
+	/* eslint-disable no-restricted-syntax -- mirrors the route's fixed en-GB RSS date */
+	const DATE = new Date('2099-01-01T18:00:00Z').toLocaleDateString('en-GB', {
 		weekday: 'long',
 		year: 'numeric',
 		month: 'long',

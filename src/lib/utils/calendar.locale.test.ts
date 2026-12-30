@@ -77,7 +77,7 @@ describe('dashboard date helpers', () => {
 
 	it('formatAgendaDate uses a textual month', () => {
 		getLocale.mockReturnValue('en');
-		expect(formatAgendaDate('2026-10-30T12:00:00Z', 'UTC')).toBe('Fri, Oct 30');
+		expect(formatAgendaDate('2026-10-30T12:00:00Z', 'UTC')).toBe('Fri 30 Oct');
 		getLocale.mockReturnValue('fr');
 		expect(formatAgendaDate('2026-01-15T12:00:00Z', 'UTC')).toMatch(/janv/);
 	});

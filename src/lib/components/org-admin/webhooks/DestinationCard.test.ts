@@ -35,7 +35,7 @@ describe('DestinationCard', () => {
 		expect(screen.getByRole('heading', { name: 'Ops channel' })).toBeTruthy();
 		expect(screen.getByTestId('target-hint').textContent).toBe('discord.com/…9f2a');
 		expect(screen.getByText('Ticket sold, RSVP updated')).toBeTruthy();
-		expect(screen.getByText(/^Daily at 9:00\s?AM$/)).toBeTruthy();
+		expect(screen.getByText(/^Daily at 09:00$/)).toBeTruthy();
 		expect(screen.getByText('Active')).toBeTruthy();
 	});
 

@@ -1,4 +1,4 @@
-import { getDateLocale } from '$lib/utils/date';
+import { getNumberLocale } from '$lib/utils/date';
 
 /**
  * Currencies the platform supports (ISO 4217 codes).
@@ -57,7 +57,7 @@ function getDisplayNames(locale: string): Intl.DisplayNames | null {
  * in the active UI language. Falls back to the code when unavailable.
  * `locale` is for tests; production callers omit it.
  */
-export function currencyDisplayName(code: string, locale: string = getDateLocale()): string {
+export function currencyDisplayName(code: string, locale: string = getNumberLocale()): string {
 	try {
 		return getDisplayNames(locale)?.of(code) ?? code;
 	} catch {

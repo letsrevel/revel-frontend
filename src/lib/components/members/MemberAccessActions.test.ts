@@ -88,7 +88,7 @@ const pausedSubscribedMember = {
 // carries the notice instead of every ancestor whose textContent contains it.
 const PLAN_NOTICE =
 	'Their Annual subscription (€99.00 / year) is cancelled immediately and recurring billing stops. No refund is issued automatically.';
-const PERIOD_NOTICE = 'The current billing period runs to Dec 31, 2026.';
+const PERIOD_NOTICE = 'The current billing period runs to 31 Dec 2026.';
 /** Any cancellation sentence at all — all three variants contain this phrase. */
 const ANY_BILLING_SENTENCE = /recurring billing stops/;
 const PAUSE_NOTICE = 'No further payments are collected while their membership is paused.';

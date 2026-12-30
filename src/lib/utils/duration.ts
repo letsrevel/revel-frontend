@@ -9,7 +9,7 @@
  * see the spec at docs/superpowers/specs/2026-05-15-duration-input-design.md.
  */
 
-import { getDateLocale } from './date';
+import { getNumberLocale } from './date';
 export const UNITS = ['minutes', 'hours', 'days', 'weeks', 'months', 'years'] as const;
 export type Unit = (typeof UNITS)[number];
 
@@ -96,7 +96,7 @@ export function toDisplay(value: number, storageUnit: StorageUnit, unit: Unit): 
  */
 export function formatDurationMinutes(minutes: number): string {
 	const total = Math.max(0, Math.floor(minutes));
-	const locale = getDateLocale();
+	const locale = getNumberLocale();
 	const fmt = (n: number, unit: 'day' | 'hour' | 'minute'): string =>
 		new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short' }).format(n);
 	const days = Math.floor(total / 1_440);

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- In English, dates show the day before the month and use a 24-hour clock. (#1628)
+
 ### Fixed
 - **Failed requests**: a request that fails for a moment no longer looks like a refusal or an empty list. (#1622, #1592)
   - The organizer area shows a temporary error in place of "Access Denied" or "Organization not found".

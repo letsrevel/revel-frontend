@@ -45,8 +45,8 @@ describe('PersonStatusCell', () => {
 			...extra
 		});
 		const cases: [object, RegExp][] = [
-			[{}, /^Subscribed · renews Dec 1, 2026$/],
-			[{ cancel_at_period_end: true }, /^Subscription ends Dec 1, 2026$/],
+			[{}, /^Subscribed · renews 1 Dec 2026$/],
+			[{ cancel_at_period_end: true }, /^Subscription ends 1 Dec 2026$/],
 			[{ status: 'past_due' }, /past due/i],
 			[{ current_period_end: null }, /^Subscribed$/]
 		];

@@ -28,11 +28,25 @@ import { toDatetimeLocal } from '../../support/member-register';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** `formatDate` renders a SHORT textual month, e.g. "Aug 7, 2026" (en locale). */
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** `formatDate` renders a SHORT textual month, e.g. "7 Aug 2026" (en locale). */
+const MONTHS = [
+	'Jan',
+	'Feb',
+	'Mar',
+	'Apr',
+	'May',
+	'Jun',
+	'Jul',
+	'Aug',
+	'Sept',
+	'Oct',
+	'Nov',
+	'Dec'
+];
 
-function shortDate(date: Date): string {
-	return `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+/** A pattern, not a string: "7 Aug 2026" must not match "17 Aug 2026". */
+function shortDate(date: Date): RegExp {
+	return new RegExp(`(?<!\\d)${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`);
 }
 
 async function openDrawer(admin: Page, memberName: string) {

@@ -157,7 +157,7 @@ describe('ownership transfer page: status card', () => {
 	it('shows the completion date for an accepted transfer with completes_at', () => {
 		setup({ transfer: transfer({ status: 'accepted', completes_at: '2026-12-12T10:00:00Z' }) });
 		const card = screen.getByTestId('transfer-status-card');
-		expect(within(card).getByText(/The transfer completes on .*Dec.* 12, 2026/)).toBeTruthy();
+		expect(within(card).getByText(/The transfer completes on .*12 Dec.* 2026/)).toBeTruthy();
 		expect(within(card).queryByText(m['ownershipTransfer.legal.waiting']())).toBeNull();
 	});
 

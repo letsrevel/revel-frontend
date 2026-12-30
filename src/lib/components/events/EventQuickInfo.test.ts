@@ -53,7 +53,7 @@ describe('EventQuickInfo', () => {
 		// The start time element renders the start date.
 		const start = document.querySelector(`time[datetime="${mockEvent.start}"]`);
 		expect(start).not.toBeNull();
-		expect(start).toHaveTextContent(/Oct 2[4-6]/i); // date varies with the runner zone
+		expect(start).toHaveTextContent(/2[4-6] Oct/i); // date varies with the runner zone
 
 		// Check that location is rendered
 		expect(screen.getByText('San Francisco, USA')).toBeInTheDocument();
@@ -163,7 +163,7 @@ describe('EventQuickInfo', () => {
 		const { container } = render(EventQuickInfo, { props: { event: eventWithFutureDeadline } });
 
 		// Textual month, never a numeric one (no DD/MM vs MM/DD ambiguity)
-		expect(screen.getByText(/Oct 24, 2099/)).toBeInTheDocument();
+		expect(screen.getByText(/24 Oct 2099/)).toBeInTheDocument();
 		// The machine-readable instant rides on a <time datetime>
 		expect(container.querySelector('time[datetime="2099-10-24T19:00:00Z"]')).toBeInTheDocument();
 	});

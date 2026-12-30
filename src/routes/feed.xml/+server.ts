@@ -131,9 +131,9 @@ ${events
 		const eventDate = new Date(event.start);
 		const locationParts = [event.city?.name, event.city?.country].filter(Boolean);
 		const location = locationParts.join(', ');
-		/* eslint-disable no-restricted-syntax -- RSS server endpoint, no request locale; fixed en-US by design */
+		/* eslint-disable no-restricted-syntax -- RSS server endpoint, no request locale; fixed en-GB by design */
 		const eventDateFormatted = event.start
-			? eventDate.toLocaleDateString('en-US', {
+			? eventDate.toLocaleDateString('en-GB', {
 					weekday: 'long',
 					year: 'numeric',
 					month: 'long',

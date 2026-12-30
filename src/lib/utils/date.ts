@@ -2,50 +2,9 @@
  * Date and time formatting utilities for event display
  */
 
-import { getLocale } from '$lib/paraglide/runtime.js';
+import { getDateLocale } from './date-locale';
 
-/**
- * Maps the active Paraglide UI language to a BCP 47 date locale.
- *
- * Invariant: every mapped locale renders a *textual* month for the
- * `month: 'short'` skeletons used throughout this file (guarded by a test).
- *
- * pt deliberately maps to pt-BR, not pt-PT: pt-PT's CLDR data resolves the
- * short-month-with-day skeletons (MMMd → "d/MM", yMMMd → "dd/MM/y") to
- * *numeric* patterns — Portugal's editorial convention for medium-length
- * dates — so `formatEventDate` would render "sexta, 24/10" where every other
- * locale shows a month word. The language material is identical between the
- * two (same month/weekday names, same "de … de …" construction, same "às"
- * connector); pt-BR differs only in preferring textual medium dates
- * ("sex., 24 de out.") and three-letter weekday abbreviations ("sex." vs
- * pt-PT "sexta") — natural, fully intelligible Portuguese for either
- * audience, and consistent with the app-wide "month is always a word" intent
- * (cf. formatDateTimeReadback).
- */
-const LOCALE_MAP: Record<string, string> = {
-	en: 'en-US',
-	de: 'de-DE',
-	it: 'it-IT',
-	fr: 'fr-FR',
-	es: 'es-ES',
-	pt: 'pt-BR'
-};
-
-/**
- * UI languages with an explicit locale mapping, derived from LOCALE_MAP.
- * Exported so tests can iterate the supported set without hand-maintaining
- * a parallel list.
- */
-export const SUPPORTED_UI_LANGUAGES: readonly string[] = Object.keys(LOCALE_MAP);
-
-/**
- * Get the active UI language as a BCP 47 date locale (e.g. "en-US", "de-DE",
- * "it-IT", "fr-FR"). Drives every human-facing date in the app, so switching
- * the UI language switches month names. Exported so calendar.ts shares it.
- */
-export function getDateLocale(): string {
-	return LOCALE_MAP[getLocale()] || 'en-US';
-}
+export { getDateLocale, getNumberLocale, SUPPORTED_UI_LANGUAGES } from './date-locale';
 
 /**
  * Locale-appropriate range separator for the hand-built range branches (the
@@ -64,7 +23,7 @@ const RANGE_SEPARATOR = ' \u2013 ';
  * "20:00–23:00 Uhr". Probe the locale's interval pattern once and reuse its
  * trailing shared suffix for single times — but only when that tail is purely
  * literal. A tail containing a real field is a collapsed shared component,
- * not a time word (en collapses the day period: "8:00 – 11:00 PM"), and the
+ * not a time word (en-US collapses the day period: "8:00 – 11:00 PM"), and the
  * single format already renders that field itself.
  *
  * Probed with two same-day-period instants pinned to UTC so the result
@@ -111,7 +70,12 @@ function getFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl
 	const key = `${locale}|${JSON.stringify(options)}`;
 	let formatter = dtfCache.get(key);
 	if (!formatter) {
-		formatter = new Intl.DateTimeFormat(locale, options);
+		// en-GB writes "9:05" and "0:05" for `numeric`; British 24-hour times are padded.
+		const padHour = locale === 'en-GB' && options.hour === 'numeric';
+		formatter = new Intl.DateTimeFormat(
+			locale,
+			padHour ? { ...options, hour: '2-digit' } : options
+		);
 		dtfCache.set(key, formatter);
 	}
 	return formatter;
@@ -198,14 +162,14 @@ function getEventDateFormatter(
 
 /**
  * Format a date-time string for event display with locale-aware date ordering,
- * punctuation, and time formats (e.g. "Fri, Oct 20 • 8:00 PM GMT+1" in en-US,
+ * punctuation, and time formats (e.g. "Fri 20 Oct • 20:00 CEST" in en-GB,
  * "Fr., 20. Okt. • 20:00 MEZ" in de-DE). Hour cycle (12h/24h) is decided by
  * the locale, not hardcoded.
  * @param dateString ISO 8601 date-time string
  * @param timeZone Optional IANA timezone to render in (e.g. the event's timezone)
  * @param withAbbreviation Append the tz abbreviation/offset (default true). Pass
  *   false on surfaces that show a separate "Times shown in …" label instead.
- * @returns Formatted date string (e.g., "Fri, Oct 20 • 8:00 PM GMT+1")
+ * @returns Formatted date string (e.g., "Fri 20 Oct • 20:00 CEST")
  */
 export function formatEventDate(
 	dateString: string,
@@ -233,7 +197,7 @@ export function formatEventDate(
  * @param timeZone Optional IANA timezone to render in (e.g. the event's timezone)
  * @param withAbbreviation Append the tz abbreviation/offset (default true). Pass
  *   false on surfaces that show a separate "Times shown in …" label instead.
- * @returns Formatted date range (e.g., "Fri, Oct 20 • 8:00 – 11:00 PM GMT+1")
+ * @returns Formatted date range (e.g., "Fri 20 Oct • 20:00–23:00 CEST")
  */
 export function formatEventDateRange(
 	startString: string,
@@ -259,7 +223,7 @@ export function formatEventDateRange(
 	// DST transition (fall-back: e.g. 01:00 GMT+2 → 12:00 GMT+1 on the same
 	// calendar day), in which case each time carries its own offset. Otherwise
 	// formatRange renders the span with locale-appropriate punctuation and
-	// collapsing (e.g. "8:00 – 11:00 PM" in en-US, "20:00–23:00" in de-DE).
+	// collapsing (e.g. "20:00–23:00" in en-GB and de-DE).
 	if (isSameDayInZone(start, end, timeZone)) {
 		if (startTz !== endTz) {
 			return `${dateFormatter.format(start)} • ${withTz(timeFormatter.format(start), startTz)}${RANGE_SEPARATOR}${withTz(timeFormatter.format(end), endTz)}`;
@@ -486,16 +450,16 @@ export function isRSVPClosingSoon(deadlineString: string | null): boolean {
  * Format a date for screen readers (more verbose)
  * @param dateString ISO 8601 date-time string
  * @param timeZone Optional IANA timezone to render in (e.g. the event's timezone);
- *   when supplied, the tz abbreviation is appended (e.g. "… at 8:00 PM CET")
- * @returns Verbose date string (e.g., "Friday, October 20, 2025 at 8:00 PM CET")
+ *   when supplied, the tz abbreviation is appended (e.g. "… at 20:00 CET")
+ * @returns Verbose date string (e.g., "Friday, 20 October 2025 at 20:00 CET")
  */
 export function formatEventDateForScreenReader(dateString: string, timeZone?: string): string {
 	const date = new Date(dateString);
 	const locale = getDateLocale();
 
 	// dateStyle/timeStyle produce the fully localized verbose form, including
-	// the locale's own connector word ("Friday, October 20, 2025 at 8:00 PM" in
-	// en-US, "Freitag, 20. Oktober 2025 um 20:00" in de-DE) — replacing the
+	// the locale's own connector word ("Friday, 20 October 2025 at 20:00" in
+	// en-GB, "Freitag, 20. Oktober 2025 um 20:00" in de-DE) — replacing the
 	// previous hand-built string with an English-only ordinal suffix.
 	//
 	// CLDR's single-instant pattern omits the spoken time word ("20:00", never
@@ -534,7 +498,7 @@ export function formatEventDateForScreenReader(dateString: string, timeZone?: st
  *
  * @param dateString ISO 8601 date-time string
  * @param timeZone Optional IANA timezone to render in (e.g. the event's timezone)
- * @returns Formatted time string (e.g., "8:00 PM" for en-US or "20:00" for de-DE)
+ * @returns Formatted time string (e.g., "20:00" for en-GB and de-DE; en-GB pads: "09:00")
  */
 export function formatTimeOfDay(dateString: string, timeZone?: string): string {
 	return getFormatter(getDateLocale(), {
@@ -545,7 +509,7 @@ export function formatTimeOfDay(dateString: string, timeZone?: string): string {
 }
 
 /**
- * Weekday + textual month + day, no time ("Sun, Jul 26" / "So., 26. Juli").
+ * Weekday + textual month + day, no time ("Sun 26 Jul" / "So., 26. Juli").
  * Pairs with `formatTimeOfDay` where date and time sit on separate lines.
  */
 export function formatEventDayLabel(dateString: string, timeZone?: string): string {
@@ -562,7 +526,7 @@ export function formatEventDayLabel(dateString: string, timeZone?: string): stri
  * Uses locale-aware formatting with medium date and short time
  * @param date ISO 8601 date-time string, or an already-parsed Date (lets
  *   callers that validated the value avoid a second parse)
- * @returns Formatted date string (e.g., "Oct 20, 2025, 8:00 PM" for en-US or "20. Okt. 2025, 20:00" for de-DE)
+ * @returns Formatted date string (e.g., "20 Oct 2025, 20:00" for en-GB or "20. Okt. 2025, 20:00" for de-DE)
  */
 export function formatDateTime(date: string | Date, timeZone?: string): string {
 	const parsed = date instanceof Date ? date : new Date(date);
@@ -590,7 +554,7 @@ export function formatDateTime(date: string | Date, timeZone?: string): string {
  * can render nothing before a value is picked.
  *
  * @param value datetime-local or ISO 8601 string (may be empty/null/undefined)
- * @returns e.g. "Oct 20, 2025, 2:30 PM" (locale-dependent), or ""
+ * @returns e.g. "20 Oct 2025, 14:30" (locale-dependent), or ""
  */
 export function formatDateTimeReadback(value: string | null | undefined): string {
 	if (!value) return '';
@@ -602,7 +566,7 @@ export function formatDateTimeReadback(value: string | null | undefined): string
 /**
  * Format a date without time for display
  * @param dateString ISO 8601 date-time string
- * @returns Formatted date string (e.g., "Oct 20, 2025" for en-US or "20. Okt. 2025" for de-DE)
+ * @returns Formatted date string (e.g., "20 Oct 2025" for en-GB or "20. Okt. 2025" for de-DE)
  */
 export function formatDate(dateString: string, timeZone?: string): string {
 	// Date-only: apply the timezone so the calendar day is correct, but don't
@@ -615,7 +579,7 @@ export function formatDate(dateString: string, timeZone?: string): string {
 	}).format(new Date(dateString));
 }
 
-/** Long-month date, no time, e.g. "October 20, 2025". */
+/** Long-month date, no time, e.g. "20 October 2025". */
 export function formatDateLongMonth(dateString: string, timeZone?: string): string {
 	return getFormatter(getDateLocale(), {
 		year: 'numeric',
@@ -625,7 +589,7 @@ export function formatDateLongMonth(dateString: string, timeZone?: string): stri
 	}).format(new Date(dateString));
 }
 
-/** Long-month date + time, e.g. "October 20, 2025, 8:00 PM". */
+/** Long-month date + time, e.g. "20 October 2025 at 20:00". */
 export function formatDateTimeVerbose(dateString: string, timeZone?: string): string {
 	return getFormatter(getDateLocale(), {
 		year: 'numeric',

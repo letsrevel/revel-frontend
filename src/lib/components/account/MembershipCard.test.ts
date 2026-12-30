@@ -175,7 +175,7 @@ describe('MembershipCard', () => {
 		const { unmount } = renderCard(
 			makeMembership(makeSub({ current_period_end: '2027-01-01T00:00:00Z', plan: calendarPlan }))
 		);
-		expect(screen.getByText('Next renewal: Jan 1, 2027')).toBeInTheDocument();
+		expect(screen.getByText('Next renewal: 1 Jan 2027')).toBeInTheDocument();
 		unmount();
 		renderCard(
 			makeMembership(
@@ -186,7 +186,7 @@ describe('MembershipCard', () => {
 				})
 			)
 		);
-		expect(screen.getByText('Cancels on Dec 31, 2026')).toBeInTheDocument();
+		expect(screen.getByText('Cancels on 31 Dec 2026')).toBeInTheDocument();
 	});
 
 	it('offers all three self-serve actions on an online active subscription', () => {

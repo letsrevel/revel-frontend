@@ -391,7 +391,7 @@ export function getDateSlabParts(
 	};
 }
 
-/** Compact agenda date with a textual month, e.g. "Fri, Oct 31". */
+/** Compact agenda date with a textual month, e.g. "Fri 31 Oct". */
 export function formatAgendaDate(dateString: string, timeZone?: string): string {
 	return new Intl.DateTimeFormat(getDateLocale(), {
 		weekday: 'short',

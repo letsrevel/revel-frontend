@@ -26,13 +26,13 @@ describe('eventZoneDiffersFromViewer', () => {
 
 describe('formatEventTimeLabel', () => {
 	it('renders in event zone without label when viewer matches', () => {
-		expect(formatEventTimeLabel(SUMMER, 'Europe/Vienna', 'Europe/Berlin')).toBe('8:00 PM');
+		expect(formatEventTimeLabel(SUMMER, 'Europe/Vienna', 'Europe/Berlin')).toBe('20:00');
 	});
 
 	it('renders in event zone with abbreviation when viewer differs', () => {
 		const label = formatEventTimeLabel(SUMMER, 'Europe/Vienna', 'America/New_York');
-		expect(label).toMatch(/^8:00 PM \S+/);
-		expect(label.length).toBeGreaterThan('8:00 PM'.length);
+		expect(label).toMatch(/^20:00 \S+/);
+		expect(label.length).toBeGreaterThan('20:00'.length);
 	});
 });
 
@@ -45,8 +45,8 @@ describe('formatEventRangeLabel', () => {
 			'Europe/Vienna',
 			'Europe/Berlin'
 		);
-		expect(out).toContain('Fri, Jul 10');
-		expect(out).toContain('Sun, Jul 12');
+		expect(out).toMatch(/Fri,? 10 Jul/); // the year appears only outside the current one
+		expect(out).toMatch(/Sun,? 12 Jul/);
 		expect(out).not.toMatch(/CEST|GMT/);
 	});
 
@@ -83,16 +83,16 @@ describe('formatEventRangeLabel', () => {
 			'Europe/Vienna',
 			'Europe/Berlin'
 		);
-		expect(out).toMatch(/Jul 10/);
-		expect(out).toMatch(/8:00 PM$/);
-		expect(out).not.toMatch(/11:00 PM/);
+		expect(out).toMatch(/10 Jul/);
+		expect(out).toMatch(/20:00$/);
+		expect(out).not.toMatch(/23:00/);
 	});
 
 	it('does not throw for a time zone unknown to the browser', () => {
 		expect(formatEventTimeLabel(SUMMER, 'Not/AZone', 'UTC')).toMatch(/\d{1,2}:\d{2}/);
 		const range = formatEventRangeLabel(SUMMER, '2026-07-10T21:00:00Z', false, 'Not/AZone', 'UTC');
-		expect(range).toMatch(/Jul 10/);
+		expect(range).toMatch(/10 Jul/);
 		const open = formatEventRangeLabel(SUMMER, null, true, 'Not/AZone', 'UTC');
-		expect(open).toMatch(/Jul 10/);
+		expect(open).toMatch(/10 Jul/);
 	});
 });

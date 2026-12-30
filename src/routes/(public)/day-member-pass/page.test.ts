@@ -72,7 +72,7 @@ describe('day-member-pass page', () => {
 		renderPage();
 		expect(screen.getByText('Summer Night')).toBeInTheDocument();
 		const date = formatEventDate(waiting.eventStart, 'Europe/Vienna');
-		expect(date).toContain('Jun 2');
+		expect(date).toMatch(/\b2 Jun\b/);
 		expect(screen.getByText(date)).toBeInTheDocument();
 		for (const text of ['Hall 1', 'Door', 'Ada Lovelace', 'ada@example.com']) {
 			expect(screen.getByText(text)).toBeInTheDocument();

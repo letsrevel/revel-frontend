@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import { appStore } from '$lib/stores/app.svelte';
+	import { getDateLocale } from '$lib/utils/date';
 	import { AlertCircle } from '@lucide/svelte';
 
 	// Get demo mode from store
@@ -25,8 +26,10 @@
 		// eslint-disable-next-line no-restricted-syntax -- timezone conversion, not display formatting
 		const userTime = new Date(midnightCET.toLocaleString('en-US', { timeZone: userTimezone }));
 
-		// eslint-disable-next-line no-restricted-syntax -- fixed-locale demo countdown
-		return userTime.toLocaleTimeString('en-US', {
+		// English gets the 24-hour clock (#1628); the other languages keep en-US.
+		const locale = getDateLocale() === 'en-GB' ? 'en-GB' : 'en-US';
+		// eslint-disable-next-line no-restricted-syntax -- demo countdown
+		return userTime.toLocaleTimeString(locale, {
 			hour: '2-digit',
 			minute: '2-digit',
 			timeZone: userTimezone

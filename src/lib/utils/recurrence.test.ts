@@ -172,7 +172,7 @@ describe('formatRecurrence — boundary suffix', () => {
 			// output); the boundary now routes through formatDateLongMonth from date.ts.
 			{ locale: 'en' }
 		);
-		expect(out).toBe('Every Monday until December 31, 2026');
+		expect(out).toBe('Every Monday until 31 December 2026');
 	});
 
 	it('omits boundary when includeBoundary=false', () => {

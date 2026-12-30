@@ -106,12 +106,12 @@ const PAST_DUE: Credentials = { email: 'test.pastdue@example.com', password: PAS
 /**
  * Dates render through `date.ts`, which always uses a TEXTUAL month (the house
  * rule keeping DD/MM vs MM/DD ambiguity out of the UI); both surfaces here go
- * through `formatDate`, the SHORT form — e.g. "Aug 21, 2026". Matching the
+ * through `formatDate`, the SHORT form — e.g. "21 Aug 2026". Matching the
  * shape rather than a literal survives a reseed (the fixture dates are relative
  * to the seed instant) while still proving a real formatted date, and not a raw
  * ISO string or the "—" both components fall back to when the stamp is missing.
  */
-const DATE = '(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \\d{1,2}, \\d{4}';
+const DATE = '\\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec) \\d{4}';
 
 /** The org's card in the account hub's Memberships section (either kind). */
 function orgCard(page: Page): Locator {

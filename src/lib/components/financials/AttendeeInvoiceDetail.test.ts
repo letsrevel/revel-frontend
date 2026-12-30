@@ -91,8 +91,8 @@ describe('AttendeeInvoiceDetail', () => {
 		expect(screen.getByText('VATEX-EU-132')).toHaveClass('font-mono');
 		const supply = screen.getByTestId('supply-dates');
 		expect(supply).toHaveTextContent('Supply period');
-		expect(supply).toHaveTextContent(/Mar 1, 2026/);
-		expect(supply).toHaveTextContent(/Mar 31, 2026/);
+		expect(supply).toHaveTextContent(/(?<!\d)1 Mar 2026/);
+		expect(supply).toHaveTextContent(/31 Mar 2026/);
 		expect(screen.getByTestId('payment-line')).toHaveTextContent(/Credit card.*4242/);
 	});
 

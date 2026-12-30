@@ -758,7 +758,7 @@ describe('PlanCard calendar quote', () => {
 		});
 		expect(screen.getByText('Calendar year from January')).toBeInTheDocument();
 		expect(screen.getByTestId('plan-first-period-quote')).toHaveTextContent(
-			/First period until December 31, 2026: €12\.50 \(partial\)\. Then €40\.00 \/ year\./
+			/First period until 31 December 2026: €12\.50 \(partial\)\. Then €40\.00 \/ year\./
 		);
 	});
 
@@ -767,7 +767,7 @@ describe('PlanCard calendar quote', () => {
 			plan: makePlan({ ...base, first_period_price: '0.00', first_period_pricing: 'prorated' })
 		});
 		expect(screen.getByTestId('plan-first-period-quote')).toHaveTextContent(
-			'Free until December 31, 2026, then €40.00 / year.'
+			'Free until 31 December 2026, then €40.00 / year.'
 		);
 	});
 
@@ -781,7 +781,7 @@ describe('PlanCard calendar quote', () => {
 			})
 		});
 		expect(screen.getByTestId('plan-first-period-quote')).toHaveTextContent(
-			/This period ends on December 31, 2026\. Joining now costs the full €40\.00, however little of the period is left\./
+			/This period ends on 31 December 2026\. Joining now costs the full €40\.00, however little of the period is left\./
 		);
 	});
 
