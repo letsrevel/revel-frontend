@@ -40,7 +40,7 @@ export class LoadRetry {
 		await this.#query().refetch();
 		this.retrying = false;
 		await tick();
-		if (this.#query().data !== undefined && document.activeElement === document.body) {
+		if (!this.failed && document.activeElement === document.body) {
 			this.#focusTarget()?.focus();
 		}
 	}

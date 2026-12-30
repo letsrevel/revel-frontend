@@ -465,11 +465,11 @@ describe('event [id] loader: my status (#1622)', () => {
 		getStatus.mockRejectedValue(new Error('tok-secret'));
 
 		expect(await run()).toMatchObject({ userStatus: null, userStatusFailed: true });
-		expect(log.error).toHaveBeenCalledWith(
-			'user_event_status_fetch_failed',
-			expect.objectContaining({ eventId: 'event-1' })
-		);
-		expectCleanLogs();
+		// The exact payload: an `error` field would log the message and the stack.
+		expect(log.error).toHaveBeenCalledWith('user_event_status_fetch_failed', {
+			eventId: 'event-1',
+			errorName: 'Error'
+		});
 	});
 
 	it.each([401, 403])('does not mark a refusal (%i) as failed', async (status) => {

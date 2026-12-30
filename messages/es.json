@@ -10229,6 +10229,7 @@
 	},
 	"seriesPassAdmin": {
 		"tiersLoadFailed": "No se han podido cargar los tipos de entrada de estos eventos.",
+		"tiersRefused": "No puedes usar los tipos de entrada de este evento.",
 		"holdersLoadFailed": "No se han podido cargar las personas titulares del pase.",
 		"tabLabel": "Pases",
 		"tabHeading": "Pases de temporada",

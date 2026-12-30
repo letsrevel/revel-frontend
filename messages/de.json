@@ -10229,6 +10229,7 @@
 	},
 	"seriesPassAdmin": {
 		"tiersLoadFailed": "Die Ticketkategorien dieser Events konnten nicht geladen werden.",
+		"tiersRefused": "Du kannst die Ticketkategorien dieses Events nicht verwenden.",
 		"holdersLoadFailed": "Die Inhaber*innen dieses Passes konnten nicht geladen werden.",
 		"tabLabel": "Pässe",
 		"tabHeading": "Saisonpässe",

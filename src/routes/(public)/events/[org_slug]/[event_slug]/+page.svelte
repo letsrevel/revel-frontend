@@ -86,8 +86,8 @@
 	let userStatus = $state(data.userStatus);
 	// The status request failed: offer no purchase or RSVP until a retry loads it (#1622).
 	// Read once, like `userStatus`: a later `load` does not change that copy.
-	const statusFailedOnLoad = $state(data.userStatusFailed);
-	const statusUnknown = $derived(statusFailedOnLoad && !userStatus);
+	let statusFailed = $state(data.userStatusFailed);
+	const statusUnknown = $derived(statusFailed && !userStatus);
 	const ticketTiers = $state<TierSchemaWithId[]>(data.ticketTiers as TierSchemaWithId[]);
 
 	// Check if user has RSVP'd or has tickets (reactive to userStatus changes)
@@ -272,6 +272,9 @@
 		getUserTickets: () => userTickets,
 		setUserStatus: (status) => {
 			userStatus = status;
+		},
+		onStatusRefused: () => {
+			statusFailed = false;
 		},
 		setShowMyTicketModal: (open) => {
 			showMyTicketModal = open;

@@ -9,12 +9,12 @@ vi.mock('./logger', () => ({
 }));
 
 import {
-	isTemporaryFailure,
 	throwIfTemporaryFailure,
 	throwIfTransientUpstream,
 	throwIfUnexpectedClientError,
 	throwIfUpstreamFailed
 } from './upstream';
+import { isTemporaryFailure } from '$lib/utils/temporary-failure';
 import { log } from './logger';
 
 function statusThrownFor(response: Response | undefined): number | null {

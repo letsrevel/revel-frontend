@@ -10229,6 +10229,7 @@
 	},
 	"seriesPassAdmin": {
 		"tiersLoadFailed": "Non è stato possibile caricare le categorie di biglietto di questi eventi.",
+		"tiersRefused": "Non puoi usare le categorie di biglietto di questo evento.",
 		"holdersLoadFailed": "Non è stato possibile caricare le persone titolari del pass.",
 		"tabLabel": "Pass",
 		"tabHeading": "Abbonamenti",

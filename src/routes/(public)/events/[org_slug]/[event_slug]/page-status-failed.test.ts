@@ -212,6 +212,18 @@ describe('event page: the status request failed', () => {
 		expectNothingOffered();
 	});
 
+	it.each([403, 404])('a retry that is refused (%i) ends the temporary error', async (status) => {
+		await visit(noAnswer, true);
+		api.eventpublicattendanceGetMyEventStatus.mockResolvedValue(answer(status));
+		await userEvent.click(retryButtons()[0]);
+
+		// The page is then the same as after a refusal in `load`.
+		await waitFor(() => expect(failedTexts()).toHaveLength(0));
+		expect(retryButtons()).toHaveLength(0);
+		expect(addTicket()).toHaveLength(1);
+		await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+	});
+
 	it('a refusal (403) is not a temporary error', async () => {
 		await visit(answer(403), true);
 		expect(failedTexts()).toHaveLength(0);

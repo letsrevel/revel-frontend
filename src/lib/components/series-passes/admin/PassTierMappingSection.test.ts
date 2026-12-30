@@ -245,7 +245,7 @@ describe('PassTierMappingSection — stricter-tier compatibility (BE #1332/#1344
 const FAILURES = [
 	['no response', { data: undefined, error: {}, response: undefined }],
 	['500', { data: undefined, error: { detail: 'boom' }, response: { ok: false, status: 500 } }],
-	['403', { data: undefined, error: { detail: 'no' }, response: { ok: false, status: 403 } }]
+	['429', { data: undefined, error: { detail: 'slow' }, response: { ok: false, status: 429 } }]
 ] as const;
 
 describe('PassTierMappingSection: failed tier load (#1592)', () => {
@@ -303,6 +303,26 @@ describe('PassTierMappingSection: failed tier load (#1592)', () => {
 		await waitFor(() =>
 			expect(onSelectionsChange).toHaveBeenLastCalledWith({ 'evt-1': 'a', 'evt-2': 'a' })
 		);
+	});
+
+	// The permission is per event, so a retry can never heal this.
+	it.each([403, 404])('a refusal (%i) of one event leaves the others usable', async (status) => {
+		vi.mocked(eventadminticketsListTicketTiers).mockImplementation(
+			(options) =>
+				Promise.resolve(
+					options.path.event_id === 'evt-1'
+						? page([tier('a', 'public')])
+						: { data: undefined, error: { detail: 'no' }, response: { ok: false, status } }
+				) as never
+		);
+		const { onSelectionsChange } = renderSection('public', {}, { events });
+
+		expect(await screen.findByText(m['seriesPassAdmin.tiersRefused']())).toBeInTheDocument();
+		expect(screen.queryByRole('alert')).toBeNull();
+		expect(screen.queryByText(m['seriesPassAdmin.noEligibleTiers']())).toBeNull();
+		expect(screen.getByRole('checkbox', { name: /Week 1/ })).toBeEnabled();
+		expect(screen.getByRole('checkbox', { name: /Week 2/ })).toBeDisabled();
+		expect(onSelectionsChange).toHaveBeenLastCalledWith({ 'evt-1': 'a' });
 	});
 
 	it('offers a tier from the second page and stops at the last page', async () => {

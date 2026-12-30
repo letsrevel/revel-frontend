@@ -10229,6 +10229,7 @@
 	},
 	"seriesPassAdmin": {
 		"tiersLoadFailed": "Não foi possível carregar os tipos de bilhete destes eventos.",
+		"tiersRefused": "Não podes usar os tipos de bilhete deste evento.",
 		"holdersLoadFailed": "Não foi possível carregar as pessoas titulares do passe.",
 		"tabLabel": "Passes",
 		"tabHeading": "Passes de época",

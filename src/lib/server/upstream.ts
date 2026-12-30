@@ -1,6 +1,7 @@
 import * as m from '$lib/paraglide/messages.js';
 import { error } from '@sveltejs/kit';
 import { getRequestEvent } from '$app/server';
+import { isTemporaryFailure, type ApiDataResult } from '$lib/utils/temporary-failure';
 import { log, type LogFields } from './logger';
 
 /**
@@ -10,7 +11,8 @@ import { log, type LogFields } from './logger';
  * merely rate-limited visitor (and every crawler) that a live page does not
  * exist (#890). Call this before concluding 404/410 from an empty response:
  * it turns a throttled upstream into a 429 (with `Retry-After` when present) and other transient failures into a 503 "try again in a moment"
- * page and returns normally for everything else.
+ * page and returns normally for everything else. That includes a missing response
+ * (a dropped connection): {@link throwIfTemporaryFailure} covers it too.
  */
 export function throwIfTransientUpstream(response: Response | undefined): void {
 	const status = response?.status;
@@ -35,11 +37,6 @@ export function throwIfTransientUpstream(response: Response | undefined): void {
 interface ApiResult {
 	error?: unknown;
 	response?: Response;
-}
-
-/** An API-client result, as {@link isTemporaryFailure} reads it. */
-interface ApiDataResult extends ApiResult {
-	data?: unknown;
 }
 
 /**
@@ -92,20 +89,6 @@ export function throwIfUnexpectedClientError(
 	if (status === 404 || status === 410 || status === 429) return;
 	log.warning(event, { ...fields, upstream_status: status });
 	throw error(status, status === 403 && forbiddenMessage ? forbiddenMessage : message);
-}
-
-/**
- * True when an API-client call failed in a way that says nothing about the
- * resource or the caller's rights, so that it can succeed a moment later: no
- * response at all, a 429, a 5xx, or a success without data. Any other 4xx is a
- * refusal and returns false. The client never throws for these, and `error` can
- * be `{}`, so test the result with this and not with `try/catch` or `error`.
- */
-export function isTemporaryFailure(result: ApiDataResult): boolean {
-	const status = result.response?.status;
-	if (status === 429) return true;
-	if (status !== undefined && status >= 400) return status >= 500;
-	return result.data === undefined;
 }
 
 /**

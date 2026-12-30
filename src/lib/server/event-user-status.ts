@@ -1,7 +1,7 @@
 import { eventpublicattendanceGetMyEventStatus } from '$lib/api';
 import type { UserEventStatus } from '$lib/utils/eligibility';
+import { isTemporaryFailure } from '$lib/utils/temporary-failure';
 import { log } from './logger';
-import { isTemporaryFailure } from './upstream';
 
 export interface EventUserStatusResult {
 	userStatus: UserEventStatus | null;

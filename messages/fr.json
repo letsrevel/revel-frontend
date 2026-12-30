@@ -10229,6 +10229,7 @@
 	},
 	"seriesPassAdmin": {
 		"tiersLoadFailed": "Impossible de charger les catégories de billets de ces événements.",
+		"tiersRefused": "Tu ne peux pas utiliser les catégories de billets de cet événement.",
 		"holdersLoadFailed": "Impossible de charger les titulaires du pass.",
 		"tabLabel": "Pass",
 		"tabHeading": "Pass de saison",

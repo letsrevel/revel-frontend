@@ -11,6 +11,7 @@ import {
 	type EventTicketSchemaActual,
 	type UserEventStatus
 } from '$lib/utils/eligibility';
+import { isTemporaryFailure } from '$lib/utils/temporary-failure';
 import * as m from '$lib/paraglide/messages.js';
 import { toast } from 'svelte-sonner';
 import { checkoutError } from './checkout-error';
@@ -24,6 +25,8 @@ export interface CheckoutControllerDeps {
 	getUserTickets: () => EventTicketSchemaActual[];
 	/** Push a refreshed user status into the host component state. */
 	setUserStatus: (status: UserEventStatus) => void;
+	/** The server answered the status request with a refusal: another try does not help. */
+	onStatusRefused?: () => void;
 	/** Show / hide the "my ticket" modal. */
 	setShowMyTicketModal: (open: boolean) => void;
 	/**
@@ -66,6 +69,7 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 				setUserStatus(response.data);
 				return response.data;
 			}
+			if (!isTemporaryFailure(response)) deps.onStatusRefused?.();
 		} catch (err) {
 			console.error('Failed to refresh user status:', err);
 		}

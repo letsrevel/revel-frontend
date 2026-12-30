@@ -43,7 +43,9 @@ Smart component for managing event RSVP flow with eligibility checks and compreh
 
 ### Waiting for the server
 
-The chosen button shows as selected while the request runs. `userStatus` changes only after the server accepts the answer, so a refusal keeps the old answer, the note dialog and the typed note.
+The chosen button shows as selected while the request runs. `userStatus` changes only after the server accepts the answer, so a failed request keeps the old answer, the note dialog and the typed note.
+
+An eligibility refusal is different: `userStatus` takes the new eligibility, the dialog closes and the eligibility message shows.
 
 ### Error Handling
 

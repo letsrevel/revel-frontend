@@ -10229,6 +10229,7 @@
 	},
 	"seriesPassAdmin": {
 		"tiersLoadFailed": "We could not load the ticket tiers of these events.",
+		"tiersRefused": "You cannot use the ticket tiers of this event.",
 		"holdersLoadFailed": "We could not load the pass holders.",
 		"tabLabel": "Passes",
 		"tabHeading": "Season passes",
