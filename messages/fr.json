@@ -13274,7 +13274,7 @@
 		"emailQueued": "Nous envoyons bientôt l'e-mail avec le billet. Si le billet n'est pas encore payé, nous l'envoyons après le paiement.",
 		"emailSent": "L'e-mail avec le billet a été envoyé.",
 		"emailNotSent": "L'e-mail avec le billet n'a pas pu être envoyé. Contacte l'équipe organisatrice.",
-		"adminLimitHelp": "Avec 1, chaque personne achète son propre billet. Avec plus, une personne qui achète peut aussi en saisir d'autres. Chacune reçoit un e-mail et devient membre d'un jour à l'enregistrement.",
+		"adminLimitHelp": "Avec 1, chaque personne achète son propre billet. Avec plus, une personne qui achète peut aussi en saisir d'autres. Chacune reçoit un e-mail et devient membre d'un jour à l'enregistrement. La limite de l'événement s'applique toujours ; la plus basse l'emporte.",
 		"adminLimitRequired": "Indique combien de billets une personne qui achète peut avoir. Le minimum est 1.",
 		"adminNoticeTitle": "Lis ceci avant d'autoriser plus d'un billet",
 		"adminNoticeLoading": "L'avis se charge…",

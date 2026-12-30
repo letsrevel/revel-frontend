@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - When the request fails, the page shows the reason and keeps your note.
   - A second click during the request sends nothing.
 - **Membership requests**: the details of a decided request no longer show "Approve" and "Reject". (#1598)
+- **Day membership ticket types**: the help text of the ticket limit now says that the limit of the event applies too. (#1635)
 
 ## [2.71.0] - 2026-12-30
 

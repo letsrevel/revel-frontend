@@ -13282,7 +13282,7 @@
 		"emailQueued": "Invieremo a breve l'email con il biglietto. Se il biglietto non è ancora pagato, la inviamo dopo il pagamento.",
 		"emailSent": "L'email con il biglietto è stata inviata.",
 		"emailNotSent": "Non è stato possibile inviare l'email con il biglietto. Contatta chi organizza l'evento.",
-		"adminLimitHelp": "Con 1, ogni persona compra il proprio biglietto. Con un numero maggiore, chi acquista può inserire anche altre persone. Ognuna riceve un'email e ottiene l'iscrizione giornaliera al check-in.",
+		"adminLimitHelp": "Con 1, ogni persona compra il proprio biglietto. Con un numero maggiore, chi acquista può inserire anche altre persone. Ognuna riceve un'email e ottiene l'iscrizione giornaliera al check-in. Il limite dell'evento si applica comunque; vale il più basso.",
 		"adminLimitRequired": "Inserisci quanti biglietti può avere una persona che acquista. Il numero minimo è 1.",
 		"adminNoticeTitle": "Leggi questo prima di consentire più di un biglietto",
 		"adminNoticeLoading": "Caricamento dell'avviso…",

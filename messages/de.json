@@ -13272,7 +13272,7 @@
 		"emailQueued": "Wir verschicken die E-Mail mit dem Ticket in Kürze. Ist das Ticket noch nicht bezahlt, verschicken wir sie nach der Zahlung.",
 		"emailSent": "Die E-Mail mit dem Ticket wurde gesendet.",
 		"emailNotSent": "Die E-Mail mit dem Ticket konnte nicht gesendet werden. Bitte wende dich an die Organisation.",
-		"adminLimitHelp": "Bei 1 kauft jede Person ihr eigenes Ticket. Bei mehr kann eine Käufer*in auch andere Personen eintragen. Jede von ihnen erhält eine E-Mail und wird beim Check-in Tagesmitglied.",
+		"adminLimitHelp": "Bei 1 kauft jede Person ihr eigenes Ticket. Bei mehr kann eine Käufer*in auch andere Personen eintragen. Jede von ihnen erhält eine E-Mail und wird beim Check-in Tagesmitglied. Das Event-Limit gilt weiterhin; das niedrigere setzt sich durch.",
 		"adminLimitRequired": "Gib an, wie viele Tickets eine Käufer*in haben kann. Die kleinste Zahl ist 1.",
 		"adminNoticeTitle": "Lies das, bevor du mehr als ein Ticket erlaubst",
 		"adminNoticeLoading": "Der Hinweis wird geladen…",

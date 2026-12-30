@@ -13272,7 +13272,7 @@
 		"emailQueued": "We send the email with the ticket soon. If the ticket is not paid yet, we send it after the payment.",
 		"emailSent": "The email with the ticket was sent.",
 		"emailNotSent": "The email with the ticket could not be sent. Please contact the organizer.",
-		"adminLimitHelp": "With 1, each person buys their own ticket. With more, a buyer can also enter other people. Each of them gets an email and becomes a day member at the check-in.",
+		"adminLimitHelp": "With 1, each person buys their own ticket. With more, a buyer can also enter other people. Each of them gets an email and becomes a day member at the check-in. The event limit still applies; the lower one wins.",
 		"adminLimitRequired": "Enter how many tickets one buyer can have. The lowest number is 1.",
 		"adminNoticeTitle": "Read this before you allow more than one ticket",
 		"adminNoticeLoading": "The notice loads…",

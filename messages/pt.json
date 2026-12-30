@@ -13322,7 +13322,7 @@
 		"emailQueued": "Enviamos em breve o e-mail com o bilhete. Se o bilhete ainda não estiver pago, enviamo-lo depois do pagamento.",
 		"emailSent": "O e-mail com o bilhete foi enviado.",
 		"emailNotSent": "Não foi possível enviar o e-mail com o bilhete. Contacta a organização.",
-		"adminLimitHelp": "Com 1, cada pessoa compra o seu próprio bilhete. Com mais, quem compra pode inserir também outras pessoas. Cada uma recebe um e-mail e obtém a adesão de um dia no check-in.",
+		"adminLimitHelp": "Com 1, cada pessoa compra o seu próprio bilhete. Com mais, quem compra pode inserir também outras pessoas. Cada uma recebe um e-mail e obtém a adesão de um dia no check-in. O limite do evento continua a aplicar-se; prevalece o mais baixo.",
 		"adminLimitRequired": "Indica quantos bilhetes pode ter cada pessoa compradora. O número mínimo é 1.",
 		"adminNoticeTitle": "Lê isto antes de permitires mais de um bilhete",
 		"adminNoticeLoading": "A carregar o aviso…",

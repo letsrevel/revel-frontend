@@ -13272,7 +13272,7 @@
 		"emailQueued": "Enviaremos pronto el correo con la entrada. Si la entrada aún no está pagada, lo enviaremos después del pago.",
 		"emailSent": "El correo con la entrada se ha enviado.",
 		"emailNotSent": "No se pudo enviar el correo con la entrada. Contacta con la organización.",
-		"adminLimitHelp": "Con 1, cada persona compra su propia entrada. Con más, quien compra puede añadir también a otras personas. Cada una recibe un correo y obtiene la membresía de un día en el check-in.",
+		"adminLimitHelp": "Con 1, cada persona compra su propia entrada. Con más, quien compra puede añadir también a otras personas. Cada una recibe un correo y obtiene la membresía de un día en el check-in. El límite del evento sigue aplicándose; gana el más bajo.",
 		"adminLimitRequired": "Indica cuántas entradas puede tener cada persona compradora. El número mínimo es 1.",
 		"adminNoticeTitle": "Lee esto antes de permitir más de una entrada",
 		"adminNoticeLoading": "Cargando el aviso…",
