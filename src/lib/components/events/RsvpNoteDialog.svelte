@@ -9,6 +9,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import NoteField from '$lib/components/common/NoteField.svelte';
 	import { cn } from '$lib/utils/cn';
+	import { RSVP_NOTE_MAX_LENGTH } from '$lib/utils/rsvp-note';
 	import type { CheckboxSchema, RsvpStatus } from '$lib/api/generated/types.gen';
 	import CheckboxFormFields from '$lib/components/common/CheckboxFormFields.svelte';
 	import type { CheckboxFormState } from '$lib/components/common/checkbox-form.svelte';
@@ -42,7 +43,6 @@
 		error = null
 	}: Props = $props();
 
-	const MAX_NOTE_LENGTH = 500;
 	let note = $state('');
 
 	// Reseed from the stored note every time the dialog opens — submitting an
@@ -113,7 +113,7 @@
 				<NoteField
 					bind:value={note}
 					id="rsvp-note"
-					maxLength={MAX_NOTE_LENGTH}
+					maxLength={RSVP_NOTE_MAX_LENGTH}
 					rows={4}
 					disabled={isSubmitting}
 				/>

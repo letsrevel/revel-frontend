@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - If the same save uploads a new logo or cover, the page still reloads, and this message and the unsaved tags are lost.
 - A guest can now type a space in their first and last name at checkout. (#1641)
 - The profile page now accepts pronouns with up to 100 characters. The limit was 10. (#1637)
+- On a narrow desktop window, organizers can now scroll the RSVP attendee table to its last column. Before, the actions could be out of view. (#1637)
 
 ## [2.71.0] - 2026-12-30
 

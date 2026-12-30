@@ -49,7 +49,7 @@
 		<div class="rounded-lg border border-border bg-card p-4">
 			<div class="space-y-3">
 				<div class="flex items-start justify-between gap-2">
-					<div class="flex items-start gap-3">
+					<div class="flex min-w-0 flex-1 items-start gap-3">
 						<UserAvatar
 							profilePictureUrl={rsvp.user.profile_picture_url}
 							previewUrl={rsvp.user.profile_picture_preview_url}
@@ -60,11 +60,11 @@
 							size="md"
 							clickable={true}
 						/>
-						<div>
+						<div class="min-w-0 break-words" data-testid="rsvp-attendee">
 							<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-								<p class="font-medium">{staffViewDisplayName(rsvp.user)}</p>
+								<p class="min-w-0 font-medium">{staffViewDisplayName(rsvp.user)}</p>
 								{#if rsvp.user.pronouns}
-									<span class="text-xs text-muted-foreground">({rsvp.user.pronouns})</span>
+									<span class="min-w-0 text-xs text-muted-foreground">({rsvp.user.pronouns})</span>
 								{/if}
 								{#if rsvp.membership}
 									<Badge variant="secondary" class="text-xs">

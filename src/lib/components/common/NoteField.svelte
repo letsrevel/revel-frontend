@@ -11,22 +11,34 @@
 		maxLength: number;
 		rows?: number;
 		disabled?: boolean;
+		/** Default: the label of the attendee's own note. */
+		label?: string;
+		/** `null`: no placeholder. */
+		placeholder?: string | null;
 	}
 
-	let { value = $bindable(), id, maxLength, rows = 3, disabled = false }: Props = $props();
+	let {
+		value = $bindable(),
+		id,
+		maxLength,
+		rows = 3,
+		disabled = false,
+		label = m['rsvpNoteDialog.noteLabel'](),
+		placeholder = m['rsvpNoteDialog.notePlaceholder']()
+	}: Props = $props();
 
 	const counterId = $derived(`${id}-counter`);
 </script>
 
 <div class="space-y-2">
-	<Label for={id}>{m['rsvpNoteDialog.noteLabel']()}</Label>
+	<Label for={id}>{label}</Label>
 	<Textarea
 		{id}
 		bind:value
 		maxlength={maxLength}
 		{rows}
 		{disabled}
-		placeholder={m['rsvpNoteDialog.notePlaceholder']()}
+		{placeholder}
 		aria-describedby={counterId}
 	/>
 	<p id={counterId} class="text-right text-xs text-muted-foreground" aria-live="polite">

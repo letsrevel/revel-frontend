@@ -15,6 +15,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import NoteField from '$lib/components/common/NoteField.svelte';
+	import { RSVP_NOTE_MAX_LENGTH } from '$lib/utils/rsvp-note';
 	import PronounsField from '$lib/components/common/PronounsField.svelte';
 	import { PRONOUNS_MAX_LENGTH } from '$lib/schemas/pronouns';
 	import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group';
@@ -493,7 +494,7 @@
 						<NoteField
 							bind:value={note}
 							id="guest-rsvp-note"
-							maxLength={500}
+							maxLength={RSVP_NOTE_MAX_LENGTH}
 							rows={3}
 							disabled={isSubmitting}
 						/>

@@ -17,3 +17,30 @@ describe('NoteField', () => {
 		expect(field).toHaveAccessibleDescription(m['rsvpNoteDialog.counter']({ count: 6, max }));
 	});
 });
+
+describe('NoteField texts', () => {
+	it('has the label and the placeholder of the own note by default', () => {
+		render(NoteField, { props: { value: '', id: 'note', maxLength: 200 } });
+
+		expect(screen.getByRole('textbox', { name: m['rsvpNoteDialog.noteLabel']() })).toHaveAttribute(
+			'placeholder',
+			m['rsvpNoteDialog.notePlaceholder']()
+		);
+	});
+
+	it('takes another label and another placeholder', () => {
+		render(NoteField, {
+			props: { value: '', id: 'note', maxLength: 200, label: 'Staff', placeholder: 'Type' }
+		});
+
+		expect(screen.getByRole('textbox', { name: 'Staff' })).toHaveAttribute('placeholder', 'Type');
+	});
+
+	it('has no placeholder for `null`', () => {
+		render(NoteField, {
+			props: { value: '', id: 'note', maxLength: 200, placeholder: null }
+		});
+
+		expect(screen.getByRole('textbox')).not.toHaveAttribute('placeholder');
+	});
+});
