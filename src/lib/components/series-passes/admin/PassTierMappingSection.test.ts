@@ -50,7 +50,8 @@ function renderSection(
 	const onSelectionsChange = vi.fn();
 	render(QueryClientTestWrapper, {
 		props: {
-			client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+			// A client that retries, as in the app: the section itself turns that off.
+			client: new QueryClient({ defaultOptions: { queries: { retry: 2, retryDelay: 0 } } }),
 			component: PassTierMappingSection,
 			componentProps: {
 				events: [event],
@@ -245,6 +246,8 @@ describe('PassTierMappingSection — stricter-tier compatibility (BE #1332/#1344
 const FAILURES = [
 	['no response', { data: undefined, error: {}, response: undefined }],
 	['500', { data: undefined, error: { detail: 'boom' }, response: { ok: false, status: 500 } }],
+	// In the browser a 401 says only that the page has no usable token yet.
+	['401', { data: undefined, error: { detail: 'auth' }, response: { ok: false, status: 401 } }],
 	['429', { data: undefined, error: { detail: 'slow' }, response: { ok: false, status: 429 } }]
 ] as const;
 
@@ -273,6 +276,7 @@ describe('PassTierMappingSection: failed tier load (#1592)', () => {
 		expect(screen.queryByRole('checkbox')).toBeNull();
 		expect(onSelectionsChange).not.toHaveBeenCalled();
 		expect(onTiersLoaded).not.toHaveBeenCalled();
+		expect(eventadminticketsListTicketTiers).toHaveBeenCalledTimes(1);
 
 		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue(page([tier('open', 'public')]));
 		await userEvent.click(retryButton());

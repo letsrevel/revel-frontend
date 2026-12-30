@@ -6,7 +6,7 @@
 	import { Label } from '$lib/components/ui/label';
 	import LoadError from '$lib/components/common/LoadError.svelte';
 	import { LoadRetry } from '$lib/components/common/load-retry.svelte';
-	import { isTemporaryFailure } from '$lib/utils/temporary-failure';
+	import { isTemporaryFailureInBrowser } from '$lib/utils/temporary-failure';
 	import { formatPrice } from '$lib/utils/format';
 	import { formatEventDate } from '$lib/utils/date';
 	import { Loader2 } from '@lucide/svelte';
@@ -67,7 +67,7 @@
 				query: { page, page_size: 100 },
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
-			if (isTemporaryFailure(response)) throw new Error('Failed to load ticket tiers');
+			if (isTemporaryFailureInBrowser(response)) throw new Error('Failed to load ticket tiers');
 			if (!response.data) return null;
 			tiers.push(...response.data.results);
 			// An empty page ends the loop, whatever `next` says.

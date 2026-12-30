@@ -11,7 +11,7 @@ import {
 	type EventTicketSchemaActual,
 	type UserEventStatus
 } from '$lib/utils/eligibility';
-import { isTemporaryFailure } from '$lib/utils/temporary-failure';
+import { isTemporaryFailureInBrowser } from '$lib/utils/temporary-failure';
 import * as m from '$lib/paraglide/messages.js';
 import { toast } from 'svelte-sonner';
 import { checkoutError } from './checkout-error';
@@ -69,7 +69,7 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 				setUserStatus(response.data);
 				return response.data;
 			}
-			if (!isTemporaryFailure(response)) deps.onStatusRefused?.();
+			if (!isTemporaryFailureInBrowser(response)) deps.onStatusRefused?.();
 		} catch (err) {
 			console.error('Failed to refresh user status:', err);
 		}

@@ -203,14 +203,21 @@ describe('event page: the status request failed', () => {
 		expect(failedTexts()).toHaveLength(0);
 	});
 
-	it('keeps the message after a retry that fails', async () => {
-		await visit(noAnswer, true);
-		api.eventpublicattendanceGetMyEventStatus.mockClear();
-		await userEvent.click(retryButtons()[0]);
-		await waitFor(() => expect(api.eventpublicattendanceGetMyEventStatus).toHaveBeenCalledTimes(1));
-		await waitFor(() => expect(failedTexts()).toHaveLength(2));
-		expectNothingOffered();
-	});
+	// 401: in the browser it says only that the page has no usable token yet.
+	it.each([...FAILURES, ['401', answer(401)] as const])(
+		'keeps the message after a retry that fails: %s',
+		async (_name, failure) => {
+			await visit(noAnswer, true);
+			api.eventpublicattendanceGetMyEventStatus.mockClear();
+			api.eventpublicattendanceGetMyEventStatus.mockResolvedValue(failure);
+			await userEvent.click(retryButtons()[0]);
+			await waitFor(() =>
+				expect(api.eventpublicattendanceGetMyEventStatus).toHaveBeenCalledTimes(1)
+			);
+			await waitFor(() => expect(failedTexts()).toHaveLength(2));
+			expectNothingOffered();
+		}
+	);
 
 	it.each([403, 404])('a retry that is refused (%i) ends the temporary error', async (status) => {
 		await visit(noAnswer, true);

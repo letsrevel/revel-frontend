@@ -18,3 +18,12 @@ export function isTemporaryFailure(result: ApiDataResult): boolean {
 	if (status !== undefined && status >= 400) return status >= 500;
 	return result.data === undefined;
 }
+
+/**
+ * {@link isTemporaryFailure} for calls from the browser. There a 401 is temporary too:
+ * a call can go out before the page has its access token, or while the refresh of the
+ * token fails for a moment, and the client then returns that 401 as it is.
+ */
+export function isTemporaryFailureInBrowser(result: ApiDataResult): boolean {
+	return result.response?.status === 401 || isTemporaryFailure(result);
+}
