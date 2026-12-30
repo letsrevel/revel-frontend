@@ -302,6 +302,7 @@
 		eventRemaining: () => eventRemaining,
 		eventMaxTicketsPerUser: () => event.max_tickets_per_user ?? null,
 		eventCheckboxes: () => event.checkboxes,
+		acceptsNotes: () => event.accept_rsvp_notes,
 		holdsOwnTicket: (tierId) => holdsOwnTicket(userTickets, tierId)
 	});
 

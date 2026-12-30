@@ -42,6 +42,8 @@ export interface CartCheckoutParams {
 	billingInfo?: BuyerBillingInfoSchema;
 	/** Answers to the event's checkboxes; absent when the event has none. */
 	checkboxes?: CheckboxAnswerInput[];
+	/** The buyer's note for the organizers; absent when empty. */
+	note?: string;
 }
 
 /** Dependencies the cart checkout controller needs from the host component. */
@@ -143,7 +145,7 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 
 	const checkoutCartMutation = createMutation(() => ({
 		mutationFn: async (params: CartCheckoutParams) => {
-			const fingerprint = fingerprintOf(params); // key order: items, discountCode, billingInfo — always
+			const fingerprint = fingerprintOf(params); // the builder fixes the key order
 			// Before `resume`: a dropped handle also drops the locked values.
 			const persons = deps.getSentPersons?.();
 			const resumed = await resumeHeldCheckout(fingerprint);
@@ -156,7 +158,8 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 				// (#880). Not part of the resume fingerprint: a resumed reservation was
 				// already stamped at first reserve.
 				attribution: readAttributionFromCurrentUrl(),
-				...(params.checkboxes ? { checkboxes: params.checkboxes } : {})
+				...(params.checkboxes ? { checkboxes: params.checkboxes } : {}),
+				...(params.note ? { note: params.note } : {})
 			};
 			const response = await eventpublicticketsMultiTierCheckout({
 				path: { event_id: eventId },

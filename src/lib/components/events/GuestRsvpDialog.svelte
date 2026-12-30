@@ -15,6 +15,8 @@
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import NoteField from '$lib/components/common/NoteField.svelte';
+	import PronounsField from '$lib/components/common/PronounsField.svelte';
+	import { PRONOUNS_MAX_LENGTH } from '$lib/schemas/pronouns';
 	import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { UserPlus, CheckCircle2, AlertCircle } from '@lucide/svelte';
@@ -83,6 +85,9 @@
 	// Optional note for the organizers (only when the event accepts notes)
 	let note = $state('');
 
+	// Optional pronouns of the guest, for each answer
+	let pronouns = $state('');
+
 	// Turnstile token (single-use) and widget handle; only used when a site key is configured
 	let turnstileToken = $state('');
 	let turnstile = $state<ReturnType<typeof Turnstile> | null>(null);
@@ -110,6 +115,7 @@
 		if (!open) {
 			formData = emptyForm();
 			note = '';
+			pronouns = '';
 			fieldErrors = {};
 			errorMessage = null;
 			showSuccess = false;
@@ -189,6 +195,7 @@
 					email: formData.email,
 					first_name: formData.first_name,
 					last_name: formData.last_name,
+					...(pronouns.trim() ? { pronouns: pronouns.trim() } : {}),
 					...(turnstileSiteKey && turnstileToken ? { turnstile_token: turnstileToken } : {}),
 					...(acceptsNotes && note.trim() ? { note: note.trim() } : {}),
 					...(boxes.length > 0 ? { checkboxes: buildCheckboxAnswers(boxes, boxAnswers.ticks) } : {})
@@ -439,6 +446,14 @@
 							{/if}
 						</div>
 					</div>
+
+					<PronounsField
+						bind:value={pronouns}
+						id="guest-pronouns"
+						label={m['profilePage.pronounsLabel']()}
+						maxLength={PRONOUNS_MAX_LENGTH}
+						disabled={isSubmitting}
+					/>
 
 					<!-- RSVP Answer -->
 					<div class="space-y-3">

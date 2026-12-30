@@ -393,3 +393,28 @@ describe('createGuestCartCheckoutController — CTA-error toast suppression', ()
 		expect(toastMock.error).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe('createGuestCartCheckoutController — note and pronouns', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		eventpublicguestGuestMultiTierCheckout.mockResolvedValue({
+			data: { message: 'Check your email' }
+		});
+	});
+
+	it('puts them in the body', async () => {
+		const controller = await renderController(makeDeps());
+		await controller.checkoutCart({ ...makeParams(), pronouns: 'elle', note: 'no nuts' });
+		const { body } = eventpublicguestGuestMultiTierCheckout.mock.calls[0][0];
+		expect(body.pronouns).toBe('elle');
+		expect(body.note).toBe('no nuts');
+	});
+
+	it('sends neither key without them', async () => {
+		const controller = await renderController(makeDeps());
+		await controller.checkoutCart(makeParams());
+		const { body } = eventpublicguestGuestMultiTierCheckout.mock.calls[0][0];
+		expect(body).not.toHaveProperty('pronouns');
+		expect(body).not.toHaveProperty('note');
+	});
+});

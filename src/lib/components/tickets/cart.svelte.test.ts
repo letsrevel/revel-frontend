@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { EventCart, quickBuyEligible, MAX_TICKETS_PER_GROUP } from './cart.svelte';
+import {
+	EventCart,
+	quickBuyEligible,
+	MAX_TICKETS_PER_GROUP,
+	TICKET_NOTE_MAX_LENGTH
+} from './cart.svelte';
 import type { TierSchemaWithId } from '$lib/types/tickets';
 
 function makeTier(overrides: Partial<TierSchemaWithId> = {}): TierSchemaWithId {
@@ -416,5 +421,52 @@ describe('EventCart: a waived ticket is alone in the cart (#1597)', () => {
 		cart.setQuantity(tier, 3);
 		expect(cart.quantityFor(tier.id)).toBe(1);
 		expect(cart.joinBlock(tier)).toBe(null);
+	});
+});
+
+describe('EventCart: the note', () => {
+	const cartWith = (acceptsNotes?: () => boolean) => {
+		const cart = new EventCart({ ...noLimits, acceptsNotes });
+		const tier = makeTier();
+		cart.setQuantity(tier, 1);
+		return { cart, tier };
+	};
+
+	it('has the limit of the API', () => {
+		expect(TICKET_NOTE_MAX_LENGTH).toBe(200);
+	});
+
+	it('is not accepted by default, so it is not sent and "Buy" stays direct', () => {
+		const { cart } = cartWith();
+		cart.note = 'hello';
+		expect(cart.acceptsNotes).toBe(false);
+		expect(cart.noteToSend).toBe('');
+		expect(cart.needsSheet(false)).toBe(false);
+	});
+
+	it('needs the sheet and sends the trimmed note when the event accepts notes', () => {
+		const { cart } = cartWith(() => true);
+		expect(cart.needsSheet(false)).toBe(true);
+		cart.note = '  hello  ';
+		expect(cart.noteToSend).toBe('hello');
+	});
+
+	it.each([
+		['clear()', (cart: EventCart) => cart.clear()],
+		['the last group goes to 0', (cart: EventCart) => cart.setQuantity(cart.groups[0].tier, 0)],
+		['removeWhere()', (cart: EventCart) => void cart.removeWhere(() => true)]
+	])('is cleared with the cart: %s', (_name, empty) => {
+		const { cart } = cartWith(() => true);
+		cart.note = 'hello';
+		empty(cart);
+		expect(cart.note).toBe('');
+	});
+
+	it('stays while the cart still has a group', () => {
+		const { cart, tier } = cartWith(() => true);
+		cart.setQuantity(makeTier(), 1);
+		cart.note = 'hello';
+		cart.setQuantity(tier, 0);
+		expect(cart.note).toBe('hello');
 	});
 });

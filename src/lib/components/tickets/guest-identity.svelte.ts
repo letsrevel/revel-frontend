@@ -7,10 +7,11 @@
  * that's deliberate, so a guest who buys again doesn't have to retype their
  * details.
  *
- * Names are stored exactly as typed: a setter that trims would delete the
- * space in "De Luca" the moment it is typed (#1641). Every reader trims
- * (`guestIdentityError`, `buildGuestCartCheckoutParams`, the sheet's holder
- * prefill). The email is still trimmed on write: it cannot contain spaces.
+ * Names and pronouns are stored exactly as typed: a setter that trims would
+ * delete the space in "De Luca" the moment it is typed (#1641). Every reader
+ * trims (`guestIdentityError`, `buildGuestCartCheckoutParams`, the sheet's
+ * holder prefill). The email is still trimmed on write: it cannot contain
+ * spaces. `pronouns` are optional, so `guestIdentityError` does not read them.
  */
 import { guestEmailOnlySchema } from '$lib/schemas/guestAttendance';
 
@@ -18,6 +19,7 @@ export class GuestIdentity {
 	#email = $state('');
 	#firstName = $state('');
 	#lastName = $state('');
+	pronouns = $state('');
 
 	get email(): string {
 		return this.#email;
@@ -46,6 +48,7 @@ export class GuestIdentity {
 		this.#email = '';
 		this.#firstName = '';
 		this.#lastName = '';
+		this.pronouns = '';
 	}
 }
 

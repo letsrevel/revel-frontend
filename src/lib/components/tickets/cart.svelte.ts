@@ -25,6 +25,8 @@ import {
 
 export const MAX_TICKETS_PER_GROUP = 50;
 export const MAX_CART_GROUPS = 20;
+/** The API's limit for the buyer's note on the tickets. */
+export const TICKET_NOTE_MAX_LENGTH = 200;
 
 /** People covered by one purchased ticket of this tier (1 = a normal ticket). */
 export function peoplePerTicket(tier: TierSchemaWithId): number {
@@ -75,6 +77,8 @@ export interface EventCartDeps {
 	eventCheckboxes?: () => CheckboxSchema[] | undefined;
 	/** The signed-in buyer already has an own ticket of this tier (#1611). */
 	holdsOwnTicket?: (tierId: string) => boolean;
+	/** The event takes a note from the buyer. */
+	acceptsNotes?: () => boolean;
 }
 
 /**
@@ -93,6 +97,8 @@ export class EventCart {
 	groups = $state<CartGroup[]>([]);
 	/** Ticks of the event's checkboxes. In memory only, like the whole cart. */
 	eventTicks = $state<CheckboxTicks>({});
+	/** The buyer's note for the organizers, as typed; send `noteToSend`. */
+	note = $state('');
 	#epoch = 0;
 
 	constructor(deps: EventCartDeps) {
@@ -119,6 +125,15 @@ export class EventCart {
 		return this.#deps.eventCheckboxes?.() ?? [];
 	}
 
+	get acceptsNotes(): boolean {
+		return this.#deps.acceptsNotes?.() ?? false;
+	}
+
+	/** Trimmed; '' when the event does not accept notes. */
+	get noteToSend(): string {
+		return this.acceptsNotes ? this.note.trim() : '';
+	}
+
 	/** True when the buyer has a box to read: of the event or of a tier in the cart. */
 	get hasCheckboxes(): boolean {
 		return this.eventCheckboxes.length > 0 || this.groups.some((g) => !!g.tier.checkboxes?.length);
@@ -129,11 +144,12 @@ export class EventCart {
 		return this.#epoch;
 	}
 
-	/** Every route that removes a group: an empty cart keeps no tick. */
+	/** Every route that removes a group: an empty cart keeps no tick and no note. */
 	#setGroups(groups: CartGroup[]): void {
 		if (groups.length === 0) {
 			this.#epoch += 1;
 			this.eventTicks = {};
+			this.note = '';
 		}
 		this.groups = groups;
 	}
@@ -358,7 +374,8 @@ export class EventCart {
 	}
 
 	/**
-	 * True when checkout needs the sheet: the event or a tier has a checkbox,
+	 * True when checkout needs the sheet: the event accepts a note (a direct
+	 * "Buy" has no place for it), the event or a tier has a checkbox,
 	 * any group needs names or a PWYC
 	 * amount, or auto-assigns seats server-side (best_available groups collect
 	 * zone/accessible in the sheet). `isGuest` (#853 PR 4) unconditionally
@@ -369,6 +386,7 @@ export class EventCart {
 	needsSheet(requireTicketNames: boolean, isGuest = false): boolean {
 		return (
 			isGuest ||
+			this.acceptsNotes ||
 			this.hasCheckboxes ||
 			this.groups.some(
 				(g) =>

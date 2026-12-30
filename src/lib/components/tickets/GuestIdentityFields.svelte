@@ -1,6 +1,6 @@
 <script lang="ts">
 	/** Buyer identity for an unauthenticated checkout (#853 PR 4): email
-	 * always; first/last name only when the event requires ticket names
+	 * always, optional pronouns always; first/last name only when the event requires ticket names
 	 * (mirrors `GuestNameInputs`' per-ticket-holder gate, applied here to the
 	 * BUYER's own name). Ported from the legacy `GuestTicketIdentityFields`
 	 * (events/) — dropped its fieldErrors/onBlur/onKeydown props: the sheet's
@@ -11,6 +11,8 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import PronounsField from '$lib/components/common/PronounsField.svelte';
+	import { PRONOUNS_MAX_LENGTH } from '$lib/schemas/pronouns';
 	import type { GuestIdentity } from './guest-identity.svelte';
 
 	interface Props {
@@ -72,4 +74,12 @@
 			</div>
 		</div>
 	{/if}
+
+	<PronounsField
+		bind:value={identity.pronouns}
+		id="{idPrefix}-pronouns"
+		label={m['profilePage.pronounsLabel']()}
+		maxLength={PRONOUNS_MAX_LENGTH}
+		disabled={isProcessing}
+	/>
 </div>

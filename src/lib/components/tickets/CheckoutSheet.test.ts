@@ -409,3 +409,51 @@ describe('CheckoutSheet complimentary display (#1530)', () => {
 		expect(screen.queryByText(new RegExp(comp()))).not.toBeInTheDocument();
 	});
 });
+
+describe('CheckoutSheet guest pronouns', () => {
+	const pronounsSelect = () =>
+		screen.getByRole('combobox', { name: m['profilePage.pronounsLabel']() });
+	const claim = () => screen.getByRole('button', { name: m['cartSheet.claim']() });
+
+	function renderEmailOnly() {
+		const identity = new GuestIdentity();
+		identity.email = 'guest@example.com';
+		const onConfirm = vi.fn().mockResolvedValue(undefined);
+		renderSheet({ isAuthenticated: false, requireTicketNames: false, identity, onConfirm });
+		return { identity, onConfirm };
+	}
+
+	it('is shown on an email-only event, optional, and takes a suggestion', async () => {
+		const user = userEvent.setup();
+		const { identity, onConfirm } = renderEmailOnly();
+
+		expect(pronounsSelect()).toHaveAttribute('id', 'cart-sheet-guest-pronouns-select');
+		expect(claim()).toBeEnabled();
+		await user.selectOptions(pronounsSelect(), 'they/them');
+
+		expect(identity.pronouns).toBe('they/them');
+		await user.click(claim());
+		expect(onConfirm).toHaveBeenCalledOnce();
+	});
+
+	it('takes a custom text with a space, and an empty one does not block', async () => {
+		const user = userEvent.setup();
+		const { identity, onConfirm } = renderEmailOnly();
+
+		await user.selectOptions(pronounsSelect(), m['profilePage.pronounsCustomOption']());
+		const input = screen.getByRole('textbox', { name: m['profilePage.pronounsLabel']() });
+		expect(input).toHaveAttribute('maxlength', '100');
+		expect(claim()).toBeEnabled();
+		await user.type(input, 'they or she');
+
+		expect(input).toHaveValue('they or she');
+		expect(identity.pronouns).toBe('they or she');
+		await user.click(claim());
+		expect(onConfirm).toHaveBeenCalledOnce();
+	});
+
+	it('is not shown to a signed-in buyer', () => {
+		renderSheet({ isAuthenticated: true, identity: new GuestIdentity() });
+		expect(screen.queryByRole('combobox', { name: m['profilePage.pronounsLabel']() })).toBeNull();
+	});
+});

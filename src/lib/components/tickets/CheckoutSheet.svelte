@@ -4,7 +4,7 @@
 	 * several tiers. Per-group data (names/PWYC amount/checkbox ticks) and
 	 * the event ticks live on `cart` — they survive a close — so writes go
 	 * through `cart.setGuestName`/`setPwycAmount`/`toggleEventCheckbox`/
-	 * `toggleTierCheckbox` only. Only the discount input/results and the
+	 * `toggleTierCheckbox` only (the note is bound to `cart.note`). Only the discount input/results and the
 	 * accordion-open flags are sheet-local (see `EventCart.needsSheet`). */
 	import { tick, untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -28,7 +28,8 @@
 	import GuestIdentityFields from './GuestIdentityFields.svelte';
 	import GuestOnlinePaymentNotice from './GuestOnlinePaymentNotice.svelte';
 	import CheckboxAnswers from '$lib/components/common/CheckboxAnswers.svelte';
-	import type { EventCart, CartGroup } from './cart.svelte';
+	import NoteField from '$lib/components/common/NoteField.svelte';
+	import { TICKET_NOTE_MAX_LENGTH, type EventCart, type CartGroup } from './cart.svelte';
 	import { SheetCheckboxes } from './sheet-checkboxes.svelte';
 	import { SheetPersons } from './sheet-persons.svelte';
 	import { namesErrorKind } from './companion-names-error';
@@ -536,6 +537,16 @@
 						disabled={isProcessing}
 					/>
 				</div>
+			{/if}
+
+			<!-- One note per purchase, for the organizers. -->
+			{#if cart.acceptsNotes}
+				<NoteField
+					bind:value={cart.note}
+					id="cart-sheet-note"
+					maxLength={TICKET_NOTE_MAX_LENGTH}
+					disabled={isProcessing}
+				/>
 			{/if}
 
 			<!-- The event's checkboxes: one time per cart, read before paying. -->

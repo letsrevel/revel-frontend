@@ -16,6 +16,7 @@
 		eventBoxes: CheckboxSchema[];
 		tiers: TierSchemaWithId[];
 		requireTicketNames?: boolean;
+		acceptsNotes?: boolean;
 		/** Tiers of which the buyer already holds an own ticket. */
 		heldTierIds?: string[];
 		/** Spies for the buyer's ticket window. */
@@ -34,13 +35,15 @@
 		const event = $state({
 			id: 'event-1',
 			require_ticket_names: props.requireTicketNames ?? false,
-			checkboxes: props.eventBoxes
+			checkboxes: props.eventBoxes,
+			accept_rsvp_notes: props.acceptsNotes ?? false
 		} as unknown as EventDetailSchema);
 		const tiers = $state(props.tiers);
 		const cart = new EventCart({
 			remainingFor: () => undefined,
 			eventRemaining: () => null,
 			eventCheckboxes: () => event.checkboxes,
+			acceptsNotes: () => event.accept_rsvp_notes,
 			holdsOwnTicket: (tierId) => props.heldTierIds?.includes(tierId) ?? false
 		});
 		const registry = new CartSeatHoldRegistry();
