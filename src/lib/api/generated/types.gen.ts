@@ -14624,6 +14624,12 @@ export type MultiTierCheckoutPayload = {
      * One entry per checkbox that you showed: its `id` and the tick. The `id` tells which text was shown: an edited text has a new id.
      */
     checkboxes?: Array<CheckboxAnswerInput>;
+    /**
+     * Note
+     *
+     * Note to the organizer, for the whole purchase; needs the event's `accept_rsvp_notes`
+     */
+    note?: string;
 };
 
 /**
@@ -15309,6 +15315,12 @@ export type GuestRsvpRequestSchema = {
      */
     last_name?: string;
     /**
+     * Pronouns
+     *
+     * Guest user's pronouns (optional). An existing guest account does not change.
+     */
+    pronouns?: string;
+    /**
      * Turnstile Token
      *
      * Cloudflare Turnstile token (`cf-turnstile-response`); required when bot protection is configured
@@ -15391,6 +15403,12 @@ export type GuestMultiTierCheckoutPayload = {
      */
     last_name?: string;
     /**
+     * Pronouns
+     *
+     * Guest user's pronouns (optional). An existing guest account does not change.
+     */
+    pronouns?: string;
+    /**
      * Turnstile Token
      *
      * Cloudflare Turnstile token (`cf-turnstile-response`); required when bot protection is configured
@@ -15416,6 +15434,12 @@ export type GuestMultiTierCheckoutPayload = {
      * One entry per checkbox that you showed: its `id` and the tick. The `id` tells which text was shown: an edited text has a new id.
      */
     checkboxes?: Array<CheckboxAnswerInput>;
+    /**
+     * Note
+     *
+     * Note to the organizer, for the whole purchase; needs the event's `accept_rsvp_notes`
+     */
+    note?: string;
 };
 
 /**
@@ -16614,6 +16638,9 @@ export type AdminTicketFilterSchema = {
  *
  * Venue and sector info comes from tier (tier.venue, tier.sector).
  * Only seat is included at ticket level for assigned seating.
+ *
+ * Read ``note`` and ``guest_pronouns`` from the ticket list. They are ``null`` for OAuth app tokens, and on
+ * ``GET .../tickets/{ticket_id}``: the door scanner reads that route, and the door does not show them.
  */
 export type AdminTicketSchema = {
     user: StaffViewUserSchema;
@@ -16659,6 +16686,14 @@ export type AdminTicketSchema = {
      */
     has_checkbox_answers: boolean;
     day_member?: TicketDayMemberSummarySchema | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Guest Pronouns
+     */
+    guest_pronouns?: string | null;
     /**
      * Id
      */
@@ -17048,6 +17083,14 @@ export type AdminTicketDetailSchema = {
      */
     has_checkbox_answers: boolean;
     day_member?: DoorDayMemberSchema | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Guest Pronouns
+     */
+    guest_pronouns?: string | null;
     /**
      * Id
      */
@@ -18342,6 +18385,14 @@ export type StaffIssuedTicketSchema = {
      */
     has_checkbox_answers: boolean;
     day_member?: TicketDayMemberSummarySchema | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Guest Pronouns
+     */
+    guest_pronouns?: string | null;
     /**
      * Id
      */
