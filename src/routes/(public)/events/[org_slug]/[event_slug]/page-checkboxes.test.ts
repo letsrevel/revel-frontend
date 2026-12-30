@@ -259,3 +259,14 @@ describe('event page notes', () => {
 		expect(noteField()).not.toBeInTheDocument();
 	});
 });
+
+// On a phone this column is in a grid track that grows with its content: without
+// `min-w-0`, one long name in the attendee list makes the page wider than the screen.
+it('keeps the main column as wide as the screen', async () => {
+	await open();
+
+	const buy = screen.getByRole('button', { name: m['cart.addOne']({ tierName: 'Entry' }) });
+	const column = buy.closest('.lg\\:col-span-2');
+	expect(column).toHaveClass('min-w-0');
+	expect(column?.parentElement).toHaveClass('grid');
+});

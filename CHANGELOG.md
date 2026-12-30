@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A guest can now type a space in their first and last name at checkout. (#1641)
 - The profile page now accepts pronouns with up to 100 characters instead of 10. (#1637)
 - On a narrow desktop window, organizers can now scroll the RSVP attendee table to the actions in its last column. (#1637)
+- On a phone, long names in an event's attendee list and long pronouns no longer make the page wider than the screen. (#1637)
 
 ## [2.71.0] - 2026-12-30
 
