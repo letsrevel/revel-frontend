@@ -9,14 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **A note with a ticket purchase**: buyers with and without an account can write one optional note for the organizers at checkout, with up to 200 characters. (#1637)
-  - The checkout shows the note when the event accepts notes. The organizer now finds this setting on ticketed events too.
+  - The checkout shows the note when the event accepts notes.
+  - The organizer now finds this setting on ticketed events too.
   - The organizer reads the note on each ticket of the purchase, in the ticket list.
-- **Pronouns of guests**: people without an account can give their pronouns with an RSVP or a ticket purchase. The field is optional. (#1637)
+- **Pronouns of guests**: people without an account can give their pronouns, if they want, with an RSVP or a ticket purchase. (#1637)
   - The ticket list shows them next to the name of the guest.
 
 ### Changed
 - In English, dates show the day before the month and use a 24-hour clock. (#1628)
-- A ticketed event that already accepts notes now shows the note at checkout. On these events, "Buy" always opens the checkout window first. (#1637)
+- A ticketed event that already accepts notes now shows the note at checkout. (#1637)
+  - On these events, "Buy" always opens the checkout window first.
 - A guest's own name now also fills the first ticket when they buy several tickets, until they type another name there. (#1637)
 
 ### Fixed
@@ -45,8 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - If the tags cannot be saved, the page tells the organizer, keeps the changes, and still saves the other settings.
   - If the same save uploads a new logo or cover, the page still reloads, and this message and the unsaved tags are lost.
 - A guest can now type a space in their first and last name at checkout. (#1641)
-- The profile page now accepts pronouns with up to 100 characters. The limit was 10. (#1637)
-- On a narrow desktop window, organizers can now scroll the RSVP attendee table to its last column. Before, the actions could be out of view. (#1637)
+- The profile page now accepts pronouns with up to 100 characters instead of 10. (#1637)
+- On a narrow desktop window, organizers can now scroll the RSVP attendee table to the actions in its last column. (#1637)
 
 ## [2.71.0] - 2026-12-30
 
