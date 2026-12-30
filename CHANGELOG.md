@@ -9,12 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Failed requests**: a request that fails for a moment no longer looks like a refusal or an empty list. (#1622, #1592)
-  - The organizer area shows a temporary error in place of "Access Denied" or "Organization not found". A real refusal still shows "Access Denied".
+  - The organizer area shows a temporary error in place of "Access Denied" or "Organization not found".
+  - A real refusal still shows "Access Denied".
   - The temporary error page has a "Try again" button.
-  - The event page says that your status did not load, and offers to try again. It offers no tickets or RSVP until the status is there.
+  - The event page says that your status did not load, and offers to try again.
+  - Until the status is there, the event page offers no tickets and no RSVP.
   - In a series, the ticket tiers of a season pass, the pass holders and the past occurrences show an error with a retry button.
   - The season pass forms now offer all tiers of an event with more than 100 tiers.
-- **Change RSVP**: when the server does not accept a "no" or a "maybe", the page shows the reason and keeps your note. A second click during the request sends nothing. (#1612)
+- **Change RSVP**: a "no" or a "maybe" now waits for the server. (#1612)
+  - When the server does not accept it, the page shows the reason and keeps your note.
+  - A second click during the request sends nothing.
 - **Membership requests**: the details of a decided request no longer show "Approve" and "Reject". (#1598)
 
 ## [2.71.0] - 2026-12-30
