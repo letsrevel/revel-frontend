@@ -276,7 +276,7 @@
 							<p class="text-sm font-medium text-muted-foreground">
 								{m['questionnaireSubmissionDetailPage.nameLabel']()}
 							</p>
-							<p class="break-words text-base font-medium">
+							<p class="text-base font-medium [overflow-wrap:anywhere]">
 								{data.submission.user.display_name}
 								{#if data.submission.user.pronouns}
 									<span class="font-normal text-muted-foreground">
