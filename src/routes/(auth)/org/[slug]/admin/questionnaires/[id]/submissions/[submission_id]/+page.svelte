@@ -323,7 +323,7 @@
 							<p class="text-sm font-medium text-muted-foreground">
 								{m['questionnaireSubmissionDetailPage.emailLabel']()}
 							</p>
-							<p class="break-words text-base">{data.submission.user.email}</p>
+							<p class="text-base [overflow-wrap:anywhere]">{data.submission.user.email}</p>
 						</div>
 					</div>
 
