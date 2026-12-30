@@ -1,10 +1,14 @@
 import type { CheckInResponseSchema } from '$lib/api/generated/types.gen';
 import * as m from '$lib/paraglide/messages.js';
-import { staffViewDisplayName } from '$lib/utils/user-display';
 import {
 	bannedHolderMessage,
 	warnBannedHolder
 } from '$lib/components/tickets/banned-holder-warning';
+import {
+	checkedInName,
+	dayMemberBannedMessage,
+	type DoorDayMember
+} from '$lib/components/tickets/door-day-member';
 import type { CheckInOutcome } from '$lib/utils/check-in-scan';
 import { membershipCalloutFrom, type ScanMembershipCallout } from './scan-membership';
 
@@ -19,6 +23,8 @@ export interface ScanNote {
 	membership: ScanMembershipCallout | null;
 	/** Set when the person is banned: the lasting warning, repeated after the dialog closes. */
 	bannedWarning: string | null;
+	/** Set when the name is similar to a ban entry and staff did not see that before. */
+	nameCheckWarning?: string;
 }
 
 interface ScanNoteOptions {
@@ -28,16 +34,32 @@ interface ScanNoteOptions {
 	 * because the preview cannot carry it.
 	 */
 	previewedNote?: string | null;
+	/** The person that a dialog showed before the check-in, for a ticket of another person. */
+	previewedPerson?: DoorDayMember | null;
 	/** Named in the banned warning. */
 	organizationName?: string | null;
 }
 
-/** The banned warning of a check-in result, or null when the person is not banned. */
+/**
+ * The banned warning of a check-in result, or null when the person is not banned.
+ * `holder_banned` is about the buyer, so a ticket for another person ignores it.
+ */
 function bannedCheckInWarning(
 	result: CheckInResponseSchema,
 	organizationName: string | null | undefined
 ): string | null {
+	const person = result.day_member;
+	if (person) return person.banned ? dayMemberBannedMessage(person, organizationName) : null;
 	return result.holder_banned ? bannedHolderMessage('checkIn', organizationName) : null;
+}
+
+/** The "similar name" warning, unless staff already saw it before the check-in. */
+function nameCheckWarning(
+	result: CheckInResponseSchema,
+	options: ScanNoteOptions
+): string | undefined {
+	if (!result.day_member?.name_check || options.previewedPerson?.name_check) return undefined;
+	return m['dayMember.doorNameCheck']();
 }
 
 /**
@@ -53,10 +75,11 @@ export function scanNoteFrom(
 	const alreadyShown = !!note && note === options.previewedNote?.trim();
 	if (!note || alreadyShown) return null;
 	return {
-		name: staffViewDisplayName(result.user, m['memberVerify.unknownMember']()),
+		name: checkedInName(result, m['memberVerify.unknownMember']()),
 		body: note,
 		membership: membershipCalloutFrom(result.membership),
-		bannedWarning: bannedCheckInWarning(result, options.organizationName)
+		bannedWarning: bannedCheckInWarning(result, options.organizationName),
+		nameCheckWarning: nameCheckWarning(result, options)
 	};
 }
 
@@ -71,14 +94,22 @@ export function noteOrBannedWarning(
 ): ScanNote | null {
 	if (outcome.kind !== 'checked_in') return null;
 	const note = scanNoteFrom(outcome.result, options);
-	const warning = bannedCheckInWarning(outcome.result, options.organizationName);
-	if (!note && warning) warnBannedHolder(warning, staffViewDisplayName(outcome.result.user));
+	if (!note) {
+		warnFromNote({
+			name: checkedInName(outcome.result),
+			bannedWarning: bannedCheckInWarning(outcome.result, options.organizationName),
+			nameCheckWarning: nameCheckWarning(outcome.result, options)
+		});
+	}
 	return note;
 }
 
-/** The banned warning of a note that is no longer on screen. */
-export function warnFromNote(note: ScanNote | null): void {
+/** The lasting warnings of a note that is not (or no longer) on screen. */
+export function warnFromNote(
+	note: Pick<ScanNote, 'name' | 'bannedWarning' | 'nameCheckWarning'> | null
+): void {
 	if (note?.bannedWarning) warnBannedHolder(note.bannedWarning, note.name);
+	if (note?.nameCheckWarning) warnBannedHolder(note.nameCheckWarning, note.name);
 }
 
 /** The membership line for the non-blocking check-in toast ("Day member, valid until ..."), or null. */

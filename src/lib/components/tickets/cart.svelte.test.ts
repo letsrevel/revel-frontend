@@ -212,6 +212,35 @@ describe('EventCart', () => {
 			expect(cart.groupFor(tier.id)?.seatIds).toEqual(['seat-1', 'seat-2', 'seat-3']);
 			expect(cart.groupFor(tier.id)?.quantity).toBe(3);
 		});
+		it('keeps each person at their seat, and gives a new seat to who lost one', () => {
+			const cart = new EventCart(noLimits);
+			const tier = makeTier({ seat_assignment_mode: 'user_choice' });
+			const bob = { fullName: 'Bob Stone', email: 'bob@example.org' };
+			const cyd = { fullName: 'Cyd Lane', email: 'cyd@example.org' };
+			const nobody = { fullName: '', email: '' };
+			const names = () => cart.groupFor(tier.id)?.persons.map((p) => p.fullName);
+			cart.setSeatIds(tier, ['s1', 's2', 's3']);
+			cart.setPerson(tier.id, 1, bob);
+			cart.setPerson(tier.id, 2, cyd);
+
+			// Bob's seat goes: Cyd stays on s3. The next new seat is Bob's.
+			cart.setSeatIds(tier, ['s1', 's3']);
+			expect(cart.groupFor(tier.id)?.persons.slice(0, 2)).toEqual([nobody, cyd]);
+			cart.setSeatIds(tier, ['s1', 's3', 's4']);
+			expect(names()).toEqual(['', 'Cyd Lane', 'Bob Stone']);
+
+			// The buyer's own seat goes: the buyer takes the first one, and nobody is lost.
+			cart.setSeatIds(tier, ['s3', 's4']);
+			expect(names()?.slice(0, 2)).toEqual(['', 'Bob Stone']);
+			cart.setSeatIds(tier, ['s3', 's4', 's5']);
+			expect(names()).toEqual(['', 'Bob Stone', 'Cyd Lane']);
+
+			// Without an own ticket the first seat has a person too.
+			cart.setOwnTicket(tier.id, false);
+			cart.setPerson(tier.id, 0, { fullName: 'Dan Neri', email: 'dan@example.org' });
+			cart.setSeatIds(tier, ['s4', 's5']);
+			expect(names()?.slice(0, 2)).toEqual(['Bob Stone', 'Cyd Lane']);
+		});
 		it('removes the group when seatIds becomes empty', () => {
 			const cart = new EventCart(noLimits);
 			const tier = makeTier({ seat_assignment_mode: 'user_choice' });

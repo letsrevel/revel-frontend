@@ -62,7 +62,7 @@ function renderForm(tier: TicketTierDetailSchema | null, extra: Record<string, u
 }
 
 const picker = () => screen.getByLabelText(/grants membership/i) as HTMLSelectElement;
-const maxInput = () => document.getElementById('max-tickets-per-user') as HTMLInputElement;
+const maxInput = () => document.getElementById('tier-max-tickets-per-user') as HTMLInputElement;
 
 function lastUpdateBody(): Record<string, unknown> {
 	const calls = vi.mocked(eventadminticketsUpdateTicketTier).mock.calls;
@@ -87,25 +87,44 @@ describe('TierForm "Grants membership" (#1167)', () => {
 		expect(picker().value).toBe('');
 	});
 
-	it('forces max tickets to 1 and locks the field while a grant is set', async () => {
+	it('keeps a filled limit editable and explains it while a grant is set', async () => {
 		renderForm(freeTier());
-		expect(maxInput().value).toBe('4');
 
 		await userEvent.selectOptions(picker(), 'mt-day');
-
-		expect(maxInput().value).toBe('1');
-		expect(maxInput()).toHaveAttribute('readonly');
-		const hint = screen.getByTestId('max-tickets-locked-hint');
-		expect(maxInput().getAttribute('aria-describedby')).toContain(hint.id);
-	});
-
-	it('restores the previous max when the grant is cleared', async () => {
-		renderForm(freeTier());
-		await userEvent.selectOptions(picker(), 'mt-day');
-		await userEvent.selectOptions(picker(), '');
 
 		expect(maxInput().value).toBe('4');
 		expect(maxInput()).not.toHaveAttribute('readonly');
+		const help = screen.getByTestId('max-tickets-grant-help');
+		expect(maxInput().getAttribute('aria-describedby')).toContain(help.id);
+	});
+
+	it('puts 1 into an empty limit, and empties it again when the grant is cleared', async () => {
+		renderForm(freeTier({ max_tickets_per_user: null }));
+		expect(maxInput().value).toBe('');
+
+		await userEvent.selectOptions(picker(), 'mt-day');
+		expect(maxInput().value).toBe('1');
+
+		await userEvent.selectOptions(picker(), '');
+		expect(maxInput().value).toBe('');
+		expect(screen.queryByTestId('max-tickets-grant-help')).not.toBeInTheDocument();
+	});
+
+	it('keeps a limit the organizer typed over the automatic 1 when the grant is cleared', async () => {
+		renderForm(freeTier({ max_tickets_per_user: null }));
+		await userEvent.selectOptions(picker(), 'mt-day');
+		await userEvent.clear(maxInput());
+		await userEvent.type(maxInput(), '5');
+
+		await userEvent.selectOptions(picker(), '');
+		expect(maxInput().value).toBe('5');
+
+		// The automatic value is forgotten: a typed 1 stays after the next round.
+		await userEvent.clear(maxInput());
+		await userEvent.type(maxInput(), '1');
+		await userEvent.selectOptions(picker(), 'mt-day');
+		await userEvent.selectOptions(picker(), '');
+		expect(maxInput().value).toBe('1');
 	});
 
 	it('disables the member-only audiences while a grant is set, with a hint', async () => {
@@ -174,7 +193,8 @@ describe('TierForm "Grants membership" (#1167)', () => {
 			},
 			response: { ok: false, status: 400 } as Response
 		} as unknown as UpdateResult);
-		renderForm(freeTier());
+		// A limit of 1: above that, the save also needs the notice (#1611).
+		renderForm(freeTier({ max_tickets_per_user: 1 }));
 
 		await userEvent.selectOptions(picker(), 'mt-day');
 		await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
@@ -225,7 +245,7 @@ describe('TierForm "Grants membership" (#1167)', () => {
 		const save = screen.getByRole('button', { name: 'Save Changes' });
 		expect(save).toBeDisabled();
 		const reason = screen.getByTestId('tier-grants-conflict');
-		expect(reason).toHaveTextContent(/cannot be limited to members/);
+		expect(reason).toHaveTextContent(/cannot be restricted to members/);
 		expect(save.getAttribute('aria-describedby')).toContain(reason.id);
 	});
 

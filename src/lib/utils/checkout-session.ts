@@ -14,6 +14,7 @@ import {
 	eventpublicguestGuestCheckoutSession,
 	seriespassSeriesPassCheckoutSession
 } from '$lib/api';
+import type { LockedPersons } from '$lib/components/tickets/cart-persons';
 import type { CheckboxTicks } from '$lib/utils/checkbox-answers';
 import { extractErrorMessage } from '$lib/utils/errors';
 
@@ -94,13 +95,18 @@ export async function createCheckoutSession(
 	return response.data.checkout_url;
 }
 
-/** The checkbox answers that a reservation was made with. Ids and ticks only. */
+/**
+ * What a reservation was made with and the buyer cannot change while it is held:
+ * the checkbox answers and the other people. In memory only, never stored.
+ */
 export interface SentAnswers {
 	event: CheckboxTicks;
 	/** By tier id. */
 	tiers: Record<string, CheckboxTicks>;
 	/** The purchase that the answers were sent with (see `purchase-key.ts`). */
 	purchaseKey?: string;
+	/** By tier id; only tiers that allow other people (#1611). */
+	persons?: LockedPersons;
 }
 
 export interface ReservationRetryHooks {
@@ -124,10 +130,10 @@ export interface ReservationRetryHooks {
  * answers the handle stays until a new reservation replaces it or the server
  * shows that it is gone: a refused new reserve leaves the old one alive.
  *
- * A reservation with checkbox answers keeps them next to the handle, in memory
- * only. While the screen shows the same purchase, the buyer cannot change those
- * answers (`lockFor` in `purchase-key.ts`). The handle also survives a successful
- * `resume`, because the buyer can come back from Stripe again.
+ * A reservation with checkbox answers or other people keeps them next to the
+ * handle, in memory only. While the screen shows the same purchase, the buyer
+ * cannot change them (`lockFor` in `purchase-key.ts`). The handle also survives a
+ * successful `resume`, because the buyer can come back from Stripe again.
  */
 export function createReservationRetry(
 	kind: CheckoutSessionKind,

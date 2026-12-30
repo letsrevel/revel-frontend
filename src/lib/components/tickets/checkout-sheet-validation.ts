@@ -7,6 +7,7 @@
 import { needsCompanionNames, peoplePerTicket, type CartGroup } from './cart.svelte';
 import { pwycBounds, validatePwycAmount } from './pwyc-validation';
 import { isMappedBestAvailable } from './seat-zones';
+import { personPositions } from './cart-persons';
 
 export type SheetValidationError = 'names' | 'pwyc' | 'zone';
 
@@ -28,8 +29,11 @@ export function sheetValidationError(
 		const people = peoplePerTicket(group.tier);
 		const companionsNeedNames = needsCompanionNames(group.tier);
 		if (requireTicketNames || companionsNeedNames) {
+			// A ticket for another person carries that person's name, not a holder name.
+			const forPersons = personPositions(group);
 			for (let index = 0; index < group.quantity * people; index++) {
 				const isLead = index % people === 0;
+				if (forPersons.includes(index)) continue;
 				if (!(isLead ? requireTicketNames : companionsNeedNames)) continue;
 				const name = group.guestNames[index] ?? '';
 				if (!name.trim()) return 'names';

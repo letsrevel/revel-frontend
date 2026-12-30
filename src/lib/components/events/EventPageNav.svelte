@@ -12,8 +12,10 @@
 		schedule?: unknown[] | null;
 		faqGroups?: FaqGroupLike[];
 		resources?: unknown[] | null;
-		/** The viewer owns a ticket: link "Your ticket". */
+		/** The viewer owns a ticket: link to it. */
 		hasMyTicket?: boolean;
+		/** The name of that link: the name of the ticket region. */
+		myTicketLabel?: string;
 		/** The ticket tier list renders: link "Tickets". */
 		hasTiers?: boolean;
 		class?: string;
@@ -25,6 +27,7 @@
 		faqGroups = [],
 		resources = [],
 		hasMyTicket = false,
+		myTicketLabel = m['eventPageNav.yourTicket'](),
 		hasTiers = false,
 		class: className
 	}: Props = $props();
@@ -50,7 +53,7 @@
 				label: m['eventPageNav.resources'](),
 				show: (resources ?? []).length > 0
 			},
-			{ id: 'my-ticket', label: m['eventPageNav.yourTicket'](), show: hasMyTicket },
+			{ id: 'my-ticket', label: myTicketLabel, show: hasMyTicket },
 			{ id: 'ticket-tiers', label: m['eventPageNav.tickets'](), show: hasTiers }
 		].filter((l) => l.show)
 	);

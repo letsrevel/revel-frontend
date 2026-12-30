@@ -9,6 +9,7 @@
 		DialogTitle
 	} from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
+	import ComplianceCallout from '$lib/components/compliance/ComplianceCallout.svelte';
 	import ScanCallout from './ScanCallout.svelte';
 	import type { ScanNote } from './scan-note';
 
@@ -49,6 +50,11 @@
 				<DialogDescription>{description}</DialogDescription>
 			</DialogHeader>
 			<ScanCallout title={m['memberStatus.banned']()} body={shown.bannedWarning} plain />
+			{#if shown.nameCheckWarning}
+				<ComplianceCallout tone="warning" role={null}>
+					<p>{shown.nameCheckWarning}</p>
+				</ComplianceCallout>
+			{/if}
 			<ScanCallout title={m['scanNote.label']()} body={shown.body} />
 			{#if shown.membership}
 				<ScanCallout

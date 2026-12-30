@@ -3,7 +3,7 @@
 	import { createConfirm } from '$lib/components/common/confirm.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { Button } from '$lib/components/ui/button';
-	import { grantConflicts } from './tier-grants';
+	import { grantAudienceConflict } from './tier-grants';
 
 	interface Props {
 		/** Editing an existing tier (shows Delete, "Save changes"). */
@@ -17,7 +17,7 @@
 		/** Id of the element explaining why the save is held. */
 		describedBy?: string;
 		/** Grant state; a rule it breaks holds the save here, with a visible reason. */
-		grantInputs?: { grantId: string; purchasableBy: string; maxTicketsPerUser: string };
+		grantInputs?: { grantId: string; purchasableBy: string };
 		onDelete: () => void;
 		onClose: () => void;
 	}
@@ -50,15 +50,9 @@
 
 	const uid = $props.id();
 	const conflictId = `${uid}-grant-conflict`;
-	const grantConflict = $derived.by(() => {
-		if (!grantInputs) return false;
-		const c = grantConflicts(
-			grantInputs.grantId,
-			grantInputs.purchasableBy,
-			grantInputs.maxTicketsPerUser
-		);
-		return c.audience || c.maxTickets;
-	});
+	const grantConflict = $derived(
+		!!grantInputs && grantAudienceConflict(grantInputs.grantId, grantInputs.purchasableBy)
+	);
 	const submitDescribedBy = $derived(
 		[describedBy, grantConflict ? conflictId : ''].filter(Boolean).join(' ') || undefined
 	);
@@ -66,7 +60,7 @@
 
 {#if grantConflict}
 	<p id={conflictId} class="text-sm text-destructive" data-testid="tier-grants-conflict">
-		{m['tierForm.grants.conflict']()}
+		{m['tierForm.grants.audienceLocked']()}
 	</p>
 {/if}
 

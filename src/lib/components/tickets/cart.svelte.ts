@@ -9,11 +9,19 @@
  * event-level shared budget (BE #901) additionally shrinks as OTHER groups
  * grow. Everything else relies on the API's 400s.
  */
+import { untrack } from 'svelte';
 import type { TierSchemaWithId } from '$lib/types/tickets';
 import type { CheckboxSchema, TierRemainingTicketsSchema } from '$lib/api/generated/types.gen';
 import { keepTicksFor, type CheckboxTicks } from '$lib/utils/checkbox-answers';
 import type { EventCheckboxes } from '$lib/utils/load-checkboxes';
 import type { SentAnswers } from '$lib/utils/checkout-session';
+import type { Person } from '$lib/day-member/person';
+import {
+	applyLockedPersons,
+	newGroupPersons,
+	personsForSeats,
+	type LockedPersons
+} from './cart-persons';
 
 export const MAX_TICKETS_PER_GROUP = 50;
 export const MAX_CART_GROUPS = 20;
@@ -43,6 +51,10 @@ export interface CartGroup {
 	seatIds: string[];
 	/** Ticks of this tier's checkboxes; absent until the first tick. */
 	checkboxTicks?: CheckboxTicks;
+	/** Ticket 0 is the buyer's own (#1611; only read on tiers with `day_members_allowed`). */
+	ownTicket: boolean;
+	/** Other people, by ticket position. In memory only: never store them. */
+	persons: Person[];
 }
 
 export type JoinBlock = 'currency' | 'payment_method' | 'one_ticket' | null;
@@ -61,6 +73,8 @@ export interface EventCartDeps {
 	eventMaxTicketsPerUser?: () => number | null;
 	/** The event's own checkboxes (the buyer answers them one time per cart). */
 	eventCheckboxes?: () => CheckboxSchema[] | undefined;
+	/** The signed-in buyer already has an own ticket of this tier (#1611). */
+	holdsOwnTicket?: (tierId: string) => boolean;
 }
 
 /**
@@ -146,6 +160,8 @@ export class EventCart {
 		for (const group of this.groups) {
 			const boxes = loaded.tiers[group.tier.id];
 			if (boxes) group.tier = { ...group.tier, checkboxes: boxes };
+			const allowed = loaded.dayMembersAllowed?.[group.tier.id];
+			if (allowed !== undefined) group.tier = { ...group.tier, day_members_allowed: allowed };
 			group.checkboxTicks = untick
 				? {}
 				: keepTicksFor(group.tier.checkboxes, group.checkboxTicks ?? {});
@@ -160,6 +176,32 @@ export class EventCart {
 		for (const group of this.groups) {
 			const ids = sent.tiers[group.tier.id];
 			if (ids && group.checkboxTicks) group.checkboxTicks = without(group.checkboxTicks, ids);
+		}
+	}
+
+	holdsOwnTicket(tierId: string): boolean {
+		return this.#deps.holdsOwnTicket?.(tierId) ?? false;
+	}
+
+	setOwnTicket(tierId: string, ownTicket: boolean): void {
+		const group = this.groupFor(tierId);
+		if (group) group.ownTicket = ownTicket;
+	}
+
+	setPerson(tierId: string, position: number, person: Person): void {
+		const group = this.groupFor(tierId);
+		if (!group) return;
+		while (group.persons.length <= position) group.persons.push({ fullName: '', email: '' });
+		group.persons[position] = person;
+	}
+
+	/** A held reservation is gone: what it sent stays typed, also in a cart built again. */
+	restorePersons(sent: LockedPersons | undefined): void {
+		if (!sent) return;
+		for (const group of this.groups) {
+			const restored = applyLockedPersons([group], sent)[0];
+			group.ownTicket = restored.ownTicket;
+			group.persons = restored.persons;
 		}
 	}
 
@@ -247,7 +289,8 @@ export class EventCart {
 				pwycAmount: null,
 				priceCategoryId: null,
 				accessibleRequired: false,
-				seatIds: []
+				seatIds: [],
+				...newGroupPersons(this.holdsOwnTicket(tier.id))
 			}
 		];
 	}
@@ -267,6 +310,10 @@ export class EventCart {
 			return;
 		}
 		if (existing) {
+			// Untracked: an effect calls this, and must not run again for what it writes here.
+			untrack(() => {
+				if (existing.persons.length > 0) existing.persons = personsForSeats(existing, seatIds);
+			});
 			existing.seatIds = seatIds;
 			existing.quantity = seatIds.length;
 			return;
@@ -281,7 +328,8 @@ export class EventCart {
 				pwycAmount: null,
 				priceCategoryId: null,
 				accessibleRequired: false,
-				seatIds
+				seatIds,
+				...newGroupPersons(this.holdsOwnTicket(tier.id))
 			}
 		];
 	}

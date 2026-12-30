@@ -4,12 +4,17 @@
  * never carry the texts: each load asks for one item.
  */
 import { eventadminrsvpsGetRsvp, eventadminticketsGetTicket } from '$lib/api/generated/sdk.gen';
-import type { CheckboxAnswerSchema } from '$lib/api/generated/types.gen';
+import type {
+	CheckboxAnswerSchema,
+	MembershipRecordAcceptanceMethod
+} from '$lib/api/generated/types.gen';
 import { getRecord } from '$lib/member-register/api';
 
 export type StoredAnswer = CheckboxAnswerSchema & {
 	/** Register entries only: each answer there has its own time. */
 	answered_at?: string | null;
+	/** Register entries only: taken with a check-in, not ticked by the person (#1611). */
+	accepted_via?: MembershipRecordAcceptanceMethod | null;
 };
 
 export interface StoredAnswers {

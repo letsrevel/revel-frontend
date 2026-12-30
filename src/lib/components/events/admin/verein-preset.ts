@@ -13,7 +13,7 @@ import type {
 	TicketTierCreateSchema
 } from '$lib/api/generated/types.gen';
 import { extractErrorMessage } from '$lib/utils/errors';
-import { GRANT_MAX_TICKETS } from './tier-grants';
+import { GRANT_DEFAULT_MAX_TICKETS } from './tier-grants';
 import { normalizeDecimalInput } from './tier-form-helpers';
 
 /**
@@ -186,7 +186,7 @@ export function buildVereinPlan(input: VereinPresetInput): VereinPlan {
 		body: {
 			...pricedTier(input.publicTier.name, input.publicTier.price, input),
 			purchasable_by: input.publicTier.audience,
-			max_tickets_per_user: Number(GRANT_MAX_TICKETS),
+			max_tickets_per_user: Number(GRANT_DEFAULT_MAX_TICKETS),
 			grants_membership_tier_id:
 				input.dayTier.mode === 'reuse' ? input.dayTier.id : { $ref: 'dayTierId' }
 		}

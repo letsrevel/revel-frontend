@@ -49,6 +49,8 @@ export interface TierPayloadInput {
 	seatAssignmentMode: SeatAssignmentMode;
 	maxTicketsPerUser: string | number | null | undefined;
 	grantsMembershipTierId: string;
+	/** The notice version the organizer ticked, when this save needs one (#1611). */
+	dayMemberNoticeVersion?: string;
 	venueId: string | null;
 	sectorId: string | null;
 	allowUserCancellation: boolean;
@@ -129,6 +131,8 @@ export function buildTierPayload(i: TierPayloadInput): TicketTierCreateSchema {
 	if (i.categoryPricesPayload !== undefined) {
 		baseData.category_prices = i.categoryPricesPayload;
 	}
+
+	if (i.dayMemberNoticeVersion) baseData.day_member_notice_version = i.dayMemberNoticeVersion;
 
 	// Omit = keep the stored list, [] = clear.
 	if (i.checkboxes && checkboxesChanged(i.checkboxes, i.tier?.checkboxes)) {

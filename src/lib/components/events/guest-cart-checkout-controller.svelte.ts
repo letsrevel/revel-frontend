@@ -15,6 +15,12 @@ import { eventpublicguestGuestMultiTierCheckout } from '$lib/api';
 import type { GuestCheckoutResponseSchema, GuestMultiTierCheckoutPayload } from '$lib/api';
 import type { GuestCartCheckoutParams } from '../tickets/cart-payload';
 import { fingerprintOf, heldAnswersOf } from '../tickets/purchase-key';
+import type { LockedPersons } from '../tickets/cart-persons';
+import {
+	DayMemberRefusedError,
+	isDayMemberRefusal,
+	personValidationRefusal
+} from './day-member-refusal';
 import { CheckboxRefusedError } from '$lib/utils/checkbox-answers';
 import type { SentAnswers } from '$lib/utils/checkout-session';
 import { createCheckoutMachinery } from './cart-checkout-machinery';
@@ -159,8 +165,10 @@ export interface GuestCartCheckoutDeps {
 	/** Called on any 400 refusal; the host uses it to re-load the Turnstile site
 	 * key when the page rendered without one (backend still enforces the check). */
 	onBadRequest?: () => void;
-	/** The server dropped the reservation that held these checkbox answers. */
+	/** The server dropped the reservation that held these answers. */
 	onAnswersReleased?: (answers: SentAnswers) => void;
+	/** The other people of the request, to lock while its payment is held (#1611). */
+	getSentPersons?: () => LockedPersons;
 }
 
 /**
@@ -245,6 +253,8 @@ export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 	const checkoutCartMutation = createMutation(() => ({
 		mutationFn: async (params: GuestCartCheckoutParams) => {
 			const fingerprint = fingerprintOf(params);
+			// Before `resume`: a dropped handle also drops the locked values.
+			const persons = deps.getSentPersons?.();
 			const resumed = await resumeHeldCheckout(fingerprint);
 			if (resumed) return resumed;
 			// The sheet sent no token because it expected a resume; the held reservation
@@ -272,14 +282,17 @@ export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 			if (response.error) {
 				// Before every status rule: these codes share statuses with other bodies.
 				if (isCheckboxError(response.error)) throw new CheckboxRefusedError(response.error);
+				if (isDayMemberRefusal(response.error)) throw new DayMemberRefusedError(response.error);
 				const status = response.response?.status;
 				if (status === 404) {
 					queryClient.invalidateQueries({ queryKey: ['event-status', eventId] });
 				}
 				if (status === 400) deps.onBadRequest?.();
+				const refused = status === 422 && personValidationRefusal(response.error, params.items);
+				if (refused) throw refused;
 				throw mapGuestCheckoutError(response.error, status, params.email);
 			}
-			return withCheckoutSessionUrl(response.data, fingerprint, heldAnswersOf(params));
+			return withCheckoutSessionUrl(response.data, fingerprint, heldAnswersOf(params, persons));
 		},
 		onSuccess: (response, params) => handleCheckoutSuccess(response, params.email),
 		onError: (error: Error) => {
@@ -295,8 +308,9 @@ export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 			// role="alert" on every path (the direct "Buy" opens the sheet for
 			// it), so a toast on top would only announce it twice.
 			if (error instanceof CheckoutRefusedError) return;
-			// The sheet shows a checkbox refusal at the boxes.
+			// The sheet shows a checkbox or person refusal at its fields.
 			if (error instanceof CheckboxRefusedError) return;
+			if (error instanceof DayMemberRefusedError) return;
 			toast.error(m['cart.checkoutFailed'](), { description: error.message, duration: 6000 });
 		}
 	}));

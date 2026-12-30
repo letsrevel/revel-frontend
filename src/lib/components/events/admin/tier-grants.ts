@@ -4,10 +4,11 @@ import { extractFieldErrors } from '$lib/utils/errors';
  * Ticket-tier "Grants membership" rules (BE epic #1317, `TicketTier.clean`).
  *
  * A ticket tier may grant a day membership (`grants_membership_tier_id`). The
- * backend requires: a TEMPORARY tier of the event's org, `max_tickets_per_user`
- * of exactly 1, and a `purchasable_by` that is neither `members` nor
- * `invited_and_members`. The form pre-enforces all three; the server message
- * still renders inline if it ever disagrees.
+ * backend requires: a TEMPORARY tier of the event's org, and a `purchasable_by`
+ * that is neither `members` nor `invited_and_members`. The form pre-enforces
+ * both; the server message still renders inline if it ever disagrees. A
+ * `max_tickets_per_user` above 1 needs a confirmed notice (#1611, see
+ * `tier-day-members.svelte.ts`); its upper bound is the server's alone.
  */
 
 /** Audiences a granting tier may not use (a day member is a non-member). */
@@ -18,8 +19,8 @@ export function audienceBlocksGrant(purchasableBy: string): boolean {
 	return MEMBER_ONLY_AUDIENCES.has(purchasableBy);
 }
 
-/** The only legal `max_tickets_per_user` while a grant is set. */
-export const GRANT_MAX_TICKETS = '1';
+/** The `max_tickets_per_user` a new grant puts into an empty field. */
+export const GRANT_DEFAULT_MAX_TICKETS = '1';
 
 /** Is a grant set (a non-empty picker value)? */
 export function hasGrant(grantId: string | null | undefined): boolean {
@@ -40,24 +41,12 @@ export function grantsPayload(
 	return isUpdate ? { grants_membership_tier_id: null } : {};
 }
 
-export interface GrantConflicts {
-	/** `purchasable_by` is members-only while a grant is set. */
-	audience: boolean;
-	/** `max_tickets_per_user` is not 1 while a grant is set. */
-	maxTickets: boolean;
-}
-
-/** Client-side mirror of the backend rules, for a final guard before submit. */
-export function grantConflicts(
-	grantId: string,
-	purchasableBy: string,
-	maxTicketsPerUser: string
-): GrantConflicts {
-	if (!hasGrant(grantId)) return { audience: false, maxTickets: false };
-	return {
-		audience: audienceBlocksGrant(purchasableBy),
-		maxTickets: maxTicketsPerUser.trim() !== GRANT_MAX_TICKETS
-	};
+/**
+ * Client-side mirror of the audience rule, for a final guard before submit: is
+ * the audience members-only while a grant is set?
+ */
+export function grantAudienceConflict(grantId: string, purchasableBy: string): boolean {
+	return hasGrant(grantId) && audienceBlocksGrant(purchasableBy);
 }
 
 /** Backend field names (Django `clean` keys the model field, not the `_id` attname). */

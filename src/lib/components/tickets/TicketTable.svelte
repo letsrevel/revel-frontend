@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { canRenameHolder } from './ticket-rename';
 	import { canBlacklistHolder } from '$lib/utils/blacklist-request';
 	import { openInNewTab } from '$lib/utils/open-external';
 	import * as m from '$lib/paraglide/messages.js';
@@ -53,6 +54,7 @@
 	import GroupTicketSummary from './GroupTicketSummary.svelte';
 	import TicketDiscountBadge from './TicketDiscountBadge.svelte';
 	import DayMemberBadge from './DayMemberBadge.svelte';
+	import { dayMemberRowLabel, dayMemberName } from './door-day-member';
 	import SeriesPassBadge from './SeriesPassBadge.svelte';
 	import { sortDirection, type TicketOrderBy, type TicketSortField } from './ticket-sort';
 	import { formatTicketAttributionLine } from '$lib/utils/attribution';
@@ -179,19 +181,20 @@
 		</thead>
 		<tbody class="divide-y">
 			{#each tickets as ticket (ticket.id)}
-				{@const guestName = getGuestNameIfDifferent(ticket)}
+				{@const person = ticket.day_member}
+				{@const guestName = person ? dayMemberRowLabel(person) : getGuestNameIfDifferent(ticket)}
 				{@const seatInfo = getSeatDisplay(ticket)}
 				{@const attributionLine = formatTicketAttributionLine(ticket.attribution)}
 				<tr class="hover:bg-muted/30">
 					<td class="px-4 py-3">
 						<div class="flex items-start gap-3">
 							<UserAvatar
-								profilePictureUrl={ticket.user.profile_picture_url}
-								previewUrl={ticket.user.profile_picture_preview_url}
-								thumbnailUrl={ticket.user.profile_picture_thumbnail_url}
-								displayName={staffViewDisplayName(ticket.user)}
-								firstName={ticket.user.first_name}
-								lastName={ticket.user.last_name}
+								profilePictureUrl={person ? null : ticket.user.profile_picture_url}
+								previewUrl={person ? null : ticket.user.profile_picture_preview_url}
+								thumbnailUrl={person ? null : ticket.user.profile_picture_thumbnail_url}
+								displayName={person ? dayMemberName(person) : staffViewDisplayName(ticket.user)}
+								firstName={person ? null : ticket.user.first_name}
+								lastName={person ? null : ticket.user.last_name}
 								size="sm"
 								clickable={true}
 							/>
@@ -254,7 +257,9 @@
 						{#if ticket.series_pass}
 							<SeriesPassBadge seriesPass={ticket.series_pass} class="mt-0.5" />
 						{/if}
-						<DayMemberBadge record={ticket.membership_record} class="mt-0.5" />
+						{#if !person}
+							<DayMemberBadge record={ticket.membership_record} class="mt-0.5" />
+						{/if}
 					</td>
 					<td
 						class="px-4 py-3"
@@ -410,7 +415,7 @@
 											{m['checkboxes.answersTitle']()}
 										</DropdownMenu.Item>
 									{/if}
-									{#if onRenameHolder && ticket.status !== 'checked_in' && ticket.status !== 'cancelled'}
+									{#if onRenameHolder && canRenameHolder(ticket)}
 										<DropdownMenu.Item onclick={() => onRenameHolder(ticket)}>
 											<Pencil class="mr-2 h-4 w-4" aria-hidden="true" />
 											{m['ticketTable.renameHolder']?.() ?? 'Rename holder'}

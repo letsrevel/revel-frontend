@@ -61,7 +61,8 @@ vi.mock('$lib/components/events/EventHeader.svelte', stub);
 vi.mock('$lib/components/events/EventDetails.svelte', stub);
 vi.mock('$lib/components/events/EventActionSidebar.svelte', stub);
 vi.mock('./EventSideCards.svelte', stub);
-vi.mock('$lib/components/events/EventPageNav.svelte', stub);
+const eventPageNav = vi.hoisted(() => vi.fn());
+vi.mock('$lib/components/events/EventPageNav.svelte', () => ({ default: eventPageNav }));
 vi.mock('$lib/components/events/EventResources.svelte', stub);
 const eventSchedule = vi.hoisted(() => vi.fn());
 vi.mock('$lib/components/events/EventSchedule.svelte', () => ({ default: eventSchedule }));
@@ -460,6 +461,33 @@ describe('event page purchase rules: per-person limit', () => {
 			screen.queryByRole('heading', { name: m['ticketTierList.ticketOptions']() })
 		).not.toBeInTheDocument();
 		expect(addButton('Capped')).not.toBeInTheDocument();
+	});
+});
+
+describe('event page ticket of another person (#1611)', () => {
+	beforeEach(() => eventPageNav.mockClear());
+
+	it('names the ticket region and its page nav link alike, without the name of the person', async () => {
+		const status = {
+			tickets: [
+				{
+					id: 'ticket-1',
+					status: 'active',
+					tier: tier('Entry'),
+					created_at: past,
+					compliance_lines: [],
+					day_member: { state: 'waiting', full_name: 'Kim Person' }
+				} as unknown as UserTicketSchema
+			],
+			can_purchase_more: false,
+			remaining_tickets: []
+		};
+		await visit({ viewer: { ...user, status }, tiers: [tier('Entry')] });
+
+		const name = m['dayMember.ticketForOther']();
+		expect(screen.getByRole('region', { name })).toBeInTheDocument();
+		const props = eventPageNav.mock.calls[0][1] as { myTicketLabel?: string };
+		expect(props.myTicketLabel).toBe(name);
 	});
 });
 

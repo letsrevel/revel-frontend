@@ -12,8 +12,11 @@
 	import PendingDownloadsNotice from './PendingDownloadsNotice.svelte';
 	import CancelTicketDialog from './CancelTicketDialog.svelte';
 	import RenameTicketHolderDialog from './RenameTicketHolderDialog.svelte';
-	import MarkdownContent from '$lib/components/common/MarkdownContent.svelte';
+	import { canRenameHolder } from './ticket-rename';
 	import TicketComplianceLines from './TicketComplianceLines.svelte';
+	import PendingPaymentBanner from './PendingPaymentBanner.svelte';
+	import TicketPersonPanel from '$lib/components/day-member/TicketPersonPanel.svelte';
+	import { ticketTitle } from '$lib/day-member/person';
 	import {
 		Ticket,
 		Calendar,
@@ -25,7 +28,6 @@
 		ChevronRight,
 		Pencil,
 		X,
-		AlertCircle,
 		DoorOpen
 	} from '@lucide/svelte';
 	import { tierEntryWindow } from './tier-entry-window';
@@ -181,13 +183,10 @@
 		return true;
 	});
 
-	// Rename gate: the backend 409s once checked-in or cancelled.
-	const canRenameHolder = $derived.by(() => {
-		if (!ticket?.id) return false;
-		return ticket.status !== 'checked_in' && ticket.status !== 'cancelled';
-	});
+	const renamable = $derived(canRenameHolder(ticket));
 
 	let showRenameDialog = $state(false);
+	const holderName = $derived(ticket?.day_member ? null : ticket?.guest_name);
 
 	function openCancelDialog(): void {
 		if (!ticket?.id) return;
@@ -311,7 +310,9 @@
 <Dialog bind:open>
 	<DialogContent class="max-h-[90vh] max-w-lg overflow-y-auto">
 		<DialogHeader>
-			<DialogTitle class="sr-only">{m['myTicketModal.yourTicket']()}</DialogTitle>
+			<DialogTitle class="sr-only">
+				{ticketTitle(ticket ?? {}, m['myTicketModal.yourTicket']())}
+			</DialogTitle>
 		</DialogHeader>
 
 		{#if !ticket}
@@ -401,20 +402,24 @@
 					</div>
 				</div>
 
+				{#if ticket.day_member}
+					<TicketPersonPanel dayMember={ticket.day_member} />
+				{/if}
+
 				<!-- Ticket Holder & Seat Info -->
-				{#if ticket.guest_name || canRenameHolder || hasSeatInfo || pricePaidDisplay || entryWindow}
+				{#if holderName || renamable || hasSeatInfo || pricePaidDisplay || entryWindow}
 					<dl class="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm">
-						{#if ticket.guest_name || canRenameHolder}
+						{#if holderName || renamable}
 							<div class="flex items-center gap-2">
 								<dt class="sr-only">{m['myTicketModal.ticketHolder']()}</dt>
 								<User class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
 								<!-- A <dd> always follows the <dt>: a nameless-but-renamable
 								     ticket still needs a description for the term. -->
 								<dd class="flex items-center gap-2">
-									{#if ticket.guest_name}
-										<span class="font-medium">{ticket.guest_name}</span>
+									{#if holderName}
+										<span class="font-medium">{holderName}</span>
 									{/if}
-									{#if canRenameHolder}
+									{#if renamable}
 										<Button
 											type="button"
 											variant="ghost"
@@ -459,101 +464,16 @@
 					</dl>
 				{/if}
 
-				<!-- Pending Payment Banner. Tint/text pair mirrors ToneTile's audited
-				     warning tokens (bg-highlight/20, text-highlight-foreground light /
-				     text-highlight dark). Hand-verified on THIS surface (bg-highlight/20
-				     composited over --background — DialogContent uses bg-background,
-				     not bg-card, unlike MyTicket's Card): 12.56:1 light, 6.65:1 dark. -->
 				{#if ticket.status === 'pending'}
-					{@const paymentGroup = currentTicketPaymentGroup}
-					{@const ticketsInGroup = paymentGroup?.tickets.length ?? 1}
-					<div class="rounded-lg border border-highlight/40 bg-highlight/20 p-4" role="alert">
-						<div class="flex items-start gap-3">
-							<AlertCircle
-								class="h-5 w-5 shrink-0 text-highlight-foreground dark:text-highlight"
-								aria-hidden="true"
-							/>
-							<div class="flex-1">
-								<p class="font-bold text-highlight-foreground dark:text-highlight">
-									{#if ticketsInGroup > 1}
-										{m['myTicketModal.ticketsPendingPayment']({ count: ticketsInGroup })}
-									{:else}
-										{m['myTicketModal.pendingPayment']()}
-									{/if}
-								</p>
-								<p class="mt-1 text-sm text-highlight-foreground dark:text-highlight">
-									{#if ticket.tier?.payment_method === 'online'}
-										{ticketsInGroup > 1
-											? m['myTicketModal.pendingOnlinePlural']()
-											: m['myTicketModal.pendingOnline']()}
-									{:else if ticket.tier?.payment_method === 'offline'}
-										{ticketsInGroup > 1
-											? m['myTicketModal.pendingOfflinePlural']()
-											: m['myTicketModal.pendingOffline']()}
-									{:else}
-										{ticketsInGroup > 1
-											? m['myTicketModal.pendingGenericPlural']()
-											: m['myTicketModal.pendingGeneric']()}
-									{/if}
-								</p>
-
-								<!-- Manual Payment Instructions -->
-								{#if ticket.tier?.payment_method !== 'online' && ticket.tier?.manual_payment_instructions}
-									<div class="mt-3 rounded-md border border-highlight/40 bg-card p-3">
-										<p class="text-sm font-bold text-foreground">
-											{m['myTicketModal.paymentInstructions']()}
-										</p>
-										<MarkdownContent
-											content={ticket.tier.manual_payment_instructions}
-											class="mt-1 text-sm text-muted-foreground"
-										/>
-									</div>
-								{/if}
-
-								<!-- Action Buttons for Online Payments -->
-								{#if canResumePayment && ticket.payment?.id}
-									{@const paymentId = ticket.payment.id}
-									<div class="mt-3 flex flex-wrap gap-2">
-										{#if onResumePayment}
-											<button
-												onclick={() => onResumePayment(paymentId)}
-												disabled={isResumingPayment || isCancellingReservation}
-												class="inline-flex items-center gap-2 rounded-md bg-highlight px-4 py-2 text-sm font-medium text-highlight-foreground shadow-sm hover:bg-highlight/90 focus:outline-none focus:ring-2 focus:ring-highlight focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-											>
-												{#if isResumingPayment}
-													<div
-														class="h-4 w-4 animate-spin rounded-full border-2 border-highlight-foreground border-t-transparent"
-														aria-hidden="true"
-													></div>
-													{m['myTicketModal.processing']()}
-												{:else}
-													{m['myTicketModal.resumePayment']()}
-												{/if}
-											</button>
-										{/if}
-										{#if onCancelReservation}
-											<button
-												onclick={() => onCancelReservation(paymentId)}
-												disabled={isResumingPayment || isCancellingReservation}
-												class="inline-flex items-center gap-2 rounded-md border border-highlight/60 bg-transparent px-4 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-highlight/10 focus:outline-none focus:ring-2 focus:ring-highlight focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-											>
-												{#if isCancellingReservation}
-													<div
-														class="h-4 w-4 animate-spin rounded-full border-2 border-foreground border-t-transparent"
-														aria-hidden="true"
-													></div>
-													{m['myTicketModal.cancelling']()}
-												{:else}
-													<X class="h-4 w-4" aria-hidden="true" />
-													{m['myTicketModal.cancelReservation']()}
-												{/if}
-											</button>
-										{/if}
-									</div>
-								{/if}
-							</div>
-						</div>
-					</div>
+					<PendingPaymentBanner
+						{ticket}
+						ticketsInGroup={currentTicketPaymentGroup?.tickets.length ?? 1}
+						{canResumePayment}
+						{onResumePayment}
+						{isResumingPayment}
+						{onCancelReservation}
+						{isCancellingReservation}
+					/>
 				{/if}
 
 				<!-- Event Details -->
@@ -691,7 +611,7 @@
 	/>
 {/if}
 
-{#if ticket?.id}
+{#if ticket?.id && !ticket.day_member}
 	<RenameTicketHolderDialog
 		open={showRenameDialog}
 		ticketId={ticket.id}

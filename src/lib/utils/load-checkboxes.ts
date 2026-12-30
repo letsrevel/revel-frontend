@@ -9,6 +9,8 @@ export interface EventCheckboxes {
 	event: CheckboxSchema[];
 	/** Boxes of each tier, by tier id. */
 	tiers: Record<string, CheckboxSchema[]>;
+	/** `day_members_allowed` of each tier, by tier id (#1611). */
+	dayMembersAllowed?: Record<string, boolean>;
 }
 
 interface LoadEventCheckboxesOptions {
@@ -44,22 +46,31 @@ export async function loadEventCheckboxes({
 	if (tiers && (tiers.error || !tiers.data)) {
 		throw new Error('Could not load the tier checkboxes', { cause: tiers.error });
 	}
+	// Only the flags that came: a response without them changes nothing.
+	const dayMembersAllowed = Object.fromEntries(
+		(tiers?.data ?? []).flatMap((tier) =>
+			tier.id && tier.day_members_allowed !== undefined ? [[tier.id, tier.day_members_allowed]] : []
+		)
+	);
 	return {
 		event: event.data.checkboxes ?? [],
 		tiers: Object.fromEntries(
 			(tiers?.data ?? []).flatMap((tier) => (tier.id ? [[tier.id, tier.checkboxes ?? []]] : []))
-		)
+		),
+		...(Object.keys(dayMembersAllowed).length > 0 ? { dayMembersAllowed } : {})
 	};
 }
 
 /** Writes boxes that were loaded again into the page's copies of the event and tiers. */
 export function applyLoadedCheckboxes(
 	event: { checkboxes?: CheckboxSchema[] },
-	tiers: { id?: string | null; checkboxes?: CheckboxSchema[] }[],
+	tiers: { id?: string | null; checkboxes?: CheckboxSchema[]; day_members_allowed?: boolean }[],
 	loaded: EventCheckboxes
 ): void {
 	event.checkboxes = loaded.event;
 	for (const tier of tiers) {
-		if (tier.id) tier.checkboxes = loaded.tiers[tier.id] ?? tier.checkboxes;
+		if (!tier.id) continue;
+		tier.checkboxes = loaded.tiers[tier.id] ?? tier.checkboxes;
+		tier.day_members_allowed = loaded.dayMembersAllowed?.[tier.id] ?? tier.day_members_allowed;
 	}
 }

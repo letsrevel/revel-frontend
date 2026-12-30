@@ -3,6 +3,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import ScanCallout from '$lib/components/checkin/ScanCallout.svelte';
+	import DoorPersonWarnings from '$lib/components/checkin/DoorPersonWarnings.svelte';
 	import ComplianceCallout from '$lib/components/compliance/ComplianceCallout.svelte';
 	import { X, TriangleAlert } from '@lucide/svelte';
 	import { fade, scale } from 'svelte/transition';
@@ -16,6 +17,7 @@
 		checkInWindowTitle,
 		type CheckInWindowError
 	} from './check-in-window';
+	import { dayMemberName, type DoorDayMember } from './door-day-member';
 	import { isComplimentary } from '$lib/utils/complimentary';
 	import { groupSizeOf, needsPwycPrice, pwycPrefill } from './ticket-group';
 	import {
@@ -90,6 +92,8 @@
 		group_size?: number | null;
 		/** The people other than the holder (the ticket's own guest name is the holder). */
 		group_members?: ReadonlyArray<{ id: string; guest_name: string }> | null;
+		/** The person who uses the ticket, when somebody else bought it. */
+		day_member?: DoorDayMember | null;
 	}
 
 	interface Props {
@@ -112,6 +116,8 @@
 		windowWarning?: CheckInWindowError | null;
 		/** Repeat the check-in with `force` (same PWYC price as the primary button). */
 		onForce?: (pricePaid?: string) => void;
+		/** Named in the texts about the person of a ticket that somebody else bought. */
+		organizationName?: string | null;
 	}
 
 	const {
@@ -123,7 +129,8 @@
 		isLoading = false,
 		errorMessage = null,
 		windowWarning = null,
-		onForce
+		onForce,
+		organizationName
 	}: Props = $props();
 
 	// PWYC state
@@ -316,7 +323,8 @@
 
 {#if isOpen && ticket}
 	{@const statusInfo = getStatusInfo(ticket.status)}
-	{@const guestName = getGuestNameIfDifferent(ticket)}
+	{@const person = ticket.day_member}
+	{@const guestName = person ? dayMemberName(person) : getGuestNameIfDifferent(ticket)}
 	{@const seatInfo = getSeatDisplay(ticket)}
 	<div
 		class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -373,20 +381,55 @@
 
 				<ScanCallout title={m['scanNote.label']()} body={ticket.private_note} />
 
+				<DoorPersonWarnings {person} {organizationName} />
+				{#if person?.state === 'missing'}
+					<ComplianceCallout tone="warning" role={null} testId="checkin-person-missing">
+						<p>{m['dayMember.doorMissingTitle']()}</p>
+					</ComplianceCallout>
+				{:else if person && canCheckIn(ticket.status, needsPaymentConfirmation)}
+					{#if person.state === 'expired'}
+						<ComplianceCallout tone="info" role={null} testId="checkin-person-expired">
+							<p>{m['dayMember.doorExpired']()}</p>
+						</ComplianceCallout>
+					{:else if person.state === 'waiting' && person.banned === undefined}
+						<!-- The ban standing is unknown: do not promise a membership. -->
+						<ComplianceCallout tone="info" role={null} testId="checkin-person-unknown">
+							<p>{m['checkInWindow.description']()}</p>
+						</ComplianceCallout>
+					{:else if person.state === 'waiting' && !person.banned && person.informed === false}
+						<!-- For example an unpaid ticket: the check-in asks staff first. -->
+						<ComplianceCallout tone="info" role={null} testId="checkin-person-not-informed">
+							<p>{m['dayMember.doorNotInformedTitle']()}</p>
+						</ComplianceCallout>
+					{:else if person.state === 'waiting' && !person.banned && organizationName}
+						<ComplianceCallout tone="info" role={null} testId="checkin-makes-member">
+							<p>
+								{m['dayMember.doorMakesMember']({
+									name: dayMemberName(person),
+									organization: organizationName
+								})}
+							</p>
+						</ComplianceCallout>
+					{/if}
+				{/if}
+
 				<!-- Attendee Information -->
 				<div class="rounded-lg border bg-muted/50">
 					<div class="border-b px-4 py-3">
 						<h3 class="font-semibold">{m['checkInDialog.attendeeInfo']()}</h3>
-						{#if isErasedHolder(ticket.user)}
+						<!-- The badges are about the buyer's account. -->
+						{#if !person && isErasedHolder(ticket.user)}
 							<ErasedHolderBadge class="mt-1" />
-						{:else if isUnknownHolder(ticket.user)}
+						{:else if !person && isUnknownHolder(ticket.user)}
 							<UnknownHolderBadge showExplanation class="mt-1" />
 						{/if}
 					</div>
 					<div class="divide-y">
 						{#if guestName}
 							<div class="flex items-center justify-between px-4 py-3">
-								<span class="text-sm text-muted-foreground">{m['checkInDialog.guestName']()}</span>
+								<span class="text-sm text-muted-foreground">
+									{person ? m['checkInDialog.name']() : m['checkInDialog.guestName']()}
+								</span>
 								<span class="font-medium text-primary">{guestName}</span>
 							</div>
 							<div class="flex items-center justify-between px-4 py-3">
@@ -401,10 +444,13 @@
 								<span class="font-medium">{staffViewDisplayName(ticket.user)}</span>
 							</div>
 						{/if}
-						<div class="flex items-center justify-between px-4 py-3">
-							<span class="text-sm text-muted-foreground">{m['checkInDialog.email']()}</span>
-							<span class="font-medium">{ticket.user.email || 'N/A'}</span>
-						</div>
+						{#if !person}
+							<!-- For another person this is the buyer's email: not theirs. -->
+							<div class="flex items-center justify-between px-4 py-3">
+								<span class="text-sm text-muted-foreground">{m['checkInDialog.email']()}</span>
+								<span class="font-medium">{ticket.user.email || 'N/A'}</span>
+							</div>
+						{/if}
 						{#if seatInfo}
 							<div class="flex items-center justify-between px-4 py-3">
 								<span class="text-sm text-muted-foreground">{m['checkInDialog.seat']()}</span>

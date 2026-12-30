@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import * as m from '$lib/paraglide/messages.js';
 import ConfirmationResult from './ConfirmationResult.svelte';
 
 const eventpublicdiscoveryConfirmGuestAction = vi.hoisted(() => vi.fn());
@@ -75,5 +76,48 @@ describe('ConfirmationResult — backend rejections surface the real error', () 
 		expect(
 			(await screen.findAllByText(/couldn't process the confirmation/i)).length
 		).toBeGreaterThan(0);
+	});
+
+	const refused = (code: string, status = 400) =>
+		errorResult(status, { detail: 'Server text', code, tier_id: 't1', index: 1 });
+	const retry = () => screen.queryByRole('button', { name: m['guest_attendance.retry']() });
+
+	it.each([
+		['day_member_refused', () => m['dayMember.errorRefused']()],
+		['day_member_declined', () => m['dayMember.errorDeclined']()],
+		// The request already refused an email that is twice in the cart.
+		['day_member_duplicate', () => m['dayMember.errorDuplicateHeld']()]
+	])('names the person of %s and offers no useless retry', async (code, text) => {
+		eventpublicdiscoveryConfirmGuestAction.mockResolvedValue(refused(code));
+		render(ConfirmationResult, { props: { token: 'tok-person' } });
+		const place = m['dayMember.personNumber']({ number: 2 });
+		expect(
+			await screen.findByText(`${place}: ${text()} ${m['dayMember.startAgain']()}`)
+		).toBeInTheDocument();
+		expect(retry()).not.toBeInTheDocument();
+	});
+
+	it('says that the guest has an own ticket, and asks for no name', async () => {
+		eventpublicdiscoveryConfirmGuestAction.mockResolvedValue(refused('day_member_required'));
+		render(ConfirmationResult, { props: { token: 'tok-own' } });
+		expect(
+			await screen.findByText(
+				`${m['dayMember.ownTicketHeldHint']()} ${m['dayMember.startAgain']()}`
+			)
+		).toBeInTheDocument();
+		expect(retry()).not.toBeInTheDocument();
+	});
+
+	it('keeps the retry for the daily limit and for other refusals', async () => {
+		eventpublicdiscoveryConfirmGuestAction.mockResolvedValue(refused('day_member_limit', 429));
+		const view = render(ConfirmationResult, { props: { token: 'tok-limit' } });
+		const place = m['dayMember.personNumber']({ number: 2 });
+		expect(await screen.findByText(`${place}: ${m['dayMember.errorLimit']()}`)).toBeInTheDocument();
+		expect(retry()).toBeInTheDocument();
+		view.unmount();
+		eventpublicdiscoveryConfirmGuestAction.mockResolvedValue(errorResult(400, { detail: 'Nope' }));
+		render(ConfirmationResult, { props: { token: 'tok-other' } });
+		expect(await screen.findByText('Nope')).toBeInTheDocument();
+		expect(retry()).toBeInTheDocument();
 	});
 });

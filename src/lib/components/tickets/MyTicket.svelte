@@ -21,6 +21,7 @@
 	import QRCode from 'qrcode';
 	import { onMount } from 'svelte';
 	import { tierEntryWindow } from './tier-entry-window';
+	import TicketPersonPanel from '$lib/components/day-member/TicketPersonPanel.svelte';
 
 	interface Props {
 		ticket: EventTicketSchemaActual;
@@ -50,6 +51,8 @@
 	}: Props = $props();
 
 	const entryWindow = $derived(tierEntryWindow(ticket.tier, timezone));
+	// A ticket for another person has no holder name: their name is its person.
+	const holderName = $derived(ticket.day_member ? null : ticket.guest_name);
 
 	let qrCodeDataUrl = $state<string | null>(null);
 	let isGenerating = $state(false);
@@ -185,14 +188,18 @@
 			</div>
 		</div>
 
+		{#if ticket.day_member}
+			<TicketPersonPanel dayMember={ticket.day_member} />
+		{/if}
+
 		<!-- Ticket Holder & Seat Info -->
-		{#if ticket.guest_name || hasSeatInfo || pricePaidDisplay || entryWindow}
+		{#if holderName || hasSeatInfo || pricePaidDisplay || entryWindow}
 			<ul class="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm">
-				{#if ticket.guest_name}
+				{#if holderName}
 					<li class="flex items-center gap-2">
 						<span class="sr-only">{m['myTicket.ticketHolder']()}</span>
 						<User class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-						<span class="font-medium">{ticket.guest_name}</span>
+						<span class="font-medium">{holderName}</span>
 					</li>
 				{/if}
 				{#if seatInfo}

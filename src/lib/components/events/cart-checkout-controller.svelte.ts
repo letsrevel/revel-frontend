@@ -23,6 +23,12 @@ import type {
 import { CheckboxRefusedError } from '$lib/utils/checkbox-answers';
 import type { SentAnswers } from '$lib/utils/checkout-session';
 import { fingerprintOf, heldAnswersOf } from '../tickets/purchase-key';
+import type { LockedPersons } from '../tickets/cart-persons';
+import {
+	DayMemberRefusedError,
+	isDayMemberRefusal,
+	personValidationRefusal
+} from './day-member-refusal';
 import { createCheckoutMachinery } from './cart-checkout-machinery';
 import * as m from '$lib/paraglide/messages.js';
 import { toast } from 'svelte-sonner';
@@ -49,8 +55,10 @@ export interface CartCheckoutDeps {
 	setShowMyTicketModal: (open: boolean) => void;
 	/** Called after any fully-successful purchase (clear the cart). */
 	onPurchaseComplete: () => void;
-	/** The server dropped the reservation that held these checkbox answers. */
+	/** The server dropped the reservation that held these answers. */
 	onAnswersReleased?: (answers: SentAnswers) => void;
+	/** The other people of the request, to lock while its payment is held (#1611). */
+	getSentPersons?: () => LockedPersons;
 }
 
 /**
@@ -136,6 +144,8 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 	const checkoutCartMutation = createMutation(() => ({
 		mutationFn: async (params: CartCheckoutParams) => {
 			const fingerprint = fingerprintOf(params); // key order: items, discountCode, billingInfo — always
+			// Before `resume`: a dropped handle also drops the locked values.
+			const persons = deps.getSentPersons?.();
 			const resumed = await resumeHeldCheckout(fingerprint);
 			if (resumed) return resumed;
 			const body: MultiTierCheckoutPayload = {
@@ -155,6 +165,7 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 			if (response.error) {
 				// Before every status rule: these codes share statuses with other bodies.
 				if (isCheckboxError(response.error)) throw new CheckboxRefusedError(response.error);
+				if (isDayMemberRefusal(response.error)) throw new DayMemberRefusedError(response.error);
 				const status = response.response?.status;
 				if (status === 404) {
 					// Stale cart: a tier vanished or became invisible (spec §5).
@@ -170,10 +181,15 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 						cause: response.error
 					});
 				}
-				if (status === 422) throw checkoutRefusedError(response.error);
+				if (status === 422) {
+					throw (
+						personValidationRefusal(response.error, params.items) ??
+						checkoutRefusedError(response.error)
+					);
+				}
 				throw checkoutError(response.error, m['cart.checkoutFailed']());
 			}
-			return withCheckoutSessionUrl(response.data, fingerprint, heldAnswersOf(params));
+			return withCheckoutSessionUrl(response.data, fingerprint, heldAnswersOf(params, persons));
 		},
 		onSuccess: handleCheckoutSuccess,
 		onError: (error: Error) => {
@@ -181,8 +197,9 @@ export function createCartCheckoutController(deps: CartCheckoutDeps) {
 			// role="alert" on every path (the direct "Buy" opens the sheet for
 			// it), so a toast on top would only announce it twice.
 			if (error instanceof CheckoutRefusedError) return;
-			// The sheet shows a checkbox refusal at the boxes.
+			// The sheet shows a checkbox or person refusal at its fields.
 			if (error instanceof CheckboxRefusedError) return;
+			if (error instanceof DayMemberRefusedError) return;
 			toast.error(m['cart.checkoutFailed'](), { description: error.message, duration: 6000 });
 		}
 	}));
