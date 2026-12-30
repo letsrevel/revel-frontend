@@ -91,3 +91,17 @@ export function parseTagsParam(raw: string | null | undefined): string[] | undef
 export function keepStoredCasing(current: readonly string[], stored: readonly string[]): string[] {
 	return current.map((tag) => stored.find((s) => tagKey(s) === tagKey(tag)) ?? tag);
 }
+
+/**
+ * Moves unsaved local edits onto a newly loaded list: applies the adds and
+ * removes between `saved` and `current` to `next`, compared by key. A tag that
+ * `next` holds keeps the casing of `next`.
+ */
+export function rebaseTags(
+	saved: readonly string[],
+	current: readonly string[],
+	next: readonly string[]
+): string[] {
+	const { added, removed } = diffTags(saved, current);
+	return dedupeTags([...next.filter((tag) => !hasTag(removed, tag)), ...added]);
+}

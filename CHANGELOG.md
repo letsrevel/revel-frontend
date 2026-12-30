@@ -25,6 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Membership requests**: the details of a decided request no longer show "Approve" and "Reject". (#1598)
 - **Day membership ticket types**: the help text of the ticket limit now says that the limit of the event applies too. (#1635)
 - **Forms on a phone**: the ticket type form and the forms in the event editor now fit a narrow screen in every language, so you no longer scroll sideways to reach "Save Changes". (#1623)
+- **Tags of a recurring event are saved**: the tags that an organizer types in the recurring event wizard are now saved on the new series. (#1324)
+  - The tag filter finds all dates of the series, also the dates that are created later.
+  - The event pages do not show the tags of the series yet.
+  - If the tags cannot be saved, the series is still created and a message tells the organizer.
+- **Tag spelling in the event editor**: after a save, each tag shows the spelling that is stored, without a reload. (#1325)
+- **Tags in the organization settings**: unsaved tag changes stay when the page data reloads, and two quick saves do not send the same tag twice. (#1326)
+  - If the tags cannot be saved, the page tells the organizer, keeps the changes, and still saves the other settings.
 
 ## [2.71.0] - 2026-12-30
 

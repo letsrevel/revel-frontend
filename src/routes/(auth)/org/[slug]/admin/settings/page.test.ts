@@ -9,7 +9,30 @@ import Page from './+page.svelte';
 
 const pageData = vi.hoisted(() => ({ features: { telegram: true } as Record<string, boolean> }));
 vi.mock('$app/stores', () => ({ page: readable({ data: pageData }) }));
-vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: vi.fn() }) }));
+type AfterSubmit = (result: { update: () => Promise<void> }) => Promise<void>;
+const forms = vi.hoisted(() => ({ submit: undefined as undefined | (() => unknown) }));
+vi.mock('$app/forms', () => ({
+	enhance: (_form: HTMLFormElement, submit?: () => unknown) => {
+		forms.submit = submit;
+		return { destroy: vi.fn() };
+	}
+}));
+const addTags = vi.hoisted(() => vi.fn());
+vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
+	organizationadminmembersAddTags: addTags
+}));
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('svelte-sonner', () => ({ toast: { error: toastError, success: vi.fn() } }));
+vi.mock('$lib/stores/auth.svelte', async (importOriginal) => {
+	const original = await importOriginal<typeof import('$lib/stores/auth.svelte')>();
+	return {
+		...original,
+		authStore: new Proxy(original.authStore, {
+			get: (store, key) => (key === 'accessToken' ? 'tok' : Reflect.get(store, key, store))
+		})
+	};
+});
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),
 	invalidateAll: vi.fn().mockResolvedValue(undefined)
@@ -251,5 +274,41 @@ describe('org settings: FAQ editor', () => {
 			componentProps: { data: dataFor('org-b', 'Beta?'), form: null }
 		});
 		expect(screen.getByLabelText(/^Question 1/, { selector: 'input' })).toHaveValue('Beta?');
+	});
+});
+
+describe('org settings: tag save failure', () => {
+	it('shows a toast and no success banner until the tags are saved', async () => {
+		const user = userEvent.setup();
+		const data = {
+			isOwner: false,
+			canEditOrganization: false,
+			organization: makeOrg(),
+			membershipQuestionnaires: [],
+			warningCounts: COUNTS,
+			continueSetupHref: null
+		};
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const props = (form: unknown) => ({
+			client,
+			component: Page,
+			componentProps: { data, form }
+		});
+		const { rerender } = render(QueryClientTestWrapper, { props: props(null) });
+		const update = vi.fn(() => rerender(props({ success: true })));
+		const submit = () => (forms.submit?.() as AfterSubmit)({ update });
+		const banner = 'Your organization settings have been updated successfully.';
+
+		addTags.mockResolvedValueOnce({ error: { detail: 'no' } }).mockResolvedValue({});
+		await user.type(screen.getByLabelText('Tags'), 'new{Enter}');
+		await submit();
+		expect(update).toHaveBeenCalledTimes(1);
+		expect(toastError).toHaveBeenCalledWith('Failed to save the tags. Please try again.');
+		expect(screen.queryByText(banner)).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /save changes/i })).toBeEnabled();
+
+		await submit();
+		expect(screen.getByText(banner)).toBeInTheDocument();
+		expect(toastError).toHaveBeenCalledTimes(1);
 	});
 });

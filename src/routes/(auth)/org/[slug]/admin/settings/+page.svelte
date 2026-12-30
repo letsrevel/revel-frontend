@@ -73,7 +73,9 @@
 
 	// Registered save callbacks from child components
 	let saveImageChanges: (() => Promise<void>) | null = $state(null);
-	let saveTagChanges: (() => Promise<void>) | null = $state(null);
+	let saveTagChanges: (() => Promise<boolean>) | null = $state(null);
+	// The last submit did not store the tags: do not claim that all is saved.
+	let tagSaveFailed = $state(false);
 
 	// Sync form state when data changes (after submission)
 	$effect(() => {
@@ -135,9 +137,10 @@
 	}
 
 	// Process all child component changes when form is submitted
-	async function processChildChanges() {
+	// Resolves to false when the tags are not saved.
+	async function processChildChanges(): Promise<boolean> {
 		await saveImageChanges?.();
-		await saveTagChanges?.();
+		return (await saveTagChanges?.()) ?? true;
 	}
 </script>
 
@@ -174,7 +177,7 @@
 	/>
 
 	<!-- Success Message -->
-	{#if form?.success}
+	{#if form?.success && !tagSaveFailed}
 		<div
 			class="flex items-center gap-2 rounded-lg border border-success/40 bg-success/10 p-4 text-foreground"
 			role="alert"
@@ -310,10 +313,11 @@
 			isSubmitting = true;
 			return async ({ update }) => {
 				// Process image and tag changes
-				await processChildChanges();
+				tagSaveFailed = !(await processChildChanges());
 
 				// Submit form data (description, address, city, visibility)
 				await update();
+				if (tagSaveFailed) toast.error(m['eventEditor.saveTagsFailed']());
 				isSubmitting = false;
 			};
 		}}

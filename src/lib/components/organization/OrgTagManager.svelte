@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { Hash } from '@lucide/svelte';
 	import {
@@ -6,13 +7,22 @@
 		organizationadminmembersRemoveTags,
 		tagListTags
 	} from '$lib/api/generated/sdk.gen';
-	import { cleanTagName, diffTags, hasTag, keepStoredCasing, tagKey } from '$lib/utils/tags';
+	import {
+		cleanTagName,
+		dedupeTags,
+		diffTags,
+		hasTag,
+		keepStoredCasing,
+		rebaseTags,
+		tagKey
+	} from '$lib/utils/tags';
 
 	interface Props {
 		slug: string;
 		accessToken: string | null;
 		initialTags: string[];
-		onRegisterSave?: (saveFn: () => Promise<void>) => void;
+		/** The save function resolves to false when a tag change is not stored. */
+		onRegisterSave?: (saveFn: () => Promise<boolean>) => void;
 	}
 
 	const { slug, accessToken, initialTags: initialTagsProp, onRegisterSave }: Props = $props();
@@ -27,10 +37,26 @@
 	// Counts every search start and every search end. An answer is stale when it differs.
 	let searchSeq = 0;
 
-	// Sync when parent data changes (after form submission)
+	// The organization that `tags` and `savedTags` belong to.
+	let loadedSlug = untrack(() => slug);
+	// The last save call. The next one starts after it.
+	let lastSave: Promise<boolean> | null = null;
+
+	// Sync when parent data changes. A reload keeps the unsaved edits; another
+	// organization (the page reuses this component) starts from its own tags.
 	$effect(() => {
-		tags = [...initialTagsProp];
-		savedTags = [...initialTagsProp];
+		const nextSlug = slug;
+		const next = [...initialTagsProp];
+		untrack(() => {
+			if (nextSlug === loadedSlug) {
+				tags = rebaseTags(savedTags, tags, next);
+			} else {
+				loadedSlug = nextSlug;
+				tags = next;
+				clearTagInput();
+			}
+			savedTags = next;
+		});
 	});
 
 	/**
@@ -99,17 +125,22 @@
 		const key = tagKey(cleaned);
 		const tagToAdd = tagSuggestions.find((s) => tagKey(s) === key) ?? cleaned;
 
-		// End any search: a late answer must not reopen the list.
+		if (!hasTag(tags, tagToAdd)) {
+			tags = [...tags, tagToAdd];
+		}
+		clearTagInput();
+	}
+
+	/**
+	 * Empty the input and end any search: a late answer must not reopen the list.
+	 */
+	function clearTagInput(): void {
 		if (tagSearchTimeout) {
 			clearTimeout(tagSearchTimeout);
 			tagSearchTimeout = null;
 		}
 		searchSeq++;
 		isLoadingTagSuggestions = false;
-
-		if (!hasTag(tags, tagToAdd)) {
-			tags = [...tags, tagToAdd];
-		}
 		tagInput = '';
 		tagSuggestions = [];
 		showTagSuggestions = false;
@@ -125,34 +156,72 @@
 	/**
 	 * Save tag associations (add/remove tags).
 	 * Called by the parent form on submission via registered callback.
+	 * Calls run one after the other. Resolves to false when a change is not stored.
 	 */
-	async function saveTagAssociations(): Promise<void> {
-		if (!accessToken) return;
+	function saveTagAssociations(): Promise<boolean> {
+		const slugAtCall = loadedSlug;
+		const { added, removed } = diffTags(savedTags, tags);
+		const hadChanges = added.length + removed.length > 0;
+		// A waiting call whose organization is gone cannot send its changes.
+		const run = (): Promise<boolean> =>
+			slugAtCall === loadedSlug ? sendTagChanges() : Promise.resolve(!hadChanges);
+		lastSave = lastSave ? lastSave.then(run) : run();
+		return lastSave;
+	}
 
-		// Snapshot before the awaits: a tag added while the save runs stays unsaved.
-		const sent = [...tags];
-		const { added: addedTags, removed: removedTags } = diffTags(savedTags, sent);
+	/** Sends the changes that are unsaved now. Never rejects. */
+	async function sendTagChanges(): Promise<boolean> {
+		const target = loadedSlug;
+		const { added, removed } = diffTags(savedTags, tags);
 
-		if (addedTags.length > 0) {
-			await organizationadminmembersAddTags({
-				path: { slug },
-				body: { tags: addedTags },
+		if (added.length + removed.length > 0) {
+			if (!accessToken) return false;
+			const options = {
+				path: { slug: target },
 				headers: { Authorization: `Bearer ${accessToken}` }
-			});
+			};
+
+			try {
+				if (added.length > 0) {
+					const response = await organizationadminmembersAddTags({
+						...options,
+						body: { tags: added }
+					});
+					if (response.error) return false;
+					if (target === loadedSlug) {
+						applySaved(dedupeTags([...savedTags, ...added]), response.data);
+					}
+				}
+
+				if (removed.length > 0) {
+					const response = await organizationadminmembersRemoveTags({
+						...options,
+						body: { tags: removed }
+					});
+					if (response.error) return false;
+					if (target === loadedSlug) {
+						applySaved(
+							savedTags.filter((tag) => !hasTag(removed, tag)),
+							response.data
+						);
+					}
+				}
+			} catch (error) {
+				console.error('Failed to save tags:', error);
+				return false;
+			}
 		}
 
-		if (removedTags.length > 0) {
-			await organizationadminmembersRemoveTags({
-				path: { slug },
-				body: { tags: removedTags },
-				headers: { Authorization: `Bearer ${accessToken}` }
-			});
-		}
+		// A case-only edit sent no request: show the casing the backend keeps.
+		if (target === loadedSlug) tags = keepStoredCasing(tags, savedTags);
+		return true;
+	}
 
-		// A case-only edit sent no request: keep and show the casing the backend keeps.
-		const nextSaved = keepStoredCasing(sent, savedTags);
-		tags = keepStoredCasing(tags, nextSaved);
-		savedTags = nextSaved;
+	/** Takes over `saved`; the list in the response gives only the stored casing. */
+	function applySaved(saved: string[], response: { name: string }[] | undefined): void {
+		const stored = response?.map((tag) => tag.name) ?? [];
+		savedTags = keepStoredCasing(saved, stored);
+		tags = keepStoredCasing(tags, stored);
 	}
 
 	// Register the save function with the parent
