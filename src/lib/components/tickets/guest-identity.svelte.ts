@@ -7,18 +7,10 @@
  * that's deliberate, so a guest who buys again doesn't have to retype their
  * details.
  *
- * Trim-on-write: every setter trims leading/trailing whitespace immediately,
- * so `identity.email`/`firstName`/`lastName` are ALWAYS already-trimmed by
- * the time any reader (the validator below, `buildGuestCartCheckoutParams`)
- * sees them — one flat property instead of a raw/trimmed pair. This mirrors
- * the discount-code input's existing live oninput transform
- * (`CheckoutSheet.svelte` strips non-alphanumerics and uppercases on every
- * keystroke) — the same codebase already accepts synchronous live transforms
- * on bound text inputs. Known trade-off: typing a trailing space mid-name
- * (e.g. "Mary Jane", captured the instant after the space keystroke) gets
- * stripped as soon as it's typed, same class of quirk as the discount input.
- * Accepted here since buyer-identity fields are normally filled by
- * paste-and-go or single-word entry.
+ * Names are stored exactly as typed: a setter that trims would delete the
+ * space in "De Luca" the moment it is typed (#1641). Every reader trims
+ * (`guestIdentityError`, `buildGuestCartCheckoutParams`, the sheet's holder
+ * prefill). The email is still trimmed on write: it cannot contain spaces.
  */
 import { guestEmailOnlySchema } from '$lib/schemas/guestAttendance';
 
@@ -38,14 +30,14 @@ export class GuestIdentity {
 		return this.#firstName;
 	}
 	set firstName(value: string) {
-		this.#firstName = value.trim();
+		this.#firstName = value;
 	}
 
 	get lastName(): string {
 		return this.#lastName;
 	}
 	set lastName(value: string) {
-		this.#lastName = value.trim();
+		this.#lastName = value;
 	}
 
 	/** Reset every field to empty — called on login mid-cart only (NOT after a
@@ -73,6 +65,6 @@ export function guestIdentityError(
 	requireNames: boolean
 ): GuestIdentityError {
 	if (!guestEmailOnlySchema.safeParse({ email: identity.email }).success) return 'email';
-	if (requireNames && (!identity.firstName || !identity.lastName)) return 'names';
+	if (requireNames && (!identity.firstName.trim() || !identity.lastName.trim())) return 'names';
 	return null;
 }

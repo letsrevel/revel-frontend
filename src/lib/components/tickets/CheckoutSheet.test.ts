@@ -190,6 +190,19 @@ describe('CheckoutSheet single-ticket holder name pre-fill', () => {
 			expect(holderInput()).toHaveValue('Charles Babbage');
 		});
 
+		it('pre-fills names with spaces as one clean holder name', async () => {
+			const user = userEvent.setup();
+			renderSheet({ isAuthenticated: false, identity: new GuestIdentity() });
+
+			await user.type(
+				screen.getByLabelText(m['guest_attendance.first_name_label']()),
+				'Mary Jane '
+			);
+			await user.type(screen.getByLabelText(m['guest_attendance.last_name_label']()), 'De Luca');
+
+			expect(holderInput()).toHaveValue('Mary Jane De Luca');
+		});
+
 		it('does not use buyerName for a guest', () => {
 			renderSheet({ isAuthenticated: false, identity: new GuestIdentity(), buyerName: 'Ada' });
 

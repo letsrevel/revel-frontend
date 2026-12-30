@@ -170,7 +170,7 @@
 		const group = cart.groups[0];
 		const name = isAuthenticated
 			? buyerName.trim()
-			: `${identity?.firstName ?? ''} ${identity?.lastName ?? ''}`.trim();
+			: `${identity?.firstName.trim() ?? ''} ${identity?.lastName.trim() ?? ''}`.trim();
 		untrack(() => {
 			const next = soleHolderPrefill(group.guestNames[0] ?? '', lastPrefill, name);
 			if (next === null) return;

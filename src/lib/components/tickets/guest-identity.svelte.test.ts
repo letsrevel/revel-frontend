@@ -15,12 +15,12 @@ describe('GuestIdentity', () => {
 		expect(identity.email).toBe('test@example.com');
 	});
 
-	it('trims firstName and lastName on write', () => {
+	it('keeps firstName and lastName as written', () => {
 		const identity = new GuestIdentity();
-		identity.firstName = '  Jane  ';
-		identity.lastName = '  Doe  ';
-		expect(identity.firstName).toBe('Jane');
-		expect(identity.lastName).toBe('Doe');
+		identity.firstName = 'Mary ';
+		identity.lastName = 'De ';
+		expect(identity.firstName).toBe('Mary ');
+		expect(identity.lastName).toBe('De ');
 	});
 
 	it('clear() resets every field to empty', () => {
