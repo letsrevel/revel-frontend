@@ -2,7 +2,9 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../../support/fixtures';
 import {
 	createTicketedEvent,
+	createTicketTier,
 	createVerifiedUser,
+	deleteDefaultTier,
 	uniqueEmail,
 	uniqueName
 } from '../../support/factories';
@@ -16,10 +18,11 @@ import {
 import { extractLink, waitForEmail } from '../../support/mailpit';
 import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 import { authenticateContext } from '../../support/session';
+import { completeStripeCheckout } from '../../support/stripe';
 
 // J7 (#1637): the note for the organizers and the pronouns of a guest, in the
-// ticket checkout and in the RSVP. The organizer sees both. Free tiers, so a
-// confirmed ticket needs no payment. Each test has its own event.
+// ticket checkout and in the RSVP. The organizer sees both. The paid test needs
+// `stripe listen`; the others use free tiers. Each test has its own event.
 
 const NOTE_LABEL = /Note for the organizers/;
 const PRONOUNS_LABEL = /^Pronouns/;
@@ -110,6 +113,45 @@ test.describe('J7 guest note and pronouns @p1', () => {
 			const wide = await asOwner.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
 			expect(wide, `horizontal overflow at ${viewport.width} px`).toBeLessThanOrEqual(0);
 		}
+	});
+
+	test('a paid ticket of an email-only guest keeps both after the payment', async ({
+		page,
+		asOwner
+	}) => {
+		test.setTimeout(240_000);
+		const event = await createTicketedEvent({
+			freeTier: false,
+			event: { ...NOTES_EVENT, require_ticket_names: false }
+		});
+		await deleteDefaultTier(event.id);
+		const tier = await createTicketTier(event.id, { name: 'Paid Note Entry' });
+		const email = uniqueEmail('PaidNote');
+		const note = uniqueName('Wheelchair space');
+
+		await gotoHydrated(page, event.path);
+		const sheet = new CheckoutSheetPage(page);
+		await sheet.openFromCart(tier.name);
+		await expect(async () => {
+			if (page.url().includes('checkout.stripe.com')) return;
+			await sheet.dialog.getByLabel('Email address').fill(email);
+			await sheet.dialog.getByLabel(PRONOUNS_LABEL).selectOption('she/they');
+			await sheet.dialog.getByLabel(NOTE_LABEL).fill(note);
+			await expect(sheet.dialog.getByLabel('Email address')).toHaveValue(email, {
+				timeout: 2_000
+			});
+			await sheet.confirm('Pay Now');
+			await page.waitForURL(/checkout\.stripe\.com/, { timeout: 15_000 });
+		}).toPass({ timeout: 90_000 });
+		await completeStripeCheckout(page);
+		await expect(page).toHaveURL(/localhost:5173/, { timeout: 20_000 });
+
+		await gotoHydrated(asOwner, `/org/${event.orgSlug}/admin/events/${event.id}/tickets`);
+		await waitForClientAuth(asOwner);
+		await expect(asOwner.getByText(note).filter({ visible: true })).toBeVisible({
+			timeout: 15_000
+		});
+		await expect(asOwner.getByText('(she/they)').filter({ visible: true })).toBeVisible();
 	});
 
 	test('a signed-in buyer gets the sheet for the note, without pronouns', async ({
