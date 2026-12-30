@@ -67,10 +67,14 @@ export async function saveResourceAssociations(params: {
  * Save tag associations (add/remove tags) for an event.
  *
  * Diffs the current tags against the initial set and calls the add/remove tag
- * endpoints. Returns the new "initial tags" snapshot: `currentTags`, with the
- * stored casing kept for a tag whose key did not change. The caller assigns it
- * back to its tracking state for future comparisons. This keeps the
- * reassignment side effect in the caller while the diff logic lives here.
+ * endpoints. Returns the new "initial tags" snapshot: `currentTags`, each with
+ * the casing the backend stores. That casing comes from the last response (or
+ * from `initialTags` when no request was sent, as for a case-only edit). A tag
+ * that another person added is in the response, but not in the snapshot. The
+ * caller assigns the snapshot back to its tracking state.
+ *
+ * A refused removal throws a `SaveStepError` whose `savedTags` holds what the
+ * server stores for this editor after the additions.
  */
 export async function saveTagAssociations(params: {
 	eventId: string;
@@ -82,6 +86,9 @@ export async function saveTagAssociations(params: {
 	// Determine which tags were added and removed
 	const { added: addedTags, removed: removedTags } = diffTags(initialTags, currentTags);
 
+	// The casing the backend stores, as far as this save knows it.
+	let storedTags = initialTags;
+
 	// Add new tags
 	if (addedTags.length > 0) {
 		const response = await eventadmincoreAddTags({
@@ -91,6 +98,7 @@ export async function saveTagAssociations(params: {
 		if (response.error) {
 			throw new SaveStepError(refusalMessage(response.error, m['eventEditor.saveTagsFailed']()));
 		}
+		storedTags = response.data?.map((tag) => tag.name) ?? storedTags;
 	}
 
 	// Remove deleted tags
@@ -102,12 +110,12 @@ export async function saveTagAssociations(params: {
 		if (response.error) {
 			// The additions above are stored: report them, so a retry does not diff against stale tags.
 			throw new SaveStepError(refusalMessage(response.error, m['eventEditor.saveTagsFailed']()), {
-				savedTags: keepStoredCasing([...initialTags, ...addedTags], initialTags)
+				savedTags: keepStoredCasing([...initialTags, ...addedTags], storedTags)
 			});
 		}
+		storedTags = response.data?.map((tag) => tag.name) ?? storedTags;
 	}
 
-	// Return the new initial-tags snapshot for the caller to persist. A case-only
-	// edit sent no request, so the snapshot keeps the stored casing.
-	return keepStoredCasing(currentTags, initialTags);
+	// Map `currentTags` only: the response must not add tags to the snapshot.
+	return keepStoredCasing(currentTags, storedTags);
 }

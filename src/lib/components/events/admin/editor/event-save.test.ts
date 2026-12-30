@@ -430,7 +430,9 @@ describe('event save: baseline and slug guard (#1400)', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		associations.saveResourceAssociations.mockResolvedValue(undefined);
-		associations.saveTagAssociations.mockResolvedValue([]);
+		associations.saveTagAssociations.mockImplementation(
+			async ({ currentTags }: { currentTags: string[] }) => currentTags
+		);
 		sdk.eventadmincoreUpdateEvent.mockResolvedValue(withEtag('"v2"'));
 		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(withEtag('"v3"', 200, {}));
 	});
@@ -727,5 +729,64 @@ describe('event save: checkboxes (#1610)', () => {
 		expect(vi.mocked(ctx.captureBaseline).mock.calls[0][0]?.checkbox_rows).toEqual(
 			ctx.formData.checkbox_rows
 		);
+	});
+});
+
+describe('event save: tag chips show the stored casing (#1325)', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		associations.saveResourceAssociations.mockResolvedValue(undefined);
+		associations.saveTagAssociations.mockResolvedValue(['Fun']);
+		sdk.eventadmincoreUpdateEvent.mockResolvedValue(withEtag('"v2"'));
+		sdk.eventadmincoreUpdateEventSchedule.mockResolvedValue(withEtag('"v3"', 200, {}));
+	});
+
+	const typed = (tags: string[]) => {
+		const ctx = makeCtx();
+		ctx.formData.tags = tags;
+		return ctx;
+	};
+
+	it('corrects the chips, and the baseline equals the form', async () => {
+		const ctx = typed(['fun']);
+		await mountSave(ctx).handleSave(false);
+
+		expect(ctx.formData.tags).toEqual(['Fun']);
+		expect(ctx.initialTags).toEqual(['Fun']);
+		expect(vi.mocked(ctx.captureBaseline).mock.calls[0][0]?.tags).toEqual(ctx.formData.tags);
+	});
+
+	it('keeps a tag typed during the tag request, outside the baseline', async () => {
+		const ctx = typed(['fun']);
+		associations.saveTagAssociations.mockImplementation(async () => {
+			(ctx as { formData: EditorFormData }).formData = { ...ctx.formData, tags: ['fun', 'late'] };
+			return ['Fun'];
+		});
+		await mountSave(ctx).handleSave(false);
+
+		expect(ctx.formData.tags).toEqual(['Fun', 'late']);
+		expect(ctx.initialTags).toEqual(['Fun']);
+		expect(vi.mocked(ctx.captureBaseline).mock.calls[0][0]?.tags).toEqual(['Fun']);
+	});
+
+	it('corrects the chips when the removal is refused after the add', async () => {
+		const { SaveStepError } = await import('./save-errors');
+		associations.saveTagAssociations.mockRejectedValue(
+			new SaveStepError('No.', { savedTags: ['old', 'Fun'] })
+		);
+		const ctx = typed(['fun']);
+		await mountSave(ctx).handleSave(false);
+
+		expect(ctx.formData.tags).toEqual(['Fun']);
+		expect(ctx.initialTags).toEqual(['old', 'Fun']);
+		expect(ctx.errorMessage).toBe('No.');
+	});
+
+	it('leaves a form without a tag list alone', async () => {
+		const ctx = makeCtx();
+		delete ctx.formData.tags;
+		await mountSave(ctx).handleSave(false);
+
+		expect(ctx.formData.tags).toBeUndefined();
 	});
 });

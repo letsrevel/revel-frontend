@@ -27,6 +27,7 @@ import {
 } from '$lib/components/organization/org-visibility-prompt.svelte';
 import { orgVisibilityBody } from '$lib/utils/org-visibility-error';
 import { toISOString } from '$lib/utils/datetime';
+import { keepStoredCasing } from '$lib/utils/tags';
 import { scrollToFirstInvalid } from '$lib/utils/scroll';
 import { validateDetailsFields } from '../details-validation';
 import { saveResourceAssociations, saveTagAssociations } from '../event-associations';
@@ -208,6 +209,14 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 			throw new SaveStepError(refusalMessage(response.error, m['faq.admin.saveError']()));
 		}
 		ctx.etag = readEtag(response);
+	}
+
+	// --- Tags ---
+
+	/** Show the stored casing on the chips. A tag typed during the save stays as typed. */
+	function adoptStoredTagCasing(): void {
+		const { tags } = ctx.formData;
+		if (tags) ctx.formData.tags = keepStoredCasing(tags, ctx.initialTags);
 	}
 
 	// --- Validation ---
@@ -417,10 +426,15 @@ export function createEventSave(ctx: EventSaveContext): EventSave {
 				});
 			} catch (error) {
 				// Tags added before a refused removal are stored: they are the saved state now.
-				if (error instanceof SaveStepError && error.savedTags) ctx.initialTags = error.savedTags;
+				if (error instanceof SaveStepError && error.savedTags) {
+					ctx.initialTags = error.savedTags;
+					adoptStoredTagCasing();
+				}
 				throw error;
 			}
-			sentFormData.tags = sentTags;
+			// The sent tags in their stored casing: the baseline then matches the chips.
+			sentFormData.tags = ctx.initialTags;
+			adoptStoredTagCasing();
 			await saveSchedule(eventId);
 			await saveFaq(eventId);
 
