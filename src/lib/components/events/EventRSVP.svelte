@@ -86,6 +86,8 @@
 	let pendingAnswer = $state<'yes' | 'no' | 'maybe' | null>(null);
 	/** The answer in flight. Set at once, so that a second click sends nothing. */
 	let sending = $state<'yes' | 'no' | 'maybe' | null>(null);
+	/** A second click must not start another request while this one reads the potluck. */
+	let checkingClaims = false;
 	let claimedItemsCount = $state<number>(0);
 
 	// RSVP-note capture (only when the organizer opted in on the event)
@@ -93,7 +95,7 @@
 	let showNoteDialog = $state(false);
 	let noteDialogAnswer = $state<'yes' | 'no' | 'maybe'>('yes');
 	// The event checkboxes (#1610). Only a "yes" answers them. They share the note
-	// dialog, which stays open during the request while it shows them.
+	// dialog, which stays open during the request.
 	let eventBoxes = $derived(event?.checkboxes ?? []);
 	const boxAnswers = new CheckboxFormState();
 	let dialogShowsBoxes = $state(false);
@@ -110,8 +112,6 @@
 	}
 
 	interface RsvpContext {
-		/** Only after an optimistic write. */
-		previousStatus?: UserEventStatus | null;
 		wasAttending: boolean;
 	}
 
@@ -189,26 +189,13 @@
 
 			return response.data;
 		},
-		onMutate: async ({ answer }: RsvpVariables): Promise<RsvpContext> => {
+		// Nothing writes `userStatus` before the server answers. An early write makes
+		// the parent remove this component, with its dialog, its note and its messages.
+		onMutate: (): RsvpContext => {
 			// Clear any previous errors
 			errorMessage = null;
 			showSuccess = false;
-
-			// A new "yes" waits for the server. An optimistic one makes the parent
-			// remove this component, with its dialog, its note and its messages.
-			const wasAttending = currentRsvpAnswer === 'yes';
-			if (answer === 'yes' && !wasAttending) return { wasAttending };
-
-			// Optimistic update: set to the user's answer
-			const previousStatus = userStatus;
-
-			// Set optimistic status with the user's answer
-			userStatus = {
-				event_id: eventId,
-				status: answer
-			} as { event_id: string; status: 'yes' | 'no' | 'maybe' };
-
-			return { previousStatus, wasAttending };
+			return { wasAttending: currentRsvpAnswer === 'yes' };
 		},
 		onSuccess: (
 			data: EventRsvpSchema,
@@ -217,7 +204,7 @@
 		) => {
 			showNoteDialog = false;
 
-			// From before the request: an optimistic write changes `userStatus`.
+			// From before the request.
 			const wasAttending = context?.wasAttending === true;
 			const isNowAttending = answer === 'yes';
 
@@ -268,12 +255,7 @@
 				showSuccess = false;
 			}, 5000);
 		},
-		onError: async (error: Error, variables: RsvpVariables, context: RsvpContext | undefined) => {
-			// Rollback optimistic update, if there was one
-			if (context?.previousStatus !== undefined) {
-				userStatus = context.previousStatus;
-			}
-
+		onError: async (error: Error, variables: RsvpVariables) => {
 			// The dialog explains a checkbox refusal, so no error box shows with it.
 			if (error instanceof CheckboxRefusedError && variables.answer === 'yes') {
 				if (await showCheckboxRefusal(error, variables.note)) return;
@@ -287,7 +269,7 @@
 			const refusal: unknown = error.cause;
 			if (isEligibilityRefusal(refusal)) {
 				userStatus = refusal;
-			} else if (variables.answer === 'yes' && showNoteDialog) {
+			} else if (showNoteDialog) {
 				// The dialog stays with its note. It alone shows the error.
 				dialogError = message;
 				return;
@@ -357,6 +339,7 @@
 	 * Handle RSVP selection
 	 */
 	async function handleRSVPSelect(answer: 'yes' | 'no' | 'maybe'): Promise<void> {
+		if (sending || checkingClaims) return;
 		noteNotSaved = false;
 		boxAnswers.reset();
 
@@ -366,7 +349,9 @@
 
 		if (wasAttendingYes && isChangingToNotYes) {
 			// Check if user has claimed items
+			checkingClaims = true;
 			const count = await checkClaimedItems();
+			checkingClaims = false;
 			claimedItemsCount = count;
 
 			if (count > 0) {
@@ -405,8 +390,7 @@
 		const shown = dialogBoxes;
 		if (boxAnswers.markMissing(shown)) return;
 		boxAnswers.notice = null;
-		// A "yes" keeps the dialog: a refusal of the server shows in it.
-		if (noteDialogAnswer !== 'yes') showNoteDialog = false;
+		// The dialog stays open: a refusal of the server shows in it.
 		submit({
 			answer: noteDialogAnswer,
 			...(acceptsNotes ? { note } : {}),

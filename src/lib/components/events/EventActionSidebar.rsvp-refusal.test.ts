@@ -2,6 +2,7 @@ import { render, screen, waitFor, within, cleanup } from '@testing-library/svelt
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
+import * as m from '$lib/paraglide/messages.js';
 import Harness from './EventActionSidebar.rsvp-refusal.harness.svelte';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 
@@ -205,5 +206,147 @@ describe('EventActionSidebar: a refused "yes" keeps its dialog', () => {
 
 		await waitFor(() => expect(getEvent).toHaveBeenCalledTimes(1));
 		expect(getEvent.mock.calls[0][0].headers).toMatchObject({ 'X-Event-Token': 'invite-1' });
+	});
+});
+
+type Answer = 'yes' | 'no' | 'maybe';
+const LABELS = { yes: 'Yes', no: 'No', maybe: 'Maybe' } as const;
+const answerButton = (answer: Answer) =>
+	screen.getByRole('button', { name: new RegExp(`^RSVP ${LABELS[answer]} -`), hidden: true });
+const send = (user: User, answer: Answer) =>
+	user.click(
+		within(dialog()).getByRole('button', { name: new RegExp(`^RSVP ${LABELS[answer]}$`, 'i') })
+	);
+
+const CHANGES = [
+	['yes', 'no'],
+	['yes', 'maybe'],
+	['maybe', 'no']
+] as const;
+
+const FAILURES = [
+	[
+		'a refusal',
+		{ data: undefined, error: { detail: 'This event is at capacity.' } },
+		'This event is at capacity.'
+	],
+	['no answer', { data: undefined, error: {}, response: undefined }, m['eventRSVP.submitFailed']()]
+] as const;
+
+describe('EventActionSidebar: a change of an answer waits for the server (#1612)', () => {
+	const potluck = vi.fn();
+
+	beforeEach(async () => {
+		vi.clearAllMocks();
+		rsvp.mockImplementation(({ path }) => Promise.resolve(ok(path.answer)));
+		potluck.mockImplementation(() => Promise.resolve(new Response('[]')));
+		vi.stubGlobal('fetch', potluck);
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		document.body.style.pointerEvents = '';
+	});
+	afterEach(() => {
+		cleanup();
+		vi.unstubAllGlobals();
+	});
+
+	async function load(from: 'yes' | 'maybe', notes: boolean) {
+		const rendered = renderSidebar({ boxes: [], notes, status: from });
+		if (from === 'yes') {
+			await rendered.user.click(screen.getByRole('button', { name: /change rsvp/i }));
+		}
+		return rendered;
+	}
+
+	function expectCurrent(answer: Answer) {
+		expect(answerButton(answer)).toHaveAttribute('aria-pressed', 'true');
+		if (answer === 'yes') expect(attending()).not.toBeNull();
+		else expect(attending()).toBeNull();
+	}
+
+	describe.each(CHANGES)('from "%s" to "%s"', (from, to) => {
+		it.each(FAILURES)('keeps the dialog and the note after %s', async (_case, failure, text) => {
+			rsvp.mockImplementation(() => Promise.resolve(failure));
+			const { user, event } = await load(from, true);
+			await user.click(answerButton(to));
+			await waitFor(() => expect(dialog()).toBeInTheDocument());
+			await user.type(noteField(), 'keep me');
+			await send(user, to);
+
+			expect(await within(dialog()).findByRole('alert')).toHaveTextContent(text);
+			expect(screen.getAllByText(text)).toHaveLength(1);
+			expect(noteField()).toHaveValue('keep me');
+			expectCurrent(from);
+			expect(event.attendee_count).toBe(10);
+		});
+
+		it.each(FAILURES)(
+			'shows the error box after %s, without notes',
+			async (_case, failure, text) => {
+				rsvp.mockImplementation(() => Promise.resolve(failure));
+				const { user, event } = await load(from, false);
+				await user.click(answerButton(to));
+
+				expect(await screen.findByRole('alert')).toHaveTextContent(text);
+				expect(screen.queryByRole('dialog')).toBeNull();
+				expectCurrent(from);
+				expect(event.attendee_count).toBe(10);
+			}
+		);
+
+		it('sends only once while the request runs, and then shows the answer', async () => {
+			const answer = holdRequest();
+			const { user, event } = await load(from, false);
+			await user.click(answerButton(to));
+			await waitFor(() => expect(answerButton(to)).toBeDisabled());
+			await user.click(answerButton(to));
+			await user.click(answerButton(to === 'no' ? 'maybe' : 'no'));
+			expect(rsvp).toHaveBeenCalledOnce();
+			expect(event.attendee_count).toBe(10);
+
+			answer(ok(to));
+			// From "yes" the sidebar mounts a new RSVP block. From "maybe" the same one stays.
+			if (from === 'yes') {
+				await waitFor(() => expect(answerButton(to)).toHaveAttribute('aria-pressed', 'true'));
+			} else {
+				const text = m['eventRSVP.notAttending']({ eventName: 'Test Event' });
+				expect(await screen.findByText(text)).toBeInTheDocument();
+			}
+			expect(attending()).toBeNull();
+			expect(event.attendee_count).toBe(from === 'yes' ? 9 : 10);
+		});
+
+		it('keeps the dialog open while the request runs, and sends only once', async () => {
+			const answer = holdRequest();
+			const { user, event } = await load(from, true);
+			await user.click(answerButton(to));
+			await waitFor(() => expect(dialog()).toBeInTheDocument());
+			const button = within(dialog()).getByRole('button', {
+				name: new RegExp(`^RSVP ${LABELS[to]}$`, 'i')
+			});
+			await user.dblClick(button);
+			await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'));
+			await user.click(answerButton(to === 'no' ? 'maybe' : 'no'));
+			expect(rsvp).toHaveBeenCalledOnce();
+			// A closing dialog stays in the DOM for a moment: check that it is open.
+			expect(dialog()).toHaveAttribute('data-state', 'open');
+
+			answer(ok(to));
+			await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+			expect(attending()).toBeNull();
+			expect(event.attendee_count).toBe(from === 'yes' ? 9 : 10);
+		});
+	});
+
+	it('sends one request for two fast clicks while the potluck check runs', async () => {
+		const checks: ((response: Response) => void)[] = [];
+		potluck.mockImplementation(() => new Promise<Response>((resolve) => checks.push(resolve)));
+		const { user } = await load('yes', false);
+		await user.click(answerButton('no'));
+		await user.click(answerButton('maybe'));
+		expect(potluck).toHaveBeenCalledOnce();
+
+		checks.forEach((resolve) => resolve(new Response('[]')));
+		await waitFor(() => expect(rsvp).toHaveBeenCalledOnce());
+		expect(rsvp.mock.calls[0][0].path.answer).toBe('no');
 	});
 });

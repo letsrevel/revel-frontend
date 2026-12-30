@@ -1,6 +1,6 @@
 # EventRSVP Component
 
-Smart component for managing event RSVP flow with eligibility checks, optimistic updates, and comprehensive error handling.
+Smart component for managing event RSVP flow with eligibility checks and comprehensive error handling.
 
 ## Usage
 
@@ -41,9 +41,9 @@ Smart component for managing event RSVP flow with eligibility checks, optimistic
 2. **Already RSVP'd**: Shows confirmation + "Change response" option
 3. **Eligible to RSVP**: Shows active Yes/Maybe/No buttons
 
-### Optimistic Updates
+### Waiting for the server
 
-Uses TanStack Query for optimistic UI updates - button state changes immediately, then reverts on error.
+The chosen button shows as selected while the request runs. `userStatus` changes only after the server accepts the answer, so a refusal keeps the old answer, the note dialog and the typed note.
 
 ### Error Handling
 
