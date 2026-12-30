@@ -21,6 +21,12 @@ describe('EditorToolbar', () => {
 		expect(screen.getByRole('button', { name: /bold/i })).toBeInTheDocument();
 	});
 
+	it('does not let its scroll strip set the width of the form around it', () => {
+		render(EditorToolbar, { props: { editor, onToggleSource: vi.fn(), onInsertLink: vi.fn() } });
+		// jsdom has no layout, so this pins the classes that keep the strip inside its own area (#1623).
+		expect(screen.getByRole('toolbar')).toHaveClass('w-0', 'min-w-full', 'overflow-x-auto');
+	});
+
 	it('toggles bold on the editor when clicked', async () => {
 		const user = userEvent.setup();
 		render(EditorToolbar, { props: { editor, onToggleSource: vi.fn(), onInsertLink: vi.fn() } });

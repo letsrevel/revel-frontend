@@ -403,22 +403,6 @@ export async function getUserId(user: ThrowawayUser): Promise<string> {
 	return me.id;
 }
 
-/**
- * Admin-create an RSVP on behalf of a registered user — the ARRANGE step for
- * specs that need attendance state the public API refuses to create (e.g. a
- * YES RSVP on an already-finished event for the feedback-questionnaire gate).
- */
-export async function rsvpOnBehalf(
-	owner: PersonaName | ThrowawayUser,
-	eventId: string,
-	userId: string,
-	status: 'yes' | 'no' | 'maybe'
-): Promise<void> {
-	const credentials = typeof owner === 'string' ? PERSONAS[owner] : owner;
-	const api = await ApiClient.login(credentials.email, credentials.password);
-	await api.post(`/api/event-admin/${eventId}/rsvps`, { user_id: userId, status });
-}
-
 export interface CreatedSeries {
 	id: string;
 	slug: string;

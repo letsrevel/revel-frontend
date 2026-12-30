@@ -4,10 +4,9 @@ import {
 	createOrganization,
 	createTicketedEvent,
 	createVerifiedUser,
-	getUserId,
-	requestMembership,
-	rsvpOnBehalf
+	rsvpViaApi
 } from '../../support/factories';
+import { ApiClient } from '../../support/api';
 import { authenticateContext } from '../../support/session';
 import { gotoHydrated, waitForClientAuth, settleNetwork } from '../../support/navigation';
 
@@ -18,10 +17,9 @@ import { gotoHydrated, waitForClientAuth, settleNetwork } from '../../support/na
 //
 // The seeded NYE-gala feedback fixture is deliberately NOT used: charlie's
 // one-shot submission would burn the seed for the sibling browser project and
-// every re-run. Instead the spec arranges its own already-finished event in a
-// throwaway org (the API accepts past dates) and creates the attendance
-// through the admin on-behalf RSVP endpoint, which skips the "event is over"
-// eligibility gates the public RSVP API enforces.
+// every re-run. Instead the spec arranges its own event in a throwaway org.
+// The backend refuses RSVPs on a finished event, so the attendee answers while
+// the event is still ahead and the owner then moves the event into the past.
 
 const QUESTION = 'Did you enjoy the event?';
 const ANSWER = 'Yes, I loved it';
@@ -31,17 +29,11 @@ test.describe('J11 feedback questionnaire @p3', () => {
 		test.setTimeout(180_000);
 
 		const org = await createOrganization({ acceptMembershipRequests: true });
-		const dayMs = 24 * 60 * 60 * 1000;
-		const start = new Date(Date.now() - 3 * dayMs);
 		const event = await createTicketedEvent({
 			owner: org.owner,
 			orgSlug: org.slug,
 			freeTier: false,
-			event: {
-				requires_ticket: false,
-				start: start.toISOString(),
-				end: new Date(start.getTime() + 3 * 60 * 60 * 1000).toISOString()
-			}
+			event: { requires_ticket: false }
 		});
 		await attachQuestionnaire(
 			event,
@@ -63,10 +55,14 @@ test.describe('J11 feedback questionnaire @p3', () => {
 			org.owner
 		);
 		const attendee = await createVerifiedUser('Feedback');
-		// rsvpOnBehalf answers 400 invitation_required unless the account is "known" to
-		// the org; a membership request makes it known (backend known_holder_q).
-		await requestMembership(attendee, org.slug);
-		await rsvpOnBehalf(org.owner, event.id, await getUserId(attendee), 'yes');
+		await rsvpViaApi(attendee, event.id, 'yes');
+		const dayMs = 24 * 60 * 60 * 1000;
+		const start = new Date(Date.now() - 3 * dayMs);
+		const ownerApi = await ApiClient.login(org.owner.email, org.owner.password);
+		await ownerApi.put(`/api/event-admin/${event.id}`, {
+			start: start.toISOString(),
+			end: new Date(start.getTime() + 3 * 60 * 60 * 1000).toISOString()
+		});
 
 		const context = await browser.newContext();
 		await authenticateContext(context, attendee);
