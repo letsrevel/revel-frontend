@@ -28,7 +28,7 @@ test.describe('J11 feedback questionnaire @p3', () => {
 	test('past-event attendee gives feedback once', async ({ browser }) => {
 		test.setTimeout(180_000);
 
-		const org = await createOrganization({ acceptMembershipRequests: true });
+		const org = await createOrganization({ publicVisibility: true });
 		const event = await createTicketedEvent({
 			owner: org.owner,
 			orgSlug: org.slug,

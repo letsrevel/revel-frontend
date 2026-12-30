@@ -105,7 +105,7 @@
 <div class="space-y-4">
 	<!-- Header with Add Button -->
 	<div class="flex flex-wrap items-center justify-between gap-2">
-		<div>
+		<div class="min-w-0 flex-1 basis-48">
 			<h3 class="text-sm font-medium">{m['eventQuestionnaires.requiredQuestionnaires']()}</h3>
 			<p class="mt-1 text-xs text-muted-foreground">
 				{m['eventQuestionnaires.description']()}
