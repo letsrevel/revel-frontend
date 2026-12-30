@@ -18,7 +18,11 @@ import {
 import { extractLink, waitForEmail } from '../../support/mailpit';
 import { gotoHydrated, waitForClientAuth } from '../../support/navigation';
 import { authenticateContext } from '../../support/session';
-import { completeStripeCheckout } from '../../support/stripe';
+import {
+	completeStripeCheckout,
+	expectWebhookEffect,
+	requireStripeWebhooks
+} from '../../support/stripe';
 
 // J7 (#1637): the note for the organizers and the pronouns of a guest, in the
 // ticket checkout and in the RSVP. The organizer sees both. The paid test needs
@@ -119,7 +123,8 @@ test.describe('J7 guest note and pronouns @p1', () => {
 		page,
 		asOwner
 	}) => {
-		test.setTimeout(240_000);
+		test.setTimeout(300_000);
+		requireStripeWebhooks();
 		const event = await createTicketedEvent({
 			freeTier: false,
 			event: { ...NOTES_EVENT, require_ticket_names: false }
@@ -146,11 +151,20 @@ test.describe('J7 guest note and pronouns @p1', () => {
 		await completeStripeCheckout(page);
 		await expect(page).toHaveURL(/localhost:5173/, { timeout: 20_000 });
 
-		await gotoHydrated(asOwner, `/org/${event.orgSlug}/admin/events/${event.id}/tickets`);
-		await waitForClientAuth(asOwner);
-		await expect(asOwner.getByText(note).filter({ visible: true })).toBeVisible({
-			timeout: 15_000
-		});
+		// The ticket exists before the payment, so read only the active tickets.
+		await expectWebhookEffect(
+			'the paid guest ticket with a note to become active',
+			async () => {
+				await gotoHydrated(
+					asOwner,
+					`/org/${event.orgSlug}/admin/events/${event.id}/tickets?status=active`
+				);
+				await expect(asOwner.getByText(note).filter({ visible: true })).toBeVisible({
+					timeout: 5_000
+				});
+			},
+			{ timeout: 90_000 }
+		);
 		await expect(asOwner.getByText('(she/they)').filter({ visible: true })).toBeVisible();
 	});
 
