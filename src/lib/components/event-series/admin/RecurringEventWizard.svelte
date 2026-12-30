@@ -31,7 +31,7 @@
 		createOrgVisibilityPrompt,
 		OrgVisibilityCancelled
 	} from '$lib/components/organization/org-visibility-prompt.svelte';
-	import { createRecurringSeries } from './series-requests';
+	import { createRecurringSeries, saveSeriesTags } from './series-requests';
 	import {
 		recurringErrorMessage,
 		recurringFieldErrors,
@@ -342,7 +342,7 @@
 	let orgChanged = false;
 
 	const createMutation_ = createMutation(() => ({
-		mutationFn: async (): Promise<CreateResponse> => {
+		mutationFn: async (tags: string[]) => {
 			// These are all guaranteed present by validateStepEvent/validateRecurrence;
 			// failing here means the caller misordered operations.
 			const name = formData.name?.trim();
@@ -376,7 +376,7 @@
 				}
 			};
 
-			return createRecurringSeries({
+			const series: CreateResponse = await createRecurringSeries({
 				slug: organization.slug,
 				body,
 				prompt: orgVisibilityPrompt,
@@ -389,13 +389,17 @@
 					return err;
 				}
 			});
+			// The backend cannot put tags on the template event, so they go on the series.
+			const tagsSaved = await saveSeriesTags({ seriesId: series.id, tags });
+			return { series, tagsSaved };
 		},
-		onSuccess: (data) => {
+		onSuccess: ({ series, tagsSaved }) => {
 			toast.success(m['recurringEvents.wizard.createdToast']({ seriesName: seriesName.trim() }));
+			if (!tagsSaved) toast.error(m['eventEditor.saveTagsFailed']());
 			goto(
 				resolve('/(auth)/org/[slug]/admin/event-series/[series_id]', {
 					slug: organization.slug,
-					series_id: data.id
+					series_id: series.id
 				}),
 				// A widened organization makes the admin layout data stale: reload it with the navigation.
 				{ invalidateAll: orgChanged }
@@ -426,7 +430,7 @@
 			return;
 		}
 		errorBanner = null;
-		createMutation_.mutate();
+		createMutation_.mutate([...(formData.tags ?? [])]);
 	}
 
 	const isSubmitting = $derived(createMutation_.isPending);

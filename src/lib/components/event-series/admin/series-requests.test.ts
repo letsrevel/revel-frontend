@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 
 vi.mock('$lib/api/generated/sdk.gen', () => ({
+	eventseriesadminAddTags: vi.fn(),
 	organizationadminrecurringeventsCreateRecurringEvent: vi.fn(),
 	organizationadminrecurringeventsGenerateEvents: vi.fn(),
 	organizationadminrecurringeventsUpdateTemplate: vi.fn()
 }));
 import {
+	eventseriesadminAddTags as addTags,
 	organizationadminrecurringeventsCreateRecurringEvent as create,
 	organizationadminrecurringeventsGenerateEvents as generate,
 	organizationadminrecurringeventsUpdateTemplate as update
@@ -14,6 +16,7 @@ import { OrgVisibilityCancelled } from '$lib/components/organization/org-visibil
 import {
 	createRecurringSeries,
 	generateSeriesEvents,
+	saveSeriesTags,
 	seriesErrorMessage,
 	updateSeriesTemplate
 } from './series-requests';
@@ -165,5 +168,35 @@ describe('seriesErrorMessage', () => {
 		expect(seriesErrorMessage({ errors: { a: 'plain' } }, 'f')).toBe('plain');
 		expect(seriesErrorMessage({}, 'f')).toBe('f');
 		expect(seriesErrorMessage(null, 'f')).toBe('f');
+	});
+});
+
+describe('saveSeriesTags', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	it('adds the deduplicated tags to the series', async () => {
+		vi.mocked(addTags).mockResolvedValue({ data: [] } as never);
+		await expect(
+			saveSeriesTags({ seriesId: 's1', tags: ['Jazz', 'jazz', '  ', 'Art'] })
+		).resolves.toBe(true);
+		expect(addTags).toHaveBeenCalledExactlyOnceWith({
+			path: { series_id: 's1' },
+			body: { tags: ['Jazz', 'Art'] }
+		});
+	});
+
+	it.each([[[]], [['  ', '#']]])('sends no request for %j', async (tags) => {
+		await expect(saveSeriesTags({ seriesId: 's1', tags })).resolves.toBe(true);
+		expect(addTags).not.toHaveBeenCalled();
+	});
+
+	it('returns false on an error response', async () => {
+		vi.mocked(addTags).mockResolvedValue({ error: { detail: 'Forbidden' } } as never);
+		await expect(saveSeriesTags({ seriesId: 's1', tags: ['Jazz'] })).resolves.toBe(false);
+	});
+
+	it('returns false when the call throws', async () => {
+		vi.mocked(addTags).mockRejectedValue(new TypeError('Failed to fetch'));
+		await expect(saveSeriesTags({ seriesId: 's1', tags: ['Jazz'] })).resolves.toBe(false);
 	});
 });

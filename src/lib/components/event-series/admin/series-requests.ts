@@ -1,4 +1,5 @@
 import {
+	eventseriesadminAddTags,
 	organizationadminrecurringeventsCreateRecurringEvent,
 	organizationadminrecurringeventsGenerateEvents,
 	organizationadminrecurringeventsUpdateTemplate
@@ -18,6 +19,7 @@ import {
 	type OrgVisibilityPrompt
 } from '$lib/components/organization/org-visibility-prompt.svelte';
 import { orgVisibilityBody } from '$lib/utils/org-visibility-error';
+import { dedupeTags } from '$lib/utils/tags';
 
 /**
  * Series requests that can make an event live (#1470). Each one wraps the call in
@@ -140,4 +142,19 @@ export async function createRecurringSeries(args: {
 		args.prompt,
 		{ onOrgChanged: args.onOrgChanged }
 	);
+}
+
+/** Never throws: the series already exists, so a failed tag save must not look like a failed create. */
+export async function saveSeriesTags(args: { seriesId: string; tags: string[] }): Promise<boolean> {
+	const tags = dedupeTags(args.tags);
+	if (tags.length === 0) return true;
+	try {
+		const response = await eventseriesadminAddTags({
+			path: { series_id: args.seriesId },
+			body: { tags }
+		});
+		return !response.error;
+	} catch {
+		return false;
+	}
 }
