@@ -17,6 +17,7 @@
 	import MarkdownEditor from '$lib/components/forms/MarkdownEditor.svelte';
 	import LocationSection from './LocationSection.svelte';
 	import RsvpFields from './RsvpFields.svelte';
+	import AcceptNotesField from './AcceptNotesField.svelte';
 	import CheckboxListEditor from './CheckboxListEditor.svelte';
 	import type { CheckboxRow } from './checkbox-draft';
 	import CapacityFields from './CapacityFields.svelte';
@@ -442,6 +443,8 @@
 							</div>
 						</div>
 					</label>
+
+					<AcceptNotesField {formData} {onUpdate} />
 				{/if}
 
 				<!-- Tags -->

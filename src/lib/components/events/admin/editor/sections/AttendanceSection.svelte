@@ -3,6 +3,7 @@
 	import type { VenueDetailSchema } from '$lib/api/generated/types.gen';
 	import RsvpFields from '../../RsvpFields.svelte';
 	import CapacityFields from '../../CapacityFields.svelte';
+	import AcceptNotesField from '../../AcceptNotesField.svelte';
 	import EditorSection from './EditorSection.svelte';
 	import EditorSubGroup from './EditorSubGroup.svelte';
 	import AttendanceCheckboxes from './AttendanceCheckboxes.svelte';
@@ -34,7 +35,7 @@
 		savedAccess
 	}: Props = $props();
 
-	// RsvpFields is not rendered for ticketed events, so a stale RSVP deadline is flagged here.
+	// The RSVP deadline field is not rendered for ticketed events, so a stale value is flagged here.
 	const rsvpWarnings = $derived.by(() => {
 		const warning = rsvpOnTicketedWarning(formData);
 		return compactWarnings([
@@ -82,6 +83,7 @@
 					</div>
 				</div>
 			</label>
+			<AcceptNotesField {formData} {onUpdate} />
 		</EditorSubGroup>
 	{/if}
 
