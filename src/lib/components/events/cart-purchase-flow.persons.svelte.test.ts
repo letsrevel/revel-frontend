@@ -547,6 +547,52 @@ describe.each([
 		expect(emailOf(2)).toHaveAttribute('aria-invalid', 'true');
 	});
 
+	describe.runIf(isAuthenticated)('"Show my tickets" with the status of the server', () => {
+		const heldTicket = {
+			id: 'ticket-a',
+			status: 'pending',
+			payment: { id: 'payment-a' },
+			tier: { payment_method: 'online' }
+		};
+
+		/** Refused with 3 tickets, "Show my tickets", then back to the 2 held tickets. */
+		async function showThenGoBack(user: UserEvent, status: unknown) {
+			sdk.eventpublicattendanceGetMyEventStatus.mockResolvedValue(status);
+			let refreshed: Promise<boolean | null> | undefined;
+			const api: HarnessApi = await refusedAsHeld(user, {
+				refreshHasTickets: () => (refreshed = api.tickets.refreshHasTickets())
+			});
+			await user.click(screen.getByRole('button', { name: m['dayMember.showMyTickets']() }));
+			await waitFor(() => expect(refreshed).toBeDefined());
+			await refreshed;
+			api.cart.setQuantity(api.tiers[0], 2);
+			await waitFor(() => expect(fieldsets()).toHaveLength(1));
+			return api;
+		}
+
+		it('releases a reservation that is gone: the next "Pay" makes a new one', async () => {
+			const user = userEvent.setup();
+			await showThenGoBack(user, { data: { can_purchase_more: true, tickets: [] } });
+			expect(emailOf(2)).toBeEnabled();
+			expect(emailOf(2)).toHaveValue('bob@example.org');
+
+			checkout.mockResolvedValue(reserved);
+			await user.click(payButton());
+			// The held one, the refused one and the new one.
+			await waitFor(() => expect(checkout).toHaveBeenCalledTimes(3));
+		});
+
+		it.each([
+			['the request fails', { error: { detail: 'down' } }],
+			['an online payment is pending', { data: { can_purchase_more: true, tickets: [heldTicket] } }]
+		])('keeps the reservation when %s', async (_name, status) => {
+			const user = userEvent.setup();
+			const api = await showThenGoBack(user, status);
+			expect(api.flow.checkboxes.locked).not.toBeNull();
+			expect(emailOf(2)).toBeDisabled();
+		});
+	});
+
 	it('drops the message when the email changes', async () => {
 		const user = userEvent.setup();
 		await refusedAsHeld(user);
