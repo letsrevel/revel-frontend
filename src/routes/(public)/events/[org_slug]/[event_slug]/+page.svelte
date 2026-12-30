@@ -268,6 +268,7 @@
 		handleCancelReservation
 	} = createCheckoutController({
 		eventId: event.id,
+		eventToken: data.eventTokenDetails?.id,
 		queryClient,
 		getUserTickets: () => userTickets,
 		setUserStatus: (status) => {

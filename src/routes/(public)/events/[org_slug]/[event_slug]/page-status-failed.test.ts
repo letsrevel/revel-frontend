@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
 	permissionMyPermissions: vi.fn(),
 	eventpublicdetailsListResources: vi.fn(),
 	eventpublicticketsListTiers: vi.fn(),
+	eventpublicdiscoveryGetEventTokenDetails: vi.fn(),
 	userpreferencesGetGeneralPreferences: vi.fn()
 }));
 vi.mock('$lib/api', async (importOriginal) => ({
@@ -85,7 +86,14 @@ const eligible = (next_step: 'rsvp' | 'purchase_ticket') => ({
 	response: new Response(null, { status: 200 })
 });
 
-async function visit(statusResult: unknown, requiresTicket: boolean): Promise<void> {
+async function visit(
+	statusResult: unknown,
+	requiresTicket: boolean,
+	token?: string
+): Promise<void> {
+	api.eventpublicdiscoveryGetEventTokenDetails.mockResolvedValue({
+		data: { id: token, event: 'event-1', grants_invitation: true, ticket_tiers: [] }
+	});
 	api.eventpublicattendanceGetMyEventStatus.mockResolvedValue(statusResult);
 	api.eventpublicdetailsGetEventBySlugs.mockResolvedValue({
 		data: {
@@ -113,7 +121,7 @@ async function visit(statusResult: unknown, requiresTicket: boolean): Promise<vo
 	api.potluckListPotluckItems.mockResolvedValue({ data: [] });
 	api.eventpublicdetailsListResources.mockResolvedValue({ data: { results: [] } });
 	api.userpreferencesGetGeneralPreferences.mockResolvedValue({ data: {} });
-	const url = new URL('https://revel.test/events/org/gig');
+	const url = new URL(`https://revel.test/events/org/gig${token ? `?et=${token}` : ''}`);
 	const data = await load({
 		params: { org_slug: 'org', event_slug: 'gig' },
 		locals: { user: { accessToken: 'jwt' }, tenant: null },
@@ -204,7 +212,8 @@ describe('event page: the status request failed', () => {
 	});
 
 	// 401: in the browser it says only that the page has no usable token yet.
-	it.each([...FAILURES, ['401', answer(401)] as const])(
+	// 404: the page shows the event, so only this call could not see it.
+	it.each([...FAILURES, ['401', answer(401)] as const, ['404', answer(404)] as const])(
 		'keeps the message after a retry that fails: %s',
 		async (_name, failure) => {
 			await visit(noAnswer, true);
@@ -219,9 +228,9 @@ describe('event page: the status request failed', () => {
 		}
 	);
 
-	it.each([403, 404])('a retry that is refused (%i) ends the temporary error', async (status) => {
+	it('a retry that is refused (403) ends the temporary error', async () => {
 		await visit(noAnswer, true);
-		api.eventpublicattendanceGetMyEventStatus.mockResolvedValue(answer(status));
+		api.eventpublicattendanceGetMyEventStatus.mockResolvedValue(answer(403));
 		await userEvent.click(retryButtons()[0]);
 
 		// The page is then the same as after a refusal in `load`.
@@ -229,6 +238,17 @@ describe('event page: the status request failed', () => {
 		expect(retryButtons()).toHaveLength(0);
 		expect(addTicket()).toHaveLength(1);
 		await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+	});
+
+	it('the retry sends the invitation link, as the page load does', async () => {
+		await visit(noAnswer, true, 'invite-1');
+		const status = api.eventpublicattendanceGetMyEventStatus;
+		status.mockClear();
+		status.mockResolvedValue(eligible('purchase_ticket'));
+		await userEvent.click(retryButtons()[0]);
+
+		await waitFor(() => expect(failedTexts()).toHaveLength(0));
+		expect(status.mock.calls[0][0].headers).toEqual({ 'X-Event-Token': 'invite-1' });
 	});
 
 	it('a refusal (403) is not a temporary error', async () => {

@@ -20,6 +20,8 @@ import { checkoutError } from './checkout-error';
 export interface CheckoutControllerDeps {
 	/** The event id used for all checkout/status calls. */
 	eventId: string;
+	/** The invitation link of the page: without it, a private event answers 404. */
+	eventToken?: string | null;
 	queryClient: QueryClient;
 	/** Current user's tickets (used to locate a pending payment to resume). */
 	getUserTickets: () => EventTicketSchemaActual[];
@@ -63,13 +65,18 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 	async function fetchUserStatus(): Promise<UserEventStatus | null> {
 		try {
 			const response = await eventpublicattendanceGetMyEventStatus({
-				path: { event_id: eventId }
+				path: { event_id: eventId },
+				...(deps.eventToken ? { headers: { 'X-Event-Token': deps.eventToken } } : {})
 			});
 			if (response.data) {
 				setUserStatus(response.data);
 				return response.data;
 			}
-			if (!isTemporaryFailureInBrowser(response)) deps.onStatusRefused?.();
+			// The page shows this event, so a 404 is no refusal: this call could not see it,
+			// for example without the invitation link.
+			if (!isTemporaryFailureInBrowser(response) && response.response?.status !== 404) {
+				deps.onStatusRefused?.();
+			}
 		} catch (err) {
 			console.error('Failed to refresh user status:', err);
 		}
