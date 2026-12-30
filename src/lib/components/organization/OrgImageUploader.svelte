@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { AlertCircle } from '@lucide/svelte';
 	import ImageUploader from '$lib/components/forms/ImageUploader.svelte';
@@ -22,6 +23,10 @@
 	}
 
 	const { slug, logoPath, coverArtPath, accessToken, onRegisterSave }: Props = $props();
+
+	// Fixed for this instance: a running save can outlive it, and the prop then reads as
+	// the next organization. The parent must key this component by slug.
+	const ownSlug = untrack(() => slug);
 
 	// Image upload state
 	let logoFile = $state<File | null>(null);
@@ -55,7 +60,7 @@
 
 		try {
 			const response = await organizationadmincoreUploadLogo({
-				path: { slug },
+				path: { slug: ownSlug },
 				body: { logo: logoFile },
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
@@ -86,7 +91,7 @@
 
 		try {
 			const response = await organizationadmincoreUploadCoverArt({
-				path: { slug },
+				path: { slug: ownSlug },
 				body: { cover_art: coverFile },
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
@@ -158,7 +163,7 @@
 		// Delete logo if marked for deletion
 		if (shouldDeleteLogo && logoPath) {
 			const response = await organizationadmincoreDeleteLogo({
-				path: { slug },
+				path: { slug: ownSlug },
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
 			if (response.error) {
@@ -171,7 +176,7 @@
 		// Delete cover if marked for deletion
 		if (shouldDeleteCover && coverArtPath) {
 			const response = await organizationadmincoreDeleteCoverArt({
-				path: { slug },
+				path: { slug: ownSlug },
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
 			if (response.error) {

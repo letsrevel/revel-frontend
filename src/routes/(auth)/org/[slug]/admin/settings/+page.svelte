@@ -140,8 +140,10 @@
 	// Resolves to false when the tags are not saved.
 	async function processChildChanges(): Promise<boolean> {
 		// Tags first: a stored image reloads the page, which would cut off the tag requests.
+		// Hold the image save of this organization: the page can show another one after the wait.
+		const saveImages = saveImageChanges;
 		const tagsSaved = (await saveTagChanges?.()) ?? true;
-		await saveImageChanges?.();
+		await saveImages?.();
 		return tagsSaved;
 	}
 </script>
@@ -298,13 +300,15 @@
 	/>
 
 	<!-- Images Section (Outside Form) -->
-	<OrgImageUploader
-		slug={data.organization.slug}
-		logoPath={data.organization.logo}
-		coverArtPath={data.organization.cover_art}
-		{accessToken}
-		onRegisterSave={(fn) => (saveImageChanges = fn)}
-	/>
+	{#key data.organization.slug}
+		<OrgImageUploader
+			slug={data.organization.slug}
+			logoPath={data.organization.logo}
+			coverArtPath={data.organization.cover_art}
+			{accessToken}
+			onRegisterSave={(fn) => (saveImageChanges = fn)}
+		/>
+	{/key}
 
 	<!-- Brand colors: own client-side save, not part of the form action below -->
 	<BrandColorsCard organization={data.organization} />

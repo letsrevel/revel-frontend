@@ -421,16 +421,48 @@ describe('org settings: tags of the right organization, before the images', () =
 		);
 	});
 
-	it('saves the tags before the images', async () => {
+	it('sends an image change to the organization it was made for', async () => {
 		const user = userEvent.setup();
-		const { submit } = mount({ ...A, tags: [], logo: '/logo.png' });
+		const { load, submit } = mount({ ...A, tags: [], logo: '/a.png' });
+		let answer!: (value: unknown) => void;
+		addTags.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
 		await user.click(screen.getAllByRole('button', { name: /remove/i })[0]);
 		await user.type(screen.getByLabelText('Tags'), 'mine{Enter}');
-		await submit();
+		const running = submit();
+		await load({ ...B, tags: [], logo: '/b.png' });
+		answer({});
+		await running;
 
-		expect(deleteLogo).toHaveBeenCalledOnce();
-		expect(addTags.mock.invocationCallOrder[0]).toBeLessThan(
-			deleteLogo.mock.invocationCallOrder[0]
+		expect(deleteLogo).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ path: { slug: 'a' } })
 		);
+		await submit();
+		expect(deleteLogo).toHaveBeenCalledOnce();
+	});
+
+	it('drops an unsaved image change when the page shows another organization', async () => {
+		const user = userEvent.setup();
+		const { load, submit } = mount({ ...A, tags: [], logo: '/a.png' });
+		await user.click(screen.getAllByRole('button', { name: /remove/i })[0]);
+		await load({ ...B, tags: [], logo: '/b.png' });
+		await submit();
+		expect(deleteLogo).not.toHaveBeenCalled();
+	});
+
+	it('starts the image work only after the tag save ended', async () => {
+		const user = userEvent.setup();
+		const { submit } = mount({ ...A, tags: [], logo: '/logo.png' });
+		let answer!: (value: unknown) => void;
+		addTags.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+		await user.click(screen.getAllByRole('button', { name: /remove/i })[0]);
+		await user.type(screen.getByLabelText('Tags'), 'mine{Enter}');
+		const running = submit();
+		await new Promise((resolve) => setTimeout(resolve));
+		expect(addTags).toHaveBeenCalledOnce();
+		expect(deleteLogo).not.toHaveBeenCalled();
+
+		answer({});
+		await running;
+		expect(deleteLogo).toHaveBeenCalledOnce();
 	});
 });
