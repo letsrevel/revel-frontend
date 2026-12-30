@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	apiCartPersonErrors,
 	applyLockedPersons,
+	buyerTicketGroup,
 	checkCartPersons,
 	hasCartPersonErrors,
 	lockPersons,
@@ -81,6 +82,22 @@ describe('state', () => {
 		expect(personAt(group.persons, 1)).toEqual(ada);
 		expect(personAt(group.persons, 2)).toEqual(bob);
 		expect(withDayMember({}, group, 2).day_member?.email).toBe(bob.email);
+	});
+});
+
+describe('buyerTicketGroup', () => {
+	const plain = group({ tier: { id: 'plain' } });
+	const others = group({ tier: { id: 'others', day_members_allowed: true }, ownTicket: false });
+	const own = group({ tier: { id: 'own', day_members_allowed: true }, ownTicket: true });
+
+	it('takes the first group whose ticket 0 is not for another person', () => {
+		expect(buyerTicketGroup([others, own, plain])).toBe(own);
+		expect(buyerTicketGroup([plain, own])).toBe(plain);
+	});
+
+	it('is empty when each ticket is for another person', () => {
+		expect(buyerTicketGroup([others])).toBeUndefined();
+		expect(buyerTicketGroup([])).toBeUndefined();
 	});
 });
 

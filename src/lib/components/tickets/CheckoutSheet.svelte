@@ -48,6 +48,7 @@
 	import { pwycBounds, pwycErrorMessage, validatePwycAmount } from './pwyc-validation';
 	import { confirmBlocked, sheetValidationError } from './checkout-sheet-validation';
 	import { isSoleTicketCart, soleHolderPrefill } from './purchase-items';
+	import { buyerTicketGroup } from './cart-persons';
 	import { formatMoney } from '$lib/utils/format';
 	import type {
 		BuyerBillingInfoSchema,
@@ -161,14 +162,20 @@
 		onChooseAnotherTier?.();
 	}
 
-	// Single-ticket cart (one group ticket counts as one): pre-fill its holder name with the buyer's (profile
-	// name, or a guest's identity names as they type them above). The current
+	// Pre-fill one holder name with the buyer's: the only ticket of an account (profile name;
+	// one group ticket counts as one), or the first own ticket of a guest (their names as they type
+	// them above; the API saves a guest's pronouns only on a ticket with their name). The current
 	// value is read untracked so clearing the field doesn't instantly refill
 	// it; soleHolderPrefill never overwrites what the buyer typed.
 	let lastPrefill = '';
 	$effect(() => {
-		if (!open || !requireTicketNames || !isSoleTicketCart(cart.groups)) return;
-		const group = cart.groups[0];
+		if (!open || !requireTicketNames) return;
+		const group = isAuthenticated
+			? isSoleTicketCart(cart.groups)
+				? cart.groups[0]
+				: undefined
+			: buyerTicketGroup(personGroups);
+		if (!group) return;
 		const name = isAuthenticated
 			? buyerName.trim()
 			: `${identity?.firstName.trim() ?? ''} ${identity?.lastName.trim() ?? ''}`.trim();

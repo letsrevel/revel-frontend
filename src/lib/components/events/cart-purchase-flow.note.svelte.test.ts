@@ -54,12 +54,14 @@ interface Setup {
 	isAuthenticated?: boolean;
 	acceptsNotes?: boolean;
 	eventBoxes?: CheckboxSchema[];
+	requireTicketNames?: boolean;
 }
 
 function renderHarness({
 	isAuthenticated = true,
 	acceptsNotes = true,
-	eventBoxes = []
+	eventBoxes = [],
+	requireTicketNames = false
 }: Setup): HarnessApi {
 	auth.isAuthenticated = isAuthenticated;
 	const client = new QueryClient({
@@ -74,6 +76,7 @@ function renderHarness({
 				isAuthenticated,
 				acceptsNotes,
 				eventBoxes,
+				requireTicketNames,
 				tiers: [{ ...tier }],
 				onReady: (ready: HarnessApi) => (api = ready)
 			}
@@ -282,6 +285,39 @@ describe('direct "Buy" of an account', () => {
 		expect(checkout).toHaveBeenCalledTimes(1);
 		expect(checkout.mock.calls[0][0].body).not.toHaveProperty('note');
 		expect(screen.queryByRole('dialog')).toBeNull();
+	});
+});
+
+describe('the ticket of a guest with pronouns', () => {
+	// The API saves the pronouns only on a ticket that has the guest's own name.
+	it('has the name of the guest form, on one ticket, after a corrected name', async () => {
+		const user = userEvent.setup();
+		const checkout = sdk.eventpublicguestGuestMultiTierCheckout;
+		checkout.mockResolvedValue({ data: {} });
+		await openSheet({ isAuthenticated: false, requireTicketNames: true });
+
+		await user.type(screen.getByLabelText(m['guest_attendance.first_name_label']()), 'Ada');
+		const lastName = screen.getByLabelText(m['guest_attendance.last_name_label']());
+		await user.type(lastName, 'Lovelace');
+		await user.selectOptions(
+			screen.getByRole('combobox', { name: m['profilePage.pronounsLabel']() }),
+			'they/them'
+		);
+		await user.type(
+			screen.getByRole('textbox', { name: m['cartSheet.nameLabel']({ index: 2 }) }),
+			'Charles Babbage'
+		);
+		await user.clear(lastName);
+		await user.type(lastName, 'Byron');
+		await user.click(payButton());
+
+		await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1));
+		const { body } = checkout.mock.calls[0][0];
+		expect(body).toMatchObject({ first_name: 'Ada', last_name: 'Byron', pronouns: 'they/them' });
+		expect(body.items[0].tickets).toEqual([
+			{ guest_name: 'Ada Byron' },
+			{ guest_name: 'Charles Babbage' }
+		]);
 	});
 });
 

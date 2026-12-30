@@ -57,8 +57,8 @@ export function buildPurchaseTicketItems(opts: PurchaseItemsOptions): TicketPurc
 }
 
 /**
- * Pre-fill for the sole holder-name input of a single-ticket cart: that holder
- * is almost always the buyer. Returns the name to write, or null to leave the
+ * Pre-fill for the holder-name input of the ticket that is most likely the
+ * buyer's own (`CheckoutSheet` picks it). Returns the name to write, or null to leave the
  * field alone — it only overwrites an empty field or a value it wrote itself
  * (`lastPrefill`), so anything the buyer typed sticks.
  */

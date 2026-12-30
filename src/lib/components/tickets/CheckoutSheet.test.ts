@@ -3,7 +3,8 @@
  * event requires ticket names and the cart holds exactly one ticket, the lone
  * holder-name field is pre-filled with the buyer's name: the profile name for
  * an authenticated buyer, the typed first/last name for a guest. It only ever
- * overwrites an empty field or its own previous prefill.
+ * overwrites an empty field or its own previous prefill. A guest's name also
+ * goes on the first own ticket of a larger cart.
  */
 import { render, screen } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
@@ -201,6 +202,48 @@ describe('CheckoutSheet single-ticket holder name pre-fill', () => {
 			await user.type(screen.getByLabelText(m['guest_attendance.last_name_label']()), 'De Luca');
 
 			expect(holderInput()).toHaveValue('Mary Jane De Luca');
+		});
+
+		it('fills only the first ticket of a larger cart, and follows a corrected name', async () => {
+			const user = userEvent.setup();
+			const identity = new GuestIdentity();
+			const { cart } = renderSheet({ isAuthenticated: false, identity, quantity: 2 });
+
+			await user.type(screen.getByLabelText(m['guest_attendance.first_name_label']()), 'Ada');
+			const lastName = screen.getByLabelText(m['guest_attendance.last_name_label']());
+			await user.type(lastName, 'Lovelace');
+			expect(cart.groups[0].guestNames).toEqual(['Ada Lovelace', '']);
+
+			await user.clear(lastName);
+			await user.type(lastName, 'Byron');
+			expect(holderInput(1)).toHaveValue('Ada Byron');
+			expect(holderInput(2)).toHaveValue('');
+		});
+
+		it('never writes over a name typed on the first ticket of a larger cart', async () => {
+			const user = userEvent.setup();
+			const identity = new GuestIdentity();
+			renderSheet({ isAuthenticated: false, identity, quantity: 2 });
+
+			await user.type(holderInput(1), 'Charles Babbage');
+			await user.type(screen.getByLabelText(m['guest_attendance.first_name_label']()), 'Ada');
+
+			expect(holderInput(1)).toHaveValue('Charles Babbage');
+			expect(holderInput(2)).toHaveValue('');
+		});
+
+		it('fills the lead of the first of two group tickets, no companion', async () => {
+			const user = userEvent.setup();
+			const { cart } = renderSheet({
+				isAuthenticated: false,
+				identity: new GuestIdentity(),
+				tier: groupTier,
+				quantity: 2
+			});
+
+			await user.type(screen.getByLabelText(m['guest_attendance.first_name_label']()), 'Ada');
+
+			expect(cart.groups[0].guestNames).toEqual(['Ada', '', '', '']);
 		});
 
 		it('does not use buyerName for a guest', () => {

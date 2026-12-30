@@ -61,6 +61,16 @@ export function personPositions(group: Omit<PersonGroup, 'persons'>): number[] {
 	return Array.from({ length: Math.max(0, tickets - first) }, (_, i) => first + i);
 }
 
+/**
+ * The first group, in cart order, whose ticket 0 can be the buyer's own: the
+ * same ticket on which the API saves a guest's pronouns when it has their name.
+ */
+export function buyerTicketGroup<G extends Omit<PersonGroup, 'persons'>>(
+	groups: readonly G[]
+): G | undefined {
+	return groups.find((group) => group.quantity > 0 && personPositions(group)[0] !== 0);
+}
+
 /** The typed person of a position; empty when nothing is typed. */
 export function personAt(persons: readonly Person[], position: number): Person {
 	return { fullName: persons[position]?.fullName ?? '', email: persons[position]?.email ?? '' };
