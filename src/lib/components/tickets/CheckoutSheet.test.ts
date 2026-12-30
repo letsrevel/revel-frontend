@@ -498,7 +498,7 @@ describe('CheckoutSheet complimentary display (#1530)', () => {
 
 describe('CheckoutSheet guest pronouns', () => {
 	const pronounsSelect = () =>
-		screen.getByRole('combobox', { name: m['profilePage.pronounsLabel']() });
+		screen.getByRole('combobox', { name: m['guest_attendance.pronouns_label']() });
 	const claim = () => screen.getByRole('button', { name: m['cartSheet.claim']() });
 
 	function renderEmailOnly() {
@@ -527,7 +527,7 @@ describe('CheckoutSheet guest pronouns', () => {
 		const { identity, onConfirm } = renderEmailOnly();
 
 		await user.selectOptions(pronounsSelect(), m['profilePage.pronounsCustomOption']());
-		const input = screen.getByRole('textbox', { name: m['profilePage.pronounsLabel']() });
+		const input = screen.getByRole('textbox', { name: m['guest_attendance.pronouns_label']() });
 		expect(input).toHaveAttribute('maxlength', '100');
 		expect(claim()).toBeEnabled();
 		await user.type(input, 'they or she');
@@ -540,6 +540,8 @@ describe('CheckoutSheet guest pronouns', () => {
 
 	it('is not shown to a signed-in buyer', () => {
 		renderSheet({ isAuthenticated: true, identity: new GuestIdentity() });
-		expect(screen.queryByRole('combobox', { name: m['profilePage.pronounsLabel']() })).toBeNull();
+		expect(
+			screen.queryByRole('combobox', { name: m['guest_attendance.pronouns_label']() })
+		).toBeNull();
 	});
 });

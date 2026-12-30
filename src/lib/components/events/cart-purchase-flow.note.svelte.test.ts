@@ -300,7 +300,7 @@ describe('the ticket of a guest with pronouns', () => {
 		const lastName = screen.getByLabelText(m['guest_attendance.last_name_label']());
 		await user.type(lastName, 'Lovelace');
 		await user.selectOptions(
-			screen.getByRole('combobox', { name: m['profilePage.pronounsLabel']() }),
+			screen.getByRole('combobox', { name: m['guest_attendance.pronouns_label']() }),
 			'they/them'
 		);
 		await user.type(

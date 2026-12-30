@@ -78,7 +78,7 @@
 	<PronounsField
 		bind:value={identity.pronouns}
 		id="{idPrefix}-pronouns"
-		label={m['profilePage.pronounsLabel']()}
+		label={m['guest_attendance.pronouns_label']()}
 		maxLength={PRONOUNS_MAX_LENGTH}
 		disabled={isProcessing}
 	/>

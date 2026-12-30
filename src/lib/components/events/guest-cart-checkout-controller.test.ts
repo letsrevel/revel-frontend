@@ -145,7 +145,7 @@ describe('mapGuestCheckoutError', () => {
 		const error = mapGuestCheckoutError(refusal, 400, 'guest@example.com');
 		expect(error).toBeInstanceOf(GuestCartTooLargeError);
 		expect(error.message).toBe(
-			'This order is too large to confirm by email as a guest. Log in to complete it in one purchase, or split it into smaller purchases.'
+			'This order is too large to confirm by email as a guest. Log in to complete it in one purchase, split it into smaller purchases, or shorten your note if you wrote one.'
 		);
 		expect(error.cause).toBe(refusal);
 		expect((error as GuestCartTooLargeError).email).toBe('guest@example.com');

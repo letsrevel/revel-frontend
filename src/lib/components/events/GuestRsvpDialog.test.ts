@@ -459,8 +459,10 @@ describe('GuestRsvpDialog — pronouns', () => {
 		document.body.style.pointerEvents = '';
 	});
 
-	const select = () => screen.getByRole('combobox', { name: m['profilePage.pronounsLabel']() });
-	const customInput = () => screen.getByRole('textbox', { name: m['profilePage.pronounsLabel']() });
+	const select = () =>
+		screen.getByRole('combobox', { name: m['guest_attendance.pronouns_label']() });
+	const customInput = () =>
+		screen.getByRole('textbox', { name: m['guest_attendance.pronouns_label']() });
 	const body = () => eventpublicguestGuestRsvp.mock.calls[0][0].body;
 
 	async function typeCustom(text: string): Promise<void> {
