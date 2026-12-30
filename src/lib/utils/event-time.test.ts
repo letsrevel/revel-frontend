@@ -45,8 +45,8 @@ describe('formatEventRangeLabel', () => {
 			'Europe/Vienna',
 			'Europe/Berlin'
 		);
-		expect(out).toContain('Fri 10 Jul');
-		expect(out).toContain('Sun 12 Jul');
+		expect(out).toMatch(/Fri,? 10 Jul/); // the year appears only outside the current one
+		expect(out).toMatch(/Sun,? 12 Jul/);
 		expect(out).not.toMatch(/CEST|GMT/);
 	});
 

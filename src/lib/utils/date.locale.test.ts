@@ -5,7 +5,7 @@ const { getLocale } = vi.hoisted(() => ({ getLocale: vi.fn(() => 'en') }));
 vi.mock('$lib/paraglide/runtime.js', () => ({ getLocale }));
 
 import { getDateLocale, getNumberLocale } from './date';
-import { formatMoney } from './format';
+import { formatMoney, formatPrice } from './format';
 
 describe('getDateLocale', () => {
 	it('maps fr → fr-FR (regression: French previously fell back to en-US)', () => {
@@ -55,5 +55,6 @@ describe('English money keeps en-US while dates are en-GB (#1628)', () => {
 		getLocale.mockReturnValue('en');
 		// Intl puts a no-break space after "CHF".
 		expect(formatMoney(1.5, currency).replace(/\u00a0/g, ' ')).toBe(expected);
+		expect(formatPrice(1.5, currency).replace(/\u00a0/g, ' ')).toBe(expected);
 	});
 });

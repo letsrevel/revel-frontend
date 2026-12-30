@@ -509,7 +509,7 @@ export function formatTimeOfDay(dateString: string, timeZone?: string): string {
 }
 
 /**
- * Weekday + textual month + day, no time ("Sun, Jul 26" / "So., 26. Juli").
+ * Weekday + textual month + day, no time ("Sun 26 Jul" / "So., 26. Juli").
  * Pairs with `formatTimeOfDay` where date and time sit on separate lines.
  */
 export function formatEventDayLabel(dateString: string, timeZone?: string): string {

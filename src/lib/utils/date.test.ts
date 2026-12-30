@@ -70,7 +70,7 @@ describe('formatEventDate with an explicit timezone (#474)', () => {
 	});
 
 	it('omits the timezone abbreviation when no timezone is supplied (backward compatible)', () => {
-		expect(formatEventDate(WINTER_UTC)).not.toMatch(/GMT|CET|EST/);
+		expect(formatEventDate(WINTER_UTC)).toMatch(/\d{2}:\d{2}$/);
 	});
 
 	it('omits the abbreviation when withAbbreviation is false (paired with a tz label)', () => {
@@ -227,8 +227,8 @@ describe('formatDateTimeReadback (#508 picker readback)', () => {
 	it('renders a textual month and year for a datetime-local value', () => {
 		const out = formatDateTimeReadback('2026-06-07T12:00');
 		expect(out).toContain('2026');
-		expect(out).toContain('Jun'); // en-US short month — textual, never "6"
-		expect(out).not.toMatch(/\b0?6\/0?7\b/); // not numeric m/d
+		expect(out).toContain('Jun'); // short month — textual, never "6"
+		expect(out).not.toMatch(/\d{1,2}\/\d{1,2}/); // not numeric, in either order
 	});
 
 	it('also accepts a full ISO 8601 string', () => {
@@ -276,6 +276,11 @@ describe('formatDateTimeVerbose (#510)', () => {
 		expect(formatDateTimeVerbose('2026-06-07T00:05:00Z', 'UTC')).toBe('7 June 2026 at 00:05');
 		expect(formatTimeOfDay('2026-06-07T09:00:00Z', 'UTC')).toBe('09:00');
 		expect(formatTimeOfDay('2026-06-07T21:00:00Z', 'UTC')).toBe('21:00');
+	});
+
+	it('pads the hour in English only', () => {
+		mockLocale.value = 'es';
+		expect(formatTimeOfDay('2026-06-07T09:00:00Z', 'UTC')).toBe('9:00');
 	});
 
 	it('respects a supplied timezone', () => {

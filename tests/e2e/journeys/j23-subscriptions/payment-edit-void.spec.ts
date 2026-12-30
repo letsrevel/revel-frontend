@@ -29,7 +29,20 @@ import { toDatetimeLocal } from '../../support/member-register';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** `formatDate` renders a SHORT textual month, e.g. "7 Aug 2026" (en locale). */
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+const MONTHS = [
+	'Jan',
+	'Feb',
+	'Mar',
+	'Apr',
+	'May',
+	'Jun',
+	'Jul',
+	'Aug',
+	'Sept',
+	'Oct',
+	'Nov',
+	'Dec'
+];
 
 function shortDate(date: Date): string {
 	return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
