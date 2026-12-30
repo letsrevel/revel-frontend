@@ -20,11 +20,13 @@ vi.mock('$app/forms', () => ({
 const addTags = vi.hoisted(() => vi.fn());
 const removeTags = vi.hoisted(() => vi.fn());
 const deleteLogo = vi.hoisted(() => vi.fn());
+const deleteCover = vi.hoisted(() => vi.fn());
 vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
 	organizationadminmembersAddTags: addTags,
 	organizationadminmembersRemoveTags: removeTags,
-	organizationadmincoreDeleteLogo: deleteLogo
+	organizationadmincoreDeleteLogo: deleteLogo,
+	organizationadmincoreDeleteCoverArt: deleteCover
 }));
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock('svelte-sonner', () => ({ toast: { error: toastError, success: vi.fn() } }));
@@ -322,6 +324,7 @@ describe('org settings: tags of the right organization, before the images', () =
 		addTags.mockReset().mockResolvedValue({});
 		removeTags.mockReset().mockResolvedValue({});
 		deleteLogo.mockReset().mockResolvedValue({});
+		deleteCover.mockReset().mockResolvedValue({});
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 		const props = (over: Record<string, unknown>) => ({
 			client,
@@ -438,6 +441,26 @@ describe('org settings: tags of the right organization, before the images', () =
 		);
 		await submit();
 		expect(deleteLogo).toHaveBeenCalledOnce();
+	});
+
+	it.each([
+		['logo', deleteLogo],
+		['cover_art', deleteCover]
+	])('removes the %s of the old organization when the next one has none', async (field, remove) => {
+		const user = userEvent.setup();
+		const { load, submit } = mount({ ...A, tags: [], [field]: '/a.png' });
+		let answer!: (value: unknown) => void;
+		addTags.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+		await user.click(screen.getAllByRole('button', { name: /remove/i })[0]);
+		await user.type(screen.getByLabelText('Tags'), 'mine{Enter}');
+		const running = submit();
+		await load({ ...B, tags: [] });
+		answer({});
+		await running;
+
+		expect(remove).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ path: { slug: 'a' } })
+		);
 	});
 
 	it('drops an unsaved image change when the page shows another organization', async () => {

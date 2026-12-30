@@ -37,7 +37,8 @@
 	let lastUploadedLogoName = $state<string | null>(null);
 	let lastUploadedCoverName = $state<string | null>(null);
 
-	// Track if user wants to delete images
+	// Track if user wants to delete images. Set only when there is a stored image: the save
+	// must not read the path props, which can belong to the next organization by then.
 	let shouldDeleteLogo = $state(false);
 	let shouldDeleteCover = $state(false);
 
@@ -132,13 +133,13 @@
 	// Handle logo removal
 	function handleRemoveLogo(): void {
 		logoFile = null;
-		shouldDeleteLogo = true;
+		shouldDeleteLogo = !!logoPath;
 	}
 
 	// Handle cover removal
 	function handleRemoveCover(): void {
 		coverFile = null;
-		shouldDeleteCover = true;
+		shouldDeleteCover = !!coverArtPath;
 	}
 
 	/**
@@ -161,7 +162,7 @@
 		}
 
 		// Delete logo if marked for deletion
-		if (shouldDeleteLogo && logoPath) {
+		if (shouldDeleteLogo) {
 			const response = await organizationadmincoreDeleteLogo({
 				path: { slug: ownSlug },
 				headers: { Authorization: `Bearer ${accessToken}` }
@@ -174,7 +175,7 @@
 		}
 
 		// Delete cover if marked for deletion
-		if (shouldDeleteCover && coverArtPath) {
+		if (shouldDeleteCover) {
 			const response = await organizationadmincoreDeleteCoverArt({
 				path: { slug: ownSlug },
 				headers: { Authorization: `Bearer ${accessToken}` }

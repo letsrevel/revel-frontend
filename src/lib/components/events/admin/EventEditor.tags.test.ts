@@ -1,4 +1,5 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { toast } from 'svelte-sonner';
 import { QueryClient } from '@tanstack/svelte-query';
@@ -46,16 +47,17 @@ function mount(tags: string[]) {
 	});
 }
 
+let user: ReturnType<typeof userEvent.setup>;
+
 const chip = (tag: string) => screen.queryByRole('button', { name: `Remove ${tag} tag` });
 
 async function typeTag(tag: string): Promise<void> {
-	const input = screen.getByRole('combobox', { name: 'Tags' });
-	await fireEvent.input(input, { target: { value: tag } });
-	await fireEvent.keyDown(input, { key: 'Enter' });
+	await user.type(screen.getByRole('combobox', { name: 'Tags' }), tag);
+	await user.keyboard('{Enter}');
 }
 
 async function save(): Promise<void> {
-	await fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[0]);
+	await user.click(screen.getAllByRole('button', { name: 'Save' })[0]);
 	await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
 }
 
@@ -66,6 +68,7 @@ beforeAll(() => {
 describe('EventEditor: tag chips after a save (#1325)', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		user = userEvent.setup();
 		const ok = { data: { id: 'e1' }, response: new Response(null, { status: 200 }) };
 		vi.mocked(eventadmincoreUpdateEvent).mockResolvedValue(ok as never);
 		vi.mocked(eventadmincoreUpdateEventSchedule).mockResolvedValue(ok as never);
@@ -74,7 +77,7 @@ describe('EventEditor: tag chips after a save (#1325)', () => {
 
 	it('shows the stored casing again after a case-only edit, without a tag request', async () => {
 		mount(['Fun']);
-		await fireEvent.click(screen.getByRole('button', { name: 'Remove Fun tag' }));
+		await user.click(screen.getByRole('button', { name: 'Remove Fun tag' }));
 		await typeTag('fun');
 		expect(chip('fun')).toBeInTheDocument();
 		await save();
