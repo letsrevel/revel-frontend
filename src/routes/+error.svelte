@@ -13,7 +13,8 @@
 		ServerCrash,
 		AlertCircle,
 		LinkIcon,
-		Hourglass
+		Hourglass,
+		RotateCw
 	} from '@lucide/svelte';
 	import ToneTile from '$lib/components/common/ToneTile.svelte';
 	import Sticker from '$lib/components/brand/Sticker.svelte';
@@ -45,6 +46,7 @@
 			showBackButton: boolean;
 			showHomeButton: boolean;
 			showLoginButton?: boolean;
+			showRetryButton?: boolean;
 		}
 	> = {
 		404: {
@@ -127,7 +129,8 @@
 				m['errorPage.error503_suggestion3']()
 			],
 			showBackButton: true,
-			showHomeButton: true
+			showHomeButton: true,
+			showRetryButton: true
 		}
 	};
 	// A throttled upstream is passed through as 429 (#1368): same page as 503.
@@ -150,6 +153,18 @@
 	);
 
 	const ErrorIcon = $derived(config.icon);
+
+	// "Try again" is a plain GET of this page. A form action (`?/name`) is left
+	// out so the link cannot point at an action, and the path keeps a single
+	// leading slash so it cannot read as another host.
+	const retryHref = $derived.by(() => {
+		const query = $page.url.search
+			.slice(1)
+			.split('&')
+			.filter((pair) => pair && !new URLSearchParams(pair).keys().next().value?.startsWith('/'))
+			.join('&');
+		return $page.url.pathname.replace(/^\/+/, '/') + (query ? `?${query}` : '');
+	});
 
 	// +error.svelte renders inside the ROOT layout only, which has no header or
 	// footer (those come from the route-group layouts). Wrap the error body in the
@@ -256,10 +271,25 @@
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{/if}
 
+					{#if config.showRetryButton}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- the current page's own path, already resolved -->
+						<a
+							data-sveltekit-reload
+							href={retryHref}
+							class="inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+						>
+							<RotateCw class="h-4 w-4" aria-hidden="true" />
+							{m['errorPage.tryAgain']()}
+						</a>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{/if}
+
 					{#if config.showHomeButton}
 						<a
 							href={resolve('/(public)', {})}
-							class="inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+							class="inline-flex items-center gap-2 rounded-md px-6 py-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 {config.showRetryButton
+								? 'border border-input bg-background font-medium hover:bg-accent hover:text-accent-foreground'
+								: 'bg-primary font-semibold text-primary-foreground hover:bg-primary/90'}"
 						>
 							<Home class="h-4 w-4" aria-hidden="true" />
 							{m['errorPage.backToHome']()}

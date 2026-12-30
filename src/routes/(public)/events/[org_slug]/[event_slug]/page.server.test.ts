@@ -3,9 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const getBySlugs = vi.hoisted(() => vi.fn());
 const myPermissions = vi.hoisted(() => vi.fn());
 const listTiers = vi.hoisted(() => vi.fn());
+const getStatus = vi.hoisted(() => vi.fn());
 vi.mock('$lib/api', () => ({
 	eventpublicdetailsGetEventBySlugs: getBySlugs,
-	eventpublicattendanceGetMyEventStatus: vi.fn(),
+	eventpublicattendanceGetMyEventStatus: getStatus,
 	potluckListPotluckItems: vi.fn(),
 	permissionMyPermissions: myPermissions,
 	eventpublicdetailsListResources: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock('$lib/server/tenant-canonical', () => ({
 vi.mock('$lib/seo', () => ({ buildSeo: vi.fn(() => ({})) }));
 vi.mock('$lib/seo/server', () => ({ resolveLang: vi.fn(() => 'en') }));
 
+import { log } from '$lib/server/logger';
 import { load } from './+page.server';
 
 async function statusFor(status: number): Promise<number | null> {
@@ -268,5 +270,94 @@ describe('public event loader: what decides who can buy a ticket', () => {
 			data: { memberships: {}, organization_permissions: { org: 'owner' } }
 		});
 		expect(await run({ signedIn: true })).toMatchObject({ isOwner: true, isStaff: false });
+	});
+});
+
+describe('public event loader: my status (#1622)', () => {
+	const STATUS = { rsvp: { status: 'yes' } };
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		getBySlugs.mockResolvedValue({
+			data: { id: 'ev', organization: { id: 'org' }, attendee_count: 0 },
+			response: new Response(null, { status: 200 })
+		});
+	});
+
+	async function run(signedIn = true): Promise<Record<string, unknown>> {
+		return (await load({
+			params: { org_slug: 'o', event_slug: 'e' },
+			locals: { user: signedIn ? { accessToken: 'tok-secret' } : null, tenant: null },
+			fetch: vi.fn(),
+			url: new URL('https://x.example/events/o/e'),
+			request: new Request('https://x.example/events/o/e'),
+			setHeaders: vi.fn(),
+			cookies: { get: () => undefined }
+		} as unknown as Parameters<typeof load>[0])) as Record<string, unknown>;
+	}
+
+	function answer(status: number | undefined): void {
+		getStatus.mockResolvedValue(
+			(status === undefined
+				? { error: {}, response: undefined }
+				: {
+						error: { detail: 'secret upstream body' },
+						response: new Response(null, { status })
+					}) as never
+		);
+	}
+
+	function expectCleanLogs(): void {
+		const calls = JSON.stringify([
+			...vi.mocked(log.error).mock.calls,
+			...vi.mocked(log.warning).mock.calls
+		]);
+		expect(calls).not.toContain('tok-secret');
+		expect(calls).not.toContain('secret upstream body');
+	}
+
+	it('returns the status', async () => {
+		getStatus.mockResolvedValue({ data: STATUS, response: new Response(null) } as never);
+
+		expect(await run()).toMatchObject({ userStatus: STATUS, userStatusFailed: false });
+	});
+
+	it.each([undefined, 200, 429, 500, 503])('marks upstream %s as failed', async (status) => {
+		answer(status);
+
+		expect(await run()).toMatchObject({ userStatus: null, userStatusFailed: true });
+		expect(log.error).toHaveBeenCalledWith('user_event_status_fetch_failed', {
+			eventId: 'ev',
+			upstream_status: status
+		});
+		expectCleanLogs();
+	});
+
+	it('marks a thrown request as failed', async () => {
+		getStatus.mockRejectedValue(new Error('tok-secret'));
+
+		expect(await run()).toMatchObject({ userStatus: null, userStatusFailed: true });
+		expect(log.error).toHaveBeenCalledWith(
+			'user_event_status_fetch_failed',
+			expect.objectContaining({ eventId: 'ev' })
+		);
+		expectCleanLogs();
+	});
+
+	it.each([401, 403])('does not mark a refusal (%i) as failed', async (status) => {
+		answer(status);
+
+		expect(await run()).toMatchObject({ userStatus: null, userStatusFailed: false });
+		expect(log.warning).toHaveBeenCalledWith('user_event_status_fetch_failed', {
+			eventId: 'ev',
+			upstream_status: status
+		});
+		expect(log.error).not.toHaveBeenCalledWith('user_event_status_fetch_failed', expect.anything());
+		expectCleanLogs();
+	});
+
+	it('makes no request for a guest', async () => {
+		expect(await run(false)).toMatchObject({ userStatus: null, userStatusFailed: false });
+		expect(getStatus).not.toHaveBeenCalled();
 	});
 });

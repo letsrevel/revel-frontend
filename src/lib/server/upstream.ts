@@ -37,6 +37,11 @@ interface ApiResult {
 	response?: Response;
 }
 
+/** An API-client result, as {@link isTemporaryFailure} reads it. */
+interface ApiDataResult extends ApiResult {
+	data?: unknown;
+}
+
 /**
  * For `+server.ts` proxy routes: if an API-client call did not succeed, log it
  * with the upstream status and error body, then throw an HttpError the browser
@@ -87,4 +92,35 @@ export function throwIfUnexpectedClientError(
 	if (status === 404 || status === 410 || status === 429) return;
 	log.warning(event, { ...fields, upstream_status: status });
 	throw error(status, status === 403 && forbiddenMessage ? forbiddenMessage : message);
+}
+
+/**
+ * True when an API-client call failed in a way that says nothing about the
+ * resource or the caller's rights, so that it can succeed a moment later: no
+ * response at all, a 429, a 5xx, or a success without data. Any other 4xx is a
+ * refusal and returns false. The client never throws for these, and `error` can
+ * be `{}`, so test the result with this and not with `try/catch` or `error`.
+ */
+export function isTemporaryFailure(result: ApiDataResult): boolean {
+	const status = result.response?.status;
+	if (status === 429) return true;
+	if (status !== undefined && status >= 400) return status >= 500;
+	return result.data === undefined;
+}
+
+/**
+ * For loaders that must not render without the data: on a temporary failure
+ * (see {@link isTemporaryFailure}) log it with the upstream status, then throw
+ * a 429 (with `Retry-After`) for a throttled backend and a 503 for everything
+ * else, a missing response included. Returns normally otherwise, a refusal too.
+ */
+export function throwIfTemporaryFailure(
+	event: string,
+	result: ApiDataResult,
+	fields: LogFields = {}
+): void {
+	if (!isTemporaryFailure(result)) return;
+	log.error(event, { ...fields, upstream_status: result.response?.status });
+	throwIfTransientUpstream(result.response);
+	throw error(503, m['serverErrors.public.serviceUnavailable']());
 }

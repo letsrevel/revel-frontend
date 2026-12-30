@@ -9,6 +9,8 @@ vi.mock('./logger', () => ({
 }));
 
 import {
+	isTemporaryFailure,
+	throwIfTemporaryFailure,
 	throwIfTransientUpstream,
 	throwIfUnexpectedClientError,
 	throwIfUpstreamFailed
@@ -154,5 +156,64 @@ describe('throwIfUnexpectedClientError', () => {
 
 	it('returns normally with no response', () => {
 		expect(run(undefined)).toBeNull();
+	});
+});
+
+const answered = (status: number, data?: unknown) => ({
+	data,
+	response: new Response(null, { status })
+});
+
+describe('isTemporaryFailure', () => {
+	it.each([429, 500, 502, 503])('is true for an upstream %i', (status) => {
+		expect(isTemporaryFailure(answered(status))).toBe(true);
+	});
+
+	it('is true for no response, and for a success without data', () => {
+		expect(isTemporaryFailure({ error: {}, response: undefined })).toBe(true);
+		expect(isTemporaryFailure(answered(200))).toBe(true);
+	});
+
+	it.each([400, 401, 403, 404, 410, 422])('is false for a refusal (%i)', (status) => {
+		expect(isTemporaryFailure(answered(status))).toBe(false);
+	});
+
+	it('is false for a success with data', () => {
+		expect(isTemporaryFailure(answered(200, {}))).toBe(false);
+	});
+});
+
+describe('throwIfTemporaryFailure', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	function thrownBy(result: Parameters<typeof throwIfTemporaryFailure>[1]): number | null {
+		try {
+			throwIfTemporaryFailure('x_unavailable', result, { slug: 'acme' });
+			return null;
+		} catch (err) {
+			if (isHttpError(err)) return err.status;
+			throw err;
+		}
+	}
+
+	it.each([
+		[undefined, 503],
+		[200, 503],
+		[429, 429],
+		[500, 503]
+	])('upstream %s throws %i and logs the status only', (upstream, status) => {
+		const response = upstream ? new Response(null, { status: upstream }) : undefined;
+
+		expect(thrownBy({ error: { detail: 'secret' }, response })).toBe(status);
+		expect(log.error).toHaveBeenCalledWith('x_unavailable', {
+			slug: 'acme',
+			upstream_status: upstream
+		});
+	});
+
+	it('returns normally for a refusal and for data, without a log', () => {
+		expect(thrownBy(answered(403))).toBeNull();
+		expect(thrownBy(answered(200, {}))).toBeNull();
+		expect(log.error).not.toHaveBeenCalled();
 	});
 });
