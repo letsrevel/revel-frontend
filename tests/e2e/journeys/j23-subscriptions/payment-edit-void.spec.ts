@@ -44,8 +44,9 @@ const MONTHS = [
 	'Dec'
 ];
 
-function shortDate(date: Date): string {
-	return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+/** A pattern, not a string: "7 Aug 2026" must not match "17 Aug 2026". */
+function shortDate(date: Date): RegExp {
+	return new RegExp(`(?<!\\d)${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`);
 }
 
 async function openDrawer(admin: Page, memberName: string) {
