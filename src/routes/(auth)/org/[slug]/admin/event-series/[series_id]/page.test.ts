@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
+import * as m from '$lib/paraglide/messages.js';
+import { eventpublicdiscoveryListEvents } from '$lib/api';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import Page from './+page.svelte';
 
@@ -166,5 +168,33 @@ describe('series admin page: FAQ tab', () => {
 			componentProps: { data: dataFor('s-2', 'Beta?') }
 		});
 		expect(screen.getByLabelText(/^Question 1/, { selector: 'input' })).toHaveValue('Beta?');
+	});
+});
+
+const FAILURES = [
+	['no response', { data: undefined, error: {}, response: undefined }],
+	['500', { data: undefined, error: { detail: 'boom' }, response: { ok: false, status: 500 } }],
+	['403', { data: undefined, error: { detail: 'no' }, response: { ok: false, status: 403 } }],
+	['neither data nor error', { data: undefined, error: undefined }]
+] as const;
+
+describe('series admin page: failed past occurrences (#1592)', () => {
+	it.each(FAILURES)('%s: shows the error, and retry loads the list', async (_, failure) => {
+		const user = userEvent.setup();
+		vi.mocked(eventpublicdiscoveryListEvents).mockResolvedValue(failure as never);
+		setup({ canManageRecurring: true, canEditEventSeries: true });
+		await user.click(screen.getByRole('button', { name: /Past/ }));
+
+		expect(await screen.findByText(m['seriesAdminPage.pastLoadFailed']())).toBeInTheDocument();
+		expect(screen.queryByText(m['seriesAdminPage.noPastOccurrences']())).toBeNull();
+
+		vi.mocked(eventpublicdiscoveryListEvents).mockResolvedValue({
+			data: { results: [] }
+		} as never);
+		await user.click(screen.getByRole('button', { name: m['seriesPass.retry']() }));
+
+		// An answer with no events is a success: now the empty text is true.
+		expect(await screen.findByText(m['seriesAdminPage.noPastOccurrences']())).toBeInTheDocument();
+		expect(screen.queryByText(m['seriesAdminPage.pastLoadFailed']())).toBeNull();
 	});
 });

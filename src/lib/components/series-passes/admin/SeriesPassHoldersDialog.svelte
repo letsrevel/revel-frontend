@@ -26,6 +26,8 @@
 	import TicketStatusBadge from '$lib/components/tickets/TicketStatusBadge.svelte';
 	import ToneTile from '$lib/components/common/ToneTile.svelte';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
+	import LoadError from '$lib/components/common/LoadError.svelte';
+	import { LoadRetry } from '$lib/components/common/load-retry.svelte';
 	import SearchInput from '$lib/components/events/filters/SearchInput.svelte';
 	import { formatPrice } from '$lib/utils/format';
 	import { formatDate } from '$lib/utils/date';
@@ -82,6 +84,9 @@
 		},
 		enabled: !!accessToken && !!passId
 	}));
+
+	// No focus target: the dialog's focus trap keeps the focus inside when the button goes.
+	const holdersLoad = new LoadRetry(() => holdersQuery);
 
 	const holders = $derived(holdersQuery.data?.results ?? []);
 	const totalCount = $derived(holdersQuery.data?.count ?? 0);
@@ -183,8 +188,9 @@
 	<DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-[720px]">
 		<DialogHeader>
 			<DialogTitle>{m['seriesPassAdmin.holdersTitle']({ name: pass.name })}</DialogTitle>
+			<!-- Empty without data: a count of 0 would be false while loading or after a failure. -->
 			<DialogDescription>
-				{m['seriesPassAdmin.holdersDescription']({ count: totalCount })}
+				{holdersQuery.data ? m['seriesPassAdmin.holdersDescription']({ count: totalCount }) : ''}
 			</DialogDescription>
 		</DialogHeader>
 
@@ -210,7 +216,9 @@
 			ariaLabel={m['seriesPassAdmin.holdersSearchPlaceholder']()}
 		/>
 
-		{#if holdersQuery.isLoading}
+		{#if holdersLoad.failed}
+			<LoadError message={m['seriesPassAdmin.holdersLoadFailed']()} retry={holdersLoad} />
+		{:else if holdersQuery.isLoading}
 			<div class="flex items-center justify-center py-8" role="status">
 				<Loader2 class="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
 				<span class="sr-only">{m['seriesPass.loading']()}</span>

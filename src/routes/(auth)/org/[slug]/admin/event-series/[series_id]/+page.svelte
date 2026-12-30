@@ -30,6 +30,8 @@
 	import PauseResumeButton from '$lib/components/event-series/admin/PauseResumeButton.svelte';
 	import CancelDriftedOccurrencesDialog from '$lib/components/event-series/admin/CancelDriftedOccurrencesDialog.svelte';
 	import PublishOccurrenceDialog from '$lib/components/event-series/admin/PublishOccurrenceDialog.svelte';
+	import LoadError from '$lib/components/common/LoadError.svelte';
+	import { LoadRetry } from '$lib/components/common/load-retry.svelte';
 	import SeriesPassesTab from '$lib/components/series-passes/admin/SeriesPassesTab.svelte';
 	import FaqScopeEditor from '$lib/components/faq/FaqScopeEditor.svelte';
 	import { seriesFaqApi } from '$lib/components/faq/series-faq-api';
@@ -103,11 +105,17 @@
 				},
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
-			if (response.error) throw new Error('Failed to load past occurrences');
-			return response.data?.results ?? [];
+			if (response.error || !response.data) throw new Error('Failed to load past occurrences');
+			return response.data.results ?? [];
 		},
 		enabled: activeTab === 'past'
 	}));
+
+	let pastHeadingEl = $state<HTMLHeadingElement | null>(null);
+	const pastLoad = new LoadRetry(
+		() => pastQuery,
+		() => pastHeadingEl
+	);
 
 	const series = $derived(detailQuery.data);
 	const drift = $derived(driftQuery.data ?? { stale_occurrences: [] });
@@ -390,8 +398,12 @@
 		</section>
 	{:else if activeTab === 'past'}
 		<section aria-labelledby="past-heading">
-			<h2 id="past-heading" class="sr-only">{m['recurringEvents.dashboard.pastHeading']()}</h2>
-			{#if pastQuery.isLoading}
+			<h2 id="past-heading" bind:this={pastHeadingEl} tabindex="-1" class="sr-only">
+				{m['recurringEvents.dashboard.pastHeading']()}
+			</h2>
+			{#if pastLoad.failed}
+				<LoadError message={m['seriesAdminPage.pastLoadFailed']()} retry={pastLoad} />
+			{:else if pastQuery.isLoading}
 				<p
 					class="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground"
 				>
