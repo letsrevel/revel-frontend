@@ -1,6 +1,7 @@
 import * as m from '$lib/paraglide/messages.js';
 import { error } from '@sveltejs/kit';
 import { getRequestEvent } from '$app/server';
+import { isTemporaryFailure, type ApiDataResult } from '$lib/utils/temporary-failure';
 import { log, type LogFields } from './logger';
 
 /**
@@ -10,7 +11,8 @@ import { log, type LogFields } from './logger';
  * merely rate-limited visitor (and every crawler) that a live page does not
  * exist (#890). Call this before concluding 404/410 from an empty response:
  * it turns a throttled upstream into a 429 (with `Retry-After` when present) and other transient failures into a 503 "try again in a moment"
- * page and returns normally for everything else.
+ * page and returns normally for everything else. That includes a missing response
+ * (a dropped connection): {@link throwIfTemporaryFailure} covers it too.
  */
 export function throwIfTransientUpstream(response: Response | undefined): void {
 	const status = response?.status;
@@ -87,4 +89,21 @@ export function throwIfUnexpectedClientError(
 	if (status === 404 || status === 410 || status === 429) return;
 	log.warning(event, { ...fields, upstream_status: status });
 	throw error(status, status === 403 && forbiddenMessage ? forbiddenMessage : message);
+}
+
+/**
+ * For loaders that must not render without the data: on a temporary failure
+ * (see {@link isTemporaryFailure}) log it with the upstream status, then throw
+ * a 429 (with `Retry-After`) for a throttled backend and a 503 for everything
+ * else, a missing response included. Returns normally otherwise, a refusal too.
+ */
+export function throwIfTemporaryFailure(
+	event: string,
+	result: ApiDataResult,
+	fields: LogFields = {}
+): void {
+	if (!isTemporaryFailure(result)) return;
+	log.error(event, { ...fields, upstream_status: result.response?.status });
+	throwIfTransientUpstream(result.response);
+	throw error(503, m['serverErrors.public.serviceUnavailable']());
 }

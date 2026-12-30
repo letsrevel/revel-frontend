@@ -25,6 +25,7 @@ vi.mock('$lib/seo/server', () => ({ resolveLang: vi.fn(() => 'en') }));
 
 import {
 	eventpublicdetailsGetEvent,
+	eventpublicattendanceGetMyEventStatus,
 	eventpublicdetailsListResources,
 	eventpublicticketsListTiers,
 	eventpublicdiscoveryGetEventTokenDetails,
@@ -32,9 +33,11 @@ import {
 	eventseriesGetEventSeries,
 	organizationGetOrganization
 } from '$lib/api';
+import { log } from '$lib/server/logger';
 import { load } from './+page.server';
 
 const getEvent = vi.mocked(eventpublicdetailsGetEvent);
+const getStatus = vi.mocked(eventpublicattendanceGetMyEventStatus);
 const listResources = vi.mocked(eventpublicdetailsListResources);
 const listTiers = vi.mocked(eventpublicticketsListTiers);
 const getTokenDetails = vi.mocked(eventpublicdiscoveryGetEventTokenDetails);
@@ -396,5 +399,93 @@ describe('event [id] loader — ended invitation link (#1597)', () => {
 
 		expect(err.status).toBe(404);
 		expect(err.body).not.toHaveProperty('endedInvitation');
+	});
+});
+
+describe('event [id] loader: my status (#1622)', () => {
+	const STATUS = { rsvp: { status: 'yes' } };
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		getEvent.mockResolvedValue(ok(EVENT) as never);
+		listResources.mockResolvedValue(ok({ results: [] }) as never);
+		listTiers.mockResolvedValue(ok([]) as never);
+	});
+
+	async function run(signedIn = true): Promise<Record<string, unknown>> {
+		return (await load({
+			params: { id: 'event-1' },
+			locals: { user: signedIn ? { accessToken: 'tok-secret' } : null, tenant: null },
+			fetch: vi.fn(),
+			url: new URL('https://x.example/events/o/e'),
+			request: new Request('https://x.example/events/o/e'),
+			setHeaders: vi.fn(),
+			cookies: { get: () => undefined }
+		} as unknown as Parameters<typeof load>[0])) as Record<string, unknown>;
+	}
+
+	function answer(status: number | undefined): void {
+		getStatus.mockResolvedValue(
+			(status === undefined
+				? { error: {}, response: undefined }
+				: {
+						error: { detail: 'secret upstream body' },
+						response: new Response(null, { status })
+					}) as never
+		);
+	}
+
+	function expectCleanLogs(): void {
+		const calls = JSON.stringify([
+			...vi.mocked(log.error).mock.calls,
+			...vi.mocked(log.warning).mock.calls
+		]);
+		expect(calls).not.toContain('tok-secret');
+		expect(calls).not.toContain('secret upstream body');
+	}
+
+	it('returns the status', async () => {
+		getStatus.mockResolvedValue({ data: STATUS, response: new Response(null) } as never);
+
+		expect(await run()).toMatchObject({ userStatus: STATUS, userStatusFailed: false });
+	});
+
+	it.each([undefined, 200, 429, 500, 503])('marks upstream %s as failed', async (status) => {
+		answer(status);
+
+		expect(await run()).toMatchObject({ userStatus: null, userStatusFailed: true });
+		expect(log.error).toHaveBeenCalledWith('user_event_status_fetch_failed', {
+			eventId: 'event-1',
+			upstream_status: status
+		});
+		expectCleanLogs();
+	});
+
+	it('marks a thrown request as failed', async () => {
+		getStatus.mockRejectedValue(new Error('tok-secret'));
+
+		expect(await run()).toMatchObject({ userStatus: null, userStatusFailed: true });
+		// The exact payload: an `error` field would log the message and the stack.
+		expect(log.error).toHaveBeenCalledWith('user_event_status_fetch_failed', {
+			eventId: 'event-1',
+			errorName: 'Error'
+		});
+	});
+
+	it.each([401, 403])('does not mark a refusal (%i) as failed', async (status) => {
+		answer(status);
+
+		expect(await run()).toMatchObject({ userStatus: null, userStatusFailed: false });
+		expect(log.warning).toHaveBeenCalledWith('user_event_status_fetch_failed', {
+			eventId: 'event-1',
+			upstream_status: status
+		});
+		expect(log.error).not.toHaveBeenCalledWith('user_event_status_fetch_failed', expect.anything());
+		expectCleanLogs();
+	});
+
+	it('makes no request for a guest', async () => {
+		expect(await run(false)).toMatchObject({ userStatus: null, userStatusFailed: false });
+		expect(getStatus).not.toHaveBeenCalled();
 	});
 });

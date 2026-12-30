@@ -488,19 +488,21 @@
 			<Button variant="outline" onclick={() => (dialogOpen = false)} disabled={isProcessing}>
 				{m['membershipRequestCard.close']()}
 			</Button>
-			<Button variant="destructive" onclick={handleReject} disabled={isProcessing}>
-				<XCircle class="mr-2 h-4 w-4" />
-				{m['membershipRequestCard.reject']()}
-			</Button>
-			<Button
-				variant="default"
-				onclick={handleApprove}
-				disabled={isProcessing}
-				class="bg-success text-success-foreground hover:bg-success/90"
-			>
-				<CheckCircle class="mr-2 h-4 w-4" />
-				{m['membershipRequestCard.approve']()}
-			</Button>
+			{#if showActions}
+				<Button variant="destructive" onclick={handleReject} disabled={isProcessing}>
+					<XCircle class="mr-2 h-4 w-4" />
+					{m['membershipRequestCard.reject']()}
+				</Button>
+				<Button
+					variant="default"
+					onclick={handleApprove}
+					disabled={isProcessing}
+					class="bg-success text-success-foreground hover:bg-success/90"
+				>
+					<CheckCircle class="mr-2 h-4 w-4" />
+					{m['membershipRequestCard.approve']()}
+				</Button>
+			{/if}
 		</DialogFooter>
 	</DialogContent>
 </Dialog>

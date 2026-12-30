@@ -31,15 +31,13 @@
 	import { consumePostRedirectParams } from '$lib/components/events/post-redirect-params';
 	import { SeoHead } from '$lib/seo';
 	import {
-		isTicket,
 		isEligibility,
 		isUserStatusResponse,
 		hasActiveWaitlistOffer,
-		getActiveTickets,
-		hasAttendingSignal,
-		type EventTicketSchemaActual
+		hasAttendingSignal
 	} from '$lib/utils/eligibility';
 	import type { TierRemainingTicketsSchema } from '$lib/api/generated/types.gen';
+	import { activeTicketsOf } from '$lib/utils/active-tickets';
 	import { getPotluckPermissions } from '$lib/utils/permissions';
 	import { formatEventLocation } from '$lib/utils/event';
 	import { getUserRealName } from '$lib/utils/user-display';
@@ -86,6 +84,10 @@
 		})
 	);
 	let userStatus = $state(data.userStatus);
+	// The status request failed: offer no purchase or RSVP until a retry loads it (#1622).
+	// Read once, like `userStatus`: a later `load` does not change that copy.
+	let statusFailed = $state(data.userStatusFailed);
+	const statusUnknown = $derived(statusFailed && !userStatus);
 	const ticketTiers = $state<TierSchemaWithId[]>(data.ticketTiers as TierSchemaWithId[]);
 
 	// Check if user has RSVP'd or has tickets (reactive to userStatus changes)
@@ -104,21 +106,7 @@
 	);
 
 	// Get user's tickets (handles both new and legacy formats)
-	const userTickets = $derived.by((): EventTicketSchemaActual[] => {
-		if (!userStatus) return [];
-
-		// New format: EventUserStatusResponse with tickets array
-		if (isUserStatusResponse(userStatus)) {
-			return getActiveTickets(userStatus);
-		}
-
-		// Legacy format: single ticket
-		if (isTicket(userStatus)) {
-			return userStatus.status !== 'cancelled' ? [userStatus] : [];
-		}
-
-		return [];
-	});
+	const userTickets = $derived(activeTicketsOf(userStatus));
 
 	// First user ticket (for backward compatibility)
 	const userTicket = $derived(userTickets.length > 0 ? userTickets[0] : null);
@@ -129,6 +117,10 @@
 	// Buy-more eligibility (#853 fix): same read as EventActionSidebar's canPurchaseMore.
 	const canBuyMore = $derived(
 		userStatus && isUserStatusResponse(userStatus) ? (userStatus.can_purchase_more ?? true) : true
+	);
+	// The gate of every place that lists the tiers: page, dialog and page navigation.
+	const showTiers = $derived(
+		event.requires_ticket && ticketTiers.length > 0 && !statusUnknown && (!userTicket || canBuyMore)
 	);
 
 	// Stranded-cart guard, gated like the tier-list render below — `userTicket`
@@ -181,7 +173,9 @@
 	// The seat map offers only what the tier cards do: no online tiers where the
 	// event's country rules block card payment (#1001).
 	const mapTiers = $derived(withoutBlockedOnlineTiers(offeredTiers, event.compliance));
-	const hasSeatingMap = $derived(eventHasSeatingMap(mapTiers, tierRemainingTickets));
+	const hasSeatingMap = $derived(
+		!statusUnknown && eventHasSeatingMap(mapTiers, tierRemainingTickets)
+	);
 
 	function openMyTicketModal() {
 		showMyTicketModal = true;
@@ -265,6 +259,7 @@
 	// Ticket checkout controller — pending-ticket resume/cancel only (purchasing is the cart below).
 	const {
 		refreshUserStatus,
+		retryUserStatus,
 		refreshHasTickets,
 		refreshAndRelease,
 		resumePaymentMutation,
@@ -274,10 +269,14 @@
 		handleCancelReservation
 	} = createCheckoutController({
 		eventId: event.id,
+		eventToken: data.eventTokenDetails?.id,
 		queryClient,
 		getUserTickets: () => userTickets,
 		setUserStatus: (status) => {
 			userStatus = status;
+		},
+		onStatusRefused: () => {
+			statusFailed = false;
 		},
 		setShowMyTicketModal: (open) => {
 			showMyTicketModal = open;
@@ -427,7 +426,7 @@
 		resources={data.resources}
 		hasMyTicket={!!userTicket}
 		{myTicketLabel}
-		hasTiers={event.requires_ticket && ticketTiers.length > 0 && (!userTicket || canBuyMore)}
+		hasTiers={showTiers}
 	/>
 {/snippet}
 
@@ -477,6 +476,8 @@
 		onResumePayment={handleResumePaymentFromSidebar}
 		isResumingPayment={resumePaymentMutation.isPending}
 		onGuestRsvpClick={openGuestRsvpDialog}
+		{statusUnknown}
+		onRetryStatus={retryUserStatus}
 		onInvitationRequestSuccess={refreshUserStatus}
 		onWhitelistRequestSuccess={refreshUserStatus}
 	/>
@@ -590,7 +591,7 @@
 					{/if}
 
 					<!-- Season passes covering this event (shown with the regular tickets) -->
-					{#if event.event_series && event.requires_ticket && !userTicket}
+					{#if event.event_series && event.requires_ticket && !userTicket && !statusUnknown}
 						<EventSeriesPassOffers
 							seriesId={event.event_series.id}
 							orgSlug={event.organization.slug}
@@ -601,7 +602,7 @@
 
 					<!-- Ticket Tiers: buy-more re-entry point (#853) — shows with no
 					     ticket, or with one if the backend still allows more. -->
-					{#if event.requires_ticket && ticketTiers.length > 0 && (!userTicket || canBuyMore)}
+					{#if showTiers}
 						{@render tierList('ticket-tiers')}
 					{/if}
 
@@ -632,7 +633,7 @@
 
 <!-- Focused tiers dialog (sidebar CTA) — NOT gated on !cart.isEmpty: it must
      open with an empty cart. Same render gate as the inline section. -->
-{#if canUseCart && event.requires_ticket && ticketTiers.length > 0 && (!userTicket || canBuyMore)}
+{#if canUseCart && showTiers}
 	<TicketTiersDialog
 		bind:open={showTiersDialog}
 		count={cart.totalPlaces}

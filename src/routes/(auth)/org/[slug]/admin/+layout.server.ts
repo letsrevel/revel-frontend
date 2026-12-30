@@ -4,6 +4,7 @@ import type { LayoutServerLoad } from './$types';
 import { organizationadmincoreGetOrganization, permissionMyPermissions } from '$lib/api';
 import { readEtag } from '$lib/components/events/admin/editor/etag';
 import { log } from '$lib/server/logger';
+import { throwIfTemporaryFailure } from '$lib/server/upstream';
 import { ORG_ADMIN_DEPENDENCY } from '$lib/utils/org-visibility-error';
 
 export const load: LayoutServerLoad = async ({ locals, params, fetch, cookies, depends }) => {
@@ -29,6 +30,11 @@ export const load: LayoutServerLoad = async ({ locals, params, fetch, cookies, d
 			headers
 		});
 
+		// The client resolves a failed request, so check before "no data" reads as 404.
+		throwIfTemporaryFailure('org_admin_organization_unavailable', orgResponse, {
+			slug: params.slug
+		});
+
 		if (!orgResponse.data) {
 			throw error(404, m['serverErrors.common.organizationNotFound']());
 		}
@@ -41,10 +47,23 @@ export const load: LayoutServerLoad = async ({ locals, params, fetch, cookies, d
 			headers
 		});
 
-		const permissions = permissionsResponse.data || null;
+		throwIfTemporaryFailure('org_admin_permissions_unavailable', permissionsResponse, {
+			slug: params.slug
+		});
+
+		const permissions = permissionsResponse.data;
+
+		// Fail closed: without permissions there is no admin data.
+		if (!permissions) {
+			log.warning('org_admin_permissions_refused', {
+				slug: params.slug,
+				upstream_status: permissionsResponse.response?.status
+			});
+			throw error(403, m['serverErrors.admin.permissionManageOrganization']());
+		}
 
 		// Check if user has permissions to manage this organization
-		const orgPermissions = permissions?.organization_permissions?.[organization.id];
+		const orgPermissions = permissions.organization_permissions?.[organization.id];
 
 		// User can access admin if they are owner OR staff member
 		const isOwner = orgPermissions === 'owner';

@@ -1482,6 +1482,7 @@
 		]
 	},
 	"errorPage": {
+		"tryAgain": "Réessayer",
 		"changeAnswerHint": "Si tu as répondu oui à un événement avec ce lien, tu peux encore changer ta réponse.",
 		"changeAnswer": "Changer ta réponse",
 		"defaultMessage": "Une erreur est survenue",
@@ -1560,6 +1561,7 @@
 		"commentsOptional": "Commentaires (facultatif)"
 	},
 	"eventActionSidebar": {
+		"statusLoadFailed": "Impossible de charger ton statut pour cet événement. Réessaie pour voir tes options de billet ou de participation.",
 		"youreAttending": "Tu participes",
 		"youreCheckedIn": "Tu es enregistré·e",
 		"ticketPending": "Ton billet est en attente",
@@ -9828,6 +9830,7 @@
 	"seriesAdminPage.noUpcomingOccurrences": "Aucune occurrence à venir pour le moment.",
 	"seriesAdminPage.loadingPastOccurrences": "Chargement des occurrences passées…",
 	"seriesAdminPage.noPastOccurrences": "Aucune occurrence passée pour le moment.",
+	"seriesAdminPage.pastLoadFailed": "Impossible de charger les occurrences passées.",
 	"attendeesAdmin.blacklistError": "Impossible d'ajouter la personne à la liste noire",
 	"attendeesAdmin.blacklistSuccess": "{name} a été ajouté à la liste noire",
 	"attendeesAdmin.userIdNotAvailable": "Identifiant utilisateur non disponible",
@@ -10225,6 +10228,9 @@
 		"viewSeriesLink": "Voir toute la série"
 	},
 	"seriesPassAdmin": {
+		"tiersLoadFailed": "Impossible de charger les catégories de billets de ces événements.",
+		"tiersRefused": "Tu ne peux pas utiliser les catégories de billets de cet événement.",
+		"holdersLoadFailed": "Impossible de charger les titulaires du pass.",
 		"tabLabel": "Pass",
 		"tabHeading": "Pass de saison",
 		"tabDescription": "Vends un pass couvrant plusieurs événements de cette série, avec une remise au prorata pour les événements déjà passés.",
@@ -13268,7 +13274,7 @@
 		"emailQueued": "Nous envoyons bientôt l'e-mail avec le billet. Si le billet n'est pas encore payé, nous l'envoyons après le paiement.",
 		"emailSent": "L'e-mail avec le billet a été envoyé.",
 		"emailNotSent": "L'e-mail avec le billet n'a pas pu être envoyé. Contacte l'équipe organisatrice.",
-		"adminLimitHelp": "Avec 1, chaque personne achète son propre billet. Avec plus, une personne qui achète peut aussi en saisir d'autres. Chacune reçoit un e-mail et devient membre d'un jour à l'enregistrement.",
+		"adminLimitHelp": "Avec 1, chaque personne achète son propre billet. Avec plus, une personne qui achète peut aussi en saisir d'autres. Chacune reçoit un e-mail et devient membre d'un jour à l'enregistrement. La limite de l'événement s'applique toujours ; la plus basse l'emporte.",
 		"adminLimitRequired": "Indique combien de billets une personne qui achète peut avoir. Le minimum est 1.",
 		"adminNoticeTitle": "Lis ceci avant d'autoriser plus d'un billet",
 		"adminNoticeLoading": "L'avis se charge…",

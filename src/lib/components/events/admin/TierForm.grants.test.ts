@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
+import * as m from '$lib/paraglide/messages.js';
+import { locales } from '$lib/paraglide/runtime.js';
 import TierForm from './TierForm.svelte';
 import type { MembershipTierSchema, TicketTierDetailSchema } from '$lib/api/generated/types.gen';
 import {
@@ -96,6 +98,15 @@ describe('TierForm "Grants membership" (#1167)', () => {
 		expect(maxInput()).not.toHaveAttribute('readonly');
 		const help = screen.getByTestId('max-tickets-grant-help');
 		expect(maxInput().getAttribute('aria-describedby')).toContain(help.id);
+		expect(help).toHaveTextContent('The event limit still applies; the lower one wins.');
+	});
+
+	// The day membership help repeats the last sentence of the help of a normal ticket type.
+	it.each(locales)('says in %s that the event limit applies too', (locale) => {
+		const normal = m['tierForm.seatingConfig.maxTicketsHelp']({}, { locale });
+		const eventLimit = normal.slice(normal.indexOf('. ') + 2);
+		expect(eventLimit.length).toBeGreaterThan(20);
+		expect(m['dayMember.adminLimitHelp']({}, { locale })).toContain(eventLimit);
 	});
 
 	it('puts 1 into an empty limit, and empties it again when the grant is cleared', async () => {

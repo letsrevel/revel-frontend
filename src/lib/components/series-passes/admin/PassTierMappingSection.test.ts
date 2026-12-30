@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
+import * as m from '$lib/paraglide/messages.js';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import PassTierMappingSection from './PassTierMappingSection.svelte';
 import type { EventInListSchema, TicketTierDetailSchema } from '$lib/api/generated/types.gen';
@@ -49,7 +50,8 @@ function renderSection(
 	const onSelectionsChange = vi.fn();
 	render(QueryClientTestWrapper, {
 		props: {
-			client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+			// A client that retries, as in the app: the section itself turns that off.
+			client: new QueryClient({ defaultOptions: { queries: { retry: 2, retryDelay: 0 } } }),
 			component: PassTierMappingSection,
 			componentProps: {
 				events: [event],
@@ -238,5 +240,121 @@ describe('PassTierMappingSection — stricter-tier compatibility (BE #1332/#1344
 			expect(next['evt-open']).toBe('open');
 			expect(next['evt-draft']).toBeUndefined();
 		});
+	});
+});
+
+const FAILURES = [
+	['no response', { data: undefined, error: {}, response: undefined }],
+	['500', { data: undefined, error: { detail: 'boom' }, response: { ok: false, status: 500 } }],
+	// In the browser a 401 says only that the page has no usable token yet.
+	['401', { data: undefined, error: { detail: 'auth' }, response: { ok: false, status: 401 } }],
+	['429', { data: undefined, error: { detail: 'slow' }, response: { ok: false, status: 429 } }]
+] as const;
+
+describe('PassTierMappingSection: failed tier load (#1592)', () => {
+	beforeEach(() => vi.resetAllMocks());
+
+	const events = [
+		{ ...event, id: 'evt-1', name: 'Week 1' },
+		{ ...event, id: 'evt-2', name: 'Week 2' }
+	] as EventInListSchema[];
+
+	const page = (results: TicketTierDetailSchema[], next: string | null = null) =>
+		({ data: { results, next }, error: undefined }) as never;
+
+	const failedText = () => m['seriesPassAdmin.tiersLoadFailed']();
+	const retryButton = () => screen.getByRole('button', { name: m['seriesPass.retry']() });
+
+	it.each(FAILURES)('%s: shows the error, and retry loads the tiers', async (_, failure) => {
+		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue(failure as never);
+		const onTiersLoaded = vi.fn();
+		const { onSelectionsChange } = renderSection('public', {}, { onTiersLoaded });
+
+		expect(await screen.findByRole('alert')).toHaveTextContent(failedText());
+		expect(retryButton()).toHaveAttribute('type', 'button');
+		expect(screen.queryByText(m['seriesPassAdmin.noEligibleTiers']())).toBeNull();
+		expect(screen.queryByRole('checkbox')).toBeNull();
+		expect(onSelectionsChange).not.toHaveBeenCalled();
+		expect(onTiersLoaded).not.toHaveBeenCalled();
+		expect(eventadminticketsListTicketTiers).toHaveBeenCalledTimes(1);
+
+		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue(page([tier('open', 'public')]));
+		await userEvent.click(retryButton());
+
+		expect(await screen.findByRole('checkbox', { name: /Week 1/ })).toBeInTheDocument();
+		expect(screen.queryByRole('alert')).toBeNull();
+		expect(onSelectionsChange).toHaveBeenLastCalledWith({ 'evt-1': 'open' });
+		expect(onTiersLoaded).toHaveBeenCalled();
+		await waitFor(() => expect(document.activeElement?.tagName).toBe('LEGEND'));
+	});
+
+	it('fails the whole section when one event fails, then defaults all after retry', async () => {
+		vi.mocked(eventadminticketsListTicketTiers).mockImplementation(
+			(options) =>
+				Promise.resolve(
+					options.path.event_id === 'evt-1' ? page([tier('a', 'public')]) : FAILURES[1][1]
+				) as never
+		);
+		const { onSelectionsChange } = renderSection('public', {}, { events });
+
+		expect(await screen.findByRole('alert')).toHaveTextContent(failedText());
+		expect(screen.queryByRole('checkbox')).toBeNull();
+		expect(onSelectionsChange).not.toHaveBeenCalled();
+
+		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue(page([tier('a', 'public')]));
+		await userEvent.click(retryButton());
+
+		await waitFor(() =>
+			expect(onSelectionsChange).toHaveBeenLastCalledWith({ 'evt-1': 'a', 'evt-2': 'a' })
+		);
+	});
+
+	// The permission is per event, so a retry can never heal this.
+	it.each([403, 404])('a refusal (%i) of one event leaves the others usable', async (status) => {
+		vi.mocked(eventadminticketsListTicketTiers).mockImplementation(
+			(options) =>
+				Promise.resolve(
+					options.path.event_id === 'evt-1'
+						? page([tier('a', 'public')])
+						: { data: undefined, error: { detail: 'no' }, response: { ok: false, status } }
+				) as never
+		);
+		const { onSelectionsChange } = renderSection('public', {}, { events });
+
+		expect(await screen.findByText(m['seriesPassAdmin.tiersRefused']())).toBeInTheDocument();
+		expect(screen.queryByRole('alert')).toBeNull();
+		expect(screen.queryByText(m['seriesPassAdmin.noEligibleTiers']())).toBeNull();
+		expect(screen.getByRole('checkbox', { name: /Week 1/ })).toBeEnabled();
+		expect(screen.getByRole('checkbox', { name: /Week 2/ })).toBeDisabled();
+		expect(onSelectionsChange).toHaveBeenLastCalledWith({ 'evt-1': 'a' });
+	});
+
+	it('offers a tier from the second page and stops at the last page', async () => {
+		vi.mocked(eventadminticketsListTicketTiers).mockImplementation(
+			(options) =>
+				Promise.resolve(
+					options.query?.page === 2
+						? page([tier('second', 'public')])
+						: page([tier('usd', 'public', { currency: 'USD' })], 'next-url')
+				) as never
+		);
+		const { onSelectionsChange } = renderSection('public');
+
+		await waitFor(() => expect(onSelectionsChange).toHaveBeenLastCalledWith({ 'evt-1': 'second' }));
+		expect(eventadminticketsListTicketTiers).toHaveBeenCalledTimes(2);
+		expect(
+			vi.mocked(eventadminticketsListTicketTiers).mock.calls.map((call) => call[0].query)
+		).toEqual([
+			{ page: 1, page_size: 100 },
+			{ page: 2, page_size: 100 }
+		]);
+	});
+
+	it('stops at an empty page that still names a next page', async () => {
+		vi.mocked(eventadminticketsListTicketTiers).mockResolvedValue(page([], 'next-url'));
+		renderSection('public');
+
+		expect(await screen.findByText(m['seriesPassAdmin.noEligibleTiers']())).toBeInTheDocument();
+		expect(eventadminticketsListTicketTiers).toHaveBeenCalledOnce();
 	});
 });

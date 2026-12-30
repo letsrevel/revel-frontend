@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import { toast } from 'svelte-sonner';
+import * as m from '$lib/paraglide/messages.js';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import SeriesPassHoldersDialog from './SeriesPassHoldersDialog.svelte';
 import {
@@ -186,5 +187,66 @@ describe('SeriesPassHoldersDialog: banned holder warning', () => {
 		await new Promise((resolve) => setTimeout(resolve, 350));
 		expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
 		expect(toast.warning).not.toHaveBeenCalled();
+	});
+});
+
+const FAILURES = [
+	['no response', { data: undefined, error: {}, response: undefined }],
+	['500', { data: undefined, error: { detail: 'boom' }, response: { ok: false, status: 500 } }],
+	['403', { data: undefined, error: { detail: 'no' }, response: { ok: false, status: 403 } }]
+] as const;
+
+describe('SeriesPassHoldersDialog: failed load (#1592)', () => {
+	beforeEach(() => vi.resetAllMocks());
+
+	const success = { data: { results: [holder], count: 1 } } as never;
+	const failedText = () => m['seriesPassAdmin.holdersLoadFailed']();
+	const zeroCount = () => m['seriesPassAdmin.holdersDescription']({ count: 0 });
+
+	function renderDialog(): void {
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+				component: SeriesPassHoldersDialog,
+				componentProps: { seriesId: 'series-1', pass, accessToken: 'tok', onClose: vi.fn() }
+			}
+		});
+	}
+
+	it.each(FAILURES)('%s: shows the error, and retry loads the holders', async (_, failure) => {
+		vi.mocked(seriespassadminListSeriesPassHolders).mockResolvedValue(failure as never);
+		renderDialog();
+		expect(screen.queryByText(zeroCount())).toBeNull();
+
+		expect(await screen.findByRole('alert')).toHaveTextContent(failedText());
+		expect(screen.queryByText(zeroCount())).toBeNull();
+		expect(screen.queryByText(m['seriesPassAdmin.noHolders']())).toBeNull();
+
+		vi.mocked(seriespassadminListSeriesPassHolders).mockResolvedValue(success);
+		await userEvent.click(screen.getByRole('button', { name: m['seriesPass.retry']() }));
+
+		expect(await screen.findByText('Alex Doe')).toBeInTheDocument();
+		expect(
+			screen.getByText(m['seriesPassAdmin.holdersDescription']({ count: 1 }))
+		).toBeInTheDocument();
+		expect(screen.queryByRole('alert')).toBeNull();
+	});
+
+	it('shows the error without stale rows when a new search fails', async () => {
+		vi.mocked(seriespassadminListSeriesPassHolders).mockResolvedValue(success);
+		renderDialog();
+		await screen.findByText('Alex Doe');
+
+		vi.mocked(seriespassadminListSeriesPassHolders).mockResolvedValue(FAILURES[1][1] as never);
+		await userEvent.type(
+			screen.getByRole('searchbox', {
+				name: m['seriesPassAdmin.holdersSearchPlaceholder']()
+			}),
+			'zed'
+		);
+
+		expect(await screen.findByRole('alert')).toHaveTextContent(failedText());
+		expect(screen.queryByText('Alex Doe')).toBeNull();
+		expect(screen.queryByText(m['seriesPassAdmin.holdersDescription']({ count: 1 }))).toBeNull();
 	});
 });

@@ -4,6 +4,9 @@
 	import { eventadminticketsListTicketTiers } from '$lib/api';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { Label } from '$lib/components/ui/label';
+	import LoadError from '$lib/components/common/LoadError.svelte';
+	import { LoadRetry } from '$lib/components/common/load-retry.svelte';
+	import { isTemporaryFailureInBrowser } from '$lib/utils/temporary-failure';
 	import { formatPrice } from '$lib/utils/format';
 	import { formatEventDate } from '$lib/utils/date';
 	import { Loader2 } from '@lucide/svelte';
@@ -52,29 +55,54 @@
 	// Sorted so the cache key is stable across event-list reorderings.
 	const eventIds = $derived(events.map((e) => e.id).toSorted());
 
-	// One query fans out to per-event tier lists; the key pins the event set.
+	/**
+	 * Every page of an event's tiers, or `null` when the server refuses them: the permission
+	 * is per event. The API client does not throw, so a temporary failure must.
+	 */
+	async function listEventTiers(eventId: string): Promise<TicketTierDetailSchema[] | null> {
+		const tiers: TicketTierDetailSchema[] = [];
+		for (let page = 1; ; page++) {
+			const response = await eventadminticketsListTicketTiers({
+				path: { event_id: eventId },
+				query: { page, page_size: 100 },
+				headers: { Authorization: `Bearer ${accessToken}` }
+			});
+			if (isTemporaryFailureInBrowser(response)) throw new Error('Failed to load ticket tiers');
+			if (!response.data) return null;
+			tiers.push(...response.data.results);
+			// An empty page ends the loop, whatever `next` says.
+			if (!response.data.next || response.data.results.length === 0) return tiers;
+		}
+	}
+
+	// One query fans out to per-event tier lists; the key pins the event set. One temporary
+	// failure fails the whole query: a partial list would look like "no eligible tiers".
+	// No automatic retry: each attempt asks for every event, against one rate limit.
 	const tiersQuery = createQuery(() => ({
 		queryKey: ['series-passes', 'admin', 'event-tiers', eventIds] as const,
 		queryFn: async () => {
 			const entries = await Promise.all(
-				events.map(async (event) => {
-					const response = await eventadminticketsListTicketTiers({
-						path: { event_id: event.id },
-						query: { page_size: 100 },
-						headers: { Authorization: `Bearer ${accessToken}` }
-					});
-					return [event.id, response.data?.results ?? []] as const;
-				})
+				events.map(async (event) => [event.id, await listEventTiers(event.id)] as const)
 			);
-			return Object.fromEntries(entries) as Record<string, TicketTierDetailSchema[]>;
+			return {
+				tiers: Object.fromEntries(entries.map(([id, tiers]) => [id, tiers ?? []])),
+				refused: entries.filter(([, tiers]) => tiers === null).map(([id]) => id)
+			};
 		},
+		retry: false,
 		enabled: !!accessToken && events.length > 0
 	}));
 
-	const tiersByEvent = $derived(tiersQuery.data ?? {});
+	let legendEl = $state<HTMLLegendElement | null>(null);
+	const tiersLoad = new LoadRetry(
+		() => tiersQuery,
+		() => legendEl
+	);
+
+	const tiersByEvent = $derived(tiersQuery.data?.tiers ?? {});
 
 	$effect(() => {
-		if (tiersQuery.data) onTiersLoaded?.(tiersQuery.data);
+		if (tiersQuery.data) onTiersLoaded?.(tiersQuery.data.tiers);
 	});
 
 	/** Tiers that can back a pass: right currency, no assigned seating, not PWYC, not a group tier
@@ -180,7 +208,7 @@
 	aria-describedby={error ? `${uid}-error` : undefined}
 	data-testid="pass-tier-mapping"
 >
-	<legend class="text-sm font-medium">
+	<legend bind:this={legendEl} tabindex="-1" class="text-sm font-medium focus:outline-none">
 		{m['seriesPassAdmin.coverageLegend']()}
 		<span class="ml-1 text-muted-foreground">({coveredCount})</span>
 	</legend>
@@ -191,7 +219,9 @@
 		</p>
 	{/if}
 
-	{#if tiersQuery.isLoading}
+	{#if tiersLoad.failed}
+		<LoadError message={m['seriesPassAdmin.tiersLoadFailed']()} retry={tiersLoad} />
+	{:else if tiersQuery.isLoading}
 		<div class="flex items-center gap-2 py-4 text-sm text-muted-foreground" role="status">
 			<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
 			{m['seriesPassAdmin.loadingTiers']()}
@@ -228,7 +258,9 @@
 
 						{#if tiers.length === 0}
 							<span class="text-xs text-muted-foreground">
-								{m['seriesPassAdmin.noEligibleTiers']()}
+								{tiersQuery.data?.refused.includes(event.id)
+									? m['seriesPassAdmin.tiersRefused']()
+									: m['seriesPassAdmin.noEligibleTiers']()}
 							</span>
 						{:else if selectable.length === 0}
 							<p class="w-full text-xs text-muted-foreground" data-testid="pass-no-compatible-tier">

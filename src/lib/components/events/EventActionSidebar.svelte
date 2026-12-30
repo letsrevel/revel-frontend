@@ -6,7 +6,7 @@
 		OrganizationPermissionsSchema,
 		EventTokenPreviewSchema
 	} from '$lib/api/generated/types.gen';
-	import type { UserEventStatus, EventTicketSchemaActual } from '$lib/utils/eligibility';
+	import type { UserEventStatus } from '$lib/utils/eligibility';
 	import {
 		isRSVP,
 		isTicket,
@@ -19,6 +19,7 @@
 		hasPendingOnlinePayment,
 		getMultipleTicketsStatusText
 	} from '$lib/utils/eligibility';
+	import { activeTicketsOf } from '$lib/utils/active-tickets';
 	import { cn } from '$lib/utils/cn';
 	import EventStatusBadge from './EventStatusBadge.svelte';
 	import BookmarkButton from './BookmarkButton.svelte';
@@ -27,6 +28,8 @@
 	import EventRSVP from './EventRSVP.svelte';
 	import EligibilityStatusDisplay from './EligibilityStatusDisplay.svelte';
 	import { Check, Ticket, CalendarDays, MessageSquare, Ban } from '@lucide/svelte';
+	import LoadError from '$lib/components/common/LoadError.svelte';
+	import { LoadRetry } from '$lib/components/common/load-retry.svelte';
 	import ToneTile from '$lib/components/common/ToneTile.svelte';
 	import { page } from '$app/state';
 	import { downloadRevelEventICalFile } from '$lib/utils/ical';
@@ -45,6 +48,9 @@
 		onResumePayment?: () => void;
 		isResumingPayment?: boolean;
 		onGuestRsvpClick?: () => void;
+		/** The status request failed: show a retry in place of the RSVP or ticket button. */
+		statusUnknown?: boolean;
+		onRetryStatus?: () => Promise<void>;
 		onInvitationRequestSuccess?: () => void;
 		onWhitelistRequestSuccess?: () => void;
 		class?: string;
@@ -63,29 +69,17 @@
 		onResumePayment,
 		isResumingPayment = false,
 		onGuestRsvpClick,
+		statusUnknown = false,
+		onRetryStatus,
 		onInvitationRequestSuccess,
 		onWhitelistRequestSuccess,
 		class: className
 	}: Props = $props();
 
 	/**
-	 * Get user's active tickets from the new response format
+	 * The user's active tickets
 	 */
-	const userTickets = $derived.by((): EventTicketSchemaActual[] => {
-		if (!userStatus) return [];
-
-		// New format: EventUserStatusResponse with tickets array
-		if (isUserStatusResponse(userStatus)) {
-			return getActiveTickets(userStatus);
-		}
-
-		// Legacy format: single ticket
-		if (isTicket(userStatus)) {
-			return userStatus.status !== 'cancelled' ? [userStatus] : [];
-		}
-
-		return [];
-	});
+	const userTickets = $derived(activeTicketsOf(userStatus));
 
 	/**
 	 * Check if user can purchase more tickets
@@ -241,6 +235,16 @@
 		)
 	);
 
+	let actionsEl = $state<HTMLDivElement | null>(null);
+	const statusRetry = new LoadRetry(
+		() => ({
+			isError: statusUnknown,
+			data: userStatus ?? undefined,
+			refetch: async () => onRetryStatus?.()
+		}),
+		() => actionsEl
+	);
+
 	// State for showing RSVP management
 	let showManageRSVP = $state(false);
 
@@ -317,7 +321,7 @@
 	</div>
 
 	<!-- Card Content -->
-	<div class="space-y-4 p-4">
+	<div bind:this={actionsEl} tabindex="-1" class="space-y-4 p-4 focus:outline-none">
 		<!-- Event Cancelled Banner -->
 		{#if event.status === 'cancelled'}
 			<div
@@ -426,7 +430,9 @@
 		{/if}
 
 		<!-- Primary Action (if not attending) -->
-		{#if !isAttending}
+		{#if statusRetry.failed}
+			<LoadError message={m['eventActionSidebar.statusLoadFailed']()} retry={statusRetry} />
+		{:else if !isAttending}
 			<!-- RSVP Flow for non-ticketed events.
 			     Fail closed: only show RSVP when the event is explicitly known to
 			     be non-ticketed. `requires_ticket` is `boolean | null` on

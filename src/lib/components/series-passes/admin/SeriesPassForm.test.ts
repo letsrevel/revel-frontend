@@ -2,6 +2,7 @@ import { render, screen, waitFor, fireEvent, within } from '@testing-library/sve
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
+import * as m from '$lib/paraglide/messages.js';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import SeriesPassForm from './SeriesPassForm.svelte';
 import type {
@@ -645,5 +646,56 @@ describe('SeriesPassForm — coverage pre-selection (#1345)', () => {
 		const draft = screen.getByRole('checkbox', { name: /Draft week/ });
 		expect(draft).not.toBeChecked();
 		expect(draft).toBeEnabled();
+	});
+});
+
+describe('SeriesPassForm: failed tier load (#1592)', () => {
+	beforeEach(() => vi.resetAllMocks());
+
+	it('does not submit a pass that covers only the events that loaded', async () => {
+		const ok = {
+			data: {
+				results: [
+					{ id: 'tier-x', name: 'GA', price: '10.00', currency: 'EUR', purchasable_by: 'public' }
+				],
+				next: null
+			}
+		};
+		vi.mocked(eventadminticketsListTicketTiers).mockImplementation(
+			(options) =>
+				Promise.resolve(
+					options.path.event_id === 'evt-c' ? { error: {}, response: undefined } : ok
+				) as never
+		);
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+				component: SeriesPassForm,
+				componentProps: {
+					seriesId: 'series-1',
+					accessToken: 'tok',
+					pass: null,
+					upcomingEvents: ['a', 'b', 'c'].map((id, i) => ({
+						id: `evt-${id}`,
+						name: `Week ${id}`,
+						status: 'open',
+						start: `2027-0${i + 2}-01T18:00:00Z`
+					})),
+					onClose: vi.fn()
+				}
+			}
+		});
+
+		expect(await screen.findByText(m['seriesPassAdmin.tiersLoadFailed']())).toBeInTheDocument();
+		// The retry button is inside the form: it must not submit it.
+		await userEvent.click(screen.getByRole('button', { name: m['seriesPass.retry']() }));
+		expect(screen.queryByText(m['seriesPassAdmin.needTwoEvents']())).toBeNull();
+
+		const form = screen.getByTestId('pass-tier-mapping').closest('form');
+		expect(form).not.toBeNull();
+		await fireEvent.submit(form as HTMLFormElement);
+
+		expect(await screen.findByText(m['seriesPassAdmin.needTwoEvents']())).toBeInTheDocument();
+		expect(seriespassadminCreateSeriesPass).not.toHaveBeenCalled();
 	});
 });

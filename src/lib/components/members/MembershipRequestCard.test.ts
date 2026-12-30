@@ -330,3 +330,28 @@ describe('MembershipRequestCard similar blacklist names', () => {
 		expect(screen.queryByText(/Similar names on the blacklist/)).not.toBeInTheDocument();
 	});
 });
+
+describe('MembershipRequestCard details dialog actions (#1598)', () => {
+	async function openDetails(showActions: boolean) {
+		const user = userEvent.setup();
+		renderCard(makeRequest({ status: showActions ? 'pending' : 'approved' }), { showActions });
+		await user.click(
+			screen.getByRole('button', { name: 'View request details from Ada Lovelace' })
+		);
+		return within(await screen.findByRole('dialog'));
+	}
+
+	it('offers only Close for a decided request', async () => {
+		const dialog = await openDetails(false);
+		expect(dialog.getAllByRole('button', { name: 'Close' }).length).toBeGreaterThan(0);
+		expect(dialog.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+		expect(dialog.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();
+	});
+
+	it('offers Close, Reject and Approve for a pending request', async () => {
+		const dialog = await openDetails(true);
+		expect(dialog.getAllByRole('button', { name: 'Close' }).length).toBeGreaterThan(0);
+		expect(dialog.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+		expect(dialog.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
+	});
+});

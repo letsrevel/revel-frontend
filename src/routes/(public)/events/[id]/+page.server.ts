@@ -8,9 +8,9 @@ import { resolveLang } from '$lib/seo/server';
 import { log } from '$lib/server/logger';
 import { throwIfTransientUpstream } from '$lib/server/upstream';
 import { getTurnstileSiteKey } from '$lib/server/features';
+import { loadEventUserStatus } from '$lib/server/event-user-status';
 import {
 	eventpublicdetailsGetEvent,
-	eventpublicattendanceGetMyEventStatus,
 	potluckListPotluckItems,
 	permissionMyPermissions,
 	eventpublicdetailsListResources,
@@ -20,7 +20,6 @@ import {
 } from '$lib/api';
 import { startEventParentFaqs } from '$lib/server/faq';
 import type { PageServerLoad } from './$types';
-import type { UserEventStatus } from '$lib/utils/eligibility';
 import type {
 	PotluckItemRetrieveSchema,
 	OrganizationPermissionsSchema,
@@ -125,28 +124,11 @@ export const load: PageServerLoad = async ({
 			linkContext: serverLinkContext(locals)
 		});
 
-		// If user is authenticated, fetch their status
-		let userStatus: UserEventStatus | null = null;
-
-		if (locals.user) {
-			try {
-				const statusResponse = await eventpublicattendanceGetMyEventStatus({
-					fetch,
-					path: { event_id: event.id },
-					headers
-				});
-
-				if (statusResponse.data) {
-					// Backend returns EventRsvpSchema/EventTicketSchema with correct status types at runtime
-					// but generated types are incorrect, so we need to cast
-					userStatus = statusResponse.data as unknown as UserEventStatus;
-				}
-			} catch (err) {
-				// If user status fails, continue without it
-				// This is not critical - user can still view the event
-				log.error('user_event_status_fetch_failed', { error: err, eventId: event.id });
-			}
-		}
+		// If user is authenticated, fetch their status. The page renders without
+		// it, and `userStatusFailed` tells "not loaded" apart from "no status".
+		const { userStatus, userStatusFailed } = locals.user
+			? await loadEventUserStatus({ fetch, headers, eventId: event.id })
+			: { userStatus: null, userStatusFailed: false };
 
 		// Fetch potluck items (requires authentication)
 		let potluckItems: PotluckItemRetrieveSchema[] = [];
@@ -295,6 +277,7 @@ export const load: PageServerLoad = async ({
 			event,
 			brandTheme: event.organization.brand_theme ?? null,
 			userStatus,
+			userStatusFailed,
 			potluckItems,
 			userPermissions,
 			showPoweredBy: showPoweredBy({

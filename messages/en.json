@@ -1691,6 +1691,7 @@
 		]
 	},
 	"errorPage": {
+		"tryAgain": "Try again",
 		"changeAnswerHint": "If you said yes to an event with this link, you can still change your answer.",
 		"changeAnswer": "Change your answer",
 		"defaultMessage": "An error occurred",
@@ -1769,6 +1770,7 @@
 		"commentsOptional": "Comments (Optional)"
 	},
 	"eventActionSidebar": {
+		"statusLoadFailed": "We could not load your status for this event. Try again to see your ticket or RSVP options.",
 		"youreAttending": "You're attending",
 		"youreCheckedIn": "You're checked in",
 		"ticketPending": "Your ticket is pending",
@@ -9858,6 +9860,7 @@
 	"seriesAdminPage.noUpcomingOccurrences": "No upcoming occurrences yet.",
 	"seriesAdminPage.loadingPastOccurrences": "Loading past occurrences…",
 	"seriesAdminPage.noPastOccurrences": "No past occurrences yet.",
+	"seriesAdminPage.pastLoadFailed": "We could not load the past occurrences.",
 	"attendeesAdmin.blacklistError": "Failed to blacklist user",
 	"attendeesAdmin.blacklistSuccess": "{name} has been blacklisted",
 	"attendeesAdmin.userIdNotAvailable": "User ID not available",
@@ -10225,6 +10228,9 @@
 		"viewSeriesLink": "View the full series"
 	},
 	"seriesPassAdmin": {
+		"tiersLoadFailed": "We could not load the ticket tiers of these events.",
+		"tiersRefused": "You cannot use the ticket tiers of this event.",
+		"holdersLoadFailed": "We could not load the pass holders.",
 		"tabLabel": "Passes",
 		"tabHeading": "Season passes",
 		"tabDescription": "Sell one pass covering multiple events in this series, with a pro-rata discount for events that already happened.",
@@ -13266,7 +13272,7 @@
 		"emailQueued": "We send the email with the ticket soon. If the ticket is not paid yet, we send it after the payment.",
 		"emailSent": "The email with the ticket was sent.",
 		"emailNotSent": "The email with the ticket could not be sent. Please contact the organizer.",
-		"adminLimitHelp": "With 1, each person buys their own ticket. With more, a buyer can also enter other people. Each of them gets an email and becomes a day member at the check-in.",
+		"adminLimitHelp": "With 1, each person buys their own ticket. With more, a buyer can also enter other people. Each of them gets an email and becomes a day member at the check-in. The event limit still applies; the lower one wins.",
 		"adminLimitRequired": "Enter how many tickets one buyer can have. The lowest number is 1.",
 		"adminNoticeTitle": "Read this before you allow more than one ticket",
 		"adminNoticeLoading": "The notice loads…",
