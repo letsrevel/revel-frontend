@@ -79,20 +79,26 @@ export function createCheckoutController(deps: CheckoutControllerDeps) {
 		await fetchUserStatus();
 	}
 
-	/** Refresh, then: does the user have tickets? `null` when the request failed. */
-	async function refreshHasTickets(): Promise<boolean | null> {
-		return (await fetchUserStatus()) && getUserTickets().length > 0;
-	}
-
 	/**
-	 * Refresh the status after a resume, a cancel or a step back from the payment
-	 * page, and release the held reservation when no online payment is pending any more. With one left, the
-	 * handle stays: if it is gone, the next "Pay" finds out.
+	 * Refresh, and release the held reservation when no online payment is pending
+	 * any more. With one left, the handle stays: if it is gone, the next "Pay"
+	 * finds out. Returns `null`, and releases nothing, when the request failed.
 	 */
-	async function refreshAndRelease(): Promise<void> {
+	async function fetchAndRelease(): Promise<UserEventStatus | null> {
 		const release = deps.captureReservationRelease?.();
 		const status = await fetchUserStatus();
 		if (status && !hasPendingOnlinePayment(status)) release?.();
+		return status;
+	}
+
+	/** After a resume, a cancel or a step back from the payment page. */
+	async function refreshAndRelease(): Promise<void> {
+		await fetchAndRelease();
+	}
+
+	/** Refresh, then: does the user have tickets? `null` when the request failed. */
+	async function refreshHasTickets(): Promise<boolean | null> {
+		return (await fetchAndRelease()) && getUserTickets().length > 0;
 	}
 
 	// Resume payment mutation (for pending tickets with online payment)
