@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.71.0] - 2026-12-30
+
 ### Added
 - **Checkboxes on events and ticket types**: organizers can add up to three checkboxes to an event and to each ticket type, for example to accept house rules. (#1610)
   - Each checkbox has a formatted text and can be required or optional.
