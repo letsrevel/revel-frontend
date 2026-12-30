@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - A "yes" to an event without tickets now shows as "You're attending" only after the server accepted it. (#1610)
 - A ticket type that grants a day membership no longer has a fixed limit of one ticket for each person. (#1611)
+- The frontend now needs backend 3.39.0 or later. (#1610, #1611)
 
 ### Fixed
 - Screen readers no longer miss the name of the ticket limit field in the ticket type form. (#1611)
