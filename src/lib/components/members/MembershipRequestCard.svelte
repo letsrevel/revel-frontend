@@ -172,7 +172,9 @@
 							{/if}
 						</div>
 						{#if request.user.pronouns}
-							<p class="text-sm text-muted-foreground">({request.user.pronouns})</p>
+							<p class="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+								({request.user.pronouns})
+							</p>
 						{/if}
 						{#if request.plan}
 							<p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -374,7 +376,9 @@
 							<dt class="font-medium text-muted-foreground">
 								{m['membershipRequestCard.pronouns']()}
 							</dt>
-							<dd class="text-foreground">{request.user.pronouns}</dd>
+							<dd class="min-w-0 text-foreground [overflow-wrap:anywhere]">
+								{request.user.pronouns}
+							</dd>
 						</div>
 					{/if}
 					{#if request.user.email}

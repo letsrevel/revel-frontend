@@ -60,6 +60,17 @@ describe('MembershipCardModal', () => {
 		toDataURL.mockResolvedValue('data:image/png;base64,QR');
 	});
 
+	// Pronouns can have 100 characters. jsdom has no layout, so this holds the classes.
+	it('wraps the name and the pronouns inside the card', () => {
+		render(MembershipCardModal, {
+			props: { open: true, membership: membership(), onClose: vi.fn() }
+		});
+		expect(screen.getByText(/\(they\/them\)/).closest('dd')).toHaveClass(
+			'min-w-0',
+			'[overflow-wrap:anywhere]'
+		);
+	});
+
 	/**
 	 * The single most important assertion in this file. The backend owns the
 	 * `member:` namespace; a card whose QR the frontend assembled would break

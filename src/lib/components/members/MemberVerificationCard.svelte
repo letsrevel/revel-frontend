@@ -82,7 +82,7 @@
 		<div class="min-w-0 flex-1 space-y-1">
 			<p class="text-xl font-extrabold leading-tight">{name}</p>
 			{#if pronouns}
-				<p class="text-sm text-muted-foreground">{pronouns}</p>
+				<p class="text-sm text-muted-foreground [overflow-wrap:anywhere]">{pronouns}</p>
 			{/if}
 			<MemberStatusBadge status={member.status} />
 		</div>
