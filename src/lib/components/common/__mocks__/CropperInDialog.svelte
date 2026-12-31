@@ -8,6 +8,7 @@
 	}
 
 	const { onOuterOpenChange, onCancel }: Props = $props();
+	let cropping = $state(false);
 	const file = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
 </script>
 
@@ -15,6 +16,19 @@
 	<DialogContent data-testid="outer-dialog">
 		<!-- i18n-ignore -->
 		<DialogTitle>Settings</DialogTitle>
-		<ImageCropperModal {file} onSave={onCancel} {onCancel} />
+		<button type="button" onclick={() => (cropping = true)}>
+			<!-- i18n-ignore -->
+			Pick
+		</button>
+		{#if cropping}
+			<ImageCropperModal
+				{file}
+				onSave={() => (cropping = false)}
+				onCancel={() => {
+					cropping = false;
+					onCancel();
+				}}
+			/>
+		{/if}
 	</DialogContent>
 </Dialog>

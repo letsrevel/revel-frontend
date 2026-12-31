@@ -248,6 +248,7 @@
 			class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
 			aria-modal="true"
 			interactOutsideBehavior="ignore"
+			escapeKeydownBehavior={isProcessing ? 'ignore' : 'close'}
 		>
 			<!-- Modal content -->
 			<div class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg bg-background shadow-xl">
@@ -259,6 +260,7 @@
 					<button
 						type="button"
 						onclick={onCancel}
+						disabled={isProcessing}
 						class="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 						aria-label={m['imageCropper.cancel']()}
 					>
