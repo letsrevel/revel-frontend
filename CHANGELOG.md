@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Logo and cover of an event series**: the image cropper now opens on the screen in the series settings, so you can upload both images. Escape in the cropper no longer closes the settings. (#1653)
+
 ## [2.72.0] - 2026-12-31
 
 ### Added
