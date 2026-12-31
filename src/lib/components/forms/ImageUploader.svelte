@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { cn } from '$lib/utils/cn';
 	import { Upload, X } from '@lucide/svelte';
@@ -96,6 +97,8 @@
 	// File input reference
 	let fileInput: HTMLInputElement;
 
+	let previewContainer = $state<HTMLDivElement>();
+
 	// Computed preview URL: selected file preview, or existing preview if not removed
 	const previewUrl = $derived(selectedFilePreview || (!previewRemoved && preview) || null);
 
@@ -191,8 +194,12 @@
 		onFileSelect?.(cropped);
 
 		const reader = new FileReader();
-		reader.onloadend = () => {
+		reader.onloadend = async () => {
 			selectedFilePreview = reader.result as string;
+			// The preview replaces the upload area that opened the cropper. Focus the
+			// preview, not its remove button: a second Enter must not delete the image.
+			await tick();
+			previewContainer?.focus();
 		};
 		reader.readAsDataURL(cropped);
 	}
@@ -284,8 +291,13 @@
 	{#if previewUrl}
 		<!-- Image Preview -->
 		<div
+			bind:this={previewContainer}
+			role="group"
+			aria-label={label ?? m['imageUploader.preview']()}
+			tabindex="-1"
 			class={cn(
 				'relative overflow-hidden rounded-lg border-2 border-input',
+				'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
 				!compact && 'mx-auto',
 				aspectRatio === 'square' && 'aspect-square',
 				aspectRatio === 'square' && !compact && 'max-w-xs',

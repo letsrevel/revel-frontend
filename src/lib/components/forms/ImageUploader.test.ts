@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { tick } from 'svelte';
 import userEvent from '@testing-library/user-event';
@@ -282,6 +282,14 @@ describe('ImageUploader crop mode', () => {
 		(await screen.findByTestId('cropper-save')).click();
 		await tick();
 		expect(onFileSelect).toHaveBeenCalledWith(expect.any(File));
+	});
+
+	it('focuses the preview, not its remove button, after the cropper saves', async () => {
+		render(ImageUploader, { props: { label: 'Logo', crop: true } });
+		selectFile();
+		await tick();
+		(await screen.findByTestId('cropper-save')).click();
+		await waitFor(() => expect(screen.getByRole('group', { name: 'Logo' })).toHaveFocus());
 	});
 
 	it('leaves value untouched when the cropper is cancelled', async () => {
