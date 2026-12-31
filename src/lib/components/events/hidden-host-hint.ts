@@ -23,7 +23,8 @@ const SHOW_WHEN_LIST_HIDDEN = true;
 
 /**
  * Whether this person is on the guest list: a ticket that is active or checked in,
- * or a "yes" RSVP. Same rule as the backend (`TicketQuerySet.attending`).
+ * or a "yes" RSVP. Same rule as the backend (`attending_user_ids` in
+ * `events/utils/attendance.py`).
  */
 export function isOnGuestList(status: UserEventStatus | null | undefined): boolean {
 	if (!status) return false;

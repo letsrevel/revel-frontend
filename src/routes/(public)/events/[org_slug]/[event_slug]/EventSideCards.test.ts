@@ -12,7 +12,7 @@ vi.mock('$lib/api', () => ({
 	eventpublicdetailsGetPronounDistribution: vi.fn()
 }));
 
-function renderCards(viewer: { isOwner: boolean; rsvp: 'yes' | 'no' }) {
+function renderCards(viewer: { isOwner: boolean; isStaff?: boolean; rsvp: 'yes' | 'no' }) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	return render(QueryClientTestWrapper, {
 		props: {
@@ -23,7 +23,7 @@ function renderCards(viewer: { isOwner: boolean; rsvp: 'yes' | 'no' }) {
 					isAuthenticated: true,
 					isMember: false,
 					isOwner: viewer.isOwner,
-					isStaff: false,
+					isStaff: viewer.isStaff ?? false,
 					userVisibility: 'never'
 				},
 				event: {
@@ -47,6 +47,11 @@ describe('EventSideCards — hint for hosts whom guests do not see', () => {
 
 	it('shows it to an attending owner with "never"', async () => {
 		renderCards({ isOwner: true, rsvp: 'yes' });
+		expect(await screen.findByTestId('hidden-from-guests-hint')).toBeInTheDocument();
+	});
+
+	it('shows it to an attending staff member with "never"', async () => {
+		renderCards({ isOwner: false, isStaff: true, rsvp: 'yes' });
 		expect(await screen.findByTestId('hidden-from-guests-hint')).toBeInTheDocument();
 	});
 

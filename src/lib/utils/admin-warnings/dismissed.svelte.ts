@@ -1,5 +1,6 @@
 /**
- * Per-browser dismissal of Info-level admin warnings (#1314).
+ * Per-browser dismissal of Info-level admin warnings (#1314) and of the
+ * hidden-host hint in the guest list (#1650).
  *
  * One localStorage key holds a JSON map `{ "<entityId>:<warningId>": true }`.
  * Entity ids are UUIDs, so they are unique across organizations; the map holds
