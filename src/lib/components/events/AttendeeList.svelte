@@ -110,8 +110,6 @@
 	const attendeesQuery = createInfiniteQuery(() => ({
 		queryKey: ['event-attendees', eventId],
 		initialPageParam: 1,
-		getNextPageParam: (lastPage, _pages, lastPageParam: number) =>
-			lastPage.next ? lastPageParam + 1 : undefined,
 		queryFn: async ({ pageParam }) => {
 			const response = await eventpublicdetailsGetEventAttendees({
 				path: { event_id: eventId },
@@ -124,6 +122,8 @@
 
 			return response.data;
 		},
+		getNextPageParam: (lastPage, _pages, lastPageParam: number) =>
+			lastPage.next ? lastPageParam + 1 : undefined,
 		enabled: isAuthenticated && listDisclosed
 	}));
 
