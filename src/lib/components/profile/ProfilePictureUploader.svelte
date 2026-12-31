@@ -171,7 +171,7 @@
 			isUploading = false;
 			// The button was disabled during the upload, so the browser dropped the focus.
 			await tick();
-			if (document.activeElement === document.body) uploadButton?.focus();
+			if (document.activeElement === document.body) uploadButton?.focus({ preventScroll: true });
 		}
 	}
 

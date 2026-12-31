@@ -5,10 +5,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ImageCropperModal from './ImageCropperModal.svelte';
 import CropperInDialog from './__mocks__/CropperInDialog.svelte';
 
-// svelte-easy-crop needs layout APIs jsdom lacks; stub it to a marker element.
 const heic = vi.hoisted(() => ({ convert: vi.fn() }));
 vi.mock('heic2any', () => ({ default: heic.convert }));
 
+// svelte-easy-crop needs layout APIs jsdom lacks; stub it to a marker element.
 vi.mock('svelte-easy-crop', async () => ({
 	default: (await import('./__mocks__/CropperStub.svelte')).default
 }));

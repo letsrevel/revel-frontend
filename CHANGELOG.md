@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Image cropper**: (#1655)
   - A round crop saved as a JPEG, such as a profile picture, has white corners instead of black ones.
   - A cropper that you close while it converts an iPhone (HEIC) photo releases the photo.
-  - After Save, the keyboard focus stays on the image that you changed.
+  - After Save, the keyboard focus returns to the image field that you changed. For a profile picture, it returns to the Upload button.
 
 ## [2.73.0] - 2026-12-31
 
