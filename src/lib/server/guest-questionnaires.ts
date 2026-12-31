@@ -7,7 +7,8 @@ import {
 } from '$lib/api/client';
 import type { EventDetailSchema, QuestionnaireSchema } from '$lib/api/generated/types.gen';
 import { log } from '$lib/server/logger';
-import { throwIfTransientUpstream } from '$lib/server/upstream';
+import { ADVISORY_REQUEST_TIMEOUT_MS } from '$lib/server/advisory';
+import { throwIfTemporaryFailure } from '$lib/server/upstream';
 import { isPassFlowReturnTarget } from '$lib/utils/internal-return-url';
 import { safeReturnUrl } from '$lib/utils/safe-redirect';
 
@@ -55,10 +56,9 @@ export async function loadGuestQuestionnaires({
 		headers
 	});
 	if (!list.data) {
-		log.error('guest_questionnaire_list_failed', { error: list.error, eventId: event.id });
-		throwIfTransientUpstream(list.response);
-		// No response at all is a network failure, not a reason to ask for a login.
-		if (!list.response) throw error(404, m['serverErrors.common.questionnaireNotFound']());
+		const fields = { error: list.error, eventId: event.id };
+		throwIfTemporaryFailure('guest_questionnaire_list_failed', list, fields);
+		log.error('guest_questionnaire_list_failed', fields);
 		return null;
 	}
 
@@ -75,8 +75,9 @@ export async function loadGuestQuestionnaires({
 				headers
 			});
 			if (!result.data) {
-				log.error('questionnaire_fetch_failed', { error: result.error, questionnaireId: id });
-				throwIfTransientUpstream(result.response);
+				const fields = { error: result.error, questionnaireId: id };
+				throwIfTemporaryFailure('questionnaire_fetch_failed', result, fields);
+				log.error('questionnaire_fetch_failed', fields);
 				throw error(404, m['serverErrors.common.questionnaireNotFound']());
 			}
 			return result.data;
@@ -107,7 +108,8 @@ export async function loadGuestQuestionnaires({
 
 /**
  * The token goes to the browser only when it is for this event: the cookie is global,
- * so it can belong to another one.
+ * so it can belong to another one. A temporary failure throws: without its token, the
+ * form of a private event would open but could never be sent.
  */
 async function tokenOfThisEvent(
 	fetch: typeof globalThis.fetch,
@@ -115,35 +117,33 @@ async function tokenOfThisEvent(
 	eventToken: string | null
 ): Promise<string | null> {
 	if (!eventToken) return null;
-	try {
-		const { data } = await eventpublicdiscoveryGetEventTokenDetails({
-			fetch,
-			path: { token_id: eventToken },
-			headers: { 'X-Event-Token': eventToken }
-		});
-		return data?.event === eventId ? eventToken : null;
-	} catch (err) {
-		log.error('event_token_details_fetch_failed', { error: err });
-		return null;
-	}
+	const details = await eventpublicdiscoveryGetEventTokenDetails({
+		fetch,
+		path: { token_id: eventToken },
+		headers: { 'X-Event-Token': eventToken }
+	});
+	throwIfTemporaryFailure('event_token_details_fetch_failed', details, { error: details.error });
+	return details.data?.event === eventId ? eventToken : null;
 }
 
 /**
  * The questionnaire that the event page offers to a guest, or null. No request when
  * the event does not take answers of guests. Never rejects: the card is an extra, so
- * its failure must not break the event page.
+ * its failure must not break the event page, and a stalled request must not hold it.
  */
 export async function firstGuestQuestionnaireId(
 	fetch: typeof globalThis.fetch,
 	event: Pick<EventDetailSchema, 'id' | 'can_attend_without_login' | 'accept_guest_questionnaires'>,
-	headers: Record<string, string>
+	headers: Record<string, string>,
+	timeoutMs = ADVISORY_REQUEST_TIMEOUT_MS
 ): Promise<string | null> {
 	if (!event.can_attend_without_login || !event.accept_guest_questionnaires) return null;
 	try {
 		const { data, error: failure } = await eventpublicguestquestionnaireListGuestQuestionnaires({
 			fetch,
 			path: { event_id: event.id },
-			headers
+			headers,
+			signal: AbortSignal.timeout(timeoutMs)
 		});
 		if (!data) {
 			log.error('guest_questionnaire_list_failed', { error: failure, eventId: event.id });

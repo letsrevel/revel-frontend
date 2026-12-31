@@ -30,6 +30,11 @@ function failed(status: number): { data: undefined; error: object; response: Res
 	return { data: undefined, error: {}, response: new Response(null, { status }) };
 }
 
+/** How the client reports a network failure: it does not throw. */
+function noAnswer(): { data: undefined; error: Error; response: undefined } {
+	return { data: undefined, error: new TypeError('fetch failed'), response: undefined };
+}
+
 function eventData(overrides: Record<string, unknown> = {}): Record<string, unknown> {
 	return {
 		id: 'ev-1',
@@ -232,9 +237,12 @@ describe('questionnaire loader, hidden event and errors', () => {
 		expect((await thrownBy()).status).toBe(expected);
 	});
 
-	it('does not ask for a login when the list gets no answer', async () => {
-		listPublic.mockResolvedValue({ data: undefined, error: new TypeError('fetch failed') });
-		expect((await thrownBy()).status).toBe(404);
+	it.each([
+		['list', listPublic],
+		['questionnaire', getQuestionnaire]
+	])('is temporary, with no login, when the %s gets no answer', async (_name, request) => {
+		request.mockReset().mockResolvedValue(noAnswer());
+		expect((await thrownBy()).status).toBe(503);
 	});
 
 	it('fails when one of the other questionnaires fails', async () => {
@@ -288,15 +296,25 @@ describe('questionnaire loader, guest flow', () => {
 	});
 
 	it.each([
-		['is for another event', () => Promise.resolve(ok({ event: 'ev-2' }))],
-		['is unknown', () => Promise.resolve(failed(404))],
-		['cannot be checked', () => Promise.reject(new Error('network'))]
+		['is for another event', ok({ event: 'ev-2' })],
+		['is unknown', failed(404)],
+		['has ended', failed(410)]
 	])('keeps a token that %s away from the browser', async (_name, answer) => {
-		getToken.mockImplementation(answer);
+		getToken.mockResolvedValue(answer);
 
 		const data = await visit({ cookie: 'tok' });
 
 		expect(data.guest).toMatchObject({ state: 'open', eventToken: null });
+	});
+
+	// Without its token, a form for a private event opens but can never be sent.
+	it.each([
+		['a server error', failed(503), 503],
+		['too many requests', failed(429), 429],
+		['no answer', noAnswer(), 503]
+	])('opens no form when the token check gets %s', async (_name, answer, expected) => {
+		getToken.mockResolvedValue(answer);
+		expect((await thrownBy({ cookie: 'tok' })).status).toBe(expected);
 	});
 
 	const file = { file_upload_questions: [{ id: 'f-1' }] };

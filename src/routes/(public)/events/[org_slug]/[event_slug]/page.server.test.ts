@@ -410,7 +410,8 @@ describe('public event loader: questionnaires for guests', () => {
 		expect(listGuest).toHaveBeenCalledWith({
 			fetch: expect.anything(),
 			path: { event_id: 'ev' },
-			headers: { 'X-Event-Token': 'tok' }
+			headers: { 'X-Event-Token': 'tok' },
+			signal: expect.any(AbortSignal)
 		});
 	});
 
