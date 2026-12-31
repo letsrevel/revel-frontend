@@ -90,7 +90,9 @@
 	// Read once, like `userStatus`: a later `load` does not change that copy.
 	let statusFailed = $state(data.userStatusFailed);
 	const statusUnknown = $derived(statusFailed && !userStatus);
-	const questionnaireHref = $derived(guestQuestionnaireHref(event, data.guestQuestionnaireId));
+	const questionnaireHref = $derived(
+		guestQuestionnaireHref(event, data.guestQuestionnaireId, data.eventTokenDetails?.id)
+	);
 	const ticketTiers = $state<TierSchemaWithId[]>(data.ticketTiers as TierSchemaWithId[]);
 
 	// Check if user has RSVP'd or has tickets (reactive to userStatus changes)

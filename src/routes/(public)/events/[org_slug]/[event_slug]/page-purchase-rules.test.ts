@@ -621,14 +621,18 @@ describe('event page purchase rules: viewer stock (#1597)', () => {
 });
 
 describe('event page: questionnaire link for guests', () => {
-	it('gives the link of the loaded questionnaire to the sidebar and the dialogs', async () => {
+	// With its invitation: the cookie can hold the one of another event by now.
+	it.each([
+		['no invitation', guest, ''],
+		['an invitation', linkHolder, '?et=link-1']
+	])('gives the sidebar and the dialogs the link, with %s', async (_name, viewer, query) => {
 		eventExtra = { accept_guest_questionnaires: true };
 		api.eventpublicguestquestionnaireListGuestQuestionnaires.mockResolvedValue({
 			data: { open: true, questionnaires: [{ id: 'q1' }] }
 		});
-		await visit({ viewer: guest, guestCheckout: true, tiers: [tier('Entry')] });
+		await visit({ viewer, guestCheckout: true, tiers: [tier('Entry')] });
 
-		const href = '/events/org/gig/questionnaire/q1';
+		const href = `/events/org/gig/questionnaire/q1${query}`;
 		expect(actionSidebar.mock.calls.at(-1)?.[1].guestQuestionnaireHref).toBe(href);
 		expect(purchaseDialogs.mock.calls.at(-1)?.[1].questionnaireHref).toBe(href);
 		eventExtra = {};
