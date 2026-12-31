@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.72.0] - 2026-12-31
+
 ### Added
 - **A note with a ticket purchase**: buyers with and without an account can write one optional note for the organizers at checkout, with up to 200 characters. (#1637)
   - The checkout shows the note when the event accepts notes.
