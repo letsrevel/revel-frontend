@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tags in the organization settings**: unsaved tag changes stay when the page data reloads, and two quick saves do not send the same tag twice. (#1326)
   - If the tags cannot be saved, the page tells the organizer, keeps the changes, and still saves the other settings.
   - If the same save uploads a new logo or cover, the page still reloads, and this message and the unsaved tags are lost.
+- A guest can now type a space in their first and last name at checkout. (#1641)
 
 ## [2.71.0] - 2026-12-30
 
