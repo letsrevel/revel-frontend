@@ -16,7 +16,7 @@
 		isWarningDismissed,
 		loadDismissed
 	} from '$lib/utils/admin-warnings/dismissed.svelte';
-	import { HIDDEN_HINT_ID, hiddenHintScope } from './hidden-host-hint';
+	import { HIDDEN_HINT_ID, HIDDEN_HINT_SCOPE } from './hidden-host-hint';
 	import UserAvatar from '$lib/components/common/UserAvatar.svelte';
 	import { slide } from 'svelte/transition';
 	import PronounDistributionChart from '$lib/components/common/PronounDistributionChart.svelte';
@@ -60,7 +60,7 @@
 		mounted = true;
 	});
 	const hintVisible = $derived(
-		mounted && showHiddenHint && !isWarningDismissed(hiddenHintScope(eventId), HIDDEN_HINT_ID)
+		mounted && showHiddenHint && !isWarningDismissed(HIDDEN_HINT_SCOPE, HIDDEN_HINT_ID)
 	);
 
 	let settingsLink = $state<HTMLAnchorElement>();
@@ -68,7 +68,7 @@
 	function dismissHint() {
 		// The button goes away with the hint, so move focus to the setting link first.
 		settingsLink?.focus();
-		dismissWarning(hiddenHintScope(eventId), HIDDEN_HINT_ID);
+		dismissWarning(HIDDEN_HINT_SCOPE, HIDDEN_HINT_ID);
 	}
 
 	function getRoleLabel(role: OrganizationRole): string {

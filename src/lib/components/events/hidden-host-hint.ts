@@ -1,6 +1,6 @@
 /**
  * The hint for owners and staff whom guests do not see in the guest list (#1650).
- * The show condition and the dismissal scope live here, each in one place.
+ * The show condition and the dismissal key live here.
  */
 import type { VisibilityPreference } from '$lib/api/generated/types.gen';
 import {
@@ -13,13 +13,8 @@ import {
 /** Warning id in the shared dismissal store (`admin-warnings/dismissed`). */
 export const HIDDEN_HINT_ID = 'hidden-from-guests';
 
-/** How far one dismissal reaches. Return a constant to cover all events. */
-export function hiddenHintScope(eventId: string): string {
-	return eventId;
-}
-
-/** Whether the hint shows when the event hides its guest list from guests. */
-const SHOW_WHEN_LIST_HIDDEN = true;
+/** Fixed scope, not an event id: one dismissal covers all events in this browser. */
+export const HIDDEN_HINT_SCOPE = 'all-events';
 
 /**
  * Whether this person is on the guest list: a ticket that is active or checked in,
@@ -49,6 +44,6 @@ export function showsHiddenFromGuestsHint(viewer: {
 		(viewer.isOwner || viewer.isStaff) &&
 		viewer.userVisibility === 'never' &&
 		isOnGuestList(viewer.userStatus) &&
-		(SHOW_WHEN_LIST_HIDDEN || viewer.guestsSeeList)
+		viewer.guestsSeeList
 	);
 }

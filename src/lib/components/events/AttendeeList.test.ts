@@ -183,6 +183,17 @@ describe('AttendeeList — hint for hosts whom guests do not see', () => {
 		await screen.findAllByText('Ada Lovelace');
 		expect(screen.queryByTestId('hidden-from-guests-hint')).not.toBeInTheDocument();
 	});
+
+	it('stays away on another event after a dismissal', async () => {
+		const { unmount } = renderList(props);
+		await userEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+		unmount();
+
+		resetDismissedForTests();
+		renderList({ ...props, eventId: 'e2' });
+		await screen.findByText('Ada Lovelace');
+		expect(screen.queryByTestId('hidden-from-guests-hint')).not.toBeInTheDocument();
+	});
 });
 
 describe('showsHiddenFromGuestsHint', () => {
@@ -211,6 +222,10 @@ describe('showsHiddenFromGuestsHint', () => {
 		] as const) {
 			expect(showsHiddenFromGuestsHint({ ...base, userVisibility })).toBe(false);
 		}
+	});
+
+	it('does not show when the event hides its guest list from guests', () => {
+		expect(showsHiddenFromGuestsHint({ ...base, guestsSeeList: false })).toBe(false);
 	});
 
 	it('does not show for an owner with only a pending ticket', () => {

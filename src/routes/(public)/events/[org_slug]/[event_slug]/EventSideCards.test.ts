@@ -12,7 +12,12 @@ vi.mock('$lib/api', () => ({
 	eventpublicdetailsGetPronounDistribution: vi.fn()
 }));
 
-function renderCards(viewer: { isOwner: boolean; isStaff?: boolean; rsvp: 'yes' | 'no' }) {
+function renderCards(viewer: {
+	isOwner: boolean;
+	isStaff?: boolean;
+	rsvp: 'yes' | 'no';
+	listHidden?: boolean;
+}) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	return render(QueryClientTestWrapper, {
 		props: {
@@ -29,7 +34,8 @@ function renderCards(viewer: { isOwner: boolean; isStaff?: boolean; rsvp: 'yes' 
 				event: {
 					id: 'e1',
 					attendee_count: 1,
-					organization: { id: 'o1', slug: 'org', name: 'Org' }
+					organization: { id: 'o1', slug: 'org', name: 'Org' },
+					visibility_settings: { show_attendee_list: !viewer.listHidden }
 				},
 				userStatus: { tickets: [], rsvp: { status: viewer.rsvp } },
 				viewerVisibility: { show_attendee_list: true, show_pronoun_distribution: false },
@@ -57,7 +63,9 @@ describe('EventSideCards — hint for hosts whom guests do not see', () => {
 
 	it.each([
 		{ isOwner: false, rsvp: 'yes' as const },
-		{ isOwner: true, rsvp: 'no' as const }
+		{ isOwner: true, rsvp: 'no' as const },
+		// The owner still sees the list, but guests do not.
+		{ isOwner: true, rsvp: 'yes' as const, listHidden: true }
 	])('does not show it for %j', async (viewer) => {
 		renderCards(viewer);
 		await screen.findByText('Ada');
