@@ -268,10 +268,12 @@ export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 				email: params.email,
 				first_name: params.first_name,
 				last_name: params.last_name,
+				...(params.pronouns ? { pronouns: params.pronouns } : {}),
 				discount_code: params.discountCode || undefined,
 				billing_info: params.billingInfo || undefined,
 				attribution: readAttributionFromCurrentUrl(),
 				...(params.checkboxes ? { checkboxes: params.checkboxes } : {}),
+				...(params.note ? { note: params.note } : {}),
 				...(params.turnstileToken ? { turnstile_token: params.turnstileToken } : {})
 			};
 			const response = await eventpublicguestGuestMultiTierCheckout({

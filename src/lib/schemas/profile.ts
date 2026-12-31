@@ -1,5 +1,6 @@
 import * as m from '$lib/paraglide/messages.js';
 import { z } from 'zod';
+import { PRONOUNS_MAX_LENGTH } from './pronouns';
 
 /**
  * The interface languages a user can choose, mirroring the backend's
@@ -29,7 +30,7 @@ export const profileUpdateSchema = z.object({
 		.string()
 		.max(255, { error: () => m['profileSchema.preferredNameMax']() })
 		.default(''),
-	pronouns: z.string().max(10, { error: () => m['profileSchema.pronounsMax']() }),
+	pronouns: z.string().max(PRONOUNS_MAX_LENGTH, { error: () => m['profileSchema.pronounsMax']() }),
 	language: z.enum(SUPPORTED_LANGUAGES),
 	bio: z
 		.string()

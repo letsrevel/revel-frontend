@@ -39,7 +39,7 @@
 </script>
 
 <!-- Desktop table -->
-<div class="hidden overflow-hidden rounded-lg border border-border md:block">
+<div class="hidden overflow-x-auto rounded-lg border border-border md:block">
 	<table class="w-full">
 		<thead class="bg-muted/50">
 			<tr>
@@ -78,7 +78,7 @@
 		<tbody class="divide-y divide-border bg-card">
 			{#each rsvps as rsvp (rsvp.id)}
 				<tr class="hover:bg-muted/50">
-					<td class="whitespace-nowrap px-6 py-4 text-sm font-medium">
+					<td class="whitespace-normal px-6 py-4 text-sm font-medium">
 						<div class="flex items-center gap-3">
 							<UserAvatar
 								profilePictureUrl={rsvp.user.profile_picture_url}
@@ -90,11 +90,16 @@
 								size="sm"
 								clickable={true}
 							/>
-							<div class="flex flex-col">
-								<div class="flex items-center gap-2">
-									<span>{staffViewDisplayName(rsvp.user)}</span>
+							<div
+								class="flex w-max min-w-0 max-w-xs flex-col break-words"
+								data-testid="rsvp-attendee"
+							>
+								<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+									<span class="min-w-0">{staffViewDisplayName(rsvp.user)}</span>
 									{#if rsvp.user.pronouns}
-										<span class="text-xs text-muted-foreground">({rsvp.user.pronouns})</span>
+										<span class="min-w-0 text-xs text-muted-foreground">
+											({rsvp.user.pronouns})
+										</span>
 									{/if}
 								</div>
 								{#if rsvp.membership}

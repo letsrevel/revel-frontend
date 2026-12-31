@@ -145,7 +145,7 @@ describe('mapGuestCheckoutError', () => {
 		const error = mapGuestCheckoutError(refusal, 400, 'guest@example.com');
 		expect(error).toBeInstanceOf(GuestCartTooLargeError);
 		expect(error.message).toBe(
-			'This order is too large to confirm by email as a guest. Log in to complete it in one purchase, or split it into smaller purchases.'
+			'This order is too large to confirm by email as a guest. Log in to complete it in one purchase, split it into smaller purchases, or shorten your note if you wrote one.'
 		);
 		expect(error.cause).toBe(refusal);
 		expect((error as GuestCartTooLargeError).email).toBe('guest@example.com');
@@ -391,5 +391,30 @@ describe('createGuestCartCheckoutController — CTA-error toast suppression', ()
 		const thrown = await checkoutWithError({ detail: 'Discount code is invalid.' });
 		expect(thrown).toBeInstanceOf(Error);
 		expect(toastMock.error).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('createGuestCartCheckoutController — note and pronouns', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		eventpublicguestGuestMultiTierCheckout.mockResolvedValue({
+			data: { message: 'Check your email' }
+		});
+	});
+
+	it('puts them in the body', async () => {
+		const controller = await renderController(makeDeps());
+		await controller.checkoutCart({ ...makeParams(), pronouns: 'elle', note: 'no nuts' });
+		const { body } = eventpublicguestGuestMultiTierCheckout.mock.calls[0][0];
+		expect(body.pronouns).toBe('elle');
+		expect(body.note).toBe('no nuts');
+	});
+
+	it('sends neither key without them', async () => {
+		const controller = await renderController(makeDeps());
+		await controller.checkoutCart(makeParams());
+		const { body } = eventpublicguestGuestMultiTierCheckout.mock.calls[0][0];
+		expect(body).not.toHaveProperty('pronouns');
+		expect(body).not.toHaveProperty('note');
 	});
 });

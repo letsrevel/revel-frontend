@@ -3,7 +3,8 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
-	import { Textarea } from '$lib/components/ui/textarea';
+	import NoteField from '$lib/components/common/NoteField.svelte';
+	import { RSVP_NOTE_MAX_LENGTH } from '$lib/utils/rsvp-note';
 	import MemberCombobox from '$lib/components/members/MemberCombobox.svelte';
 	import { eventadminrsvpsListRsvps } from '$lib/api';
 	import type {
@@ -149,24 +150,15 @@
 			</div>
 
 			<!-- Note (allowed regardless of the event setting — phone/offline RSVPs) -->
-			<div class="space-y-2">
-				<Label for="create-rsvp-note">{m['attendeesAdmin.noteFieldLabel']()}</Label>
-				<Textarea
-					id="create-rsvp-note"
-					bind:value={note}
-					maxlength={500}
-					rows={3}
-					disabled={isPending}
-					aria-describedby="create-rsvp-note-counter"
-				/>
-				<p
-					id="create-rsvp-note-counter"
-					class="text-right text-xs text-muted-foreground"
-					aria-live="polite"
-				>
-					{m['rsvpNoteDialog.counter']({ count: note.length, max: 500 })}
-				</p>
-			</div>
+			<NoteField
+				bind:value={note}
+				id="create-rsvp-note"
+				label={m['attendeesAdmin.noteFieldLabel']()}
+				placeholder={null}
+				maxLength={RSVP_NOTE_MAX_LENGTH}
+				rows={3}
+				disabled={isPending}
+			/>
 		</div>
 
 		<Dialog.Footer>

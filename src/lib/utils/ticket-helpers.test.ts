@@ -3,6 +3,7 @@ import {
 	canUnconfirmPayment,
 	getGuestNameIfDifferent,
 	getTicketPaymentLabel,
+	getTicketPronouns,
 	isPwycTicket,
 	saleSourceLabel
 } from './ticket-helpers';
@@ -98,5 +99,40 @@ describe('invitation comps (#1530)', () => {
 		const pwyc = { tier: { payment_method: 'offline', price_type: 'pwyc' } };
 		expect(isPwycTicket({ ...pwyc, sale_source: 'checkout' })).toBe(true);
 		expect(isPwycTicket({ ...pwyc, sale_source: 'invitation_comp' })).toBe(false);
+	});
+});
+
+describe('getTicketPronouns', () => {
+	type Input = Parameters<typeof getTicketPronouns>[0];
+
+	function row(overrides: Record<string, unknown> = {}): Input {
+		return {
+			guest_name: '',
+			user: { first_name: 'Ann', last_name: 'Attendee', pronouns: 'she/her' },
+			...overrides
+		} as unknown as Input;
+	}
+
+	it('prefers the typed pronouns, then the profile ones', () => {
+		expect(getTicketPronouns(row({ guest_pronouns: ' they/them ' }))).toBe('they/them');
+		for (const guest_pronouns of [undefined, null, '', '  ']) {
+			expect(getTicketPronouns(row({ guest_pronouns }))).toBe('she/her');
+		}
+	});
+
+	it('is null when neither has a value', () => {
+		expect(getTicketPronouns(row({ user: { pronouns: '' } }))).toBeNull();
+		expect(getTicketPronouns(row({ user: {} }))).toBeNull();
+	});
+
+	it('uses only the typed pronouns for another typed name', () => {
+		expect(getTicketPronouns(row({ guest_name: 'Bob', guest_pronouns: 'he/him' }))).toBe('he/him');
+		expect(getTicketPronouns(row({ guest_name: 'Bob' }))).toBeNull();
+	});
+
+	it('is null for a day member', () => {
+		expect(
+			getTicketPronouns(row({ guest_pronouns: 'they/them', day_member: { first_name: 'Dana' } }))
+		).toBeNull();
 	});
 });

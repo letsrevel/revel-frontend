@@ -14,7 +14,10 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import { Textarea } from '$lib/components/ui/textarea';
+	import NoteField from '$lib/components/common/NoteField.svelte';
+	import { RSVP_NOTE_MAX_LENGTH } from '$lib/utils/rsvp-note';
+	import PronounsField from '$lib/components/common/PronounsField.svelte';
+	import { PRONOUNS_MAX_LENGTH } from '$lib/schemas/pronouns';
 	import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group';
 	import { Alert, AlertDescription } from '$lib/components/ui/alert';
 	import { UserPlus, CheckCircle2, AlertCircle } from '@lucide/svelte';
@@ -83,6 +86,9 @@
 	// Optional note for the organizers (only when the event accepts notes)
 	let note = $state('');
 
+	// Optional pronouns of the guest, for each answer
+	let pronouns = $state('');
+
 	// Turnstile token (single-use) and widget handle; only used when a site key is configured
 	let turnstileToken = $state('');
 	let turnstile = $state<ReturnType<typeof Turnstile> | null>(null);
@@ -110,6 +116,7 @@
 		if (!open) {
 			formData = emptyForm();
 			note = '';
+			pronouns = '';
 			fieldErrors = {};
 			errorMessage = null;
 			showSuccess = false;
@@ -189,6 +196,7 @@
 					email: formData.email,
 					first_name: formData.first_name,
 					last_name: formData.last_name,
+					...(pronouns.trim() ? { pronouns: pronouns.trim() } : {}),
 					...(turnstileSiteKey && turnstileToken ? { turnstile_token: turnstileToken } : {}),
 					...(acceptsNotes && note.trim() ? { note: note.trim() } : {}),
 					...(boxes.length > 0 ? { checkboxes: buildCheckboxAnswers(boxes, boxAnswers.ticks) } : {})
@@ -440,6 +448,14 @@
 						</div>
 					</div>
 
+					<PronounsField
+						bind:value={pronouns}
+						id="guest-pronouns"
+						label={m['guest_attendance.pronouns_label']()}
+						maxLength={PRONOUNS_MAX_LENGTH}
+						disabled={isSubmitting}
+					/>
+
 					<!-- RSVP Answer -->
 					<div class="space-y-3">
 						<Label>{m['guest_attendance.rsvp_answer_label']()}</Label>
@@ -475,25 +491,13 @@
 
 					<!-- Optional note for the organizers -->
 					{#if acceptsNotes}
-						<div class="space-y-2">
-							<Label for="guest-rsvp-note">{m['rsvpNoteDialog.noteLabel']()}</Label>
-							<Textarea
-								id="guest-rsvp-note"
-								bind:value={note}
-								maxlength={500}
-								rows={3}
-								disabled={isSubmitting}
-								placeholder={m['rsvpNoteDialog.notePlaceholder']()}
-								aria-describedby="guest-rsvp-note-counter"
-							/>
-							<p
-								id="guest-rsvp-note-counter"
-								class="text-right text-xs text-muted-foreground"
-								aria-live="polite"
-							>
-								{m['rsvpNoteDialog.counter']({ count: note.length, max: 500 })}
-							</p>
-						</div>
+						<NoteField
+							bind:value={note}
+							id="guest-rsvp-note"
+							maxLength={RSVP_NOTE_MAX_LENGTH}
+							rows={3}
+							disabled={isSubmitting}
+						/>
 					{/if}
 
 					{#if turnstileSiteKey}

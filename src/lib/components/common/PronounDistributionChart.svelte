@@ -36,9 +36,9 @@
 <div class="space-y-2">
 	{#each distribution as item, index (item.pronouns)}
 		<div class="space-y-1">
-			<div class="flex items-center justify-between text-xs">
-				<span class="font-medium">{item.pronouns}</span>
-				<span class="text-muted-foreground">
+			<div class="flex items-center justify-between gap-2 text-xs">
+				<span class="min-w-0 font-medium [overflow-wrap:anywhere]">{item.pronouns}</span>
+				<span class="shrink-0 text-muted-foreground">
 					{item.count} ({Math.round(getPercentage(item.count))}%)
 				</span>
 			</div>

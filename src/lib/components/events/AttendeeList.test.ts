@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import AttendeeList from './AttendeeList.svelte';
@@ -61,5 +62,32 @@ describe('AttendeeList — guest-list disclosure', () => {
 		renderList({ totalAttendees: 1, isAuthenticated: true });
 
 		await waitFor(() => expect(eventpublicdetailsGetEventAttendees).toHaveBeenCalled());
+	});
+});
+
+// Pronouns can have 100 characters. On a phone the list is in the page grid,
+// where `truncate` widens the page instead of cutting the text.
+describe('AttendeeList with long pronouns', () => {
+	const pronouns = 'x'.repeat(100);
+
+	it('wraps them in the short list and in the full list', async () => {
+		vi.mocked(eventpublicdetailsGetEventAttendees).mockResolvedValue({
+			data: {
+				results: Array.from({ length: 12 }, (_, i) => ({ display_name: `Guest ${i}`, pronouns })),
+				next: null
+			}
+		} as unknown as ReturnType<typeof eventpublicdetailsGetEventAttendees>);
+		renderList({ totalAttendees: 12, isAuthenticated: true });
+
+		const short = await screen.findAllByText(`(${pronouns})`);
+		expect(short.length).toBeLessThan(12);
+		await userEvent.click(screen.getByRole('button', { name: /show all|view all/i }));
+		const full = screen.getAllByText(`(${pronouns})`);
+		expect(full).toHaveLength(12);
+
+		for (const text of [...short, ...full]) {
+			expect(text).toHaveClass('[overflow-wrap:anywhere]');
+			expect(text).not.toHaveClass('truncate');
+		}
 	});
 });

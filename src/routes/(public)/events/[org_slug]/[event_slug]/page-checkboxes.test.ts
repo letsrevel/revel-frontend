@@ -227,3 +227,46 @@ describe('event page checkboxes', () => {
 		expect(eventBox()).not.toBeChecked();
 	});
 });
+
+describe('event page notes', () => {
+	/** The sheet of a signed-in buyer. The boxes open it, with or without notes. */
+	async function openSheet(acceptsNotes: boolean) {
+		const loaded = await sdk.eventpublicdetailsGetEventBySlugs();
+		sdk.eventpublicdetailsGetEventBySlugs.mockResolvedValue({
+			...loaded,
+			data: { ...loaded.data, accept_rsvp_notes: acceptsNotes }
+		});
+		const user = userEvent.setup();
+		await open();
+		await user.click(screen.getByRole('button', { name: m['cart.addOne']({ tierName: 'Entry' }) }));
+		const bar = screen.getByTestId('cart-summary-bar');
+		await user.click(within(bar).getByRole('button', { name: /^(Buy|Claim)$/ }));
+		await screen.findByRole('dialog');
+	}
+
+	const noteField = () => screen.queryByRole('textbox', { name: m['rsvpNoteDialog.noteLabel']() });
+
+	it('has the note field in the checkout sheet when the event accepts notes', async () => {
+		await openSheet(true);
+
+		expect(noteField()).toBeInTheDocument();
+	});
+
+	it('has no note field when the event does not accept notes', async () => {
+		await openSheet(false);
+
+		expect(eventBox()).toBeInTheDocument();
+		expect(noteField()).not.toBeInTheDocument();
+	});
+});
+
+// On a phone this column is in a grid track that grows with its content: without
+// `min-w-0`, one long name in the attendee list makes the page wider than the screen.
+it('keeps the main column as wide as the screen', async () => {
+	await open();
+
+	const buy = screen.getByRole('button', { name: m['cart.addOne']({ tierName: 'Entry' }) });
+	const column = buy.closest('.lg\\:col-span-2');
+	expect(column).toHaveClass('min-w-0');
+	expect(column?.parentElement).toHaveClass('grid');
+});

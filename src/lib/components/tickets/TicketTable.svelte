@@ -17,6 +17,7 @@
 	import {
 		getGuestNameIfDifferent,
 		getSeatDisplay,
+		getTicketPronouns,
 		getTicketPrice,
 		canCheckIn,
 		canConfirmPayment,
@@ -55,6 +56,7 @@
 	import TicketDiscountBadge from './TicketDiscountBadge.svelte';
 	import DayMemberBadge from './DayMemberBadge.svelte';
 	import { dayMemberRowLabel, dayMemberName } from './door-day-member';
+	import RsvpNoteCell from '$lib/components/attendees/RsvpNoteCell.svelte';
 	import SeriesPassBadge from './SeriesPassBadge.svelte';
 	import { sortDirection, type TicketOrderBy, type TicketSortField } from './ticket-sort';
 	import { formatTicketAttributionLine } from '$lib/utils/attribution';
@@ -184,6 +186,8 @@
 				{@const person = ticket.day_member}
 				{@const guestName = person ? dayMemberRowLabel(person) : getGuestNameIfDifferent(ticket)}
 				{@const seatInfo = getSeatDisplay(ticket)}
+				{@const pronouns = getTicketPronouns(ticket)}
+				{@const note = ticket.note?.trim()}
 				{@const attributionLine = formatTicketAttributionLine(ticket.attribution)}
 				<tr class="hover:bg-muted/30">
 					<td class="px-4 py-3">
@@ -198,15 +202,18 @@
 								size="sm"
 								clickable={true}
 							/>
-							<div>
+							<div class="min-w-0 max-w-xs break-words" data-testid="ticket-attendee">
 								{#if guestName}
 									<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-										<span class="font-medium">{guestName}</span>
+										<span class="min-w-0 font-medium">{guestName}</span>
+										{#if pronouns}
+											<span class="min-w-0 text-xs text-muted-foreground">({pronouns})</span>
+										{/if}
 									</div>
 									<div
 										class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"
 									>
-										<span>
+										<span class="min-w-0">
 											{m['ticketTable.purchasedBy']({
 												name: staffViewDisplayName(ticket.user)
 											})}
@@ -219,9 +226,9 @@
 									</div>
 								{:else}
 									<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-										<span class="font-medium">{staffViewDisplayName(ticket.user)}</span>
-										{#if ticket.user.pronouns}
-											<span class="text-xs text-muted-foreground">({ticket.user.pronouns})</span>
+										<span class="min-w-0 font-medium">{staffViewDisplayName(ticket.user)}</span>
+										{#if pronouns}
+											<span class="min-w-0 text-xs text-muted-foreground">({pronouns})</span>
 										{/if}
 										{#if ticket.membership}
 											<Badge variant="secondary" class="text-xs">
@@ -249,6 +256,12 @@
 									<div class="text-xs text-muted-foreground">{attributionLine}</div>
 								{/if}
 								<GroupTicketSummary {ticket} class="mt-1" />
+								{#if note}
+									<div class="mt-1 text-xs" data-testid="ticket-note">
+										<span class="font-medium">{m['attendeesAdmin.noteLabel']()}:</span>
+										<RsvpNoteCell {note} />
+									</div>
+								{/if}
 							</div>
 						</div>
 					</td>

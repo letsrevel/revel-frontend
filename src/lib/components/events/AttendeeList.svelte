@@ -199,7 +199,9 @@
 							<div class="min-w-0 flex-1">
 								<p class="truncate font-bold">{attendee.display_name}</p>
 								{#if attendee.pronouns}
-									<p class="truncate text-sm text-muted-foreground">({attendee.pronouns})</p>
+									<p class="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+										({attendee.pronouns})
+									</p>
 								{/if}
 							</div>
 						</div>
@@ -222,7 +224,9 @@
 							<div class="min-w-0 flex-1">
 								<p class="truncate font-bold">{attendee.display_name}</p>
 								{#if attendee.pronouns}
-									<p class="truncate text-sm text-muted-foreground">({attendee.pronouns})</p>
+									<p class="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+										({attendee.pronouns})
+									</p>
 								{/if}
 							</div>
 						</div>

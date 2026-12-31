@@ -73,7 +73,7 @@
 					<span class="truncate">📞 {staff.user.phone_number}</span>
 				{/if}
 				{#if staff.user.pronouns}
-					<span>({staff.user.pronouns})</span>
+					<span class="min-w-0 [overflow-wrap:anywhere]">({staff.user.pronouns})</span>
 				{/if}
 			</div>
 

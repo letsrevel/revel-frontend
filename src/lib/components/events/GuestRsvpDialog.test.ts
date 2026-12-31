@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 const invalidateAll = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ invalidateAll }));
 import GuestRsvpDialog from './GuestRsvpDialog.svelte';
+import * as m from '$lib/paraglide/messages.js';
 
 const eventpublicguestGuestRsvp = vi.hoisted(() => vi.fn());
 vi.mock('$lib/api/generated/sdk.gen', () => ({
@@ -444,5 +445,101 @@ describe('GuestRsvpDialog — errors on blur', () => {
 		expect(email).toHaveAttribute('aria-invalid', 'true');
 		expect(email).toHaveAccessibleDescription('Please enter a valid email address');
 		expect(screen.queryByText("We'll send your confirmation here")).not.toBeInTheDocument();
+	});
+});
+
+describe('GuestRsvpDialog — pronouns', () => {
+	beforeEach(async () => {
+		vi.clearAllMocks();
+		eventpublicguestGuestRsvp.mockResolvedValue({
+			data: { message: 'ok' },
+			response: { ok: true, status: 200 }
+		});
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		document.body.style.pointerEvents = '';
+	});
+
+	const select = () =>
+		screen.getByRole('combobox', { name: m['guest_attendance.pronouns_label']() });
+	const customInput = () =>
+		screen.getByRole('textbox', { name: m['guest_attendance.pronouns_label']() });
+	const body = () => eventpublicguestGuestRsvp.mock.calls[0][0].body;
+
+	async function typeCustom(text: string): Promise<void> {
+		await fireEvent.change(select(), { target: { value: 'custom' } });
+		await fireEvent.input(customInput(), { target: { value: text } });
+	}
+
+	it.each(['yes', 'no', 'maybe'])('sends a suggestion with "%s"', async (answer) => {
+		renderDialog();
+		await fireEvent.click(document.getElementById(`rsvp-${answer}`) as HTMLElement);
+		expect(select()).toHaveAttribute('id', 'guest-pronouns-select');
+		await fireEvent.change(select(), { target: { value: 'she/her' } });
+		await fillAndSubmit();
+
+		await waitFor(() => expect(eventpublicguestGuestRsvp).toHaveBeenCalled());
+		expect(body().pronouns).toBe('she/her');
+	});
+
+	it('sends a custom text trimmed, with its inner space', async () => {
+		renderDialog();
+		await typeCustom('  they or she  ');
+		expect(customInput()).toHaveAttribute('maxlength', '100');
+		await fillAndSubmit();
+
+		await waitFor(() => expect(eventpublicguestGuestRsvp).toHaveBeenCalled());
+		expect(body().pronouns).toBe('they or she');
+	});
+
+	it.each(['', '   '])('sends no key for %j', async (text) => {
+		renderDialog();
+		await typeCustom(text);
+		await fillAndSubmit();
+
+		await waitFor(() => expect(eventpublicguestGuestRsvp).toHaveBeenCalled());
+		expect(body()).not.toHaveProperty('pronouns');
+	});
+
+	it('forgets them when the dialog closes', async () => {
+		const { rerender } = render(GuestRsvpDialog, {
+			props: { open: true, eventId: 'event-1', onClose: vi.fn() }
+		});
+		await fireEvent.change(select(), { target: { value: 'she/her' } });
+
+		await rerender({ open: false });
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		await rerender({ open: true });
+
+		await waitFor(() => expect(select()).toHaveValue(''));
+	});
+});
+
+describe('GuestRsvpDialog — note', () => {
+	beforeEach(async () => {
+		vi.clearAllMocks();
+		eventpublicguestGuestRsvp.mockResolvedValue({
+			data: { message: 'Check your email' },
+			error: undefined,
+			response: { ok: true, status: 200 }
+		});
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		document.body.style.pointerEvents = '';
+	});
+	const note = () => screen.queryByRole('textbox', { name: m['rsvpNoteDialog.noteLabel']() });
+
+	it('takes 500 characters, the limit of an RSVP, and sends the note', async () => {
+		renderDialog({ acceptsNotes: true });
+		expect(note()).toHaveAttribute('maxlength', '500');
+		expect(note()).toHaveAccessibleDescription(m['rsvpNoteDialog.counter']({ count: 0, max: 500 }));
+		await fireEvent.input(note() as HTMLElement, { target: { value: ' no nuts ' } });
+		await fillAndSubmit();
+
+		await waitFor(() => expect(eventpublicguestGuestRsvp).toHaveBeenCalled());
+		expect(eventpublicguestGuestRsvp.mock.calls[0][0].body.note).toBe('no nuts');
+	});
+
+	it('is not there when the event does not accept notes', () => {
+		renderDialog();
+		expect(note()).toBeNull();
 	});
 });

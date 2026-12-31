@@ -4,6 +4,7 @@ import {
 	buildCartCheckoutParams,
 	buildGuestCartCheckoutParams
 } from './cart-payload';
+import { fingerprintOf, purchaseKeyOf } from './purchase-key';
 import type { TierSchemaWithId } from '$lib/types/tickets';
 import type { CheckoutGroupSchema, BuyerBillingInfoSchema } from '$lib/api/generated/types.gen';
 
@@ -398,5 +399,63 @@ describe('buildCartItems group tickets', () => {
 		const req = makeTier({ people_per_ticket: 2, require_guest_names: true });
 		const [r] = buildCartItems([mk(req, 1)], { requireTicketNames: true, defaultName: 'Buyer' });
 		expect(r.tickets).toEqual([{ guest_name: '' }, { guest_name: '' }]);
+	});
+});
+
+describe('note and pronouns in the checkout params', () => {
+	const items: CheckoutGroupSchema[] = [{ tier_id: 't', tickets: [{}] }];
+	const billing: BuyerBillingInfoSchema = { country: 'IT' };
+	const boxes = [{ id: 'e1', accepted: true }];
+	const identity = { email: 'g@example.com', firstName: 'Ada', lastName: 'L' };
+	const user = (note?: string) => buildCartCheckoutParams(items, 'CODE', billing, boxes, note);
+	const guest = (note?: string, pronouns?: string) =>
+		buildGuestCartCheckoutParams(
+			items,
+			{ ...identity, pronouns },
+			'CODE',
+			billing,
+			'tok',
+			boxes,
+			note
+		);
+
+	it('adds the trimmed values', () => {
+		expect(user('  no nuts  ').note).toBe('no nuts');
+		expect(guest('  no nuts  ').note).toBe('no nuts');
+		expect(guest('', '  they or she  ').pronouns).toBe('they or she');
+	});
+
+	it.each(['', '   ', undefined])('leaves the params as before for %j', (empty) => {
+		expect(JSON.stringify(user(empty))).toBe(
+			JSON.stringify({
+				items,
+				discountCode: 'CODE',
+				billingInfo: billing,
+				checkboxes: boxes
+			})
+		);
+		expect(JSON.stringify(guest(empty, empty))).toBe(
+			JSON.stringify({
+				items,
+				email: 'g@example.com',
+				first_name: 'Ada',
+				last_name: 'L',
+				discountCode: 'CODE',
+				billingInfo: billing,
+				checkboxes: boxes,
+				turnstileToken: 'tok'
+			})
+		);
+	});
+
+	it('makes them part of the resume fingerprint and of the purchase key', () => {
+		for (const key of [fingerprintOf, purchaseKeyOf]) {
+			expect(key(user('a'))).toBe(key(user(' a ')));
+			expect(key(user('a'))).not.toBe(key(user('b')));
+			expect(key(user('a'))).not.toBe(key(user()));
+			expect(key(guest('a'))).not.toBe(key(guest('b')));
+			expect(key(guest('a', 'elle'))).not.toBe(key(guest('a', 'il')));
+			expect(key(guest('a', 'elle'))).not.toBe(key(guest('a')));
+		}
 	});
 });

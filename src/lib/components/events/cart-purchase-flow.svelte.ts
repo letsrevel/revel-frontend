@@ -183,15 +183,8 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		const items = buildCartCheckoutItems(held);
 		const answers = eventAnswers(held);
 		return liveAuth.isAuthenticated
-			? buildCartCheckoutParams(items, discountCode, billingInfo, answers)
-			: buildGuestCartCheckoutParams(
-					items,
-					guestIdentity,
-					discountCode,
-					billingInfo,
-					undefined,
-					answers
-				);
+			? userParams(items, discountCode, billingInfo, answers)
+			: guestParams(items, discountCode, billingInfo, undefined, answers);
 	}
 
 	// Errors and locked values of the other people (#1611).
@@ -329,8 +322,9 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 			showCheckoutSheet = true;
 			return;
 		}
-		// '' / null keep the fingerprint byte-identical to PR 1's `{ items }`.
-		const params = buildCartCheckoutParams(buildCartCheckoutItems(), '', null, eventAnswers());
+		// '' / null keep the fingerprint byte-identical to PR 1's `{ items }`. No note:
+		// an event that accepts notes sends this "Buy" to the sheet.
+		const params = userParams(buildCartCheckoutItems(), '', null);
 		// Other failures: the controller's own toast surfaces them. A sale the
 		// country rules refuse (422, #1001) is shown like a sheet submission: the
 		// sheet opens with the backend's reason as its inline role="alert".
@@ -347,23 +341,37 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		await refusal;
 	}
 
+	// Every params of a purchase come from these two, so that the resume peek and
+	// the lock of the answers cannot drift from the request.
+	function userParams(
+		items: ReturnType<typeof buildCartCheckoutItems>,
+		discountCode: string,
+		billingInfo: BuyerBillingInfoSchema | null,
+		answers = eventAnswers()
+	) {
+		return buildCartCheckoutParams(items, discountCode, billingInfo, answers, cart.noteToSend);
+	}
+
 	function guestParams(
 		items: ReturnType<typeof buildCartCheckoutItems>,
 		discountCode: string,
 		billingInfo: BuyerBillingInfoSchema | null,
-		turnstileToken?: string
+		turnstileToken?: string,
+		answers = eventAnswers()
 	) {
 		return buildGuestCartCheckoutParams(
 			items,
 			{
 				email: guestIdentity.email,
 				firstName: guestIdentity.firstName,
-				lastName: guestIdentity.lastName
+				lastName: guestIdentity.lastName,
+				pronouns: guestIdentity.pronouns
 			},
 			discountCode,
 			billingInfo,
 			turnstileToken,
-			eventAnswers()
+			answers,
+			cart.noteToSend
 		);
 	}
 
@@ -411,7 +419,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		// guest identity.
 		const ok = liveAuth.isAuthenticated
 			? await cartBaHolds.submitCart(
-					buildCartCheckoutParams(items, discountCode, billingInfo, eventAnswers()),
+					userParams(items, discountCode, billingInfo),
 					cartSubmitDeps,
 					handlers
 				)

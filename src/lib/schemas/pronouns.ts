@@ -1,7 +1,10 @@
+/** The API's limit for the pronouns. */
+export const PRONOUNS_MAX_LENGTH = 100;
+
 /**
- * Pronoun suggestions for the profile dropdown, per UI language.
+ * Pronoun suggestions for the pronouns field, per UI language.
  *
- * These are suggestions only: the profile form always lets the user type any value,
+ * These are suggestions only: the field always lets the user type any value,
  * and the backend accepts free text. German keeps the English neo-pronoun "they/them".
  */
 const PRONOUN_SUGGESTIONS: Record<string, readonly string[]> = {

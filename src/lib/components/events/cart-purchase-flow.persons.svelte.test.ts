@@ -232,6 +232,8 @@ describe.each([
 		expect(screen.queryByPlaceholderText(holderName)).not.toBeInTheDocument();
 		await user.click(ownBox());
 
+		// A guest's own name is already there.
+		await user.clear(screen.getByPlaceholderText(holderName));
 		await user.type(screen.getByPlaceholderText(holderName), 'Ada');
 		await type(user, 2, 'Bob Stone', 'bob@example.org');
 		await user.click(payButton());

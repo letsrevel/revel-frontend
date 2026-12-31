@@ -302,6 +302,7 @@
 		eventRemaining: () => eventRemaining,
 		eventMaxTicketsPerUser: () => event.max_tickets_per_user ?? null,
 		eventCheckboxes: () => event.checkboxes,
+		acceptsNotes: () => event.accept_rsvp_notes,
 		holdsOwnTicket: (tierId) => holdsOwnTicket(userTickets, tierId)
 	});
 
@@ -523,7 +524,7 @@
 
 			<div class="grid gap-8 lg:grid-cols-3">
 				<!-- Left Column: Event Details -->
-				<div class="space-y-8 lg:col-span-2">
+				<div class="min-w-0 space-y-8 lg:col-span-2">
 					<EventDetails {event} />
 
 					{#if data.isAuthenticated}

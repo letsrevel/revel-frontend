@@ -137,7 +137,7 @@
 				{#if memberName}
 					<div class="flex justify-between gap-3">
 						<dt class="text-muted-foreground">{m['membershipCard.memberLabel']()}</dt>
-						<dd class="text-right font-medium">
+						<dd class="min-w-0 text-right font-medium [overflow-wrap:anywhere]">
 							{memberName}{#if pronouns}<span class="font-normal text-muted-foreground">
 									&nbsp;({pronouns})
 								</span>{/if}

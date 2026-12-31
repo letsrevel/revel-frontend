@@ -4,7 +4,7 @@
 	 * several tiers. Per-group data (names/PWYC amount/checkbox ticks) and
 	 * the event ticks live on `cart` — they survive a close — so writes go
 	 * through `cart.setGuestName`/`setPwycAmount`/`toggleEventCheckbox`/
-	 * `toggleTierCheckbox` only. Only the discount input/results and the
+	 * `toggleTierCheckbox` only (the note is bound to `cart.note`). Only the discount input/results and the
 	 * accordion-open flags are sheet-local (see `EventCart.needsSheet`). */
 	import { tick, untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -28,7 +28,8 @@
 	import GuestIdentityFields from './GuestIdentityFields.svelte';
 	import GuestOnlinePaymentNotice from './GuestOnlinePaymentNotice.svelte';
 	import CheckboxAnswers from '$lib/components/common/CheckboxAnswers.svelte';
-	import type { EventCart, CartGroup } from './cart.svelte';
+	import NoteField from '$lib/components/common/NoteField.svelte';
+	import { TICKET_NOTE_MAX_LENGTH, type EventCart, type CartGroup } from './cart.svelte';
 	import { SheetCheckboxes } from './sheet-checkboxes.svelte';
 	import { SheetPersons } from './sheet-persons.svelte';
 	import { namesErrorKind } from './companion-names-error';
@@ -47,6 +48,7 @@
 	import { pwycBounds, pwycErrorMessage, validatePwycAmount } from './pwyc-validation';
 	import { confirmBlocked, sheetValidationError } from './checkout-sheet-validation';
 	import { isSoleTicketCart, soleHolderPrefill } from './purchase-items';
+	import { buyerTicketGroup } from './cart-persons';
 	import { formatMoney } from '$lib/utils/format';
 	import type {
 		BuyerBillingInfoSchema,
@@ -160,22 +162,38 @@
 		onChooseAnotherTier?.();
 	}
 
-	// Single-ticket cart (one group ticket counts as one): pre-fill its holder name with the buyer's (profile
-	// name, or a guest's identity names as they type them above). The current
+	// Pre-fill one holder name with the buyer's: the only ticket of an account (profile name;
+	// one group ticket counts as one), or the first own ticket of a guest (their names as they type
+	// them above; the API saves a guest's pronouns only on a ticket with their name). The current
 	// value is read untracked so clearing the field doesn't instantly refill
 	// it; soleHolderPrefill never overwrites what the buyer typed.
 	let lastPrefill = '';
+	let lastPrefillTier = '';
 	$effect(() => {
-		if (!open || !requireTicketNames || !isSoleTicketCart(cart.groups)) return;
-		const group = cart.groups[0];
+		if (!open || !requireTicketNames) return;
+		const group = isAuthenticated
+			? isSoleTicketCart(cart.groups)
+				? cart.groups[0]
+				: undefined
+			: buyerTicketGroup(personGroups);
+		if (!group) return;
 		const name = isAuthenticated
 			? buyerName.trim()
 			: `${identity?.firstName.trim() ?? ''} ${identity?.lastName.trim() ?? ''}`.trim();
 		untrack(() => {
+			// The buyer's own ticket is now another one: take our name off the old one.
+			if (lastPrefillTier && lastPrefillTier !== group.tier.id) {
+				if (cart.groupFor(lastPrefillTier)?.guestNames[0] === lastPrefill) {
+					cart.setGuestName(lastPrefillTier, 0, '');
+				}
+				lastPrefill = '';
+				lastPrefillTier = '';
+			}
 			const next = soleHolderPrefill(group.guestNames[0] ?? '', lastPrefill, name);
 			if (next === null) return;
 			cart.setGuestName(group.tier.id, 0, next);
 			lastPrefill = next;
+			lastPrefillTier = group.tier.id;
 		});
 	});
 
@@ -536,6 +554,16 @@
 						disabled={isProcessing}
 					/>
 				</div>
+			{/if}
+
+			<!-- One note per purchase, for the organizers. -->
+			{#if cart.acceptsNotes}
+				<NoteField
+					bind:value={cart.note}
+					id="cart-sheet-note"
+					maxLength={TICKET_NOTE_MAX_LENGTH}
+					disabled={isProcessing}
+				/>
 			{/if}
 
 			<!-- The event's checkboxes: one time per cart, read before paying. -->

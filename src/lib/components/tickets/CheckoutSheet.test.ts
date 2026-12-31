@@ -3,9 +3,10 @@
  * event requires ticket names and the cart holds exactly one ticket, the lone
  * holder-name field is pre-filled with the buyer's name: the profile name for
  * an authenticated buyer, the typed first/last name for a guest. It only ever
- * overwrites an empty field or its own previous prefill.
+ * overwrites an empty field or its own previous prefill. A guest's name also
+ * goes on the first own ticket of a larger cart.
  */
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, waitFor } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 const toastInfo = vi.hoisted(() => vi.fn());
@@ -201,6 +202,91 @@ describe('CheckoutSheet single-ticket holder name pre-fill', () => {
 			await user.type(screen.getByLabelText(m['guest_attendance.last_name_label']()), 'De Luca');
 
 			expect(holderInput()).toHaveValue('Mary Jane De Luca');
+		});
+
+		it('fills only the first ticket of a larger cart, and follows a corrected name', async () => {
+			const user = userEvent.setup();
+			const identity = new GuestIdentity();
+			const { cart } = renderSheet({ isAuthenticated: false, identity, quantity: 2 });
+
+			await user.type(screen.getByLabelText(m['guest_attendance.first_name_label']()), 'Ada');
+			const lastName = screen.getByLabelText(m['guest_attendance.last_name_label']());
+			await user.type(lastName, 'Lovelace');
+			expect(cart.groups[0].guestNames).toEqual(['Ada Lovelace', '']);
+
+			await user.clear(lastName);
+			await user.type(lastName, 'Byron');
+			expect(holderInput(1)).toHaveValue('Ada Byron');
+			expect(holderInput(2)).toHaveValue('');
+		});
+
+		it('never writes over a name typed on the first ticket of a larger cart', async () => {
+			const user = userEvent.setup();
+			const identity = new GuestIdentity();
+			renderSheet({ isAuthenticated: false, identity, quantity: 2 });
+
+			await user.type(holderInput(1), 'Charles Babbage');
+			await user.type(screen.getByLabelText(m['guest_attendance.first_name_label']()), 'Ada');
+
+			expect(holderInput(1)).toHaveValue('Charles Babbage');
+			expect(holderInput(2)).toHaveValue('');
+		});
+
+		it('fills the lead of the first of two group tickets, no companion', async () => {
+			const user = userEvent.setup();
+			const { cart } = renderSheet({
+				isAuthenticated: false,
+				identity: new GuestIdentity(),
+				tier: groupTier,
+				quantity: 2
+			});
+
+			await user.type(screen.getByLabelText(m['guest_attendance.first_name_label']()), 'Ada');
+
+			expect(cart.groups[0].guestNames).toEqual(['Ada', '', '', '']);
+		});
+
+		it('follows the own ticket to another tier and back, with the corrected name', async () => {
+			const user = userEvent.setup();
+			const othersTier = { ...freeTier, id: 'tier-others', day_members_allowed: true };
+			const { cart } = renderSheet({
+				isAuthenticated: false,
+				identity: new GuestIdentity(),
+				tier: othersTier
+			});
+			cart.setQuantity(freeTier, 1);
+			const names = () => cart.groups.map((group) => group.guestNames[0] ?? '');
+			const lastName = screen.getByLabelText(m['guest_attendance.last_name_label']());
+			await user.type(lastName, 'Lovelace');
+			expect(names()).toEqual(['Lovelace', '']);
+
+			// The first ticket is now for another person: the name moves to the next own one.
+			cart.setOwnTicket(othersTier.id, false);
+			await waitFor(() => expect(names()).toEqual(['', 'Lovelace']));
+			await user.clear(lastName);
+			await user.type(lastName, 'Byron');
+			expect(names()).toEqual(['', 'Byron']);
+
+			cart.setOwnTicket(othersTier.id, true);
+			await waitFor(() => expect(names()).toEqual(['Byron', '']));
+		});
+
+		it('leaves a typed name where it is when the own ticket changes', async () => {
+			const user = userEvent.setup();
+			const othersTier = { ...freeTier, id: 'tier-others', day_members_allowed: true };
+			const { cart } = renderSheet({
+				isAuthenticated: false,
+				identity: new GuestIdentity(),
+				tier: othersTier
+			});
+			cart.setQuantity(freeTier, 1);
+			await user.type(screen.getByLabelText(m['guest_attendance.last_name_label']()), 'Lovelace');
+			cart.setGuestName(othersTier.id, 0, 'Charles Babbage');
+
+			cart.setOwnTicket(othersTier.id, false);
+
+			await waitFor(() => expect(cart.groups[1].guestNames[0]).toBe('Lovelace'));
+			expect(cart.groups[0].guestNames[0]).toBe('Charles Babbage');
 		});
 
 		it('does not use buyerName for a guest', () => {
@@ -407,5 +493,55 @@ describe('CheckoutSheet complimentary display (#1530)', () => {
 			identity: new GuestIdentity()
 		});
 		expect(screen.queryByText(new RegExp(comp()))).not.toBeInTheDocument();
+	});
+});
+
+describe('CheckoutSheet guest pronouns', () => {
+	const pronounsSelect = () =>
+		screen.getByRole('combobox', { name: m['guest_attendance.pronouns_label']() });
+	const claim = () => screen.getByRole('button', { name: m['cartSheet.claim']() });
+
+	function renderEmailOnly() {
+		const identity = new GuestIdentity();
+		identity.email = 'guest@example.com';
+		const onConfirm = vi.fn().mockResolvedValue(undefined);
+		renderSheet({ isAuthenticated: false, requireTicketNames: false, identity, onConfirm });
+		return { identity, onConfirm };
+	}
+
+	it('is shown on an email-only event, optional, and takes a suggestion', async () => {
+		const user = userEvent.setup();
+		const { identity, onConfirm } = renderEmailOnly();
+
+		expect(pronounsSelect()).toHaveAttribute('id', 'cart-sheet-guest-pronouns-select');
+		expect(claim()).toBeEnabled();
+		await user.selectOptions(pronounsSelect(), 'they/them');
+
+		expect(identity.pronouns).toBe('they/them');
+		await user.click(claim());
+		expect(onConfirm).toHaveBeenCalledOnce();
+	});
+
+	it('takes a custom text with a space, and an empty one does not block', async () => {
+		const user = userEvent.setup();
+		const { identity, onConfirm } = renderEmailOnly();
+
+		await user.selectOptions(pronounsSelect(), m['profilePage.pronounsCustomOption']());
+		const input = screen.getByRole('textbox', { name: m['guest_attendance.pronouns_label']() });
+		expect(input).toHaveAttribute('maxlength', '100');
+		expect(claim()).toBeEnabled();
+		await user.type(input, 'they or she');
+
+		expect(input).toHaveValue('they or she');
+		expect(identity.pronouns).toBe('they or she');
+		await user.click(claim());
+		expect(onConfirm).toHaveBeenCalledOnce();
+	});
+
+	it('is not shown to a signed-in buyer', () => {
+		renderSheet({ isAuthenticated: true, identity: new GuestIdentity() });
+		expect(
+			screen.queryByRole('combobox', { name: m['guest_attendance.pronouns_label']() })
+		).toBeNull();
 	});
 });

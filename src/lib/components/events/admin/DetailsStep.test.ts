@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import DetailsStep from './DetailsStep.svelte';
+import * as m from '$lib/paraglide/messages.js';
 
 describe('DetailsStep', () => {
 	const mockProps = {
@@ -380,5 +381,39 @@ describe('DetailsStep — setting warnings', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Clear deadline' }));
 
 		expect(onUpdate).toHaveBeenCalledWith({ rsvp_before: '' });
+	});
+});
+
+describe('DetailsStep — accept notes switch', () => {
+	const switches = () =>
+		screen.queryAllByRole('checkbox', {
+			name: (name) => name.startsWith(m['detailsStep.acceptRsvpNotes']())
+		});
+
+	it.each([
+		['a ticketed', true],
+		['an RSVP', false]
+	])('shows exactly one time for %s event and reports a click', async (_kind, requiresTicket) => {
+		const onUpdate = vi.fn();
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient(),
+				component: DetailsStep,
+				componentProps: {
+					formData: { city_id: 1, requires_ticket: requiresTicket },
+					onUpdate,
+					onUpdateImages: vi.fn()
+				}
+			}
+		});
+		// Open every section that can hold the switch, so a second copy cannot hide.
+		if (!requiresTicket) {
+			await fireEvent.click(screen.getByRole('button', { name: m['detailsStep.rsvpOptions']() }));
+		}
+		await fireEvent.click(screen.getByRole('button', { name: /Advanced/i }));
+
+		expect(switches()).toHaveLength(1);
+		await fireEvent.click(switches()[0]);
+		expect(onUpdate).toHaveBeenCalledWith({ accept_rsvp_notes: true });
 	});
 });

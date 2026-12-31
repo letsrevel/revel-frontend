@@ -94,3 +94,20 @@ describe('guestIdentityError', () => {
 		expect(guestIdentityError(identity, true)).toBe('email');
 	});
 });
+
+describe('GuestIdentity pronouns', () => {
+	it('starts empty, keeps spaces as typed and is cleared', () => {
+		const identity = new GuestIdentity();
+		expect(identity.pronouns).toBe('');
+		identity.pronouns = 'they ';
+		expect(identity.pronouns).toBe('they ');
+		identity.clear();
+		expect(identity.pronouns).toBe('');
+	});
+
+	it('never blocks the submit', () => {
+		const identity = new GuestIdentity();
+		identity.email = 'test@example.com';
+		expect(guestIdentityError(identity, false)).toBeNull();
+	});
+});

@@ -21,6 +21,7 @@ export interface GuestCartIdentity {
 	email: string;
 	firstName?: string;
 	lastName?: string;
+	pronouns?: string;
 }
 
 export interface GuestCartCheckoutParams {
@@ -28,10 +29,13 @@ export interface GuestCartCheckoutParams {
 	email: string;
 	first_name?: string;
 	last_name?: string;
+	pronouns?: string;
 	discountCode?: string;
 	billingInfo?: BuyerBillingInfoSchema;
 	/** Answers to the event's checkboxes; absent when the event has none. */
 	checkboxes?: CheckboxAnswerInput[];
+	/** The buyer's note for the organizers; absent when empty. */
+	note?: string;
 	/** Single-use Turnstile token. Deliberately NOT part of the checkout resume
 	 * fingerprint (see guest-cart-checkout-controller): a fresh token per attempt
 	 * must not defeat resuming a held reservation. */
@@ -117,13 +121,15 @@ export function sentAnswersOf(
  * undefined), ensuring the fingerprint never varies between ''/"  " and
  * undefined. Key order is fixed (items, discountCode, billingInfo) so
  * JSON.stringify() always produces byte-identical output for equivalent inputs.
- * The event's checkbox answers come last, and only when there are some.
+ * The event's checkbox answers and then the trimmed note come last, each only
+ * when there is one.
  */
 export function buildCartCheckoutParams(
 	items: CheckoutGroupSchema[],
 	discountCode: string,
 	billingInfo: BuyerBillingInfoSchema | null,
-	checkboxes: CheckboxAnswerInput[] = []
+	checkboxes: CheckboxAnswerInput[] = [],
+	note = ''
 ): CartCheckoutParams {
 	const trimmedCode = discountCode.trim() || undefined;
 	const normalizedBilling = billingInfo ?? undefined;
@@ -133,6 +139,7 @@ export function buildCartCheckoutParams(
 	if (trimmedCode !== undefined) result.discountCode = trimmedCode;
 	if (normalizedBilling !== undefined) result.billingInfo = normalizedBilling;
 	if (checkboxes.length > 0) result.checkboxes = checkboxes;
+	if (note.trim()) result.note = note.trim();
 	return result;
 }
 
@@ -142,9 +149,10 @@ export function buildCartCheckoutParams(
  * Normalizes email (trim, always present), first_name/last_name (trim, empty → undefined),
  * discountCode (trim, empty → undefined), and billingInfo (null → undefined), ensuring the
  * fingerprint never varies between ''/"  " and undefined. Key order is fixed
- * (items, email, first_name, last_name, discountCode, billingInfo) so JSON.stringify()
- * always produces byte-identical output for equivalent inputs. Email is part of the
- * identity, so different emails produce different fingerprints.
+ * (items, email, first_name, last_name, pronouns, discountCode, billingInfo,
+ * checkboxes, note) so JSON.stringify() always produces byte-identical output for
+ * equivalent inputs; pronouns and note are trimmed and absent when empty. Email,
+ * pronouns and note are part of the purchase: another value, another fingerprint.
  */
 export function buildGuestCartCheckoutParams(
 	items: CheckoutGroupSchema[],
@@ -152,21 +160,25 @@ export function buildGuestCartCheckoutParams(
 	discountCode: string,
 	billingInfo: BuyerBillingInfoSchema | null,
 	turnstileToken?: string,
-	checkboxes: CheckboxAnswerInput[] = []
+	checkboxes: CheckboxAnswerInput[] = [],
+	note = ''
 ): GuestCartCheckoutParams {
 	const trimmedEmail = identity.email.trim();
 	const trimmedFirstName = identity.firstName?.trim() || undefined;
 	const trimmedLastName = identity.lastName?.trim() || undefined;
+	const trimmedPronouns = identity.pronouns?.trim() || undefined;
 	const trimmedCode = discountCode.trim() || undefined;
 	const normalizedBilling = billingInfo ?? undefined;
 
-	// Build result with strict key order: items, email, first_name, last_name, discountCode, billingInfo
+	// Build result with strict key order (see the doc comment).
 	const result: GuestCartCheckoutParams = { items, email: trimmedEmail };
 	if (trimmedFirstName !== undefined) result.first_name = trimmedFirstName;
 	if (trimmedLastName !== undefined) result.last_name = trimmedLastName;
+	if (trimmedPronouns !== undefined) result.pronouns = trimmedPronouns;
 	if (trimmedCode !== undefined) result.discountCode = trimmedCode;
 	if (normalizedBilling !== undefined) result.billingInfo = normalizedBilling;
 	if (checkboxes.length > 0) result.checkboxes = checkboxes;
+	if (note.trim()) result.note = note.trim();
 	if (turnstileToken) result.turnstileToken = turnstileToken;
 	return result;
 }
