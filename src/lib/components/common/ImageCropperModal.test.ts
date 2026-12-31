@@ -87,7 +87,7 @@ describe('ImageCropperModal', () => {
 			fillRect: vi.fn(),
 			drawImage: vi.fn()
 		} as never);
-		let finishCrop: BlobCallback = () => {};
+		let finishCrop: BlobCallback | undefined;
 		vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => {
 			finishCrop = callback;
 		});
@@ -100,7 +100,7 @@ describe('ImageCropperModal', () => {
 		await userEvent.click(screen.getAllByRole('button', { name: /cancel/i })[0]);
 		expect(onCancel).not.toHaveBeenCalled();
 
-		finishCrop(new Blob(['x']));
+		finishCrop?.(new Blob(['x']));
 		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
 	});
