@@ -341,22 +341,24 @@ describe('EventRSVP', () => {
 		} as unknown as Awaited<ReturnType<typeof eventpublicattendanceRsvpEvent>>);
 
 		const { unmount } = renderRSVP({
-			eventId: 'event-123',
+			eventId: 'event-refresh',
 			eventName: 'Test Event',
 			userStatus: { allowed: true, next_step: 'rsvp' },
 			isAuthenticated: true,
 			requiresTicket: false
 		});
 		const listCalls = () =>
-			invalidate.mock.calls.filter(([filters]) => filters?.queryKey?.[0] === 'event-attendees');
+			invalidate.mock.calls.filter(
+				([filters]) => filters?.queryKey?.join() === 'event-attendees,event-refresh'
+			);
 
 		await user.click(screen.getByRole('button', { name: /yes/i }));
 
 		await waitFor(() =>
-			expect(invalidate).toHaveBeenCalledWith({ queryKey: ['event-attendees', 'event-123'] })
+			expect(invalidate).toHaveBeenCalledWith({ queryKey: ['event-attendees', 'event-refresh'] })
 		);
 		expect(invalidate).toHaveBeenCalledWith({
-			queryKey: ['event-pronoun-distribution', 'event-123']
+			queryKey: ['event-pronoun-distribution', 'event-refresh']
 		});
 
 		// The server rebuilds the list later, so it is asked for again, also after unmount.
