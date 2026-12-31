@@ -196,6 +196,87 @@ describe('AttendeeList — hint for hosts whom guests do not see', () => {
 	});
 });
 
+describe('AttendeeList — more than one page (#1652)', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	type Response = ReturnType<typeof eventpublicdetailsGetEventAttendees>;
+
+	/** Serves `pages` by page number; `count` is the total at the time of the request. */
+	function mockPages(pages: () => string[][]) {
+		vi.mocked(eventpublicdetailsGetEventAttendees).mockImplementation(((options: {
+			query?: { page?: number };
+		}) => {
+			const all = pages();
+			const page = options.query?.page ?? 1;
+			return Promise.resolve({
+				data: {
+					count: all.flat().length,
+					next: page < all.length ? `?page=${page + 1}` : null,
+					results: all[page - 1].map((display_name) => ({ display_name }))
+				}
+			});
+		}) as unknown as () => Response);
+	}
+
+	async function showAllThenLoadMore() {
+		await userEvent.click(await screen.findByRole('button', { name: /show all/i }));
+		await userEvent.click(screen.getByRole('button', { name: /load more/i }));
+	}
+
+	const names = () =>
+		Array.from(document.querySelectorAll('section p.font-bold'), (p) => p.textContent);
+
+	it('adds the next page below the first and moves focus to the first new name', async () => {
+		mockPages(() => [['Ada', 'Bob'], ['Cleo']]);
+		renderList({ totalAttendees: 3, isAuthenticated: true });
+
+		await showAllThenLoadMore();
+
+		await waitFor(() => expect(names()).toEqual(['Ada', 'Bob', 'Cleo']));
+		expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument();
+		await waitFor(() => expect(document.activeElement).toHaveTextContent('Cleo'));
+	});
+
+	it('keeps focus on "Load more" while there are more pages', async () => {
+		mockPages(() => [['Ada'], ['Bob'], ['Cleo']]);
+		renderList({ totalAttendees: 3, isAuthenticated: true });
+		// One name per page: "Show all" is there because a next page exists.
+		await showAllThenLoadMore();
+
+		await waitFor(() => expect(names()).toEqual(['Ada', 'Bob']));
+		expect(screen.getByRole('button', { name: /load more/i })).toHaveFocus();
+	});
+
+	it('reads again only once per "Load more" when the list keeps changing', async () => {
+		let calls = 0;
+		mockPages(() => [['Ada'], Array.from({ length: ++calls }, (_, i) => `Guest ${i}`)]);
+		renderList({ totalAttendees: 3, isAuthenticated: true });
+
+		await showAllThenLoadMore();
+
+		// First page, next page, then both pages one more time.
+		await waitFor(() => expect(eventpublicdetailsGetEventAttendees).toHaveBeenCalledTimes(4));
+		await new Promise((done) => setTimeout(done, 50));
+		expect(eventpublicdetailsGetEventAttendees).toHaveBeenCalledTimes(4);
+	});
+
+	it('reads every page again when the list moved between the pages', async () => {
+		let pages = [['Bob', 'Cleo'], ['Dan']];
+		mockPages(() => pages);
+		renderList({ totalAttendees: 3, isAuthenticated: true });
+		await screen.findByText('Bob');
+
+		// Ada answers before the second page is read, so Cleo moves to it.
+		pages = [
+			['Ada', 'Bob'],
+			['Cleo', 'Dan']
+		];
+		await showAllThenLoadMore();
+
+		await waitFor(() => expect(names()).toEqual(['Ada', 'Bob', 'Cleo', 'Dan']));
+	});
+});
+
 describe('showsHiddenFromGuestsHint', () => {
 	const tickets = (status: string) => ({ tickets: [{ status }], can_purchase_more: true });
 	const base = {

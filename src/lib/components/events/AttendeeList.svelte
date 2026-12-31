@@ -2,8 +2,8 @@
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages.js';
 	import { browser } from '$app/environment';
-	import { onMount } from 'svelte';
-	import { createQuery } from '@tanstack/svelte-query';
+	import { onMount, tick } from 'svelte';
+	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 	import {
 		eventpublicdetailsGetEventAttendees,
 		eventpublicdetailsGetPronounDistribution
@@ -103,17 +103,19 @@
 
 	// Fetch attendees with a large page size to cover most cases
 	const PAGE_SIZE = 100;
-	let currentPage = $state(1);
 	let showAll = $state(false);
 	let pronounSectionExpanded = $state(false);
 
 	// Query for attendee list
-	const attendeesQuery = createQuery(() => ({
-		queryKey: ['event-attendees', eventId, currentPage],
-		queryFn: async () => {
+	const attendeesQuery = createInfiniteQuery(() => ({
+		queryKey: ['event-attendees', eventId],
+		initialPageParam: 1,
+		getNextPageParam: (lastPage, _pages, lastPageParam: number) =>
+			lastPage.next ? lastPageParam + 1 : undefined,
+		queryFn: async ({ pageParam }) => {
 			const response = await eventpublicdetailsGetEventAttendees({
 				path: { event_id: eventId },
-				query: { page: currentPage, page_size: PAGE_SIZE }
+				query: { page: pageParam, page_size: PAGE_SIZE }
 			});
 
 			if (!response.data) {
@@ -143,9 +145,9 @@
 	}));
 
 	// Derived state for attendees
-	const attendees = $derived(attendeesQuery.data?.results ?? []);
+	const attendees = $derived(attendeesQuery.data?.pages.flatMap((page) => page.results) ?? []);
 	const visibleCount = $derived(attendees.length);
-	const hasMore = $derived(!!attendeesQuery.data?.next);
+	const hasMore = $derived(attendeesQuery.hasNextPage);
 	// With the total withheld we cannot say how many are not shown; 0 suppresses
 	// every "+N more" affordance rather than inventing a difference.
 	const hiddenCount = $derived(totalAttendees == null ? 0 : totalAttendees - visibleCount);
@@ -174,10 +176,21 @@
 		};
 	});
 
-	// Load next page
-	function loadMore() {
-		if (hasMore) {
-			currentPage++;
+	let list = $state<HTMLDivElement>();
+
+	async function loadMore() {
+		// The button stays focusable while it loads, so ignore a second press here.
+		if (!hasMore || attendeesQuery.isFetching) return;
+		const shownBefore = attendees.length;
+		let { data } = await attendeesQuery.fetchNextPage();
+		// A changed total means that people moved between pages: read all pages again.
+		if (data && new Set(data.pages.map((page) => page.count)).size > 1) {
+			({ data } = await attendeesQuery.refetch());
+		}
+		// The last page removes the button, so move focus to the first new person.
+		if (data && !data.pages.at(-1)?.next) {
+			await tick();
+			list?.querySelectorAll<HTMLElement>('[data-attendee]')[shownBefore]?.focus();
 		}
 	}
 </script>
@@ -203,7 +216,7 @@
 				<Loader2 class="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
 				<span class="sr-only">{m['attendeeList.loadingAttendees']()}</span>
 			</div>
-		{:else if attendeesQuery.isError}
+		{:else if attendeesQuery.isError && attendees.length === 0}
 			<div class="rounded-md bg-destructive/10 p-4 text-sm text-destructive">
 				<p>{m['attendeeList.failedToLoad']()}</p>
 			</div>
@@ -213,9 +226,13 @@
 			</p>
 		{:else}
 			<!-- Attendee list -->
-			<div class="space-y-3">
+			<div class="space-y-3" bind:this={list}>
 				{#each showAll ? attendees : attendees.slice(0, 10) as attendee, index (index)}
-					<div class="flex items-start gap-3">
+					<div
+						class="flex items-start gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						data-attendee
+						tabindex="-1"
+					>
 						<UserAvatar
 							profilePictureUrl={attendee.profile_picture_url}
 							previewUrl={attendee.profile_picture_preview_url}
@@ -270,9 +287,9 @@
 				{#if showAll && hasMore}
 					<button
 						type="button"
-						class="flex w-full items-center justify-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+						class="flex w-full items-center justify-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50"
 						onclick={loadMore}
-						disabled={attendeesQuery.isFetching}
+						aria-disabled={attendeesQuery.isFetching}
 					>
 						{#if attendeesQuery.isFetching}
 							<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />

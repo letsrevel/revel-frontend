@@ -73,8 +73,6 @@
 
 	const queryClient = useQueryClient();
 
-	// Store initial status for reset functionality
-	const initialStatus = $state<UserEventStatus | null>(userStatus);
 	let showSuccess = $state(false);
 	let successMessage = $state('');
 	let successType = $state<'yes' | 'maybe' | 'no'>('yes');
@@ -245,6 +243,9 @@
 
 			// Invalidate queries to refresh data
 			queryClient.invalidateQueries({ queryKey: ['event', eventId, 'status'] });
+			// The guest list and its pronoun totals follow the answer.
+			queryClient.invalidateQueries({ queryKey: ['event-attendees', eventId] });
+			queryClient.invalidateQueries({ queryKey: ['event-pronoun-distribution', eventId] });
 
 			// Refresh page data to update visibility-dependent fields (address, maps URLs, etc.)
 			// This re-runs the +page.server.ts load function with the new RSVP status
@@ -432,8 +433,8 @@
 	 * Handle changing RSVP response
 	 */
 	function handleChangeResponse(): void {
+		// `userStatus` already holds the saved answer.
 		showSuccess = false;
-		userStatus = initialStatus;
 	}
 
 	/**
