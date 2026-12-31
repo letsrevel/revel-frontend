@@ -81,7 +81,7 @@ post-processes the response (see [Canonical redirects](#canonical-redirects-from
 | `/org/{uuid}/membership` (exactly)                                               | Allowed (legacy Stripe return route; the slug page is re-checked after its redirect) |
 | `/events` (bare)                                                                 | Allowed; the list is forced to the tenant organization (see note below)   |
 | `/events/{tenant slug}/...`                                                      | Allowed                                                                   |
-| `/events/confirm-action`                                                         | Allowed                                                                   |
+| `/events/confirm-action`, `/events/confirm-questionnaire`, `/events/delete-answers` (exact)| Allowed                                                                   |
 | `/events/{uuid}`, `/events/{uuid}/{uuid}`, `/events/{uuid}/series/{uuid}`        | Allowed (legacy UUID routes redirect to slug URLs, which are re-checked; `events/[id]` renders on the platform but 303s to the slug URL on a tenant host). Any other shape under a UUID goes to `/` |
 | `/embed/{tenant slug}...`                                                        | Allowed                                                                   |
 | `login`, `logout`, `register`, `password-reset`, `verify`                        | Allowed                                                                   |
@@ -104,8 +104,9 @@ Notes on the table:
 - **`/events` on a tenant host** is the tenant's own event list. The loader in
   `src/routes/(public)/events/+page.server.ts` sets the organization filter to `locals.tenant.id`,
   overriding any `organization` query parameter, and the page hides the organization filter and
-  the organization name on cards (`hideOrganization`). `/events/confirm-action` is the one slugless
-  exception besides the bare list.
+  the organization name on cards (`hideOrganization`). The email link pages
+  `/events/confirm-action`, `/events/confirm-questionnaire` and `/events/delete-answers` are the
+  slugless exceptions besides the bare list.
 - **UUID shapes are exact.** `/org/{uuid}/membership`, `/events/{uuid}`, `/events/{uuid}/{uuid}` and
   `/events/{uuid}/series/{uuid}` are the real legacy Stripe-return routes. Extra segments after
   them, or a UUID in any other position, fall through to `/`.

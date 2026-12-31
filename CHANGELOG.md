@@ -14,9 +14,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The organizer reads the note on each ticket of the purchase, in the ticket list.
 - **Pronouns of guests**: people without an account can give their pronouns, if they want, with an RSVP or a ticket purchase. (#1637)
   - The ticket list shows them next to the name of the guest.
+- **Questionnaires for guests**: people without an account can answer the questionnaires of an event, when the organizer turns this on. (letsrevel/revel-backend#2118)
+  - The new setting is in the event editor, the recurring event wizard and the series template.
+  - The event page shows guests a link to the questions.
+  - Guests answer one questionnaire after another and confirm all answers with one email.
+  - The answers go to the organizers only after a click on a button on the page that the email opens.
+  - The browser keeps unfinished answers in the open tab, so that a reload within 24 hours does not lose them.
+  - A personal link in the emails opens a page where guests can delete their answers.
+  - Organizers see when a guest deleted the answers, and the result of the review stays.
+  - If one of the questionnaires has a file question, people still need an account to answer.
+  - On these events, guests confirm an online ticket purchase by email before they pay, unless their invitation link skips the questions.
 
 ### Changed
 - In English, dates show the day before the month and use a 24-hour clock. (#1628)
+- A guest with an invitation link to a private event now gets the login page instead of "not found" on its questionnaire pages, when the event does not take answers from guests. (letsrevel/revel-backend#2118)
 - A ticketed event that already accepts notes now shows the note at checkout. (#1637)
   - On these events, "Buy" always opens the checkout window first.
 - A guest's own name now also fills the first ticket when they buy several tickets, until they type another name there. (#1637)
@@ -50,6 +61,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The profile page now accepts pronouns with up to 100 characters instead of 10. (#1637)
 - On a narrow desktop window, organizers can now scroll the RSVP attendee table to the actions in its last column. (#1637)
 - On a phone, long names in an event's attendee list, long pronouns, and long emails on a questionnaire submission no longer make the page wider than the screen. (#1637)
+- When the request to delete the data of a day member ticket does not reach the server, the page now keeps the ticket and shows the error. (letsrevel/revel-backend#2118)
+- When a guest confirms a ticket by email and a payment is due, the page now continues to the payment. (#1267)
+  - When the order is no longer stored, the page tells the guest to order again.
+- A guest who opens a used confirmation link again now sees "Already confirmed" in every language, and no longer "Confirmation Failed" with a useless "Try Again". (#1267)
+- When a person deselects an option in a questionnaire, answers two or more levels below it are no longer sent, and these questions no longer block the form. (letsrevel/revel-backend#2118)
 
 ## [2.71.0] - 2026-12-30
 

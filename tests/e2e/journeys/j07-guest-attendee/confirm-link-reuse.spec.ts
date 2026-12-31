@@ -48,12 +48,12 @@ test.describe('J7 guest confirm-link reuse @p2', () => {
 			});
 		}).toPass({ timeout: 45_000 });
 
-		// Second visit: the failure page must carry the REAL, localized reason.
+		// Second visit: the page says what happened, and it is not a failure.
 		await page.goto(link);
-		await expect(page.getByRole('heading', { name: 'Confirmation Failed' })).toBeVisible({
+		await expect(page.getByRole('heading', { name: 'Already confirmed' })).toBeVisible({
 			timeout: 15_000
 		});
-		await expect(page.getByText('This action has already been confirmed.').first()).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0);
 		await expect(page.getByText('No data returned from confirmation')).toHaveCount(0);
 	});
 });
