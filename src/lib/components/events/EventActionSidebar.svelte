@@ -26,6 +26,7 @@
 	import EventQuickInfo from './EventQuickInfo.svelte';
 	import ActionButton from './ActionButton.svelte';
 	import EventRSVP from './EventRSVP.svelte';
+	import GuestQuestionnaireCard from './GuestQuestionnaireCard.svelte';
 	import EligibilityStatusDisplay from './EligibilityStatusDisplay.svelte';
 	import { Check, Ticket, CalendarDays, MessageSquare, Ban } from '@lucide/svelte';
 	import LoadError from '$lib/components/common/LoadError.svelte';
@@ -53,6 +54,8 @@
 		onRetryStatus?: () => Promise<void>;
 		onInvitationRequestSuccess?: () => void;
 		onWhitelistRequestSuccess?: () => void;
+		/** Set when a guest can answer the questionnaires of this event. */
+		guestQuestionnaireHref?: string | null;
 		class?: string;
 	}
 
@@ -73,6 +76,7 @@
 		onRetryStatus,
 		onInvitationRequestSuccess,
 		onWhitelistRequestSuccess,
+		guestQuestionnaireHref = null,
 		class: className
 	}: Props = $props();
 
@@ -427,6 +431,11 @@
 					{/if}
 				</div>
 			</div>
+		{/if}
+
+		<!-- Guests answer first, so this comes before the RSVP or ticket action -->
+		{#if guestQuestionnaireHref && !isAuthenticated && !eventHasEnded && event.status !== 'cancelled'}
+			<GuestQuestionnaireCard href={guestQuestionnaireHref} />
 		{/if}
 
 		<!-- Primary Action (if not attending) -->

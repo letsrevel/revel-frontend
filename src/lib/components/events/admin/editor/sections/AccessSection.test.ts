@@ -131,3 +131,39 @@ describe('AccessSection B5b fix link (#1338)', () => {
 		expect(b5b()?.querySelector('a, button')).toBeNull();
 	});
 });
+
+describe('AccessSection guest questionnaires switch', () => {
+	const settingName = /Let guests answer the questionnaires/;
+
+	it('hides the switch while guest attendance is off', () => {
+		renderSection({ formData: { ...openGuest, can_attend_without_login: false } });
+		expect(screen.queryByRole('checkbox', { name: settingName })).toBeNull();
+	});
+
+	it('shows the switch under guest attendance, checked when the event has it', () => {
+		renderSection({ formData: { ...openGuest, accept_guest_questionnaires: true } });
+		expect(screen.getByRole('checkbox', { name: settingName })).toBeChecked();
+	});
+
+	it('saves the switch through onUpdate', async () => {
+		const onUpdate = vi.fn();
+		renderSection({ onUpdate });
+		await fireEvent.click(screen.getByRole('checkbox', { name: settingName }));
+		expect(onUpdate).toHaveBeenCalledWith({ accept_guest_questionnaires: true });
+	});
+
+	it('does not count admission questionnaires once guests may answer them', () => {
+		renderSection({
+			formData: { ...openGuest, accept_guest_questionnaires: true },
+			seriesQuestionnaires: [questionnaire('q-series')]
+		});
+		expect(b5b()).toBeNull();
+	});
+
+	it('still warns for a private event when guests may answer questionnaires', () => {
+		renderSection({
+			formData: { ...openGuest, event_type: 'private', accept_guest_questionnaires: true }
+		});
+		expect(b5b()).not.toBeNull();
+	});
+});

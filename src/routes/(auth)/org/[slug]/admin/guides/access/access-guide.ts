@@ -200,7 +200,11 @@ export function buildAccessGuide({ slug, isOwner, canManageMembers }: GuideViewe
 							})
 						},
 						{ text: m['accessGuide.questionnaires.staff']() },
-						{ text: m['accessGuide.questionnaires.guests']() }
+						{
+							text: m['accessGuide.questionnaires.guests']({
+								setting: m['guestQuestionnaire.settingLabel']()
+							})
+						}
 					]
 				}
 			],

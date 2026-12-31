@@ -34,7 +34,9 @@ Disallow: /org/*/admin/
 Disallow: /join/
 Disallow: /verify
 Disallow: /reset-password
-Disallow: /confirm-action
+Disallow: /events/confirm-action
+Disallow: /events/confirm-questionnaire
+Disallow: /events/delete-answers
 Disallow: /*?viewMode=
 Disallow: /*?page=
 Disallow: /*&page=`;

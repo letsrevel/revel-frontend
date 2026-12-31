@@ -15,6 +15,10 @@ vi.mock('$lib/api', () => ({
 		response: { status: 200 }
 	}))
 }));
+const listGuest = vi.hoisted(() => vi.fn());
+vi.mock('$lib/api/client', () => ({
+	eventpublicguestquestionnaireListGuestQuestionnaires: listGuest
+}));
 vi.mock('$lib/server/logger', () => ({
 	log: { warning: vi.fn(), error: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
@@ -487,5 +491,34 @@ describe('event [id] loader: my status (#1622)', () => {
 	it('makes no request for a guest', async () => {
 		expect(await run(false)).toMatchObject({ userStatus: null, userStatusFailed: false });
 		expect(getStatus).not.toHaveBeenCalled();
+	});
+});
+
+// The confirmation page links here when a guest must answer the questions first (#2118).
+describe('event [id] loader: questionnaires for guests', () => {
+	const ON = { ...EVENT, can_attend_without_login: true, accept_guest_questionnaires: true };
+	const idFrom = async (options: Parameters<typeof loadEvent>[0] = {}): Promise<unknown> =>
+		((await load(loadEvent(options))) as { guestQuestionnaireId: unknown }).guestQuestionnaireId;
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		getEvent.mockResolvedValue(ok(ON) as never);
+		listResources.mockResolvedValue(ok({ results: [] }) as never);
+		listTiers.mockResolvedValue(ok([]) as never);
+		listGuest.mockResolvedValue(ok({ open: true, questionnaires: [{ id: 'q-1', name: 'Q' }] }));
+	});
+
+	it('gives a guest the first questionnaire', async () => {
+		expect(await idFrom()).toBe('q-1');
+	});
+
+	it.each([
+		['the switch is off', { ...ON, accept_guest_questionnaires: false }, {}],
+		['the event needs a login', { ...ON, can_attend_without_login: false }, {}],
+		['the visitor is signed in', ON, { signedIn: true }]
+	])('asks for no list when %s', async (_name, event, options) => {
+		getEvent.mockResolvedValue(ok(event) as never);
+		expect(await idFrom(options)).toBeNull();
+		expect(listGuest).not.toHaveBeenCalled();
 	});
 });

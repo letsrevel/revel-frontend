@@ -35,6 +35,7 @@
 		};
 		const guest = {
 			can_attend_without_login: flags.can_attend_without_login,
+			accept_guest_questionnaires: flags.accept_guest_questionnaires,
 			requires_full_profile: flags.requires_full_profile,
 			event_type: eventType
 		};

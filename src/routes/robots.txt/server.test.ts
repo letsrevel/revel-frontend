@@ -42,6 +42,15 @@ describe('GET /robots.txt', () => {
 		}
 	});
 
+	it('disallows the pages of guest email links, also on a tenant host', async () => {
+		for (const tenant of [null, { id: 't1', slug: 'acme', name: 'Acme' }]) {
+			const star = groupFor(await fetchRobots(tenant), '*');
+			expect(star).toContain('Disallow: /events/confirm-action\n');
+			expect(star).toContain('Disallow: /events/confirm-questionnaire\n');
+			expect(star).toContain('Disallow: /events/delete-answers\n');
+		}
+	});
+
 	it('has no per-bot Allow groups that would exempt search bots from the disallows', async () => {
 		const body = await fetchRobots();
 		// Googlebot/Bingbot groups with a bare `Allow: /` previously replaced the
@@ -78,7 +87,15 @@ describe('GET /robots.txt', () => {
 
 	it('leaves organizer content open to search engines and AI search agents', async () => {
 		const body = await fetchRobots();
-		expect(groupFor(body, '*')).not.toContain('Disallow: /events');
+		// Only the single token pages under /events are closed.
+		const eventRules = groupFor(body, '*')
+			?.split('\n')
+			.filter((line) => line.startsWith('Disallow: /events'));
+		expect(eventRules).toEqual([
+			'Disallow: /events/confirm-action',
+			'Disallow: /events/confirm-questionnaire',
+			'Disallow: /events/delete-answers'
+		]);
 		for (const agent of ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'PerplexityBot']) {
 			expect(groupFor(body, agent)).toBeUndefined();
 		}

@@ -438,6 +438,21 @@ describe('join event page, "Not now" link', () => {
 		['/events/test-org/test-event?a=1&et=', '/events/test-org/test-event?a=1&et=token-1'],
 		['/events/test-org/test-event?et&a=1', '/events/test-org/test-event?a=1&et=token-1'],
 		['/events/test-org/test-event?', '/events/test-org/test-event?et=token-1'],
+		// Back to a questionnaire of this event, with its own way back.
+		[
+			'/events/test-org/test-event/questionnaire/q-1?returnUrl=%2Fpass',
+			'/events/test-org/test-event/questionnaire/q-1?returnUrl=%2Fpass&et=token-1'
+		],
+		['/events/other-org/party/questionnaire/q-1', '/events/other-org/party/questionnaire/q-1'],
+		// Dot segments could leave the event.
+		...[
+			'/events/test-org/test-event/questionnaire/../../../other-org/party',
+			'/events/test-org/test-event/questionnaire/%2e%2e/%2e%2e/other',
+			'/events/test-org/test-event/questionnaire/..',
+			'/events/test-org/test-event/questionnaire/%2E%2E',
+			'/events/test-org/test-event/questionnaire/q-1/more',
+			'/events/test-org/test-event/questionnaire/'
+		].map((path) => [path, path]),
 		// Another event, a longer path or another org never receive the token.
 		['/events/other-org/party', '/events/other-org/party'],
 		['/events/test-org/other-event?x=1', '/events/test-org/other-event?x=1'],

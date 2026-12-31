@@ -9,6 +9,8 @@ import type {
 	ErrorDetail,
 	GuestActionErrorCode,
 	GuestActionErrorSchema,
+	GuestQuestionnaireErrorCode,
+	GuestQuestionnaireErrorSchema,
 	LinkTokenErrorCode,
 	RequestValidationErrorItem,
 	ResponseMessage,
@@ -86,12 +88,14 @@ export function isErrorDetail(value: unknown): value is ErrorDetail {
  */
 const GUEST_ACTION_ERROR_CODES: readonly GuestActionErrorCode[] = [
 	'guest_account_exists',
-	'guest_cart_too_large'
+	'guest_cart_too_large',
+	'guest_cart_expired'
 ];
 
 /**
  * Is this one of the guest-flow 400s that carry a machine-readable `code`
- * (backend #952 — `guest_account_exists` / `guest_cart_too_large`)?
+ * (backend #952 — `guest_account_exists` / `guest_cart_too_large`; #2118 —
+ * `guest_cart_expired`)?
  *
  * Keyed strictly on `code`: the sibling `detail` is translated and must never
  * be matched on. A code this client does not know yet returns `false` on
@@ -106,6 +110,26 @@ export function isGuestActionError(value: unknown): value is GuestActionErrorSch
 		// Widen the known-codes list to compare against an unknown value — the
 		// value itself is never asserted (this module's no-casts rule).
 		(GUEST_ACTION_ERROR_CODES as readonly unknown[]).includes(body.code)
+	);
+}
+
+const GUEST_QUESTIONNAIRE_ERROR_CODES: readonly GuestQuestionnaireErrorCode[] = [
+	'guest_questionnaires_closed',
+	'guest_questionnaires_deadline_passed',
+	'guest_questionnaires_expired',
+	'guest_questionnaire_refused'
+];
+
+/**
+ * Is this a refusal of the answers of a guest (backend #2118)? Keyed on `code`
+ * only, like `isGuestActionError`: `detail` is translated.
+ */
+export function isGuestQuestionnaireError(value: unknown): value is GuestQuestionnaireErrorSchema {
+	const body = asRecord(value);
+	return (
+		body !== null &&
+		nonEmptyString(body.detail) &&
+		(GUEST_QUESTIONNAIRE_ERROR_CODES as readonly unknown[]).includes(body.code)
 	);
 }
 

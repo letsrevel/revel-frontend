@@ -6,6 +6,12 @@ import { safeReturnUrl } from '$lib/utils/safe-redirect';
 export const PENDING_ORG_TOKEN_COOKIE = 'pending_org_token';
 export const PENDING_EVENT_TOKEN_COOKIE = 'pending_event_token';
 
+/** The event invitation token of a request: the link first, then the cookie the hooks captured. */
+export function eventTokenFrom(url: URL, cookies: Pick<Cookies, 'get'>): string | null {
+	// `||`, not `??`: a bare `?et=` must not hide the cookie.
+	return url.searchParams.get('et') || cookies.get(PENDING_EVENT_TOKEN_COOKIE) || null;
+}
+
 /**
  * Where a freshly signed-in user goes when an invitation link is pending.
  *

@@ -69,6 +69,8 @@ describe('tenantRouteDecision', () => {
 		'/events/acme/summer-party/questionnaire/abc',
 		'/events/acme/series/regulars',
 		'/events/confirm-action',
+		'/events/confirm-questionnaire',
+		'/events/delete-answers',
 		`/events/${UUID_A}`,
 		`/events/${UUID_A}/${UUID_B}`,
 		`/events/${UUID_A}/series/${UUID_B}`,
@@ -128,6 +130,15 @@ describe('tenantRouteDecision', () => {
 		(path) => {
 			expect(ruleForSegment(path.slice(1))).toBeUndefined();
 			expect(decide(path)).toEqual(HOME);
+		}
+	);
+
+	it.each(['/events/confirm-questionnaire', '/events/delete-answers'])(
+		'allows %s exactly, and nothing below it',
+		(path) => {
+			expect(decide(path, '?token=t')).toEqual(ALLOW);
+			expect(decide(`${path}/extra`)).toEqual(HOME);
+			expect(decide(`${path}x`)).toEqual(HOME);
 		}
 	);
 

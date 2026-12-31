@@ -5,6 +5,7 @@ import {
 	extractValidationErrors,
 	isErrorDetail,
 	isGuestActionError,
+	isGuestQuestionnaireError,
 	isCheckInWindowError,
 	emailChangeErrorCode,
 	linkTokenErrorCode,
@@ -67,7 +68,7 @@ describe('isRequestValidationError', () => {
 });
 
 describe('isGuestActionError', () => {
-	it('accepts both known guest-action codes with a readable detail', () => {
+	it('accepts the known guest-action codes with a readable detail', () => {
 		expect(
 			isGuestActionError({
 				detail: 'An account with this email already exists. Please log in.',
@@ -80,6 +81,9 @@ describe('isGuestActionError', () => {
 				code: 'guest_cart_too_large'
 			})
 		).toBe(true);
+		expect(isGuestActionError({ detail: 'Please order again.', code: 'guest_cart_expired' })).toBe(
+			true
+		);
 	});
 
 	it('rejects a code the client does not know (forward-compat: degrade to the verbatim detail)', () => {
@@ -307,5 +311,26 @@ describe('isCheckInWindowError', () => {
 		);
 		expect(isCheckInWindowError(null)).toBe(false);
 		expect(isCheckInWindowError('check_in_closed')).toBe(false);
+	});
+});
+
+describe('isGuestQuestionnaireError', () => {
+	it.each([
+		'guest_questionnaires_closed',
+		'guest_questionnaires_deadline_passed',
+		'guest_questionnaires_expired',
+		'guest_questionnaire_refused'
+	])('accepts %s', (code) => {
+		expect(isGuestQuestionnaireError({ detail: 'No.', code })).toBe(true);
+	});
+
+	it.each([
+		{ detail: 'No.', code: 'guest_account_exists' },
+		{ detail: 'No.', code: 'something_new' },
+		{ detail: 'No.' },
+		{ code: 'guest_questionnaires_closed' },
+		null
+	])('rejects %j', (body) => {
+		expect(isGuestQuestionnaireError(body)).toBe(false);
 	});
 });

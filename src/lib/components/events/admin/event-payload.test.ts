@@ -99,6 +99,23 @@ describe('buildEventCreateData', () => {
 });
 
 describe('buildRecurringTemplateCreateData', () => {
+	it('sends accept_guest_questionnaires as false when guest attendance is off', () => {
+		const formData: EventFormPayloadData = {
+			can_attend_without_login: false,
+			accept_guest_questionnaires: true
+		};
+
+		const payload = buildRecurringTemplateCreateData(formData, NAME, START_ISO, CITY_ID);
+
+		expect(payload.accept_guest_questionnaires).toBe(false);
+	});
+
+	it('sends accept_guest_questionnaires as explicit false when unset', () => {
+		const payload = buildRecurringTemplateCreateData({}, NAME, START_ISO, CITY_ID);
+
+		expect(payload.accept_guest_questionnaires).toBe(false);
+	});
+
 	it('includes accept_rsvp_notes when the organizer enabled it', () => {
 		const formData: EventFormPayloadData = { accept_rsvp_notes: true };
 
@@ -145,6 +162,7 @@ describe('buildRecurringTemplateCreateData', () => {
 			accept_invitation_requests: true,
 			accept_rsvp_notes: true,
 			can_attend_without_login: true,
+			accept_guest_questionnaires: true,
 			require_ticket_names: false,
 			requires_full_profile: true,
 			venue_id: 'venue-1',
@@ -175,6 +193,7 @@ describe('buildRecurringTemplateCreateData', () => {
 			accept_rsvp_notes: true,
 			apply_before: null,
 			can_attend_without_login: true,
+			accept_guest_questionnaires: true,
 			require_ticket_names: false,
 			requires_full_profile: true,
 			is_virtual: false,
@@ -313,6 +332,31 @@ describe('place-of-supply write semantics (is_virtual / vat_country_code)', () =
 });
 
 // #1410. An explicit `null` is "no limit"; the editor must not turn it back into 1.
+describe('buildEditorUpdateData accept_guest_questionnaires', () => {
+	const base: EventFormPayloadData = { name: NAME, start: '2026-08-01T18:00', city_id: CITY_ID };
+
+	it('sends the switch as false when guest attendance is off', () => {
+		const payload = buildEditorUpdateData(
+			{ ...base, can_attend_without_login: false, accept_guest_questionnaires: true },
+			START_ISO
+		);
+		expect(payload.accept_guest_questionnaires).toBe(false);
+	});
+
+	it('sends the saved switch when guest attendance is on', () => {
+		const payload = buildEditorUpdateData(
+			{ ...base, can_attend_without_login: true, accept_guest_questionnaires: true },
+			START_ISO
+		);
+		expect(payload.accept_guest_questionnaires).toBe(true);
+	});
+
+	it('sends false when the switch was never set', () => {
+		const payload = buildEditorUpdateData({ ...base, can_attend_without_login: true }, START_ISO);
+		expect(payload.accept_guest_questionnaires).toBe(false);
+	});
+});
+
 describe('buildEditorUpdateData max_tickets_per_user', () => {
 	const base: EventFormPayloadData = { name: NAME, start: '2026-08-01T18:00', city_id: CITY_ID };
 

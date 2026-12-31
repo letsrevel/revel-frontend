@@ -50,6 +50,8 @@
 		eventToken: string | null | undefined;
 		/** Cloudflare Turnstile site key (null/omitted = bot protection off). */
 		turnstileSiteKey?: string | null;
+		/** Forwarded to GuestRsvpDialog. */
+		questionnaireHref?: string | null;
 		showMyTicketModal: boolean;
 		showGuestRsvpDialog: boolean;
 		showVenueOverview: boolean;
@@ -73,6 +75,7 @@
 		onGuestAttendanceSuccess,
 		eventToken,
 		turnstileSiteKey = null,
+		questionnaireHref = null,
 		showMyTicketModal = $bindable(),
 		showGuestRsvpDialog = $bindable(),
 		showVenueOverview = $bindable()
@@ -113,6 +116,7 @@
 		eventId={event.id}
 		{eventToken}
 		{turnstileSiteKey}
+		{questionnaireHref}
 		acceptsNotes={event.accept_rsvp_notes}
 		allowYes={acceptsNewYes(event)}
 		checkboxes={event.checkboxes}

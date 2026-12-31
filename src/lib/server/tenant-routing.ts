@@ -27,8 +27,9 @@ export type TenantRouteDecision =
  * - `open`      any subpath is allowed on a tenant host
  * - `org`       `/org/{tenant}/…` (never `/admin`); legacy `/org/{uuid}/membership`
  * - `events`    bare `/events` (the tenant's own list; its loader forces the
- *               organization filter), `/events/{tenant}/…`, `/events/confirm-action`,
- *               and the exact legacy UUID route shapes (see {@link tenantRouteDecision})
+ *               organization filter), `/events/{tenant}/…`, the email link pages in
+ *               {@link EVENT_LINK_PAGES}, and the exact legacy UUID route shapes
+ *               (see {@link tenantRouteDecision})
  * - `account`   open, except the platform/OAuth settings pages in
  *               {@link PLATFORM_ACCOUNT_PAGES}, which go to the platform origin
  * - `embed`     `/embed/{tenant}…`
@@ -47,6 +48,16 @@ export const PLATFORM_ACCOUNT_PAGES: readonly string[] = [
 	'developer-apps',
 	'connected-apps',
 	'ownership-transfers'
+];
+
+/**
+ * `/events/*` pages that open from an email link. The email can use the
+ * organization's own domain. Exact paths only: nothing below them.
+ */
+const EVENT_LINK_PAGES: readonly string[] = [
+	'confirm-action',
+	'confirm-questionnaire',
+	'delete-answers'
 ];
 
 const LOCALIZED_LANDING_PREFIXES = ['de', 'es', 'fr', 'it', 'pt'] as const;
@@ -217,7 +228,7 @@ export function tenantRouteDecision(input: TenantRouteInput): TenantRouteDecisio
 		case 'events':
 			// Bare /events is the tenant's own event list: its loader forces the organization filter.
 			if (second === undefined) return ALLOW;
-			if (second === 'confirm-action' && third === undefined) return ALLOW;
+			if (third === undefined && EVENT_LINK_PAGES.includes(second)) return ALLOW;
 			if (second === tenant) return ALLOW;
 			// Legacy UUID routes redirect to slug URLs, which are re-checked (events/[id]
 			// renders on the platform but 303s to its slug URL on a tenant host). Only the

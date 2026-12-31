@@ -12,6 +12,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 const toastInfo = vi.hoisted(() => vi.fn());
 vi.mock('svelte-sonner', () => ({ toast: { info: toastInfo, success: vi.fn(), error: vi.fn() } }));
 import CheckoutSheet from './CheckoutSheet.svelte';
+import { GuestAccountRequiredError } from '../events/guest-cart-checkout-controller.svelte';
 import { EventCart } from './cart.svelte';
 import { CartSeatHoldRegistry } from './cart-seat-registry.svelte';
 import { GuestIdentity } from './guest-identity.svelte';
@@ -543,5 +544,34 @@ describe('CheckoutSheet guest pronouns', () => {
 		expect(
 			screen.queryByRole('combobox', { name: m['guest_attendance.pronouns_label']() })
 		).toBeNull();
+	});
+});
+
+describe('CheckoutSheet: questionnaire link of a refusal', () => {
+	it('gives the link to the error alert', () => {
+		const cart = makeCart(1);
+		render(CheckoutSheet, {
+			props: {
+				open: true,
+				cart,
+				eventId: EVENT_ID,
+				requireTicketNames: false,
+				isAuthenticated: false,
+				authToken: null,
+				organizationSlug: 'acme',
+				isProcessing: false,
+				purchaseError: new GuestAccountRequiredError('refused', {
+					nextStep: 'complete_questionnaire'
+				}),
+				questionnaireHref: '/events/o/e/questionnaire/q1',
+				onConfirm: vi.fn().mockResolvedValue(undefined),
+				registry: new CartSeatHoldRegistry()
+			}
+		});
+
+		expect(screen.getByRole('link', { name: m['guestQuestionnaire.cardCta']() })).toHaveAttribute(
+			'href',
+			'/events/o/e/questionnaire/q1'
+		);
 	});
 });

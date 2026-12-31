@@ -11,6 +11,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
+	import { cn } from '$lib/utils/cn';
 	import PronounsField from '$lib/components/common/PronounsField.svelte';
 	import { PRONOUNS_MAX_LENGTH } from '$lib/schemas/pronouns';
 	import type { GuestIdentity } from './guest-identity.svelte';
@@ -22,9 +23,20 @@
 		isProcessing: boolean;
 		/** Prefixes every input/label id so this can't collide with another instance. */
 		idPrefix: string;
+		/** A field that the parent reports as wrong. */
+		invalidField?: 'email' | 'firstName' | 'lastName' | null;
+		/** The id of the parent's error text, which describes the wrong field. */
+		errorId?: string;
 	}
 
-	const { identity, requireTicketNames, isProcessing, idPrefix }: Props = $props();
+	const {
+		identity,
+		requireTicketNames,
+		isProcessing,
+		idPrefix,
+		invalidField = null,
+		errorId
+	}: Props = $props();
 </script>
 
 <div class="space-y-4">
@@ -34,9 +46,13 @@
 			id="{idPrefix}-email"
 			type="email"
 			bind:value={identity.email}
+			aria-invalid={invalidField === 'email' ? true : undefined}
 			placeholder={m['guest_attendance.email_placeholder']()}
 			disabled={isProcessing}
-			aria-describedby="{idPrefix}-email-hint"
+			aria-describedby={invalidField === 'email' && errorId
+				? `${idPrefix}-email-hint ${errorId}`
+				: `${idPrefix}-email-hint`}
+			class={cn(invalidField === 'email' && 'border-destructive')}
 			autocomplete="email"
 			required
 		/>
@@ -53,6 +69,9 @@
 					id="{idPrefix}-first-name"
 					type="text"
 					bind:value={identity.firstName}
+					aria-invalid={invalidField === 'firstName' ? true : undefined}
+					aria-describedby={invalidField === 'firstName' ? errorId : undefined}
+					class={cn(invalidField === 'firstName' && 'border-destructive')}
 					placeholder={m['guest_attendance.first_name_placeholder']()}
 					disabled={isProcessing}
 					autocomplete="given-name"
@@ -66,6 +85,9 @@
 					id="{idPrefix}-last-name"
 					type="text"
 					bind:value={identity.lastName}
+					aria-invalid={invalidField === 'lastName' ? true : undefined}
+					aria-describedby={invalidField === 'lastName' ? errorId : undefined}
+					class={cn(invalidField === 'lastName' && 'border-destructive')}
 					placeholder={m['guest_attendance.last_name_placeholder']()}
 					disabled={isProcessing}
 					autocomplete="family-name"

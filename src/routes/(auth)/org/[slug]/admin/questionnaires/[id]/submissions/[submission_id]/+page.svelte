@@ -211,7 +211,10 @@
 			{:else}
 				<!-- Auto-Evaluation Recommendation -->
 				{#if data.submission.evaluation}
-					<AutoEvalRecommendation evaluation={data.submission.evaluation} />
+					<AutoEvalRecommendation
+						evaluation={data.submission.evaluation}
+						readonly={data.submission.answers_deleted}
+					/>
 				{/if}
 			{/if}
 
@@ -220,10 +223,17 @@
 				<h2 class="mb-4 text-2xl font-bold">
 					{m['questionnaireSubmissionDetailPage.responsesTitle']()}
 				</h2>
-				<QuestionAnswerDisplay answers={data.submission.answers} />
+				{#if data.submission.answers_deleted}
+					<p class="rounded-lg border bg-muted p-4 text-sm">
+						{m['guestQuestionnaire.staffAnswersDeleted']()}
+					</p>
+				{:else}
+					<QuestionAnswerDisplay answers={data.submission.answers} />
+				{/if}
 			</div>
 
-			{#if data.requiresEvaluation}
+			<!-- The verdict stays without the answers, and the API refuses a new one. -->
+			{#if data.requiresEvaluation && !data.submission.answers_deleted}
 				<!-- Evaluation Form -->
 				<div>
 					<h2 class="mb-4 text-2xl font-bold">
@@ -389,7 +399,7 @@
 					{m['questionnaireSubmissionDetailPage.questionnaireTitle']()}
 				</h3>
 				<div class="space-y-2">
-					<p class="font-medium">{data.submission.questionnaire.name}</p>
+					<p class="font-medium [overflow-wrap:anywhere]">{data.submission.questionnaire.name}</p>
 					<div class="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
 						<span>
 							{data.submission.answers.length === 1

@@ -55,13 +55,15 @@ interface Setup {
 	acceptsNotes?: boolean;
 	eventBoxes?: CheckboxSchema[];
 	requireTicketNames?: boolean;
+	paymentMethod?: TierSchemaWithId['payment_method'];
 }
 
 function renderHarness({
 	isAuthenticated = true,
 	acceptsNotes = true,
 	eventBoxes = [],
-	requireTicketNames = false
+	requireTicketNames = false,
+	paymentMethod = 'online'
 }: Setup): HarnessApi {
 	auth.isAuthenticated = isAuthenticated;
 	const client = new QueryClient({
@@ -77,7 +79,7 @@ function renderHarness({
 				acceptsNotes,
 				eventBoxes,
 				requireTicketNames,
-				tiers: [{ ...tier }],
+				tiers: [{ ...tier, payment_method: paymentMethod }],
 				onReady: (ready: HarnessApi) => (api = ready)
 			}
 		}
@@ -333,4 +335,27 @@ describe('sign-in in the page', () => {
 		expect(api.cart.note).toBe('');
 		expect(api.flow.guestIdentity.pronouns).toBe('');
 	});
+});
+
+describe('a guest cart that waits for a click on the emailed link (#2118)', () => {
+	it.each([
+		['online', true, m['cartSheet.payNow']],
+		['offline', false, m['cartSheet.reserve']]
+	] as const)(
+		'knows for an %s tier if the link leads to a payment',
+		async (paymentMethod, paid, label) => {
+			sdk.eventpublicguestGuestMultiTierCheckout.mockResolvedValue({
+				data: { message: 'Check your email', tickets: [], requires_payment: false },
+				response: { ok: true, status: 200 }
+			});
+			const user = userEvent.setup();
+			const api = await openSheet({ isAuthenticated: false, paymentMethod });
+			await user.click(screen.getByRole('button', { name: label() }));
+
+			await waitFor(() => expect(api.flow.guestEmailConfirmation).not.toBeNull());
+			expect(api.flow.guestEmailConfirmation).toMatchObject({ email: 'guest@example.com', paid });
+			// The cart is empty by now, so the value was read before.
+			expect(api.cart.isEmpty).toBe(true);
+		}
+	);
 });

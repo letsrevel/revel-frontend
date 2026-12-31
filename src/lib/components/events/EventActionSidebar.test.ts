@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/svelte';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { userEvent } from '@testing-library/user-event';
 import { QueryClient } from '@tanstack/svelte-query';
 import EventActionSidebar from './EventActionSidebar.svelte';
@@ -11,6 +11,7 @@ import type {
 	EventUserEligibility
 } from '$lib/api/generated/types.gen';
 import type { TierSchemaWithId } from '$lib/types/tickets';
+import * as m from '$lib/paraglide/messages.js';
 
 // Mock event helper
 function createMockEvent(overrides: Partial<EventDetailSchema> = {}): EventDetailSchema {
@@ -445,5 +446,41 @@ describe('EventActionSidebar', () => {
 			await user.tab();
 			expect(button).toHaveFocus();
 		});
+	});
+});
+
+describe('EventActionSidebar: card for guests with questionnaires', () => {
+	const href = '/events/test-org/test-event/questionnaire/q1';
+	const cta = () => screen.queryByRole('link', { name: m['guestQuestionnaire.cardCta']() });
+	const show = (props: Record<string, unknown> = {}, event: Partial<EventDetailSchema> = {}) =>
+		renderSidebar({
+			event: createMockEvent({ can_attend_without_login: true, ...event }),
+			userStatus: null,
+			isAuthenticated: false,
+			canAttendWithoutLogin: true,
+			guestQuestionnaireHref: href,
+			...props
+		});
+
+	it.each([false, true])(
+		'shows the card above the action for a guest (ticketed: %s)',
+		(requires_ticket) => {
+			show({ onGuestRsvpClick: vi.fn() }, { requires_ticket });
+			const action = screen.getByRole('button', {
+				name: requires_ticket ? m['actionButton.getTickets']() : m['guest_attendance.submit_rsvp']()
+			});
+			expect(cta()).toHaveAttribute('href', href);
+			expect(cta()?.compareDocumentPosition(action)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+		}
+	);
+
+	it.each([
+		['the page has no questionnaire', { guestQuestionnaireHref: null }, {}],
+		['the visitor is signed in', { isAuthenticated: true }, {}],
+		['the event has ended', {}, { end: '2020-01-01T00:00:00Z' }],
+		['the event is cancelled', {}, { status: 'cancelled' as const }]
+	])('shows no card when %s', (_name, props, event) => {
+		show(props, event);
+		expect(cta()).toBeNull();
 	});
 });

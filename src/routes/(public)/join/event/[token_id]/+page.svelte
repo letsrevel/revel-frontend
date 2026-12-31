@@ -38,8 +38,8 @@
 	const notNowHref = $derived(safeReturnUrl(appPage.url.searchParams.get('returnUrl'), '') || null);
 
 	// On the live invitation, "Not now" keeps the token for the event page, so a
-	// private event stays visible. Only for this invitation's own event page
-	// (exact path): the token must never travel to another event (or to another
+	// private event stays visible. Only for this invitation's own event page (exact
+	// path) and its questionnaires: the token must never travel to another event (or to another
 	// organization's host).
 	// Edits the query string only: the path is never re-parsed (`/.//host`
 	// would turn into `//host`).
@@ -55,7 +55,11 @@
 		const hash = hashAt === -1 ? '' : back.slice(hashAt);
 		const queryAt = beforeHash.indexOf('?');
 		const path = queryAt === -1 ? beforeHash : beforeHash.slice(0, queryAt);
-		if (path !== ownEventPath) return back;
+		// One plain id: `..` or `%2e%2e` in a longer path could lead to another event.
+		const questionnaires = `${ownEventPath}/questionnaire/`;
+		const ownQuestionnaire =
+			path.startsWith(questionnaires) && /^[\w-]+$/.test(path.slice(questionnaires.length));
+		if (path !== ownEventPath && !ownQuestionnaire) return back;
 		const query = queryAt === -1 ? '' : beforeHash.slice(queryAt + 1);
 		const pairs = query.split('&').filter((pair) => pair !== '');
 		if (pairs.some((pair) => pair.startsWith('et=') && pair.length > 3)) return back;

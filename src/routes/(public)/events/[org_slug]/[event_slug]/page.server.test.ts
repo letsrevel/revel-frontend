@@ -4,6 +4,7 @@ const getBySlugs = vi.hoisted(() => vi.fn());
 const myPermissions = vi.hoisted(() => vi.fn());
 const listTiers = vi.hoisted(() => vi.fn());
 const getStatus = vi.hoisted(() => vi.fn());
+const listGuest = vi.hoisted(() => vi.fn());
 vi.mock('$lib/api', () => ({
 	eventpublicdetailsGetEventBySlugs: getBySlugs,
 	eventpublicattendanceGetMyEventStatus: getStatus,
@@ -13,6 +14,9 @@ vi.mock('$lib/api', () => ({
 	eventpublicticketsListTiers: listTiers,
 	eventpublicdiscoveryGetEventTokenDetails: vi.fn(),
 	userpreferencesGetGeneralPreferences: vi.fn()
+}));
+vi.mock('$lib/api/client', () => ({
+	eventpublicguestquestionnaireListGuestQuestionnaires: listGuest
 }));
 vi.mock('$lib/server/logger', () => ({
 	log: { warning: vi.fn(), error: vi.fn(), debug: vi.fn(), info: vi.fn() }
@@ -359,5 +363,82 @@ describe('public event loader: my status (#1622)', () => {
 	it('makes no request for a guest', async () => {
 		expect(await run(false)).toMatchObject({ userStatus: null, userStatusFailed: false });
 		expect(getStatus).not.toHaveBeenCalled();
+	});
+});
+
+describe('public event loader: questionnaires for guests', () => {
+	const ok = new Response(null, { status: 200 });
+
+	function eventWith(extra: Record<string, unknown>) {
+		getBySlugs.mockResolvedValue({
+			data: {
+				id: 'ev',
+				organization: { id: 'org' },
+				can_attend_without_login: true,
+				accept_guest_questionnaires: true,
+				...extra
+			},
+			response: ok
+		});
+	}
+
+	async function guestId(user: object | null = null, et = '') {
+		const result = await load({
+			params: { org_slug: 'o', event_slug: 'e' },
+			locals: { user, tenant: null },
+			fetch: vi.fn(),
+			url: new URL(`https://x.example/events/o/e${et}`),
+			request: new Request('https://x.example/events/o/e'),
+			setHeaders: vi.fn(),
+			cookies: { get: () => undefined }
+		} as unknown as Parameters<typeof load>[0]);
+		return (result as { guestQuestionnaireId: string | null }).guestQuestionnaireId;
+	}
+
+	beforeEach(() => {
+		getBySlugs.mockReset();
+		listGuest.mockReset();
+		listGuest.mockResolvedValue({
+			data: { open: true, questionnaires: [{ id: 'q1' }, { id: 'q2' }] },
+			response: ok
+		});
+		eventWith({});
+	});
+
+	it('gives the first questionnaire of an open list, asked with the invitation token', async () => {
+		expect(await guestId(null, '?et=tok')).toBe('q1');
+		expect(listGuest).toHaveBeenCalledWith({
+			fetch: expect.anything(),
+			path: { event_id: 'ev' },
+			headers: { 'X-Event-Token': 'tok' }
+		});
+	});
+
+	it.each([
+		['attending without login is off', { can_attend_without_login: false }],
+		['the switch is off', { accept_guest_questionnaires: false }]
+	])('sends no request when %s', async (_name, extra) => {
+		eventWith(extra);
+		expect(await guestId()).toBeNull();
+		expect(listGuest).not.toHaveBeenCalled();
+	});
+
+	it('sends no request for a signed-in person', async () => {
+		expect(await guestId({ accessToken: 'jwt' })).toBeNull();
+		expect(listGuest).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['closed', { data: { open: false, questionnaires: [{ id: 'q1' }] }, response: ok }],
+		['empty', { data: { open: true, questionnaires: [] }, response: ok }],
+		['refused', { error: { detail: 'no' }, response: new Response(null, { status: 500 }) }]
+	])('gives null when the list is %s', async (_name, answer) => {
+		listGuest.mockResolvedValue(answer);
+		expect(await guestId()).toBeNull();
+	});
+
+	it('keeps the page when the request throws', async () => {
+		listGuest.mockRejectedValue(new Error('network'));
+		expect(await guestId()).toBeNull();
 	});
 });

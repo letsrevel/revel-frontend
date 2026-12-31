@@ -39,6 +39,11 @@
 		 * handler the button is omitted.
 		 */
 		onChooseAnotherTier?: () => void;
+		/**
+		 * Where a guest answers the questionnaires of the event. A
+		 * `complete_questionnaire` refusal then has a way out without an account.
+		 */
+		questionnaireHref?: string | null;
 	}
 
 	const {
@@ -47,7 +52,8 @@
 		tiers,
 		organizationSlug = null,
 		onSplitPurchase,
-		onChooseAnotherTier
+		onChooseAnotherTier,
+		questionnaireHref = null
 	}: Props = $props();
 
 	const message = $derived(
@@ -84,7 +90,7 @@
 	// plain membership request grants no tier and would dead-end, which is why the
 	// backend refuses to send this case down the become_member path at all.
 
-	// A guest's next required step (e.g. become_member, complete_questionnaire)
+	// A guest's next required step (e.g. become_member)
 	// has no guest-compatible path (#853 PR 4 — `guest-cart-checkout-controller`'s
 	// error mapping). Ported from the legacy `GuestTicketErrorAlert`'s
 	// `requiresAccount` branch: extended here rather than kept as a separate
@@ -92,6 +98,12 @@
 	// and cart) already renders errors through — a guest wrapper would just
 	// re-implement the same message/Alert plumbing around it.
 	const requiresAccount = $derived(error instanceof GuestAccountRequiredError);
+
+	const answerHref = $derived(
+		error instanceof GuestAccountRequiredError && error.nextStep === 'complete_questionnaire'
+			? questionnaireHref
+			: null
+	);
 
 	// guest_cart_too_large (backend #952, issue #912): the emailed confirmation
 	// link cannot carry a cart this big. Not a dead end — log in (authenticated
@@ -146,6 +158,16 @@
 				>
 					{m['eligibility.actionButton.choose_another_tier']()}
 				</Button>
+			{/if}
+			{#if answerHref}
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- the href comes from resolve() -->
+				<a
+					href={answerHref}
+					class="mt-1 flex min-h-11 items-center text-sm font-bold underline underline-offset-4 hover:no-underline"
+				>
+					{m['guestQuestionnaire.cardCta']()}
+				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/if}
 			{#if requiresAccount}
 				<p class="mt-2">

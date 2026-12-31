@@ -54,6 +54,8 @@
 		onCheckboxesReloaded?: (boxes: CheckboxSchema[]) => void;
 		onClose: () => void;
 		onSuccess?: () => void;
+		/** Where a guest answers the questionnaires of the event, when the page has one. */
+		questionnaireHref?: string | null;
 	}
 
 	let {
@@ -66,7 +68,8 @@
 		checkboxes = [],
 		onCheckboxesReloaded,
 		onClose,
-		onSuccess
+		onSuccess,
+		questionnaireHref = null
 	}: Props = $props();
 
 	// Form state
@@ -99,6 +102,7 @@
 	let showSuccess = $state(false);
 	let errorMessage = $state<string | null>(null);
 	let requiresAccount = $state(false);
+	let needsQuestionnaire = $state(false);
 
 	// Validation errors (field-specific)
 	let fieldErrors = $state<Partial<Record<keyof GuestRsvpData, string>>>({});
@@ -121,6 +125,7 @@
 			errorMessage = null;
 			showSuccess = false;
 			requiresAccount = false;
+			needsQuestionnaire = false;
 			turnstileToken = '';
 			boxAnswers.reset();
 		}
@@ -187,6 +192,7 @@
 		// A fresh attempt (possibly with a corrected email) must not inherit the
 		// previous refusal's account affordance — only this response decides it.
 		requiresAccount = false;
+		needsQuestionnaire = false;
 
 		try {
 			const response = await eventpublicguestGuestRsvp({
@@ -240,6 +246,7 @@
 				// Check for eligibility response with next_step
 				if (typeof nextStep === 'string' && !GUEST_COMPATIBLE_STEPS.has(nextStep)) {
 					requiresAccount = true;
+					needsQuestionnaire = nextStep === 'complete_questionnaire';
 				}
 
 				const errorDetail =
@@ -514,6 +521,16 @@
 							<AlertCircle class="h-4 w-4" />
 							<AlertDescription>
 								{errorMessage}
+								{#if needsQuestionnaire && questionnaireHref}
+									<!-- eslint-disable svelte/no-navigation-without-resolve -- the href comes from resolve() -->
+									<a
+										href={questionnaireHref}
+										class="mt-1 flex min-h-11 items-center font-bold underline underline-offset-4 hover:no-underline"
+									>
+										{m['guestQuestionnaire.cardCta']()}
+									</a>
+									<!-- eslint-enable svelte/no-navigation-without-resolve -->
+								{/if}
 								{#if requiresAccount}
 									<p class="mt-2">
 										<!-- eslint-disable svelte/no-navigation-without-resolve -- loginHrefFor()/withReturnUrl() wrap resolve(); they only append the query -->

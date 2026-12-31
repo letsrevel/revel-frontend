@@ -8,21 +8,20 @@
 	import { cn } from '$lib/utils/cn';
 	import * as m from '$lib/paraglide/messages.js';
 	import { toast } from 'svelte-sonner';
-	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import MarkdownContent from '$lib/components/common/MarkdownContent.svelte';
 	import Sticker from '$lib/components/brand/Sticker.svelte';
 	import Turnstile from '$lib/components/auth/Turnstile.svelte';
 	import FileUploadQuestion from '$lib/components/questionnaires/FileUploadQuestion.svelte';
-	import type {
-		QuestionnaireFileSchema,
-		QuestionnaireSchema,
-		QuestionnaireSubmissionSchema
-	} from '$lib/api/generated';
+	import type { QuestionnaireSchema, QuestionnaireSubmissionSchema } from '$lib/api/generated';
+	import { markdownToPlainText } from '$lib/utils/plain-text';
 	import {
-		flattenQuestionnaire,
-		getVisibleQuestionIds,
-		getVisibleSectionIds,
+		FREE_TEXT_MAX_LENGTH,
+		QuestionnaireAnswers,
+		usesCheckboxes
+	} from './questionnaire-answers.svelte';
+	import {
 		getQuestionsForOption,
 		getSectionsForOption,
 		optionHasDependents,
@@ -45,6 +44,19 @@
 		/** Called with a validated submission payload. */
 		onSubmit: (payload: QuestionnaireSubmissionSchema) => void;
 		onCancel: () => void;
+		/** A parent that keeps the answers passes its own. Read once: swap with `{#key}`. */
+		answers?: QuestionnaireAnswers;
+		submitLabel?: string;
+		cancelLabel?: string;
+		/**
+		 * Keep Submit enabled, and on a submit with missing answers list them above
+		 * the form instead of the hint line and the toast.
+		 */
+		errorSummary?: boolean;
+		/** Rendered in the action card, above the buttons. */
+		extra?: Snippet;
+		/** Heading level of the sections; 3 when the parent has its own h2 per step. */
+		sectionLevel?: 2 | 3;
 	}
 
 	const {
@@ -54,32 +66,21 @@
 		submitError = null,
 		turnstileSiteKey = null,
 		onSubmit,
-		onCancel
+		onCancel,
+		answers: providedAnswers,
+		submitLabel,
+		cancelLabel,
+		errorSummary = false,
+		extra,
+		sectionLevel = 2
 	}: Props = $props();
 
-	// Flatten the questionnaire for easier conditional handling
-	const flattened = $derived(flattenQuestionnaire(questionnaire));
-
-	// Form state - using SvelteMap for fine-grained reactivity
-	const multipleChoiceAnswers = new SvelteMap<string, string[]>();
-	const freeTextAnswers = new SvelteMap<string, string>();
-	const fileUploadAnswers = new SvelteMap<string, QuestionnaireFileSchema[]>();
-	const validationErrors = new SvelteMap<string, string>();
+	const answers = untrack(() => providedAnswers) ?? new QuestionnaireAnswers(() => questionnaire);
+	const flattened = $derived(answers.flattened);
 
 	// Set when a local validation pass fails (i.e. before the caller's mutation runs)
 	let localError = $state<string | null>(null);
 	const displayedError = $derived(localError ?? submitError);
-
-	// Track all selected option IDs across all questions
-	const selectedOptionIds = $derived.by(() => {
-		const ids = new SvelteSet<string>();
-		for (const [, optionIds] of multipleChoiceAnswers) {
-			for (const id of optionIds) {
-				ids.add(id);
-			}
-		}
-		return ids;
-	});
 
 	// Turnstile token (single-use) and widget handle; only used when a site key is configured.
 	let turnstileToken = $state('');
@@ -102,195 +103,53 @@
 		wasSubmitting = inFlight;
 	});
 
-	// Compute visible questions and sections based on selections
-	const visibleQuestionIds = $derived(getVisibleQuestionIds(flattened, selectedOptionIds));
-	const visibleSectionIds = $derived(getVisibleSectionIds(flattened, selectedOptionIds));
-
-	// Helper to check if a question is visible
-	function isQuestionVisible(questionId: string): boolean {
-		return visibleQuestionIds.has(questionId);
-	}
-
-	// Helper to check if a section is visible
-	function isSectionVisible(sectionId: string): boolean {
-		return visibleSectionIds.has(sectionId);
-	}
-
-	// Get all visible questions (for validation and submission)
-	const allVisibleQuestions = $derived.by(() => {
-		const questions: ConditionalQuestion[] = [];
-
-		// Top-level questions (non-conditional are always included)
-		for (const q of flattened.topLevelQuestions) {
-			if (isQuestionVisible(q.id)) {
-				questions.push(q);
-			}
-		}
-
-		// Questions from visible sections
-		for (const section of flattened.sections) {
-			if (isSectionVisible(section.id)) {
-				for (const q of section.questions) {
-					if (isQuestionVisible(q.id)) {
-						questions.push(q);
-					}
-				}
-			}
-		}
-
-		// Questions from conditional sections that are now visible
-		for (const optionId of selectedOptionIds) {
-			const conditionalSections = getSectionsForOption(flattened, optionId);
-			for (const section of conditionalSections) {
-				for (const q of section.questions) {
-					if (isQuestionVisible(q.id)) {
-						questions.push(q);
-					}
-				}
-			}
-		}
-
-		// Conditional questions that are directly dependent on options
-		for (const optionId of selectedOptionIds) {
-			const conditionalQuestions = getQuestionsForOption(flattened, optionId);
-			for (const q of conditionalQuestions) {
-				questions.push(q);
-			}
-		}
-
-		return questions;
+	// The error summary of `errorSummary` mode: shown by a failed submit, gone once
+	// nothing is missing, so that clearing an answer later does not bring it back.
+	let summaryRequested = $state(false);
+	let summaryHeading = $state<HTMLElement | null>(null);
+	const showSummary = $derived(errorSummary && summaryRequested && !answers.allRequiredAnswered);
+	$effect(() => {
+		if (answers.allRequiredAnswered) summaryRequested = false;
 	});
 
-	// Every visible mandatory question answered? Until then the Submit button
-	// stays DISABLED: the backend accepts a partial/empty submission (scored 0
-	// → rejected), which burns one of the limited attempts (#596).
-	const allRequiredAnswered = $derived.by(() => {
-		for (const q of allVisibleQuestions) {
-			if (!q.is_mandatory) continue;
-			if (q.type === 'multiple_choice') {
-				const answers = multipleChoiceAnswers.get(q.id);
-				if (!answers || answers.length === 0) return false;
-			} else if (q.type === 'free_text') {
-				const answer = freeTextAnswers.get(q.id);
-				if (!answer || answer.trim().length === 0) return false;
-			} else if (q.type === 'file_upload') {
-				const files = fileUploadAnswers.get(q.id);
-				if (!files || files.length === 0) return false;
-			}
-		}
-		return true;
-	});
+	async function showMissing(): Promise<void> {
+		summaryRequested = true;
+		await tick();
+		summaryHeading?.focus();
+	}
+
+	function focusQuestion(event: MouseEvent, questionId: string): void {
+		event.preventDefault();
+		document
+			.getElementById(`question-${questionId}`)
+			?.querySelector<HTMLElement>(
+				'textarea, [role="radio"], [role="checkbox"], [role="button"], button'
+			)
+			?.focus();
+	}
 
 	/**
 	 * Validate the visible mandatory questions and build the submission payload.
 	 * Returns `null` when validation fails (per-question errors are set instead).
 	 */
 	function buildSubmission(): QuestionnaireSubmissionSchema | null {
-		// Validate only visible mandatory questions
-		validationErrors.clear();
-
-		for (const q of allVisibleQuestions) {
-			if (q.is_mandatory) {
-				if (q.type === 'multiple_choice') {
-					const answers = multipleChoiceAnswers.get(q.id);
-					if (!answers || answers.length === 0) {
-						validationErrors.set(q.id, m['questionnaireSubmissionPage.validation_required']());
-					}
-				} else if (q.type === 'free_text') {
-					const answer = freeTextAnswers.get(q.id);
-					if (!answer || answer.trim().length === 0) {
-						validationErrors.set(q.id, m['questionnaireSubmissionPage.validation_required']());
-					}
-				} else if (q.type === 'file_upload') {
-					const files = fileUploadAnswers.get(q.id);
-					if (!files || files.length === 0) {
-						validationErrors.set(q.id, m['questionnaireSubmissionPage.validation_required']());
-					}
-				}
-			}
-		}
-
-		if (validationErrors.size > 0) {
-			return null;
-		}
-
-		// Build submission - only include answers for visible questions
-		const visibleMcAnswers = Array.from(multipleChoiceAnswers.entries())
-			.filter(([questionId]) => visibleQuestionIds.has(questionId))
-			.map(([question_id, options_id]) => ({
-				question_id,
-				options_id
-			}));
-
-		const visibleFtAnswers = Array.from(freeTextAnswers.entries())
-			.filter(
-				([questionId, answer]) => visibleQuestionIds.has(questionId) && answer.trim().length > 0
-			)
-			.map(([question_id, answer]) => ({
-				question_id,
-				answer: answer.trim()
-			}));
-
-		const visibleFuAnswers = Array.from(fileUploadAnswers.entries())
-			.filter(([questionId, files]) => visibleQuestionIds.has(questionId) && files.length > 0)
-			.map(([question_id, files]) => ({
-				question_id,
-				file_ids: files.map((f) => f.id)
-			}));
+		if (!answers.validate()) return null;
 
 		return {
 			questionnaire_id: questionnaire.id,
-			multiple_choice_answers: visibleMcAnswers,
-			free_text_answers: visibleFtAnswers,
-			file_upload_answers: visibleFuAnswers,
+			...answers.buildAnswers(),
 			status: 'ready' as const,
 			...(turnstileSiteKey && turnstileToken ? { turnstile_token: turnstileToken } : {})
 		};
 	}
 
-	function handleMultipleChoiceChange(
-		questionId: string,
-		optionId: string,
-		checked: boolean,
-		allowMultiple: boolean
-	) {
-		const currentAnswers = multipleChoiceAnswers.get(questionId) || [];
-
-		if (allowMultiple) {
-			// Checkbox: add or remove option
-			if (checked) {
-				multipleChoiceAnswers.set(questionId, [...currentAnswers, optionId]);
-			} else {
-				multipleChoiceAnswers.set(
-					questionId,
-					currentAnswers.filter((id) => id !== optionId)
-				);
-			}
-		} else {
-			// Radio: replace with single option
-			multipleChoiceAnswers.set(questionId, [optionId]);
-		}
-
-		// Clear validation error
-		validationErrors.delete(questionId);
-	}
-
-	function handleFreeTextChange(questionId: string, value: string) {
-		freeTextAnswers.set(questionId, value);
-
-		// Clear validation error
-		validationErrors.delete(questionId);
-	}
-
-	function handleFileUploadChange(questionId: string, files: QuestionnaireFileSchema[]) {
-		fileUploadAnswers.set(questionId, files);
-
-		// Clear validation error
-		validationErrors.delete(questionId);
-	}
-
-	function handleSubmit(e: Event) {
+	function handleSubmit(e: Event): void {
 		e.preventDefault();
+		// The summary must also answer a click that comes before the bot check is done.
+		if (errorSummary && !answers.validate()) {
+			void showMissing();
+			return;
+		}
 		if (awaitingTurnstile) return;
 		localError = null;
 
@@ -305,11 +164,6 @@
 		}
 
 		onSubmit(submission);
-	}
-
-	// Helper to check if option is selected
-	function isOptionSelected(questionId: string, optionId: string): boolean {
-		return multipleChoiceAnswers.get(questionId)?.includes(optionId) || false;
 	}
 
 	/**
@@ -360,6 +214,36 @@
 
 <!-- Form -->
 <form onsubmit={handleSubmit} class="space-y-8">
+	{#if showSummary}
+		<div
+			class="rounded-md border border-destructive bg-destructive/10 p-4 text-destructive"
+			role="alert"
+		>
+			<svelte:element
+				this={`h${sectionLevel}`}
+				bind:this={summaryHeading}
+				tabindex="-1"
+				class="font-semibold"
+			>
+				{m['guestQuestionnaire.missingTitle']()}
+			</svelte:element>
+			<p class="mt-1 text-sm">{m['guestQuestionnaire.missingBody']()}</p>
+			<ul class="mt-2 text-sm">
+				{#each answers.missingQuestions as question (question.id)}
+					<li>
+						<a
+							href="#question-{question.id}"
+							class="flex min-h-11 items-center break-words py-1 underline underline-offset-4"
+							onclick={(event) => focusQuestion(event, question.id)}
+						>
+							<span class="min-w-0">{markdownToPlainText(question.question)}</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+
 	<!-- Non-conditional Sections -->
 	{#each flattened.sections
 		.filter((s) => !s.depends_on_option_id)
@@ -379,7 +263,9 @@
 						{sectionIndex + 1}
 					</Sticker>
 				</span>
-				<h2 class="text-2xl font-extrabold leading-tight">{section.name}</h2>
+				<svelte:element this={`h${sectionLevel}`} class="text-2xl font-extrabold leading-tight">
+					{section.name}
+				</svelte:element>
 			</div>
 			{#if section.description}
 				<div class="mb-6">
@@ -393,7 +279,7 @@
 				{#each section.questions
 					.filter((q) => !q.depends_on_option_id)
 					.sort((a, b) => a.order - b.order) as question (question.id)}
-					{@const isVisible = isQuestionVisible(question.id)}
+					{@const isVisible = answers.visibleQuestionIds.has(question.id)}
 					{#if isVisible}
 						{#if question.type === 'multiple_choice'}
 							{@render multipleChoiceQuestion(question, false)}
@@ -414,7 +300,7 @@
 			{#each flattened.topLevelQuestions
 				.filter((q) => !q.depends_on_option_id)
 				.sort((a, b) => a.order - b.order) as question (question.id)}
-				{@const isVisible = isQuestionVisible(question.id)}
+				{@const isVisible = answers.visibleQuestionIds.has(question.id)}
 				{#if isVisible}
 					<div class={cardClass}>
 						{#if question.type === 'multiple_choice'}
@@ -435,7 +321,7 @@
 	<div
 		class="flex flex-col items-end gap-3 rounded-[1.5rem] border-2 border-border bg-card p-5 shadow-poster sm:p-6"
 	>
-		{#if !allRequiredAnswered}
+		{#if !errorSummary && !answers.allRequiredAnswered}
 			<p class="self-start text-sm text-muted-foreground sm:self-end">
 				{m['questionnaireSubmissionPage.validation_allRequired']()}
 			</p>
@@ -450,18 +336,22 @@
 				/>
 			</div>
 		{/if}
+		{#if extra}
+			<div class="w-full">{@render extra()}</div>
+		{/if}
 		<!-- Narrow screens: the buttons stack full width, so neither overflows the
 		     card. From sm up they sit in one right-aligned row. The DOM order (cancel,
 		     then submit) is the visual order in both layouts, so focus order matches. -->
 		<div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
 			<Button type="button" variant="outline" size="lg" class="w-full sm:w-auto" onclick={onCancel}>
-				{m['questionnaireSubmissionPage.button_cancel']()}
+				{cancelLabel ?? m['questionnaireSubmissionPage.button_cancel']()}
 			</Button>
 			<Button
 				type="submit"
 				size="lg"
 				class="w-full font-extrabold shadow-poster sm:w-auto"
-				disabled={submitting || !allRequiredAnswered || awaitingTurnstile}
+				disabled={submitting ||
+					(!errorSummary && (!answers.allRequiredAnswered || awaitingTurnstile))}
 			>
 				{#if submitting}
 					<Loader2 class="animate-spin" />
@@ -470,7 +360,7 @@
 					<Check />
 					{m['questionnaireSubmissionPage.button_submitted']()}
 				{:else}
-					{m['questionnaireSubmissionPage.button_submit']()}
+					{submitLabel ?? m['questionnaireSubmissionPage.button_submit']()}
 				{/if}
 			</Button>
 		</div>
@@ -495,14 +385,17 @@
 
 <!-- Multiple Choice Question Snippet -->
 {#snippet multipleChoiceQuestion(question: ConditionalQuestion, isConditional: boolean)}
-	{@const useCheckboxes = question.allow_multiple_answers || (question.options?.length || 0) <= 1}
-	<div class={cn('space-y-3', isConditional && 'border-l-2 border-primary/30 pl-4')}>
+	{@const useCheckboxes = usesCheckboxes(question)}
+	<div
+		id="question-{question.id}"
+		class={cn('space-y-3', isConditional && 'border-l-2 border-primary/30 pl-4')}
+	>
 		<div class="flex items-start gap-2">
 			{#if isConditional}
 				<CornerDownRight class="mt-1 h-4 w-4 shrink-0 text-primary/60" aria-hidden="true" />
 			{/if}
 			<div class="flex-1">
-				<Label class="text-base font-bold">
+				<Label id="question-{question.id}-label" class="text-base font-bold">
 					<!-- `inline`: MarkdownContent renders a block <div>, which pushed the
 					     required asterisk onto its own line. -->
 					<MarkdownContent content={question.question} inline={true} class="inline" />
@@ -518,26 +411,26 @@
 		</div>
 
 		{#if useCheckboxes}
-			<!-- Checkboxes: for multiple answers OR single option (single option = yes/no choice) -->
 			<div
 				class="space-y-2"
 				role="group"
-				aria-describedby={validationErrors.has(question.id) ? `${question.id}-error` : undefined}
+				aria-labelledby="question-{question.id}-label"
+				aria-describedby={answers.errors.has(question.id) ? `${question.id}-error` : undefined}
 			>
 				{#each question.options || [] as option (option.id)}
 					<div class="space-y-2">
 						<label
 							for="{question.id}-{option.id}"
-							class={optionRowClass(isOptionSelected(question.id, option.id))}
+							class={optionRowClass(answers.isOptionSelected(question.id, option.id))}
 						>
 							<Checkbox
 								id="{question.id}-{option.id}"
-								checked={isOptionSelected(question.id, option.id)}
+								checked={answers.isOptionSelected(question.id, option.id)}
 								onCheckedChange={(checked) =>
-									handleMultipleChoiceChange(question.id, option.id, !!checked, true)}
+									answers.setMultipleChoice(question.id, option.id, !!checked, true)}
 							/>
 							<span
-								class="flex-1 text-sm font-bold leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+								class="min-w-0 flex-1 text-sm font-bold leading-tight [overflow-wrap:anywhere] peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
 							>
 								{option.option}
 							</span>
@@ -550,20 +443,22 @@
 		{:else}
 			<!-- Radio buttons for single answer (only when 2+ options) -->
 			<RadioGroup
-				value={multipleChoiceAnswers.get(question.id)?.[0] || ''}
+				aria-labelledby="question-{question.id}-label"
+				required={question.is_mandatory}
+				value={answers.multipleChoiceAnswer(question.id)[0] || ''}
 				onValueChange={(value: string) =>
-					handleMultipleChoiceChange(question.id, value, true, false)}
-				aria-invalid={validationErrors.has(question.id) ? true : undefined}
-				aria-describedby={validationErrors.has(question.id) ? `${question.id}-error` : undefined}
+					answers.setMultipleChoice(question.id, value, true, false)}
+				aria-invalid={answers.errors.has(question.id) ? true : undefined}
+				aria-describedby={answers.errors.has(question.id) ? `${question.id}-error` : undefined}
 			>
 				{#each question.options || [] as option (option.id)}
 					<div class="space-y-2">
 						<Label
 							for="{question.id}-{option.id}"
-							class={optionRowClass(isOptionSelected(question.id, option.id))}
+							class={optionRowClass(answers.isOptionSelected(question.id, option.id))}
 						>
 							<RadioGroupItem value={option.id} id="{question.id}-{option.id}" />
-							<span class="flex-1">{option.option}</span>
+							<span class="min-w-0 flex-1 [overflow-wrap:anywhere]">{option.option}</span>
 						</Label>
 						<!-- Conditional questions/sections for this option -->
 						{@render conditionalContent(option.id, question.id)}
@@ -572,9 +467,9 @@
 			</RadioGroup>
 		{/if}
 
-		{#if validationErrors.has(question.id)}
+		{#if answers.errors.has(question.id)}
 			<p id="{question.id}-error" class="text-sm text-destructive">
-				{validationErrors.get(question.id)}
+				{answers.errors.get(question.id)}
 			</p>
 		{/if}
 	</div>
@@ -584,14 +479,21 @@
 
 <!-- File Upload Question Snippet -->
 {#snippet fileUploadQuestion(question: ConditionalQuestion, isConditional: boolean)}
-	<div class={cn('space-y-2', isConditional && 'border-l-2 border-primary/30 pl-4')}>
+	<div
+		id="question-{question.id}"
+		class={cn('space-y-2', isConditional && 'border-l-2 border-primary/30 pl-4')}
+	>
 		<div class="flex items-start gap-2">
 			{#if isConditional}
 				<CornerDownRight class="mt-1 h-4 w-4 shrink-0 text-primary/60" aria-hidden="true" />
 			{/if}
 			<div class="flex-1">
 				<!-- FileUploadQuestion renders its file input with id `file-upload-<questionId>` -->
-				<Label for="file-upload-{question.id}" class="text-base font-bold">
+				<Label
+					id="question-{question.id}-label"
+					for="file-upload-{question.id}"
+					class="text-base font-bold"
+				>
 					<!-- `inline`: MarkdownContent renders a block <div>, which pushed the
 					     required asterisk onto its own line. -->
 					<MarkdownContent content={question.question} inline={true} class="inline" />
@@ -606,21 +508,27 @@
 			</div>
 		</div>
 
-		<FileUploadQuestion
-			questionId={question.id}
-			selectedFiles={fileUploadAnswers.get(question.id) || []}
-			accept={question.allowed_mime_types?.join(',') || '*/*'}
-			maxSize={question.max_file_size || 10 * 1024 * 1024}
-			maxFiles={question.max_files || 1}
-			required={question.is_mandatory}
-			error={validationErrors.get(question.id)}
-			onFilesChange={(files) => handleFileUploadChange(question.id, files)}
-		/>
+		<!-- The upload button has a generic name: the group says which question it is for. -->
+		<div role="group" aria-labelledby="question-{question.id}-label">
+			<FileUploadQuestion
+				questionId={question.id}
+				selectedFiles={answers.fileAnswer(question.id)}
+				accept={question.allowed_mime_types?.join(',') || '*/*'}
+				maxSize={question.max_file_size || 10 * 1024 * 1024}
+				maxFiles={question.max_files || 1}
+				required={question.is_mandatory}
+				error={answers.errors.get(question.id)}
+				onFilesChange={(files) => answers.setFiles(question.id, files)}
+			/>
+		</div>
 	</div>
 {/snippet}
 
 {#snippet freeTextQuestion(question: ConditionalQuestion, isConditional: boolean)}
-	<div class={cn('space-y-2', isConditional && 'border-l-2 border-primary/30 pl-4')}>
+	<div
+		id="question-{question.id}"
+		class={cn('space-y-2', isConditional && 'border-l-2 border-primary/30 pl-4')}
+	>
 		<div class="flex items-start gap-2">
 			{#if isConditional}
 				<CornerDownRight class="mt-1 h-4 w-4 shrink-0 text-primary/60" aria-hidden="true" />
@@ -674,27 +582,31 @@
 		<Textarea
 			id={question.id}
 			aria-required={question.is_mandatory}
-			value={freeTextAnswers.get(question.id) || ''}
-			oninput={(e) => handleFreeTextChange(question.id, e.currentTarget.value)}
+			aria-invalid={answers.errors.has(question.id) ? true : undefined}
+			aria-describedby={answers.errors.has(question.id) ? `${question.id}-error` : undefined}
+			value={answers.freeTextAnswer(question.id)}
+			oninput={(e) => answers.setFreeText(question.id, e.currentTarget.value)}
 			placeholder={m['questionnaireSubmissionPage.textarea_placeholder']()}
-			class={cn(validationErrors.has(question.id) && 'border-destructive')}
+			class={cn(answers.errors.has(question.id) && 'border-destructive')}
 			rows={4}
-			maxlength={1000}
+			maxlength={FREE_TEXT_MAX_LENGTH}
 		/>
 		<p class="text-xs text-muted-foreground">
 			{m['questionnaireSubmissionPage.characterCount']({
-				count: (freeTextAnswers.get(question.id) || '').length
+				count: answers.freeTextAnswer(question.id).length
 			})}
 		</p>
-		{#if validationErrors.has(question.id)}
-			<p class="text-sm text-destructive">{validationErrors.get(question.id)}</p>
+		{#if answers.errors.has(question.id)}
+			<p id="{question.id}-error" class="text-sm text-destructive">
+				{answers.errors.get(question.id)}
+			</p>
 		{/if}
 	</div>
 {/snippet}
 
 <!-- Conditional Content (questions/sections that appear when an option is selected) -->
 {#snippet conditionalContent(optionId: string, parentQuestionId: string)}
-	{#if optionHasDependents(flattened, optionId) && isOptionSelected(parentQuestionId, optionId)}
+	{#if optionHasDependents(flattened, optionId) && answers.isOptionSelected(parentQuestionId, optionId)}
 		<div transition:slide={{ duration: 200 }} class="mt-3 space-y-4">
 			<!-- Conditional questions for this option -->
 			{#each getQuestionsForOption(flattened, optionId).sort((a, b) => a.order - b.order) as conditionalQ (conditionalQ.id)}
@@ -710,7 +622,9 @@
 			<!-- Conditional sections for this option -->
 			{#each getSectionsForOption(flattened, optionId).sort((a, b) => a.order - b.order) as conditionalSection (conditionalSection.id)}
 				<div class="ml-4 rounded-2xl border-2 border-primary/30 bg-primary/5 p-5">
-					<h3 class="mb-2 text-lg font-extrabold">{conditionalSection.name}</h3>
+					<svelte:element this={`h${sectionLevel + 1}`} class="mb-2 text-lg font-extrabold">
+						{conditionalSection.name}
+					</svelte:element>
 					{#if conditionalSection.description}
 						<div class="mb-4">
 							<MarkdownContent
@@ -720,7 +634,10 @@
 						</div>
 					{/if}
 					<div class="space-y-4">
-						{#each conditionalSection.questions.sort((a, b) => a.order - b.order) as sectionQ (sectionQ.id)}
+						<!-- A question with its own condition is shown under its option, not here. -->
+						{#each conditionalSection.questions
+							.filter((q) => !q.depends_on_option_id)
+							.sort((a, b) => a.order - b.order) as sectionQ (sectionQ.id)}
 							{#if sectionQ.type === 'multiple_choice'}
 								{@render multipleChoiceQuestion(sectionQ, true)}
 							{:else if sectionQ.type === 'free_text'}
