@@ -1,7 +1,7 @@
 // src/lib/components/common/ImageCropperModal.test.ts
 import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ImageCropperModal from './ImageCropperModal.svelte';
 import CropperInDialog from './__mocks__/CropperInDialog.svelte';
 
@@ -11,6 +11,11 @@ vi.mock('svelte-easy-crop', async () => ({
 }));
 
 describe('ImageCropperModal', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	});
+
 	beforeEach(() => {
 		global.URL.createObjectURL = vi.fn(() => 'blob:mock');
 		global.URL.revokeObjectURL = vi.fn();
@@ -100,8 +105,5 @@ describe('ImageCropperModal', () => {
 		await userEvent.click(screen.getAllByRole('button', { name: /cancel/i })[0]);
 		expect(onCancel).not.toHaveBeenCalled();
 
-		finishCrop?.(new Blob(['x']));
-		vi.unstubAllGlobals();
-		vi.restoreAllMocks();
-	});
+		finishCrop?.(new Blob(['x']));	});
 });

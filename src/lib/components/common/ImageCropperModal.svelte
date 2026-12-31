@@ -261,7 +261,7 @@
 						type="button"
 						onclick={onCancel}
 						disabled={isProcessing}
-						class="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+						class="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
 						aria-label={m['imageCropper.cancel']()}
 					>
 						<X class="h-5 w-5" />
