@@ -105,5 +105,6 @@ describe('ImageCropperModal', () => {
 		await userEvent.click(screen.getAllByRole('button', { name: /cancel/i })[0]);
 		expect(onCancel).not.toHaveBeenCalled();
 
-		finishCrop?.(new Blob(['x']));	});
+		finishCrop?.(new Blob(['x']));
+	});
 });
