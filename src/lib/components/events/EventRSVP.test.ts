@@ -306,9 +306,7 @@ describe('EventRSVP', () => {
 		rsvp.mockResolvedValueOnce({
 			data: { event_id: 'event-123', status: 'yes' as const, note: 'saved note' }
 		} as unknown as Result);
-		rsvp.mockResolvedValueOnce({
-			error: { allowed: false, reason: 'No luck', reason_code: 'x' }
-		} as unknown as Result);
+		rsvp.mockResolvedValue({ error: { detail: 'No luck' } } as unknown as Result);
 
 		renderRSVP({
 			eventId: 'event-123',
@@ -322,8 +320,6 @@ describe('EventRSVP', () => {
 		await user.click(screen.getByRole('button', { name: /yes/i }));
 		await user.click(await screen.findByRole('button', { name: /^RSVP Yes$/i }));
 		await user.click(await screen.findByRole('button', { name: /change response/i }));
-		rsvp.mockReset();
-		rsvp.mockResolvedValue({ error: { detail: 'No luck' } } as unknown as Result);
 		await user.click(screen.getByRole('button', { name: /maybe/i }));
 		await user.click(await screen.findByRole('button', { name: /^RSVP Maybe$/i }));
 		await screen.findByText('No luck');
@@ -344,13 +340,15 @@ describe('EventRSVP', () => {
 			data: { event_id: 'event-123', status: 'yes' as const }
 		} as unknown as Awaited<ReturnType<typeof eventpublicattendanceRsvpEvent>>);
 
-		renderRSVP({
+		const { unmount } = renderRSVP({
 			eventId: 'event-123',
 			eventName: 'Test Event',
 			userStatus: { allowed: true, next_step: 'rsvp' },
 			isAuthenticated: true,
 			requiresTicket: false
 		});
+		const listCalls = () =>
+			invalidate.mock.calls.filter(([filters]) => filters?.queryKey?.[0] === 'event-attendees');
 
 		await user.click(screen.getByRole('button', { name: /yes/i }));
 
@@ -360,8 +358,13 @@ describe('EventRSVP', () => {
 		expect(invalidate).toHaveBeenCalledWith({
 			queryKey: ['event-pronoun-distribution', 'event-123']
 		});
+
+		// The server rebuilds the list later, so it is asked for again, also after unmount.
+		expect(listCalls()).toHaveLength(1);
+		unmount();
+		await waitFor(() => expect(listCalls()).toHaveLength(2), { timeout: 4500 });
 		invalidate.mockRestore();
-	});
+	}, 10000);
 
 	it('is keyboard accessible', async () => {
 		const user = userEvent.setup();

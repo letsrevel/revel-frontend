@@ -208,6 +208,7 @@ describe('AttendeeList — more than one page (#1652)', () => {
 		}) => {
 			const all = pages();
 			const page = options.query?.page ?? 1;
+			if (page > all.length) return Promise.resolve({ error: { detail: 'Invalid page.' } });
 			return Promise.resolve({
 				data: {
 					count: all.flat().length,
@@ -234,7 +235,9 @@ describe('AttendeeList — more than one page (#1652)', () => {
 
 		await waitFor(() => expect(names()).toEqual(['Ada', 'Bob', 'Cleo']));
 		expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument();
-		await waitFor(() => expect(document.activeElement).toHaveTextContent('Cleo'));
+		await waitFor(() =>
+			expect(document.activeElement).toBe(screen.getByText('Cleo').closest('[data-attendee]'))
+		);
 	});
 
 	it('keeps focus on "Load more" while there are more pages', async () => {
@@ -245,6 +248,50 @@ describe('AttendeeList — more than one page (#1652)', () => {
 
 		await waitFor(() => expect(names()).toEqual(['Ada', 'Bob']));
 		expect(screen.getByRole('button', { name: /load more/i })).toHaveFocus();
+	});
+
+	it('shows no person twice when people move and the total stays the same', async () => {
+		let pages = [['Bob', 'Cleo'], ['Dan']];
+		mockPages(() => pages);
+		renderList({ totalAttendees: 3, isAuthenticated: true });
+		await screen.findByText('Bob');
+
+		// Ada joins and Dan leaves before the second page is read.
+		pages = [['Ada', 'Bob'], ['Cleo']];
+		await showAllThenLoadMore();
+
+		await waitFor(() => expect(names()).toEqual(['Ada', 'Bob', 'Cleo']));
+	});
+
+	it('removes "Load more" when the next page does not exist any more', async () => {
+		let pages = [['Ada'], ['Bob']];
+		mockPages(() => pages);
+		renderList({ totalAttendees: 2, isAuthenticated: true });
+		await screen.findByText('Ada');
+
+		pages = [['Ada']];
+		await showAllThenLoadMore();
+
+		await waitFor(() =>
+			expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument()
+		);
+		expect(names()).toEqual(['Ada']);
+	});
+
+	it('keeps the names and the button when the next page fails', async () => {
+		mockPages(() => [['Ada'], ['Bob']]);
+		renderList({ totalAttendees: 2, isAuthenticated: true });
+		await screen.findByText('Ada');
+		vi.mocked(eventpublicdetailsGetEventAttendees).mockResolvedValue({
+			error: {}
+		} as unknown as Awaited<Response>);
+
+		await showAllThenLoadMore();
+
+		await waitFor(() => expect(eventpublicdetailsGetEventAttendees).toHaveBeenCalledTimes(3));
+		expect(names()).toEqual(['Ada']);
+		expect(screen.queryByText(/failed to load/i)).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /load more/i })).toBeInTheDocument();
 	});
 
 	it('reads again only once per "Load more" when the list keeps changing', async () => {

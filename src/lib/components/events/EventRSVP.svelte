@@ -243,8 +243,12 @@
 
 			// Invalidate queries to refresh data
 			queryClient.invalidateQueries({ queryKey: ['event', eventId, 'status'] });
-			// The guest list and its pronoun totals follow the answer.
-			queryClient.invalidateQueries({ queryKey: ['event-attendees', eventId] });
+			// The guest list and its pronoun totals follow the answer. For most viewers the server
+			// rebuilds the list in a background task, so ask once more a little later. The timer
+			// stays when this component goes away, which a saved "yes" does.
+			const listKey = ['event-attendees', eventId];
+			queryClient.invalidateQueries({ queryKey: listKey });
+			setTimeout(() => queryClient.invalidateQueries({ queryKey: listKey }), 3000);
 			queryClient.invalidateQueries({ queryKey: ['event-pronoun-distribution', eventId] });
 
 			// Refresh page data to update visibility-dependent fields (address, maps URLs, etc.)
@@ -554,7 +558,7 @@
   <EventRSVP
     eventId={event.id}
     eventName={event.name}
-    initialStatus={userStatus}
+    bind:userStatus
     isAuthenticated={true}
     requiresTicket={false}
   />

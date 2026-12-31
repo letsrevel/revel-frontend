@@ -182,11 +182,10 @@
 		// The button stays focusable while it loads, so ignore a second press here.
 		if (!hasMore || attendeesQuery.isFetching) return;
 		const shownBefore = attendees.length;
-		let { data } = await attendeesQuery.fetchNextPage();
-		// A changed total means that people moved between pages: read all pages again.
-		if (data && new Set(data.pages.map((page) => page.count)).size > 1) {
-			({ data } = await attendeesQuery.refetch());
-		}
+		await attendeesQuery.fetchNextPage();
+		// The API gives no id per person, and people can move between the pages. Read all pages
+		// again, once. This also removes the button when the next page does not exist any more.
+		const { data } = await attendeesQuery.refetch();
 		// The last page removes the button, so move focus to the first new person.
 		if (data && !data.pages.at(-1)?.next) {
 			await tick();
