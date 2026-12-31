@@ -662,7 +662,12 @@
 		"visibilityNever": "Nie sichtbar",
 		"visibilityToMembers": "Sichtbar für Mitglieder",
 		"visibilityToInvitees": "Sichtbar für Eingeladene",
-		"visibilityToBoth": "Sichtbar für Mitglieder und Eingeladene"
+		"visibilityToBoth": "Sichtbar für Mitglieder und Eingeladene",
+		"roleHost": "Gastgeber*in",
+		"roleStaff": "Team",
+		"hiddenHint": "Gäste sehen dich in dieser Liste nicht.",
+		"hiddenHintLink": "Sichtbarkeit ändern",
+		"hiddenHintDismiss": "Ausblenden"
 	},
 	"attendees": {
 		"title": "Wer kommt",

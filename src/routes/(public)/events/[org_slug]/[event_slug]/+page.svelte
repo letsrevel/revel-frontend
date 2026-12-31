@@ -604,7 +604,7 @@
 						{@render tierList('ticket-tiers')}
 					{/if}
 
-					<EventSideCards {data} {event} {viewerVisibility} variant="mobile" />
+					<EventSideCards {data} {event} {userStatus} {viewerVisibility} variant="mobile" />
 				</div>
 
 				<!-- Right Column: Action Sidebar (desktop only) -->
@@ -612,7 +612,7 @@
 					<div class="sticky top-4 space-y-6">
 						{@render actionSidebar()}
 
-						<EventSideCards {data} {event} {viewerVisibility} variant="desktop" />
+						<EventSideCards {data} {event} {userStatus} {viewerVisibility} variant="desktop" />
 
 						{@render pageNav('desktop')}
 					</div>

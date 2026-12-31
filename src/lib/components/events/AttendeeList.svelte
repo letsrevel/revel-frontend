@@ -2,13 +2,21 @@
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages.js';
 	import { browser } from '$app/environment';
+	import { onMount } from 'svelte';
 	import { createQuery } from '@tanstack/svelte-query';
 	import {
 		eventpublicdetailsGetEventAttendees,
 		eventpublicdetailsGetPronounDistribution
 	} from '$lib/api';
-	import type { VisibilityPreference } from '$lib/api/generated/types.gen';
-	import { Users, ChevronDown, ChevronUp, Loader2, Settings, BarChart3 } from '@lucide/svelte';
+	import type { OrganizationRole, VisibilityPreference } from '$lib/api/generated/types.gen';
+	import { Users, ChevronDown, ChevronUp, Loader2, Settings, BarChart3, X } from '@lucide/svelte';
+	import StatusBadge from '$lib/components/common/StatusBadge.svelte';
+	import {
+		dismissWarning,
+		isWarningDismissed,
+		loadDismissed
+	} from '$lib/utils/admin-warnings/dismissed.svelte';
+	import { HIDDEN_HINT_ID, HIDDEN_HINT_SCOPE } from './hidden-host-hint';
 	import UserAvatar from '$lib/components/common/UserAvatar.svelte';
 	import { slide } from 'svelte/transition';
 	import PronounDistributionChart from '$lib/components/common/PronounDistributionChart.svelte';
@@ -31,6 +39,8 @@
 		listDisclosed?: boolean;
 		userVisibility?: VisibilityPreference | null;
 		showPronounDistribution?: boolean;
+		/** From `showsHiddenFromGuestsHint`; a dismissal still hides the hint. */
+		showHiddenHint?: boolean;
 	}
 
 	const {
@@ -39,8 +49,31 @@
 		isAuthenticated,
 		listDisclosed = true,
 		userVisibility = null,
-		showPronounDistribution: canShowPronounDistribution = false
+		showPronounDistribution: canShowPronounDistribution = false,
+		showHiddenHint = false
 	}: Props = $props();
+
+	// localStorage is only readable after mount; the hint waits so it does not flash.
+	let mounted = $state(false);
+	onMount(() => {
+		loadDismissed();
+		mounted = true;
+	});
+	const hintVisible = $derived(
+		mounted && showHiddenHint && !isWarningDismissed(HIDDEN_HINT_SCOPE, HIDDEN_HINT_ID)
+	);
+
+	let settingsLink = $state<HTMLAnchorElement>();
+
+	function dismissHint() {
+		// The button goes away with the hint, so move focus to the setting link first.
+		settingsLink?.focus();
+		dismissWarning(HIDDEN_HINT_SCOPE, HIDDEN_HINT_ID);
+	}
+
+	function getRoleLabel(role: OrganizationRole): string {
+		return role === 'owner' ? m['attendeeList.roleHost']() : m['attendeeList.roleStaff']();
+	}
 
 	// Build settings URL with redirect back to current page
 	const settingsUrl = $derived.by(() => {
@@ -181,57 +214,39 @@
 		{:else}
 			<!-- Attendee list -->
 			<div class="space-y-3">
-				{#if !showAll}
-					<!-- Show first 10 attendees -->
-					{#each attendees.slice(0, 10) as attendee, index (index)}
-						<div class="flex items-start gap-3">
-							<UserAvatar
-								profilePictureUrl={attendee.profile_picture_url}
-								previewUrl={attendee.profile_picture_preview_url}
-								thumbnailUrl={attendee.profile_picture_thumbnail_url}
-								displayName={attendee.display_name}
-								size="md"
-								class="shrink-0"
-								clickable={true}
-							/>
+				{#each showAll ? attendees : attendees.slice(0, 10) as attendee, index (index)}
+					<div class="flex items-start gap-3">
+						<UserAvatar
+							profilePictureUrl={attendee.profile_picture_url}
+							previewUrl={attendee.profile_picture_preview_url}
+							thumbnailUrl={attendee.profile_picture_thumbnail_url}
+							displayName={attendee.display_name}
+							size="md"
+							class="shrink-0"
+							clickable={true}
+						/>
 
-							<!-- Attendee info -->
-							<div class="min-w-0 flex-1">
-								<p class="truncate font-bold">{attendee.display_name}</p>
-								{#if attendee.pronouns}
-									<p class="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-										({attendee.pronouns})
-									</p>
+						<!-- Attendee info -->
+						<div class="min-w-0 flex-1">
+							<div class="flex items-center gap-2">
+								<p class="min-w-0 truncate font-bold">{attendee.display_name}</p>
+								{#if attendee.role}
+									<StatusBadge
+										tone={attendee.role === 'owner' ? 'brand' : 'info'}
+										label={getRoleLabel(attendee.role)}
+										size="sm"
+										class="shrink-0"
+									/>
 								{/if}
 							</div>
+							{#if attendee.pronouns}
+								<p class="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+									({attendee.pronouns})
+								</p>
+							{/if}
 						</div>
-					{/each}
-				{:else}
-					<!-- Show all attendees -->
-					{#each attendees as attendee, index (index)}
-						<div class="flex items-start gap-3">
-							<UserAvatar
-								profilePictureUrl={attendee.profile_picture_url}
-								previewUrl={attendee.profile_picture_preview_url}
-								thumbnailUrl={attendee.profile_picture_thumbnail_url}
-								displayName={attendee.display_name}
-								size="md"
-								class="shrink-0"
-								clickable={true}
-							/>
-
-							<!-- Attendee info -->
-							<div class="min-w-0 flex-1">
-								<p class="truncate font-bold">{attendee.display_name}</p>
-								{#if attendee.pronouns}
-									<p class="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-										({attendee.pronouns})
-									</p>
-								{/if}
-							</div>
-						</div>
-					{/each}
-				{/if}
+					</div>
+				{/each}
 
 				<!-- Show more button -->
 				{#if !showAll && (attendees.length > 10 || hasMore)}
@@ -328,6 +343,32 @@
 		<!-- User visibility settings info -->
 		{#if userVisibility}
 			<div class="mt-4 border-t pt-4">
+				{#if hintVisible}
+					<div
+						class="mb-3 flex items-start gap-2 rounded-md border bg-muted p-3 text-sm"
+						data-testid="hidden-from-guests-hint"
+					>
+						<div class="min-w-0 flex-1">
+							<p>{m['attendeeList.hiddenHint']()}</p>
+							<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve()-derived value -->
+							<a
+								href={settingsUrl}
+								class="font-medium text-foreground underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+							>
+								{m['attendeeList.hiddenHintLink']()}
+							</a>
+							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						</div>
+						<button
+							type="button"
+							class="-m-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							aria-label={m['attendeeList.hiddenHintDismiss']()}
+							onclick={dismissHint}
+						>
+							<X class="h-4 w-4" aria-hidden="true" />
+						</button>
+					</div>
+				{/if}
 				<div class="flex items-center justify-between gap-2 text-sm">
 					<div class="flex items-center gap-2 text-muted-foreground">
 						<Settings class="h-4 w-4" aria-hidden="true" />
@@ -338,6 +379,7 @@
 					</div>
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve()-derived value; the $derived wrapper prevents the rule from tracing it to resolve() -->
 					<a
+						bind:this={settingsLink}
 						href={settingsUrl}
 						class="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
 					>

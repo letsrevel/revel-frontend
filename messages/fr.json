@@ -453,7 +453,12 @@
 		"visibilityNever": "Jamais visible",
 		"visibilityToMembers": "Visible par les membres",
 		"visibilityToInvitees": "Visible par les personnes invitées",
-		"visibilityToBoth": "Visible par les membres et les personnes invitées"
+		"visibilityToBoth": "Visible par les membres et les personnes invitées",
+		"roleHost": "Hôte·sse",
+		"roleStaff": "Équipe",
+		"hiddenHint": "Les participant·es ne te voient pas dans cette liste.",
+		"hiddenHintLink": "Modifier ta visibilité",
+		"hiddenHintDismiss": "Masquer"
 	},
 	"attendees": {
 		"title": "Qui participe",
