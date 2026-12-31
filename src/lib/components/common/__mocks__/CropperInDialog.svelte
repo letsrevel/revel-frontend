@@ -16,10 +16,8 @@
 	<DialogContent data-testid="outer-dialog">
 		<!-- i18n-ignore -->
 		<DialogTitle>Settings</DialogTitle>
-		<button type="button" onclick={() => (cropping = true)}>
-			<!-- i18n-ignore -->
-			Pick
-		</button>
+		<!-- i18n-ignore -->
+		<button type="button" onclick={() => (cropping = true)}>Pick</button>
 		{#if cropping}
 			<ImageCropperModal
 				{file}
