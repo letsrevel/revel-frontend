@@ -286,20 +286,22 @@ describe('AttendeeList — more than one page (#1652)', () => {
 		mockPages(() => [['Ada'], ['Bob']]);
 		renderList({ totalAttendees: 2, isAuthenticated: true });
 		await screen.findByText('Ada');
-		const serve = vi.mocked(eventpublicdetailsGetEventAttendees).getMockImplementation()!;
-		let release = () => {};
+		const serve = vi.mocked(eventpublicdetailsGetEventAttendees).getMockImplementation() as (
+			...args: unknown[]
+		) => Response;
+		let release: (() => void) | undefined;
 		let calls = 0;
-		vi.mocked(eventpublicdetailsGetEventAttendees).mockImplementation(((options) => {
+		vi.mocked(eventpublicdetailsGetEventAttendees).mockImplementation(((options: unknown) => {
 			// Hold the second read of the pages.
 			if (++calls !== 2) return serve(options);
 			return new Promise((done) => (release = () => done(serve(options))));
-		}) as typeof serve);
+		}) as unknown as () => Response);
 
 		await showAllThenLoadMore();
 
 		await waitFor(() => expect(screen.getByText('Bob')).toBeInTheDocument());
 		expect(screen.getByRole('button', { name: /loading|load more/i })).toHaveFocus();
-		release();
+		release?.();
 		await waitFor(() =>
 			expect(document.activeElement).toBe(screen.getByText('Bob').closest('[data-attendee]'))
 		);
