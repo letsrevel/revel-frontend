@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { AlertCircle } from '@lucide/svelte';
 	import ImageUploader from '$lib/components/forms/ImageUploader.svelte';
@@ -23,6 +24,10 @@
 
 	const { slug, logoPath, coverArtPath, accessToken, onRegisterSave }: Props = $props();
 
+	// Fixed for this instance: a running save can outlive it, and the prop then reads as
+	// the next organization. The parent must key this component by slug.
+	const ownSlug = untrack(() => slug);
+
 	// Image upload state
 	let logoFile = $state<File | null>(null);
 	let coverFile = $state<File | null>(null);
@@ -32,7 +37,8 @@
 	let lastUploadedLogoName = $state<string | null>(null);
 	let lastUploadedCoverName = $state<string | null>(null);
 
-	// Track if user wants to delete images
+	// Track if user wants to delete images. Set only when there is a stored image: the save
+	// must not read the path props, which can belong to the next organization by then.
 	let shouldDeleteLogo = $state(false);
 	let shouldDeleteCover = $state(false);
 
@@ -55,7 +61,7 @@
 
 		try {
 			const response = await organizationadmincoreUploadLogo({
-				path: { slug },
+				path: { slug: ownSlug },
 				body: { logo: logoFile },
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
@@ -86,7 +92,7 @@
 
 		try {
 			const response = await organizationadmincoreUploadCoverArt({
-				path: { slug },
+				path: { slug: ownSlug },
 				body: { cover_art: coverFile },
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
@@ -127,13 +133,13 @@
 	// Handle logo removal
 	function handleRemoveLogo(): void {
 		logoFile = null;
-		shouldDeleteLogo = true;
+		shouldDeleteLogo = !!logoPath;
 	}
 
 	// Handle cover removal
 	function handleRemoveCover(): void {
 		coverFile = null;
-		shouldDeleteCover = true;
+		shouldDeleteCover = !!coverArtPath;
 	}
 
 	/**
@@ -156,9 +162,9 @@
 		}
 
 		// Delete logo if marked for deletion
-		if (shouldDeleteLogo && logoPath) {
+		if (shouldDeleteLogo) {
 			const response = await organizationadmincoreDeleteLogo({
-				path: { slug },
+				path: { slug: ownSlug },
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
 			if (response.error) {
@@ -169,9 +175,9 @@
 		}
 
 		// Delete cover if marked for deletion
-		if (shouldDeleteCover && coverArtPath) {
+		if (shouldDeleteCover) {
 			const response = await organizationadmincoreDeleteCoverArt({
-				path: { slug },
+				path: { slug: ownSlug },
 				headers: { Authorization: `Bearer ${accessToken}` }
 			});
 			if (response.error) {

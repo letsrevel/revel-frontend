@@ -73,7 +73,9 @@
 
 	// Registered save callbacks from child components
 	let saveImageChanges: (() => Promise<void>) | null = $state(null);
-	let saveTagChanges: (() => Promise<void>) | null = $state(null);
+	let saveTagChanges: (() => Promise<boolean>) | null = $state(null);
+	// The last submit did not store the tags: do not claim that all is saved.
+	let tagSaveFailed = $state(false);
 
 	// Sync form state when data changes (after submission)
 	$effect(() => {
@@ -134,10 +136,18 @@
 		selectedCity = city;
 	}
 
-	// Process all child component changes when form is submitted
-	async function processChildChanges() {
-		await saveImageChanges?.();
-		await saveTagChanges?.();
+	// Prepare the save of the tags and images of the organization on the page now. Call it at
+	// the submit: the page can show another organization before the form answer arrives.
+	// The save resolves to false when the tags are not saved.
+	function prepareChildSave(): () => Promise<boolean> {
+		const saveTags = saveTagChanges;
+		const saveImages = saveImageChanges;
+		return async () => {
+			// Tags first: a stored image reloads the page, which would cut off the tag requests.
+			const tagsSaved = (await saveTags?.()) ?? true;
+			await saveImages?.();
+			return tagsSaved;
+		};
 	}
 </script>
 
@@ -174,7 +184,7 @@
 	/>
 
 	<!-- Success Message -->
-	{#if form?.success}
+	{#if form?.success && !tagSaveFailed}
 		<div
 			class="flex items-center gap-2 rounded-lg border border-success/40 bg-success/10 p-4 text-foreground"
 			role="alert"
@@ -293,13 +303,15 @@
 	/>
 
 	<!-- Images Section (Outside Form) -->
-	<OrgImageUploader
-		slug={data.organization.slug}
-		logoPath={data.organization.logo}
-		coverArtPath={data.organization.cover_art}
-		{accessToken}
-		onRegisterSave={(fn) => (saveImageChanges = fn)}
-	/>
+	{#key data.organization.slug}
+		<OrgImageUploader
+			slug={data.organization.slug}
+			logoPath={data.organization.logo}
+			coverArtPath={data.organization.cover_art}
+			{accessToken}
+			onRegisterSave={(fn) => (saveImageChanges = fn)}
+		/>
+	{/key}
 
 	<!-- Brand colors: own client-side save, not part of the form action below -->
 	<BrandColorsCard organization={data.organization} />
@@ -308,12 +320,14 @@
 		method="POST"
 		use:enhance={() => {
 			isSubmitting = true;
+			const saveChildChanges = prepareChildSave();
 			return async ({ update }) => {
 				// Process image and tag changes
-				await processChildChanges();
+				tagSaveFailed = !(await saveChildChanges());
 
 				// Submit form data (description, address, city, visibility)
 				await update();
+				if (tagSaveFailed) toast.error(m['eventEditor.saveTagsFailed']());
 				isSubmitting = false;
 			};
 		}}
@@ -372,12 +386,14 @@
 			/>
 
 			<!-- Tags -->
-			<OrgTagManager
-				slug={data.organization.slug}
-				{accessToken}
-				initialTags={data.organization.tags || []}
-				onRegisterSave={(fn) => (saveTagChanges = fn)}
-			/>
+			{#key data.organization.slug}
+				<OrgTagManager
+					slug={data.organization.slug}
+					{accessToken}
+					initialTags={data.organization.tags || []}
+					onRegisterSave={(fn) => (saveTagChanges = fn)}
+				/>
+			{/key}
 		</section>
 
 		<!-- Social Media Links -->

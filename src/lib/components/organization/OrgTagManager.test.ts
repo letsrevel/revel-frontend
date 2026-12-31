@@ -24,25 +24,33 @@ function answer(names: string[]): { data: { results: { name: string }[] } } {
 	return { data: { results: names.map((name) => ({ name })) } };
 }
 
-function renderIt(initialTags: string[] = []): { save: () => Promise<void> } {
-	let save: (() => Promise<void>) | undefined;
-	render(OrgTagManager, {
-		props: {
-			slug: 'org',
-			accessToken: 'tok',
-			initialTags,
-			onRegisterSave: (fn: () => Promise<void>) => {
-				save = fn;
-			}
-		}
+function renderIt(
+	initialTags: string[] = [],
+	accessToken: string | null = 'tok'
+): {
+	save: () => Promise<boolean>;
+	load: (tags: string[]) => Promise<void>;
+} {
+	let save: (() => Promise<boolean>) | undefined;
+	const onRegisterSave = (fn: () => Promise<boolean>): void => {
+		save = fn;
+	};
+	const { rerender } = render(OrgTagManager, {
+		props: { slug: 'org', accessToken, initialTags, onRegisterSave }
 	});
 	return {
-		save: async () => {
+		save: () => {
 			if (!save) throw new Error('save callback was not registered');
-			await save();
-		}
+			return save();
+		},
+		load: (tags) => rerender({ slug: 'org', accessToken, initialTags: tags, onRegisterSave })
 	};
 }
+
+const chips = (): string[] =>
+	screen
+		.queryAllByRole('button', { name: /^Remove .* tag$/ })
+		.map((button) => (button.getAttribute('aria-label') ?? '').replace(/^Remove (.*) tag$/, '$1'));
 
 const input = (): HTMLInputElement => screen.getByRole('textbox') as HTMLInputElement;
 
@@ -130,6 +138,117 @@ describe('OrgTagManager', () => {
 		expect(addTags).toHaveBeenLastCalledWith(
 			expect.objectContaining({ body: { tags: ['second'] } })
 		);
+	});
+
+	describe('reload', () => {
+		it('keeps a tag typed while the save runs, and after it', async () => {
+			const user = userEvent.setup();
+			const pendingAdd = deferred<Record<string, never>>();
+			addTags.mockReturnValueOnce(pendingAdd.promise);
+			const { save, load } = renderIt([]);
+			await user.type(input(), 'first{Enter}');
+			const saving = save();
+			await user.type(input(), 'second{Enter}');
+			await load(['first']);
+			expect(chips()).toEqual(['first', 'second']);
+			pendingAdd.resolve({});
+			await saving;
+			await load(['first']);
+			expect(chips()).toEqual(['first', 'second']);
+
+			await save();
+			expect(addTags).toHaveBeenLastCalledWith(
+				expect.objectContaining({ body: { tags: ['second'] } })
+			);
+		});
+
+		it('keeps an unsaved removal', async () => {
+			const user = userEvent.setup();
+			const { save, load } = renderIt(['a', 'b']);
+			await user.click(screen.getByRole('button', { name: 'Remove a tag' }));
+			await load(['a', 'b']);
+			expect(chips()).toEqual(['b']);
+			await save();
+			expect(removeTags).toHaveBeenCalledWith(expect.objectContaining({ body: { tags: ['a'] } }));
+		});
+	});
+
+	describe('save results', () => {
+		it('sends an add once when two saves overlap', async () => {
+			const user = userEvent.setup();
+			const pendingAdd = deferred<Record<string, never>>();
+			addTags.mockReturnValueOnce(pendingAdd.promise);
+			const { save } = renderIt([]);
+			await user.type(input(), 'first{Enter}');
+			const first = save();
+			const second = save();
+			pendingAdd.resolve({});
+			await expect(Promise.all([first, second])).resolves.toEqual([true, true]);
+			expect(addTags).toHaveBeenCalledTimes(1);
+		});
+
+		it('runs a waiting save after the earlier one failed', async () => {
+			const user = userEvent.setup();
+			vi.spyOn(console, 'error').mockImplementation(() => undefined);
+			addTags.mockRejectedValueOnce(new Error('offline'));
+			const { save } = renderIt([]);
+			await user.type(input(), 'first{Enter}');
+			const first = save();
+			const second = save();
+			await expect(Promise.all([first, second])).resolves.toEqual([false, true]);
+			expect(addTags).toHaveBeenCalledTimes(2);
+		});
+
+		it('sends only the remove again when the add succeeded and the remove was refused', async () => {
+			const user = userEvent.setup();
+			removeTags.mockResolvedValueOnce({ error: { detail: 'no' } });
+			const { save } = renderIt(['old']);
+			await user.click(screen.getByRole('button', { name: 'Remove old tag' }));
+			await user.type(input(), 'new{Enter}');
+			await expect(save()).resolves.toBe(false);
+			await expect(save()).resolves.toBe(true);
+			expect(addTags).toHaveBeenCalledTimes(1);
+			expect(removeTags).toHaveBeenCalledTimes(2);
+		});
+
+		it('keeps a refused add unsaved and does not send the remove', async () => {
+			const user = userEvent.setup();
+			addTags.mockResolvedValueOnce({ error: { detail: 'no' } });
+			const { save } = renderIt(['old']);
+			await user.click(screen.getByRole('button', { name: 'Remove old tag' }));
+			await user.type(input(), 'new{Enter}');
+			await expect(save()).resolves.toBe(false);
+			expect(removeTags).not.toHaveBeenCalled();
+			await expect(save()).resolves.toBe(true);
+			expect(addTags).toHaveBeenCalledTimes(2);
+		});
+
+		it('resolves to false when a request throws', async () => {
+			const user = userEvent.setup();
+			vi.spyOn(console, 'error').mockImplementation(() => undefined);
+			addTags.mockRejectedValueOnce(new Error('offline'));
+			const { save } = renderIt([]);
+			await user.type(input(), 'new{Enter}');
+			await expect(save()).resolves.toBe(false);
+		});
+
+		it('resolves to false without a token only when there are changes', async () => {
+			const user = userEvent.setup();
+			const { save } = renderIt([], null);
+			await expect(save()).resolves.toBe(true);
+			await user.type(input(), 'new{Enter}');
+			await expect(save()).resolves.toBe(false);
+			expect(addTags).not.toHaveBeenCalled();
+		});
+
+		it('shows the stored casing from the response, without adopting other tags', async () => {
+			const user = userEvent.setup();
+			addTags.mockResolvedValueOnce({ data: [{ name: 'Fun' }, { name: 'unknown' }] });
+			const { save } = renderIt([]);
+			await user.type(input(), 'fun{Enter}');
+			await save();
+			await waitFor(() => expect(chips()).toEqual(['Fun']));
+		});
 	});
 
 	describe('search answers', () => {

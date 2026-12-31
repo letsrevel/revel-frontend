@@ -7,7 +7,8 @@ import {
 	dedupeTags,
 	diffTags,
 	parseTagsParam,
-	keepStoredCasing
+	keepStoredCasing,
+	rebaseTags
 } from './tags';
 
 describe('cleanTagName', () => {
@@ -140,5 +141,31 @@ describe('keepStoredCasing', () => {
 		const current = ['fun'];
 		keepStoredCasing(current, ['Fun']);
 		expect(current).toEqual(['fun']);
+	});
+});
+
+describe('rebaseTags', () => {
+	it('applies the local add and remove onto the new list', () => {
+		expect(rebaseTags(['a', 'b'], ['a', 'mine'], ['a', 'b', 'theirs'])).toEqual([
+			'a',
+			'theirs',
+			'mine'
+		]);
+	});
+
+	it('does not duplicate an add that the new list holds, and keeps its casing', () => {
+		expect(rebaseTags([], ['fun'], ['Fun'])).toEqual(['Fun']);
+	});
+
+	it('removes by key', () => {
+		expect(rebaseTags(['Fun'], [], ['fun', 'x'])).toEqual(['x']);
+	});
+
+	it('takes the casing of the new list after a local case-only edit', () => {
+		expect(rebaseTags(['Fun'], ['fun'], ['FUN'])).toEqual(['FUN']);
+	});
+
+	it('drops a tag that the new list no longer holds when it had no local edit', () => {
+		expect(rebaseTags(['gone'], ['gone'], [])).toEqual([]);
 	});
 });

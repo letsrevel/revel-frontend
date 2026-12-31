@@ -71,6 +71,57 @@ describe('saveTagAssociations', () => {
 	});
 });
 
+describe('saveTagAssociations: stored casing (#1325)', () => {
+	const stored = (...names: string[]) => ({ data: names.map((name) => ({ name })) });
+
+	beforeEach(() => {
+		eventadmincoreAddTags.mockReset();
+		eventadmincoreRemoveTags.mockReset();
+	});
+
+	it('takes the casing of a typed tag from the add response', async () => {
+		eventadmincoreAddTags.mockResolvedValue(stored('Fun'));
+		const snapshot = await saveTagAssociations({
+			eventId: 'e1',
+			currentTags: ['fun'],
+			initialTags: []
+		});
+		expect(snapshot).toEqual(['Fun']);
+	});
+
+	it('takes the casing from the remove response, which is the last one', async () => {
+		eventadmincoreAddTags.mockResolvedValue(stored('new', 'old'));
+		eventadmincoreRemoveTags.mockResolvedValue(stored('New'));
+		const snapshot = await saveTagAssociations({
+			eventId: 'e1',
+			currentTags: ['new'],
+			initialTags: ['old']
+		});
+		expect(snapshot).toEqual(['New']);
+	});
+
+	it('does not adopt a tag that only the response holds', async () => {
+		eventadmincoreAddTags.mockResolvedValue(stored('Other', 'Fun'));
+		const snapshot = await saveTagAssociations({
+			eventId: 'e1',
+			currentTags: ['fun'],
+			initialTags: []
+		});
+		expect(snapshot).toEqual(['Fun']);
+	});
+
+	it('reports the added casing in savedTags when the removal is refused', async () => {
+		eventadmincoreAddTags.mockResolvedValue(stored('a', 'Fun', 'Other'));
+		eventadmincoreRemoveTags.mockResolvedValue({ error: { detail: 'No.' } });
+		const error = await saveTagAssociations({
+			eventId: 'e1',
+			currentTags: ['fun'],
+			initialTags: ['a']
+		}).catch((e: unknown) => e);
+		expect((error as SaveStepError).savedTags).toEqual(['a', 'Fun']);
+	});
+});
+
 describe('saveTagAssociations: refusals', () => {
 	beforeEach(() => {
 		eventadmincoreAddTags.mockReset();
@@ -92,7 +143,7 @@ describe('saveTagAssociations: refusals', () => {
 	});
 
 	it('reports the tags the server holds when the add worked and the removal was refused', async () => {
-		eventadmincoreAddTags.mockResolvedValue({ data: {} });
+		eventadmincoreAddTags.mockResolvedValue({ data: [] });
 		eventadmincoreRemoveTags.mockResolvedValue({ error: { detail: 'No.' } });
 		const error = await saveTagAssociations({
 			eventId: 'e1',

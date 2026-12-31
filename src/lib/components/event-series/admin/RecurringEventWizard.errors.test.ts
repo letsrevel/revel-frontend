@@ -32,7 +32,8 @@ describe('RecurringEventWizard: a refused create (be#1996)', () => {
 				componentProps: {
 					organization: { id: 'o1', slug: 'acme', name: 'Acme' } as OrganizationRetrieveSchema,
 					userCity: null,
-					orgCity: { id: 1, name: 'Vienna' } as CitySchema
+					orgCity: { id: 1, name: 'Vienna' } as CitySchema,
+					canEditEventSeries: true
 				}
 			}
 		});
@@ -69,7 +70,8 @@ describe('RecurringEventWizard: checkboxes (#1610)', () => {
 				componentProps: {
 					organization: { id: 'o1', slug: 'acme', name: 'Acme' } as OrganizationRetrieveSchema,
 					userCity: null,
-					orgCity: { id: 1, name: 'Vienna' } as CitySchema
+					orgCity: { id: 1, name: 'Vienna' } as CitySchema,
+					canEditEventSeries: true
 				}
 			}
 		});
