@@ -89,6 +89,9 @@
 		return Array.isArray(result) ? result[0] : result;
 	}
 
+	// Set on unmount: a slow HEIC conversion can finish after the cropper closed.
+	let isDestroyed = false;
+
 	// Load image and prepare for cropping
 	async function loadImage() {
 		isLoading = true;
@@ -100,6 +103,8 @@
 			// Convert HEIC if needed
 			if (isHeicFile(file)) {
 				imageBlob = await convertHeicToJpeg(file);
+				// The cleanup has already run, so a URL created now would never be released.
+				if (isDestroyed) return;
 			}
 
 			// Create object URL for display
@@ -140,13 +145,6 @@
 		const ctx = canvas.getContext('2d');
 		if (!ctx) throw new Error('Could not get canvas context');
 
-		// JPEG has no alpha channel, so flatten transparency onto white to avoid
-		// black backgrounds. PNG output keeps the canvas transparent.
-		if (outputFormat === 'image/jpeg') {
-			ctx.fillStyle = '#ffffff';
-			ctx.fillRect(0, 0, outputWidth, outputHeight);
-		}
-
 		// Draw the selected source region into the full output canvas
 		ctx.drawImage(
 			img,
@@ -172,6 +170,14 @@
 				Math.PI * 2
 			);
 			ctx.fill();
+		}
+
+		// JPEG has no alpha channel, so flatten transparency (also the corners of the
+		// round mask) onto white. PNG output keeps the canvas transparent.
+		if (outputFormat === 'image/jpeg') {
+			ctx.globalCompositeOperation = 'destination-over';
+			ctx.fillStyle = '#ffffff';
+			ctx.fillRect(0, 0, outputWidth, outputHeight);
 		}
 
 		return new Promise((resolve, reject) => {
@@ -231,6 +237,7 @@
 
 	// Cleanup on unmount
 	onDestroy(() => {
+		isDestroyed = true;
 		if (imageUrl) {
 			URL.revokeObjectURL(imageUrl);
 		}

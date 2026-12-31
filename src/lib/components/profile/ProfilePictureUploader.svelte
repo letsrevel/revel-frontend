@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { cn } from '$lib/utils/cn';
 	import { accountUploadProfilePicture, accountDeleteProfilePicture } from '$lib/api/generated';
@@ -63,6 +64,7 @@
 	let selectedFile = $state<File | null>(null);
 	let fileInput = $state<HTMLInputElement>();
 	let error = $state<string | null>(null);
+	let uploadButton = $state<HTMLButtonElement>();
 
 	// Keep the format/size hint in the description, then append the caller's extra hint.
 	const FORMAT_HINT_ID = 'profile-picture-format-hint';
@@ -167,6 +169,9 @@
 			toast.error(error);
 		} finally {
 			isUploading = false;
+			// The button was disabled during the upload, so the browser dropped the focus.
+			await tick();
+			if (document.activeElement === document.body) uploadButton?.focus({ preventScroll: true });
 		}
 	}
 
@@ -223,6 +228,7 @@
 		<div class="flex flex-col gap-2">
 			<!-- Upload Button -->
 			<button
+				bind:this={uploadButton}
 				type="button"
 				onclick={triggerFileInput}
 				disabled={isUploading || isDeleting}

@@ -5,6 +5,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ImageCropperModal from './ImageCropperModal.svelte';
 import CropperInDialog from './__mocks__/CropperInDialog.svelte';
 
+const heic = vi.hoisted(() => ({ convert: vi.fn() }));
+vi.mock('heic2any', () => ({ default: heic.convert }));
+
 // svelte-easy-crop needs layout APIs jsdom lacks; stub it to a marker element.
 vi.mock('svelte-easy-crop', async () => ({
 	default: (await import('./__mocks__/CropperStub.svelte')).default
@@ -78,7 +81,7 @@ describe('ImageCropperModal', () => {
 		expect(onOuterOpenChange).not.toHaveBeenCalled();
 	});
 
-	it('cannot be cancelled while it processes the crop', async () => {
+	function stubImage(): void {
 		vi.stubGlobal(
 			'Image',
 			class {
@@ -88,6 +91,10 @@ describe('ImageCropperModal', () => {
 				}
 			}
 		);
+	}
+
+	it('cannot be cancelled while it processes the crop', async () => {
+		stubImage();
 		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
 			fillRect: vi.fn(),
 			drawImage: vi.fn()
@@ -106,5 +113,50 @@ describe('ImageCropperModal', () => {
 		expect(onCancel).not.toHaveBeenCalled();
 
 		finishCrop?.(new Blob(['x']));
+	});
+
+	// jsdom has no real canvas, so assert the draw order that decides the corner colour.
+	it('fills white behind a round JPEG crop after the mask', async () => {
+		stubImage();
+		const steps: string[] = [];
+		const ctx = {
+			globalCompositeOperation: 'source-over',
+			fillStyle: '',
+			beginPath: vi.fn(),
+			arc: vi.fn(),
+			drawImage: vi.fn(),
+			fill: () => steps.push(`mask ${ctx.globalCompositeOperation}`),
+			fillRect: () => steps.push(`rect ${ctx.fillStyle} ${ctx.globalCompositeOperation}`)
+		};
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+		vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => {
+			callback(new Blob(['x']));
+		});
+		const file = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
+		render(ImageCropperModal, {
+			props: { file, shape: 'round', onSave: vi.fn(), onCancel: vi.fn() }
+		});
+		const save = await screen.findByRole('button', { name: /save/i });
+		await waitFor(() => expect(save).toBeEnabled());
+		await userEvent.click(save);
+		expect(steps).toEqual(['mask destination-in', 'rect #ffffff destination-over']);
+	});
+
+	it('creates no object URL when closed during the HEIC conversion', async () => {
+		let finishConversion: (blob: Blob) => void = () => undefined;
+		heic.convert.mockReturnValue(
+			new Promise<Blob>((resolve) => {
+				finishConversion = resolve;
+			})
+		);
+		const file = new File(['x'], 'photo.heic', { type: 'image/heic' });
+		const { unmount } = render(ImageCropperModal, {
+			props: { file, onSave: vi.fn(), onCancel: vi.fn() }
+		});
+		await waitFor(() => expect(heic.convert).toHaveBeenCalled());
+		unmount();
+		finishConversion(new Blob(['x']));
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(URL.createObjectURL).not.toHaveBeenCalled();
 	});
 });
