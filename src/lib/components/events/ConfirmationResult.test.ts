@@ -342,6 +342,20 @@ describe('ConfirmationResult: the confirmed cart still has to be paid (#1267)', 
 			await userEvent.click(retry() as HTMLElement);
 			await heading(m['confirmationResult.alreadyConfirmedTitle']());
 		});
+
+		it('stays "not clear" when the retry cannot start the payment', async () => {
+			renderWith(new Error('network'));
+			await unknown();
+			eventpublicguestGuestCheckoutSession.mockResolvedValue(errorResult(503, { detail: 'down' }));
+
+			await userEvent.click(retry() as HTMLElement);
+
+			await vi.waitFor(() => expect(eventpublicguestGuestCheckoutSession).toHaveBeenCalledTimes(2));
+			await unknown();
+			expect(screen.getByText(m['confirmationResult.paymentCheckFailed']())).toBeInTheDocument();
+			expect(retry()).toBeInTheDocument();
+			expect(eventpublicdiscoveryConfirmGuestAction).toHaveBeenCalledTimes(2);
+		});
 	});
 
 	it('calls a payment without a reservation an invalid response', async () => {

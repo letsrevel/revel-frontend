@@ -358,4 +358,23 @@ describe('a guest cart that waits for a click on the emailed link (#2118)', () =
 			expect(api.cart.isEmpty).toBe(true);
 		}
 	);
+
+	it('knows it also when a sign-in empties the cart before the answer', async () => {
+		let answer: (value: unknown) => void = () => undefined;
+		const checkout = sdk.eventpublicguestGuestMultiTierCheckout;
+		checkout.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+		const api = await openSheet({ isAuthenticated: false });
+		await userEvent.setup().click(payButton());
+		await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1));
+
+		auth.isAuthenticated = true;
+		await waitFor(() => expect(api.cart.isEmpty).toBe(true));
+		answer({
+			data: { message: 'Check your email', tickets: [], requires_payment: false },
+			response: { ok: true, status: 200 }
+		});
+
+		await waitFor(() => expect(api.flow.guestEmailConfirmation).not.toBeNull());
+		expect(api.flow.guestEmailConfirmation?.paid).toBe(true);
+	});
 });

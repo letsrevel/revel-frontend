@@ -122,10 +122,15 @@
 			if (error instanceof CheckoutSessionError && error.expired) {
 				await askAgain(reservationId);
 			} else {
+				// A failed retry does not make an unclear payment clear.
+				const paymentUnknown = result.paymentUnknown;
 				result = {
 					success: false,
 					payment: { reservationId },
-					error: m['serverErrors.public.unexpectedErrorRetry']()
+					paymentUnknown,
+					error: paymentUnknown
+						? m['confirmationResult.paymentCheckFailed']()
+						: m['serverErrors.public.unexpectedErrorRetry']()
 				};
 			}
 		}

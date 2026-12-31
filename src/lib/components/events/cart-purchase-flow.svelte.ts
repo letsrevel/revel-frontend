@@ -145,6 +145,9 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		getSentPersons: sentPersons
 	});
 
+	// Kept at submit: a sign-in can empty the cart before the answer arrives.
+	let submittedOnline = false;
+
 	const guestCartController = createGuestCartCheckoutController({
 		eventId,
 		eventToken: deps.eventToken,
@@ -158,9 +161,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 			if (!deps.getTurnstileSiteKey?.()) void invalidateAll();
 		},
 		onEmailConfirmationPending: (message, email) => {
-			// Read before `onPurchaseComplete` empties the cart.
-			const paid = cart.paymentMethod === 'online';
-			guestEmailConfirmation = { email, message, paid };
+			guestEmailConfirmation = { email, message, paid: submittedOnline };
 			showCheckoutSheet = false;
 		}
 	});
@@ -402,6 +403,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 	}) {
 		checkboxes.notice = null;
 		checkboxes.inputs = { discountCode, billingInfo };
+		submittedOnline = cart.paymentMethod === 'online';
 		const items = buildCartCheckoutItems();
 		let refusal: Promise<void> | undefined;
 		const handlers = {
