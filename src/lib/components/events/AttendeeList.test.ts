@@ -1,8 +1,13 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
 import AttendeeList from './AttendeeList.svelte';
+import { isOnGuestList, showsHiddenFromGuestsHint } from './hidden-host-hint';
+import {
+	DISMISSED_STORAGE_KEY,
+	resetDismissedForTests
+} from '$lib/utils/admin-warnings/dismissed.svelte';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import {
 	eventpublicdetailsGetEventAttendees,
@@ -89,5 +94,144 @@ describe('AttendeeList with long pronouns', () => {
 			expect(text).toHaveClass('[overflow-wrap:anywhere]');
 			expect(text).not.toHaveClass('truncate');
 		}
+	});
+});
+
+describe('AttendeeList — host and staff labels', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	function mockPeople(people: { display_name: string; role: string | null }[]) {
+		vi.mocked(eventpublicdetailsGetEventAttendees).mockResolvedValue({
+			data: { results: people, next: null }
+		} as unknown as ReturnType<typeof eventpublicdetailsGetEventAttendees>);
+	}
+
+	it('labels the owner "Host" and staff "Staff", and no one else', async () => {
+		mockPeople([
+			{ display_name: 'Olive', role: 'owner' },
+			{ display_name: 'Sam', role: 'staff' },
+			{ display_name: 'Gus', role: null }
+		]);
+		renderList({ totalAttendees: 3, isAuthenticated: true });
+
+		await screen.findByText('Olive');
+		const badges = screen.getAllByTestId('status-badge');
+		expect(badges.map((b) => b.textContent?.trim())).toEqual(['Host', 'Staff']);
+		expect(badges[0].parentElement).toHaveTextContent('Olive');
+		expect(badges[1].parentElement).toHaveTextContent('Sam');
+		// The labels come with the list: one request, none per person.
+		expect(eventpublicdetailsGetEventAttendees).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the label after "Show all"', async () => {
+		mockPeople([
+			...Array.from({ length: 10 }, (_, i) => ({ display_name: `Guest ${i}`, role: null })),
+			{ display_name: 'Sam', role: 'staff' }
+		]);
+		renderList({ totalAttendees: 11, isAuthenticated: true });
+
+		await screen.findByText('Guest 0');
+		expect(screen.queryByTestId('status-badge')).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole('button', { name: /show all/i }));
+		expect(screen.getByTestId('status-badge')).toHaveTextContent('Staff');
+	});
+});
+
+describe('AttendeeList — hint for hosts whom guests do not see', () => {
+	const props = {
+		totalAttendees: 1,
+		isAuthenticated: true,
+		userVisibility: 'never',
+		showHiddenHint: true
+	};
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		window.localStorage.clear();
+		resetDismissedForTests();
+		mockAttendees(['Ada Lovelace']);
+	});
+
+	it('shows the hint with a link to the setting, only when asked to', async () => {
+		const { unmount } = renderList(props);
+		const hint = await screen.findByTestId('hidden-from-guests-hint');
+		expect(
+			within(hint).getByRole('link', { name: 'Change your visibility' }).getAttribute('href')
+		).toContain('/account/settings');
+		unmount();
+
+		renderList({ ...props, showHiddenHint: false });
+		await screen.findByText('Ada Lovelace');
+		expect(screen.queryByTestId('hidden-from-guests-hint')).not.toBeInTheDocument();
+	});
+
+	it('dismisses both copies, moves focus, and stays away', async () => {
+		renderList(props);
+		renderList(props);
+		const [button] = await screen.findAllByRole('button', { name: 'Dismiss' });
+		button.focus();
+		await userEvent.keyboard('{Enter}');
+
+		expect(screen.queryByTestId('hidden-from-guests-hint')).not.toBeInTheDocument();
+		expect(document.activeElement).toBe(
+			screen.getAllByRole('link', { name: 'Manage visibility' })[0]
+		);
+		expect(window.localStorage.getItem(DISMISSED_STORAGE_KEY)).toContain('hidden-from-guests');
+
+		resetDismissedForTests();
+		renderList(props);
+		await screen.findAllByText('Ada Lovelace');
+		expect(screen.queryByTestId('hidden-from-guests-hint')).not.toBeInTheDocument();
+	});
+});
+
+describe('showsHiddenFromGuestsHint', () => {
+	const tickets = (status: string) => ({ tickets: [{ status }], can_purchase_more: true });
+	const base = {
+		isOwner: true,
+		isStaff: false,
+		userVisibility: 'never' as const,
+		userStatus: tickets('active') as never,
+		guestsSeeList: true
+	};
+
+	it('shows for an owner or staff who attends with "never"', () => {
+		expect(showsHiddenFromGuestsHint(base)).toBe(true);
+		expect(showsHiddenFromGuestsHint({ ...base, isOwner: false, isStaff: true })).toBe(true);
+	});
+
+	it('does not show for guests, another setting, or a setting that did not load', () => {
+		expect(showsHiddenFromGuestsHint({ ...base, isOwner: false })).toBe(false);
+		for (const userVisibility of [
+			'always',
+			'to_members',
+			'to_invitees',
+			'to_both',
+			null
+		] as const) {
+			expect(showsHiddenFromGuestsHint({ ...base, userVisibility })).toBe(false);
+		}
+	});
+
+	it('does not show for an owner with only a pending ticket', () => {
+		expect(showsHiddenFromGuestsHint({ ...base, userStatus: tickets('pending') as never })).toBe(
+			false
+		);
+	});
+
+	it.each([
+		[tickets('active'), true],
+		[tickets('checked_in'), true],
+		[tickets('pending'), false],
+		[tickets('cancelled'), false],
+		[{ tickets: [], rsvp: { status: 'yes' } }, true],
+		[{ tickets: [], rsvp: { status: 'maybe' } }, false],
+		[{ tickets: [], rsvp: { status: 'no' } }, false],
+		[{ status: 'yes' }, true],
+		[{ status: 'active', tier: {} }, true],
+		[{ status: 'pending', tier: {} }, false],
+		[null, false]
+	])('counts %j as on the guest list: %s', (status, expected) => {
+		expect(isOnGuestList(status as never)).toBe(expected);
 	});
 });

@@ -13672,6 +13672,7 @@ export type AttendeeSchema = {
      * Bio
      */
     bio: string;
+    role: OrganizationRole | null;
     /**
      * Preferred Name
      *
@@ -13693,6 +13694,13 @@ export type AttendeeSchema = {
      */
     last_name?: string | null;
 };
+
+/**
+ * OrganizationRole
+ *
+ * A person's role in the organization, as the attendee list shows it.
+ */
+export type OrganizationRole = 'owner' | 'staff';
 
 /**
  * PaginatedResponseSchema[AttendeeSchema]

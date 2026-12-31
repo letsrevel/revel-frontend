@@ -662,7 +662,12 @@
 		"visibilityNever": "Never visible",
 		"visibilityToMembers": "Visible to members",
 		"visibilityToInvitees": "Visible to invitees",
-		"visibilityToBoth": "Visible to members and invitees"
+		"visibilityToBoth": "Visible to members and invitees",
+		"roleHost": "Host",
+		"roleStaff": "Staff",
+		"hiddenHint": "Guests do not see you in this list.",
+		"hiddenHintLink": "Change your visibility",
+		"hiddenHintDismiss": "Dismiss"
 	},
 	"attendees": {
 		"title": "Who's Coming",

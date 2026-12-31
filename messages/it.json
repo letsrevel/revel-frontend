@@ -662,7 +662,12 @@
 		"visibilityNever": "Mai visibile",
 		"visibilityToMembers": "Visibile ai membri",
 		"visibilityToInvitees": "Visibile alle persone invitate",
-		"visibilityToBoth": "Visibile a membri e persone invitate"
+		"visibilityToBoth": "Visibile a membri e persone invitate",
+		"roleHost": "Host",
+		"roleStaff": "Staff",
+		"hiddenHint": "Chi partecipa non ti vede in questa lista.",
+		"hiddenHintLink": "Cambia la tua visibilità",
+		"hiddenHintDismiss": "Chiudi"
 	},
 	"attendees": {
 		"title": "Chi partecipa",
