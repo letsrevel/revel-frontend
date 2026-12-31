@@ -162,6 +162,28 @@ describe('B5b guests need an invitation link', () => {
 			guestNeedsInvitationWarning({ can_attend_without_login: false, event_type: 'private' })
 		).toBeNull();
 	});
+	it('no longer counts admission questionnaires when guests may answer them', () => {
+		expect(
+			guestNeedsInvitationWarning({
+				can_attend_without_login: true,
+				accept_guest_questionnaires: true,
+				event_type: 'public',
+				questionnaires: [{ questionnaire_type: 'admission', status: 'published' }]
+			})
+		).toBeNull();
+	});
+	it.each(['private', 'members-only'])(
+		'still fires for a %s event when guests may answer questionnaires',
+		(event_type) => {
+			expect(
+				guestNeedsInvitationWarning({
+					can_attend_without_login: true,
+					accept_guest_questionnaires: true,
+					event_type
+				})?.id
+			).toBe('B5b');
+		}
+	);
 });
 
 describe('C1 waitlist without capacity', () => {

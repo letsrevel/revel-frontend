@@ -5,15 +5,23 @@ import type { DayMemberPass, DeleteOutcome, WaitingPass } from '$lib/server/day-
 import { formatDate, formatEventDate } from '$lib/utils/date';
 import * as m from '$lib/paraglide/messages.js';
 
-/** Stands in for `enhance`: counts the submits that were not cancelled. */
+/** Stands in for `enhance`: counts the submits, then gives back `answer`. */
 const posts = vi.hoisted(() => vi.fn());
+const answer = vi.hoisted(() => ({ type: 'success' }));
+// Never settles: a sent request stays in flight.
+const update = vi.hoisted(() => vi.fn(() => new Promise<void>(() => undefined)));
 vi.mock('$app/forms', () => ({
-	enhance: (form: HTMLFormElement, submit: (input: { cancel: () => void }) => unknown) => {
-		const onSubmit = (event: Event) => {
+	enhance: (
+		form: HTMLFormElement,
+		submit: (input: { cancel: () => void }) => ((r: unknown) => unknown) | undefined
+	) => {
+		const onSubmit = async (event: Event) => {
 			event.preventDefault();
 			let cancelled = false;
-			submit({ cancel: () => (cancelled = true) });
-			if (!cancelled) posts(form.getAttribute('action'));
+			const done = submit({ cancel: () => (cancelled = true) });
+			if (cancelled) return;
+			posts(form.getAttribute('action'));
+			await done?.({ result: answer, update });
 		};
 		form.addEventListener('submit', onSubmit);
 		return { destroy: () => form.removeEventListener('submit', onSubmit) };
@@ -66,7 +74,10 @@ function expectNoTicket(): void {
 const heading = () => screen.getByRole('heading', { level: 1 });
 
 describe('day-member-pass page', () => {
-	beforeEach(() => vi.clearAllMocks());
+	beforeEach(() => {
+		vi.clearAllMocks();
+		answer.type = 'success';
+	});
 
 	it('shows the ticket, with the date in the event timezone', () => {
 		renderPage();
@@ -266,6 +277,17 @@ describe('day-member-pass page', () => {
 			).toBe(true);
 		}
 	);
+
+	it('keeps the ticket when the POST does not reach the server', async () => {
+		answer.type = 'error';
+		renderPage();
+		await fireEvent.click(screen.getByText('Delete my data'));
+		await fireEvent.click(screen.getByText('Yes, delete my data'));
+		expect(await screen.findByRole('alert')).toHaveTextContent(m['dayMember.deleteFailed']());
+		expect(screen.getByRole('img', { name: m['dayMember.qrAlt']() })).toBeInTheDocument();
+		// `update` with an `error` result would put the error page in place of the ticket.
+		expect(update).not.toHaveBeenCalled();
+	});
 
 	it.each([
 		['deleted', 'Your data is deleted'],

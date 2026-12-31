@@ -543,3 +543,40 @@ describe('GuestRsvpDialog — note', () => {
 		expect(note()).toBeNull();
 	});
 });
+
+describe('GuestRsvpDialog — questionnaire as a way out', () => {
+	const href = '/events/o/e/questionnaire/q1';
+	const cta = () => screen.queryByRole('link', { name: m['guestQuestionnaire.cardCta']() });
+
+	beforeEach(async () => {
+		vi.clearAllMocks();
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		document.body.style.pointerEvents = '';
+	});
+
+	async function refuse(nextStep: string, questionnaireHref: string | null): Promise<void> {
+		eventpublicguestGuestRsvp.mockResolvedValue({
+			data: undefined,
+			error: { allowed: false, next_step: nextStep, reason: 'Not yet.' },
+			response: { ok: false, status: 400 }
+		});
+		renderDialog({ questionnaireHref });
+		await fillAndSubmit();
+		await screen.findByRole('link', { name: 'create an account' });
+	}
+
+	it('links to the questionnaire before the login link', async () => {
+		await refuse('complete_questionnaire', href);
+		const createAccount = screen.getByRole('link', { name: 'create an account' });
+		expect(cta()).toHaveAttribute('href', href);
+		expect(cta()?.compareDocumentPosition(createAccount)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	});
+
+	it.each([
+		['the page has no questionnaire', 'complete_questionnaire', null],
+		['the next step is another one', 'become_member', href]
+	])('keeps only login and register when %s', async (_name, nextStep, questionnaireHref) => {
+		await refuse(nextStep, questionnaireHref);
+		expect(cta()).toBeNull();
+	});
+});

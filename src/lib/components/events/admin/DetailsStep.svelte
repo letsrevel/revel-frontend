@@ -18,6 +18,7 @@
 	import LocationSection from './LocationSection.svelte';
 	import RsvpFields from './RsvpFields.svelte';
 	import AcceptNotesField from './AcceptNotesField.svelte';
+	import AcceptGuestQuestionnairesField from './AcceptGuestQuestionnairesField.svelte';
 	import CheckboxListEditor from './CheckboxListEditor.svelte';
 	import type { CheckboxRow } from './checkbox-draft';
 	import CapacityFields from './CapacityFields.svelte';
@@ -408,6 +409,7 @@
 						</div>
 					</div>
 				</label>
+				<AcceptGuestQuestionnairesField {formData} {onUpdate} />
 
 				{#if formData.can_attend_without_login}
 					<div class="rounded-lg border border-destructive bg-destructive/10 p-4" role="alert">

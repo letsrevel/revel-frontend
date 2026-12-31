@@ -67,6 +67,9 @@ export interface CartPurchaseFlowDeps {
 	onCheckboxesReloaded: (loaded: EventCheckboxes) => void;
 }
 
+/** `paid`: the emailed link leads to the online payment (#2118). */
+type EmailConfirmation = { email: string; message: string; paid: boolean };
+
 export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 	const { event, eventId, queryClient, isAuthenticated, cart, registry } = deps;
 
@@ -77,10 +80,10 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 	// anonymous session that no longer applies.
 	const guestIdentity = new GuestIdentity();
 
-	// The guest checkout controller's `message` branch (non-online tiers): the
+	// The guest checkout controller's `message` branch: the
 	// backend emailed a confirm link instead of returning a ticket. Rendered by
 	// `CartEmailConfirmation` once set.
-	let guestEmailConfirmation = $state<{ email: string; message: string } | null>(null);
+	let guestEmailConfirmation = $state<EmailConfirmation | null>(null);
 
 	// Checkout sheet (#853 PR 2): multi-tier carts and any require_ticket_names
 	// event route here for names/PWYC/discount/billing; single-tier carts on a
@@ -142,6 +145,9 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		getSentPersons: sentPersons
 	});
 
+	// Kept at submit: a sign-in can empty the cart before the answer arrives.
+	let submittedOnline = false;
+
 	const guestCartController = createGuestCartCheckoutController({
 		eventId,
 		eventToken: deps.eventToken,
@@ -155,7 +161,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 			if (!deps.getTurnstileSiteKey?.()) void invalidateAll();
 		},
 		onEmailConfirmationPending: (message, email) => {
-			guestEmailConfirmation = { email, message };
+			guestEmailConfirmation = { email, message, paid: submittedOnline };
 			showCheckoutSheet = false;
 		}
 	});
@@ -397,6 +403,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 	}) {
 		checkboxes.notice = null;
 		checkboxes.inputs = { discountCode, billingInfo };
+		submittedOnline = cart.paymentMethod === 'online';
 		const items = buildCartCheckoutItems();
 		let refusal: Promise<void> | undefined;
 		const handlers = {
@@ -443,7 +450,7 @@ export function createCartPurchaseFlow(deps: CartPurchaseFlowDeps) {
 		get guestEmailConfirmation() {
 			return guestEmailConfirmation;
 		},
-		set guestEmailConfirmation(value: { email: string; message: string } | null) {
+		set guestEmailConfirmation(value: EmailConfirmation | null) {
 			guestEmailConfirmation = value;
 		},
 		get showCheckoutSheet() {

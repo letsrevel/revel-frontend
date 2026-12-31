@@ -57,6 +57,7 @@
 		const b5a = guestFullProfileWarning(formData);
 		const b5b = guestNeedsInvitationWarning({
 			can_attend_without_login: formData.can_attend_without_login,
+			accept_guest_questionnaires: formData.accept_guest_questionnaires,
 			event_type: formData.event_type
 		});
 		const checkIn = formData.requires_ticket ? checkInAfterEndWarning(formData) : null;

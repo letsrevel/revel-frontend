@@ -65,6 +65,8 @@
 	import { toast } from 'svelte-sonner';
 	import { applyLoadedCheckboxes } from '$lib/utils/load-checkboxes';
 	import { refreshOnReturn } from '$lib/components/events/refresh-on-return.svelte';
+	import { scrollToTicketTiers } from '$lib/components/events/scroll-to-ticket-tiers';
+	import { guestQuestionnaireHref } from '$lib/utils/guest-questionnaire-href';
 
 	const { data }: { data: PageData } = $props();
 
@@ -88,6 +90,9 @@
 	// Read once, like `userStatus`: a later `load` does not change that copy.
 	let statusFailed = $state(data.userStatusFailed);
 	const statusUnknown = $derived(statusFailed && !userStatus);
+	const questionnaireHref = $derived(
+		guestQuestionnaireHref(event, data.guestQuestionnaireId, data.eventTokenDetails?.id)
+	);
 	const ticketTiers = $state<TierSchemaWithId[]>(data.ticketTiers as TierSchemaWithId[]);
 
 	// Check if user has RSVP'd or has tickets (reactive to userStatus changes)
@@ -179,15 +184,6 @@
 
 	function openMyTicketModal() {
 		showMyTicketModal = true;
-	}
-
-	/** Scrolls the inline ticket-tier list into view (non-cart fallback). */
-	function scrollToTicketTiers(): void {
-		const target = document.getElementById('ticket-tiers');
-		if (!target) return;
-		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		target.style.scrollMarginTop = '5rem';
-		target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 	}
 
 	// Sidebar "Get tickets" CTA → focused tiers dialog (hosts the same
@@ -481,6 +477,7 @@
 		onRetryStatus={retryUserStatus}
 		onInvitationRequestSuccess={refreshUserStatus}
 		onWhitelistRequestSuccess={refreshUserStatus}
+		guestQuestionnaireHref={questionnaireHref}
 	/>
 {/snippet}
 
@@ -680,6 +677,7 @@
 		{initialDiscountCode}
 		isProcessing={purchaseFlow.isProcessing}
 		purchaseError={purchaseFlow.cartPurchaseError}
+		{questionnaireHref}
 		onConfirm={purchaseFlow.handleSheetConfirm}
 		chart={seatHoldRegistry.chart}
 		registry={seatHoldRegistry}
@@ -727,6 +725,7 @@
 	onGuestAttendanceSuccess={handleGuestAttendanceSuccess}
 	eventToken={data.eventTokenDetails?.id}
 	turnstileSiteKey={data.turnstileSiteKey}
+	{questionnaireHref}
 	bind:showMyTicketModal
 	bind:showGuestRsvpDialog
 	bind:showVenueOverview
@@ -745,6 +744,7 @@
 			}
 		}
 		email={purchaseFlow.guestEmailConfirmation.email}
+		paid={purchaseFlow.guestEmailConfirmation.paid}
 		onClose={() => (purchaseFlow.guestEmailConfirmation = null)}
 	/>
 {/if}

@@ -48,18 +48,21 @@ export const GUEST_COMPATIBLE_STEPS: ReadonlySet<string> = new Set([
 
 /**
  * Thrown when a guest checkout is refused because an account is needed —
- * either the next required step (e.g. `become_member`,
- * `complete_questionnaire`) has no guest-compatible path, or the entered
+ * either the next required step (e.g. `become_member`) has no
+ * guest-compatible path, or the entered
  * email already belongs to a non-guest account (`guest_account_exists`,
  * backend #952). The sheet must offer sign-in / create-account instead of
  * retrying; `email` (when known) prefills the sign-in form.
  */
 export class GuestAccountRequiredError extends Error {
 	readonly email?: string;
-	constructor(message: string, options?: { cause?: unknown; email?: string }) {
+	/** The eligibility step that was refused, when the refusal names one. */
+	readonly nextStep?: string;
+	constructor(message: string, options?: { cause?: unknown; email?: string; nextStep?: string }) {
 		super(message, { cause: options?.cause });
 		this.name = 'GuestAccountRequiredError';
 		this.email = options?.email;
+		this.nextStep = options?.nextStep;
 	}
 }
 
@@ -135,7 +138,7 @@ export function mapGuestCheckoutError(
 		if (typeof nextStep === 'string' && !GUEST_COMPATIBLE_STEPS.has(nextStep)) {
 			return new GuestAccountRequiredError(
 				getEligibilityRefusalMessage(error) ?? m['cart.checkoutFailed'](),
-				{ cause: error, email }
+				{ cause: error, email, nextStep }
 			);
 		}
 	}
@@ -218,7 +221,8 @@ export function createGuestCartCheckoutController(deps: GuestCartCheckoutDeps) {
 		}
 
 		if (response.message) {
-			// Non-online tiers: the backend emailed a confirmation link. There is
+			// The backend emailed a confirmation link: for non-online tiers, and for an
+			// online cart when the event has questionnaires for guests (#2118). There is
 			// no ticket to show yet, so the host renders its own success state.
 			onEmailConfirmationPending(response.message, email);
 			onPurchaseComplete();

@@ -78,6 +78,11 @@ export function buildTemplateEditDiff(
 		d.accept_rsvp_notes = flags.accept_rsvp_notes;
 	if (flags.can_attend_without_login !== !!original.can_attend_without_login)
 		d.can_attend_without_login = flags.can_attend_without_login;
+	// Guests can only answer questionnaires when they can attend without login.
+	const acceptGuestQuestionnaires =
+		flags.can_attend_without_login && flags.accept_guest_questionnaires;
+	if (acceptGuestQuestionnaires !== !!original.accept_guest_questionnaires)
+		d.accept_guest_questionnaires = acceptGuestQuestionnaires;
 	if (flags.is_open_ended !== !!original.is_open_ended) d.is_open_ended = flags.is_open_ended;
 
 	// Sub-key patch only. The backend merges `visibility_settings` toggle by

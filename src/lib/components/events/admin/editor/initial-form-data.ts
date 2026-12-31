@@ -52,6 +52,7 @@ export function initialEditorFormData({
 		visibility_settings: existingEvent?.visibility_settings,
 		apply_before: toDateTimeLocal(existingEvent?.apply_before) || null,
 		can_attend_without_login: existingEvent?.can_attend_without_login || false,
+		accept_guest_questionnaires: existingEvent?.accept_guest_questionnaires || false,
 		// Backend default is `true`, so seed with `?? true` — not `|| false`.
 		require_ticket_names: existingEvent?.require_ticket_names ?? true,
 		requires_full_profile: existingEvent?.requires_full_profile || false,

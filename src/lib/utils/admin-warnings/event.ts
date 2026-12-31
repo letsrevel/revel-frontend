@@ -74,6 +74,8 @@ export interface GuestAccessInput {
 	can_attend_without_login?: boolean | null;
 	requires_full_profile?: boolean | null;
 	event_type?: EventType | string | null;
+	/** Guests may answer the admission questionnaires (no invitation link needed for them). */
+	accept_guest_questionnaires?: boolean | null;
 	/** Linked questionnaires; omit in create mode. */
 	questionnaires?: ReadonlyArray<{ questionnaire_type?: string | null; status?: string | null }>;
 }
@@ -90,13 +92,18 @@ export function guestFullProfileWarning(input: GuestAccessInput): AdminWarning |
 	return null;
 }
 
-/** B5b (info): guests need an invitation link for private/members-only events or admission questionnaires. */
+/**
+ * B5b (info): guests need an invitation link for private/members-only events or admission questionnaires.
+ * With `accept_guest_questionnaires` on, guests answer those questionnaires without an invitation.
+ */
 export function guestNeedsInvitationWarning(input: GuestAccessInput): AdminWarning | null {
 	if (!input.can_attend_without_login) return null;
 	const gatedType = input.event_type === 'private' || input.event_type === 'members-only';
-	const gatedByQuestionnaire = (input.questionnaires ?? []).some(
-		(q) => q.questionnaire_type === 'admission' && q.status === 'published'
-	);
+	const gatedByQuestionnaire =
+		!input.accept_guest_questionnaires &&
+		(input.questionnaires ?? []).some(
+			(q) => q.questionnaire_type === 'admission' && q.status === 'published'
+		);
 	if (!gatedType && !gatedByQuestionnaire) return null;
 	return {
 		id: 'B5b',

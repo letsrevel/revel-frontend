@@ -10,6 +10,7 @@
 	import AccessExplanation from './AccessExplanation.svelte';
 	import AccessGuideLink from '$lib/components/guides/AccessGuideLink.svelte';
 	import TicketingModeField from './TicketingModeField.svelte';
+	import AcceptGuestQuestionnairesField from '../../AcceptGuestQuestionnairesField.svelte';
 	import type { EditorFormData, EditorMode, EditorUpdate } from '../types';
 	import AdminWarningList from '$lib/components/admin-warnings/AdminWarningList.svelte';
 	import { compactWarnings, withFix, withLink } from '$lib/utils/admin-warnings/types';
@@ -298,6 +299,7 @@
 					</div>
 				</div>
 			</label>
+			<AcceptGuestQuestionnairesField {formData} {onUpdate} />
 
 			{#if formData.can_attend_without_login}
 				<div class="rounded-lg border border-destructive bg-destructive/10 p-4" role="alert">

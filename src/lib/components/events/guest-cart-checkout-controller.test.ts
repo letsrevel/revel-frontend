@@ -112,6 +112,7 @@ describe('mapGuestCheckoutError', () => {
 		expect(error).toBeInstanceOf(GuestAccountRequiredError);
 		expect(error.message).toBe('You must be a member to attend this event.');
 		expect(error.cause).toBe(refusal);
+		expect((error as GuestAccountRequiredError).nextStep).toBe('become_member');
 	});
 
 	it.each(Array.from(GUEST_COMPATIBLE_STEPS))(

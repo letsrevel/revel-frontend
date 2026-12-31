@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageData } from './$types';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
@@ -22,6 +23,11 @@
 	} from '$lib/utils/internal-return-url';
 	import { extractApiErrorDetail } from '$lib/utils/api-error-detail';
 	import { seriesPassQueryKeys } from '$lib/queries/series-passes';
+	import { QuestionnaireAnswers } from '$lib/components/questionnaires/questionnaire-answers.svelte';
+	import GuestDraftNotice from '$lib/components/questionnaires/guest/GuestDraftNotice.svelte';
+	import GuestQuestionnaireFlow from '$lib/components/questionnaires/guest/GuestQuestionnaireFlow.svelte';
+	import GuestQuestionnaireNotice from '$lib/components/questionnaires/guest/GuestQuestionnaireNotice.svelte';
+	import { dropQuestionnaireDraft, questionnaireDraft } from '$lib/utils/guest-questionnaire-draft';
 
 	interface Props {
 		data: PageData;
@@ -50,6 +56,40 @@
 			: m['questionnaireSubmissionPage.backToEvent']()
 	);
 
+	// A guest with more than one questionnaire: each step has its own name, so the
+	// title of the page must not be the name of one of them.
+	const severalForGuest = $derived(
+		data.guest?.state === 'open' && data.guest.questionnaires.length > 1
+	);
+	const title = $derived(
+		severalForGuest ? m['guestQuestionnaire.cardTitle']() : data.questionnaire.name
+	);
+
+	// Answers that this person typed in this tab as a guest, before the login.
+	const answers = new QuestionnaireAnswers(() => data.questionnaire);
+	// The id, so that the notice does not follow to another questionnaire.
+	let restoredId = $state<string | null>(null);
+	const draftRestored = $derived(restoredId === data.questionnaire.id);
+
+	onMount(() => {
+		if (data.guest) return;
+		const draft = questionnaireDraft(data.event.id, data.questionnaire.id);
+		if (!draft) return;
+		answers.restore(draft);
+		if (answers.hasAnswers) restoredId = data.questionnaire.id;
+	});
+
+	const TITLE_ID = 'questionnaire-title';
+
+	async function discardDraft(): Promise<void> {
+		answers.restore({ multipleChoice: {}, freeText: {} });
+		dropQuestionnaireDraft(data.event.id, data.questionnaire.id);
+		restoredId = null;
+		// The button that had the focus is gone with the notice.
+		await tick();
+		document.getElementById(TITLE_ID)?.focus();
+	}
+
 	// Submission mutation
 	const submitMutation = createMutation(() => ({
 		mutationFn: async (submission: QuestionnaireSubmissionSchema) => {
@@ -72,6 +112,8 @@
 			return result;
 		},
 		onSuccess: (result) => {
+			dropQuestionnaireDraft(data.event.id, data.questionnaire.id);
+			restoredId = null;
 			// A pass's quote lists the questionnaires still missing: it changed.
 			void queryClient.invalidateQueries({ queryKey: seriesPassQueryKeys.allQuotes });
 			// The submit endpoint always returns a submission response; evaluation (when needed)
@@ -136,7 +178,7 @@
 <svelte:head>
 	<title
 		>{m['questionnaireSubmissionPage.pageTitle']({
-			questionnaireName: data.questionnaire.name,
+			questionnaireName: title,
 			eventName: data.event.name
 		})}</title
 	>
@@ -179,11 +221,17 @@
 				volume="poster"
 				onBand
 				kicker={data.event.name}
-				title={data.questionnaire.name}
-				subtitle={m['questionnaireSubmissionPage.subtitle']({ eventName: data.event.name })}
+				{title}
+				titleAttrs={{ id: TITLE_ID, tabindex: -1 }}
+				subtitle={severalForGuest
+					? m['guestQuestionnaire.cardBody']()
+					: data.guest && data.guest.state !== 'open'
+						? undefined
+						: m['questionnaireSubmissionPage.subtitle']({ eventName: data.event.name })}
 				class="md:pr-24"
 			/>
-			{#if data.questionnaire.description}
+			<!-- A guest reads the description on the step of the questionnaire. -->
+			{#if data.questionnaire.description && !data.guest}
 				<div class="mt-6 rounded-[1.25rem] border-2 border-border bg-card p-5 shadow-poster">
 					<MarkdownContent content={data.questionnaire.description} />
 				</div>
@@ -192,7 +240,24 @@
 	</section>
 
 	<div class="container mx-auto -mt-12 max-w-3xl px-4 pb-16">
-		{#if autoAccepted}
+		{#if !data.guest}
+			<!-- Always here: a live region announces only what changes inside it. -->
+			<p role="status" class="sr-only">
+				{draftRestored ? m['guestQuestionnaire.draftRestored']() : ''}
+			</p>
+		{/if}
+		{#if data.guest?.state === 'open'}
+			{#key data.event.id}
+				<GuestQuestionnaireFlow
+					event={data.event}
+					questionnaires={data.guest.questionnaires}
+					eventToken={data.guest.eventToken}
+					turnstileSiteKey={data.turnstileSiteKey}
+				/>
+			{/key}
+		{:else if data.guest}
+			<GuestQuestionnaireNotice state={data.guest.state} {eventUrl} />
+		{:else if autoAccepted}
 			<!-- Auto-accepted: no evaluation needed, the user is admitted immediately (#441) -->
 			<div role="status">
 				<EmptyState
@@ -221,7 +286,13 @@
 				</EmptyState>
 			</div>
 		{:else}
+			{#if draftRestored}
+				<div class="mb-4">
+					<GuestDraftNotice onDiscard={discardDraft} />
+				</div>
+			{/if}
 			<QuestionnaireFillForm
+				{answers}
 				questionnaire={data.questionnaire}
 				submitting={submitMutation.isPending}
 				submitted={submitMutation.isSuccess}

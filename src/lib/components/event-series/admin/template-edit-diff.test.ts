@@ -35,6 +35,7 @@ function makeValues(overrides: Partial<TemplateEditFormValues> = {}): TemplateEd
 			accept_invitation_requests: false,
 			accept_rsvp_notes: false,
 			can_attend_without_login: false,
+			accept_guest_questionnaires: false,
 			is_open_ended: false
 		},
 		visibilitySettings: { ...VISIBILITY_DEFAULTS },
@@ -56,6 +57,61 @@ describe('buildTemplateEditDiff', () => {
 	it('never holds the lead when the template has an exact opening time', () => {
 		const original = makeOriginal({ check_in_starts_at: '2026-08-01T17:00:00Z' });
 		expect(buildTemplateEditDiff(original, makeValues({ checkInLeadMinutes: 120 }))).toEqual({});
+	});
+
+	describe('guest questionnaires switch', () => {
+		const guestOn = (accept: boolean) =>
+			makeValues({
+				flags: {
+					...makeValues().flags,
+					can_attend_without_login: true,
+					accept_guest_questionnaires: accept
+				}
+			});
+
+		it('sends true when the organizer turns the switch on', () => {
+			const original = makeOriginal({ can_attend_without_login: true });
+			expect(buildTemplateEditDiff(original, guestOn(true))).toEqual({
+				accept_guest_questionnaires: true
+			});
+		});
+
+		it('sends nothing for an unchanged switch that is on', () => {
+			const original = makeOriginal({
+				can_attend_without_login: true,
+				accept_guest_questionnaires: true
+			});
+			expect(buildTemplateEditDiff(original, guestOn(true))).toEqual({});
+		});
+
+		it('sends false when guest attendance goes off while the stored switch was true', () => {
+			const original = makeOriginal({
+				can_attend_without_login: true,
+				accept_guest_questionnaires: true
+			});
+			const values = makeValues({
+				flags: {
+					...makeValues().flags,
+					can_attend_without_login: false,
+					accept_guest_questionnaires: true
+				}
+			});
+			expect(buildTemplateEditDiff(original, values)).toEqual({
+				can_attend_without_login: false,
+				accept_guest_questionnaires: false
+			});
+		});
+
+		it('sends nothing for a hidden switch while guest attendance stays off', () => {
+			const original = makeOriginal({
+				can_attend_without_login: false,
+				accept_guest_questionnaires: false
+			});
+			const values = makeValues({
+				flags: { ...makeValues().flags, accept_guest_questionnaires: true }
+			});
+			expect(buildTemplateEditDiff(original, values)).toEqual({});
+		});
 	});
 
 	it('trims text and sends null for cleared optional text', () => {

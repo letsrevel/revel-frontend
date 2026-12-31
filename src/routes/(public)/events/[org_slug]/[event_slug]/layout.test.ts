@@ -26,6 +26,19 @@ describe('event layout remount', () => {
 		expect(mounts).toBe(2);
 	});
 
+	it('remounts when a link leads to another questionnaire of the same event', () => {
+		let mounts = 0;
+		const children = createRawSnippet(() => {
+			mounts++;
+			return { render: () => '<p>child</p>' };
+		});
+		params.id = 'q-1';
+		render(Layout, { children });
+		params.id = 'q-2';
+		flushSync();
+		expect(mounts).toBe(2);
+	});
+
 	it('does not remount when only the query or hash changes', () => {
 		let mounts = 0;
 		const children = createRawSnippet(() => {

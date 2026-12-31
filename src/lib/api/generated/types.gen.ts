@@ -2126,6 +2126,10 @@ export type EventInListSchema = {
      */
     can_attend_without_login: boolean;
     /**
+     * Accept Guest Questionnaires
+     */
+    accept_guest_questionnaires: boolean;
+    /**
      * Require Ticket Names
      */
     require_ticket_names: boolean;
@@ -5723,6 +5727,10 @@ export type EventDetailSchema = {
      */
     can_attend_without_login: boolean;
     /**
+     * Accept Guest Questionnaires
+     */
+    accept_guest_questionnaires: boolean;
+    /**
      * Require Ticket Names
      */
     require_ticket_names: boolean;
@@ -6030,6 +6038,12 @@ export type EventCreateSchema = {
      * Can Attend Without Login
      */
     can_attend_without_login?: boolean;
+    /**
+     * Accept Guest Questionnaires
+     *
+     * Guests without an account can answer the admission questionnaires. Needs `can_attend_without_login`.
+     */
+    accept_guest_questionnaires?: boolean;
     /**
      * Require Ticket Names
      */
@@ -9198,6 +9212,10 @@ export type TemplateEditSchema = {
      */
     can_attend_without_login?: boolean | null;
     /**
+     * Accept Guest Questionnaires
+     */
+    accept_guest_questionnaires?: boolean | null;
+    /**
      * Require Ticket Names
      */
     require_ticket_names?: boolean | null;
@@ -9414,6 +9432,10 @@ export type GeneratedEventSchema = {
      * Can Attend Without Login
      */
     can_attend_without_login: boolean;
+    /**
+     * Accept Guest Questionnaires
+     */
+    accept_guest_questionnaires: boolean;
     /**
      * Require Ticket Names
      */
@@ -13540,6 +13562,35 @@ export type EventUserEligibility = {
 };
 
 /**
+ * GuestActionErrorCode
+ *
+ * Stable discriminators for guest RSVP/checkout refusals (#905).
+ *
+ * The frontend branches on these to render a CTA ("Log in", "split your
+ * purchase") instead of echoing the translated ``detail``. Renaming a value is a
+ * breaking change; rewording the message is always safe.
+ */
+export type GuestActionErrorCode = 'guest_account_exists' | 'guest_cart_too_large' | 'guest_cart_expired';
+
+/**
+ * GuestActionErrorSchema
+ *
+ * Refusal body for a guest RSVP, checkout or confirmation carrying a stable ``code`` (#905).
+ *
+ * ``detail`` is translated and must never be matched on; ``code`` is the
+ * machine-readable discriminator the frontend keys on to render a proper CTA
+ * (``guest_account_exists`` → "Log in", ``guest_cart_too_large`` → "log in or
+ * split your purchase", ``guest_cart_expired`` → "order again": a retry cannot help).
+ */
+export type GuestActionErrorSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    code: GuestActionErrorCode;
+};
+
+/**
  * NextStep
  *
  * Possible next steps for a user to become eligible for an event.
@@ -15264,35 +15315,6 @@ export type GuestActionResponseSchema = {
 };
 
 /**
- * GuestActionErrorCode
- *
- * Stable discriminators for guest RSVP/checkout refusals (#905).
- *
- * The frontend branches on these to render a CTA ("Log in", "split your
- * purchase") instead of echoing the translated ``detail``. Renaming a value is a
- * breaking change; rewording the message is always safe.
- */
-export type GuestActionErrorCode = 'guest_account_exists' | 'guest_cart_too_large';
-
-/**
- * GuestActionErrorSchema
- *
- * Refusal body for a guest RSVP/checkout carrying a stable ``code`` (#905).
- *
- * ``detail`` is translated and must never be matched on; ``code`` is the
- * machine-readable discriminator the frontend keys on to render a proper CTA
- * (``guest_account_exists`` → "Log in", ``guest_cart_too_large`` → "log in or
- * split your purchase").
- */
-export type GuestActionErrorSchema = {
-    /**
-     * Detail
-     */
-    detail: string;
-    code: GuestActionErrorCode;
-};
-
-/**
  * GuestRSVPRequestSchema
  *
  * Guest RSVP payload: guest identity plus optional note.
@@ -15347,7 +15369,7 @@ export type GuestCheckoutResponseSchema = {
     /**
      * Message
      *
-     * Confirmation message (for non-online payments)
+     * Set when the guest must first confirm by email
      */
     message?: string | null;
     /**
@@ -15371,7 +15393,7 @@ export type GuestCheckoutResponseSchema = {
     /**
      * Requires Payment
      *
-     * True for online tiers: call the checkout-session endpoint next. False = already complete.
+     * True: call the checkout-session endpoint next. False with a `message`: nothing is reserved until the guest clicks the link in the email.
      */
     requires_payment?: boolean;
 };
@@ -15441,6 +15463,258 @@ export type GuestMultiTierCheckoutPayload = {
      */
     note?: string;
 };
+
+/**
+ * GuestQuestionnaireItemSchema
+ *
+ * One questionnaire in a list.
+ */
+export type GuestQuestionnaireItemSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * GuestQuestionnaireListSchema
+ *
+ * The admission questionnaires of an event, for a guest.
+ */
+export type GuestQuestionnaireListSchema = {
+    /**
+     * Open
+     *
+     * Guests can send answers now.
+     */
+    open: boolean;
+    /**
+     * Questionnaires
+     */
+    questionnaires: Array<GuestQuestionnaireItemSchema>;
+};
+
+/**
+ * GuestQuestionnaireErrorCode
+ *
+ * Stable codes for a refusal. The frontend uses the code, not the translated ``detail``.
+ */
+export type GuestQuestionnaireErrorCode = 'guest_questionnaires_closed' | 'guest_questionnaires_deadline_passed' | 'guest_questionnaires_expired' | 'guest_questionnaire_refused';
+
+/**
+ * GuestQuestionnaireErrorSchema
+ *
+ * Refusal body with a stable ``code``.
+ */
+export type GuestQuestionnaireErrorSchema = {
+    /**
+     * Detail
+     */
+    detail: string;
+    code: GuestQuestionnaireErrorCode;
+    /**
+     * Questionnaire Id
+     */
+    questionnaire_id?: string | null;
+    /**
+     * Event Name
+     */
+    event_name?: string | null;
+    /**
+     * Event Slug
+     */
+    event_slug?: string | null;
+    /**
+     * Organization Slug
+     */
+    organization_slug?: string | null;
+    /**
+     * Questionnaire Name
+     */
+    questionnaire_name?: string | null;
+    /**
+     * Event Token
+     *
+     * The invitation link token that the guest sent.
+     */
+    event_token?: string | null;
+};
+
+/**
+ * GuestQuestionnaireAnswersSchema
+ *
+ * The answers of a guest to one questionnaire. Guests cannot send files.
+ */
+export type GuestQuestionnaireAnswersSchema = {
+    /**
+     * Questionnaire Id
+     */
+    questionnaire_id: string;
+    /**
+     * Multiple Choice Answers
+     */
+    multiple_choice_answers?: Array<MultipleChoiceSubmissionSchema>;
+    /**
+     * Free Text Answers
+     */
+    free_text_answers?: Array<FreeTextSubmissionSchema>;
+};
+
+/**
+ * GuestQuestionnaireRequestSchema
+ *
+ * Request body: the guest data and the answers to one or more questionnaires.
+ */
+export type GuestQuestionnaireRequestSchema = {
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * First Name
+     *
+     * Guest user's first name (optional)
+     */
+    first_name?: string;
+    /**
+     * Last Name
+     *
+     * Guest user's last name (optional)
+     */
+    last_name?: string;
+    /**
+     * Pronouns
+     *
+     * Guest user's pronouns (optional). An existing guest account does not change.
+     */
+    pronouns?: string;
+    /**
+     * Turnstile Token
+     *
+     * Cloudflare Turnstile token (`cf-turnstile-response`); required when bot protection is configured
+     */
+    turnstile_token?: string | null;
+    /**
+     * Submissions
+     */
+    submissions: Array<GuestQuestionnaireAnswersSchema>;
+};
+
+/**
+ * GuestQuestionnaireConfirmedSchema
+ *
+ * The result of a confirmation.
+ */
+export type GuestQuestionnaireConfirmedSchema = {
+    /**
+     * Event Id
+     */
+    event_id: string;
+    /**
+     * Event Name
+     */
+    event_name: string;
+    /**
+     * Event Slug
+     */
+    event_slug: string;
+    /**
+     * Organization Slug
+     */
+    organization_slug: string;
+    /**
+     * Requires Ticket
+     */
+    requires_ticket: boolean;
+    /**
+     * Event Token
+     *
+     * The invitation link token that the guest sent.
+     */
+    event_token?: string | null;
+    /**
+     * Questionnaires
+     */
+    questionnaires: Array<GuestQuestionnaireResultItemSchema>;
+};
+
+/**
+ * GuestQuestionnaireResultItemSchema
+ *
+ * One questionnaire whose answers are confirmed.
+ */
+export type GuestQuestionnaireResultItemSchema = {
+    /**
+     * Questionnaire Id
+     */
+    questionnaire_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Requires Evaluation
+     */
+    requires_evaluation: boolean;
+};
+
+/**
+ * GuestTokenSchema
+ *
+ * The token from an email link.
+ */
+export type GuestTokenSchema = {
+    /**
+     * Token
+     */
+    token: string;
+};
+
+/**
+ * GuestAnswersPageSchema
+ *
+ * The page behind the guest answers link.
+ */
+export type GuestAnswersPageSchema = {
+    state: GuestAnswersState;
+    /**
+     * Event Name
+     */
+    event_name: string;
+    /**
+     * Organization Name
+     */
+    organization_name: string;
+    /**
+     * Questionnaires
+     *
+     * Empty when the answers are deleted.
+     */
+    questionnaires: Array<GuestQuestionnaireItemSchema>;
+    /**
+     * Ends Approval Everywhere
+     *
+     * A delete also ends an approval shared with other events.
+     */
+    ends_approval_everywhere: boolean;
+    /**
+     * Keeps Verdict
+     *
+     * A delete removes the content, but a rejected result stays.
+     */
+    keeps_verdict: boolean;
+};
+
+/**
+ * GuestAnswersState
+ *
+ * The state of the answers behind a link.
+ */
+export type GuestAnswersState = 'pending' | 'submitted' | 'deleted';
 
 /**
  * EventTokenSchema
@@ -15840,6 +16114,12 @@ export type EventEditSchema = {
      * Can Attend Without Login
      */
     can_attend_without_login?: boolean;
+    /**
+     * Accept Guest Questionnaires
+     *
+     * Guests without an account can answer the admission questionnaires. Needs `can_attend_without_login`.
+     */
+    accept_guest_questionnaires?: boolean;
     /**
      * Require Ticket Names
      */
@@ -19854,6 +20134,12 @@ export type SubmissionListItemSchema = {
         [key: string]: unknown;
     } | null;
     /**
+     * Answers Deleted
+     *
+     * The guest deleted the content of these answers.
+     */
+    answers_deleted?: boolean;
+    /**
      * Status
      *
      * The status of the submission.
@@ -20019,6 +20305,12 @@ export type SubmissionDetailSchema = {
     metadata?: {
         [key: string]: unknown;
     } | null;
+    /**
+     * Answers Deleted
+     *
+     * The guest deleted the content of these answers.
+     */
+    answers_deleted?: boolean;
 };
 
 /**
@@ -36037,7 +36329,7 @@ export type EventpublicdiscoveryConfirmGuestActionErrors = {
      *
      * Bad Request
      */
-    400: EventUserEligibility | ErrorDetail | CheckboxErrorSchema | DayMemberErrorSchema;
+    400: EventUserEligibility | ErrorDetail | GuestActionErrorSchema | CheckboxErrorSchema | DayMemberErrorSchema;
     /**
      * Unauthorized
      */
@@ -37591,6 +37883,187 @@ export type EventpublicguestGuestCheckoutSessionResponses = {
 };
 
 export type EventpublicguestGuestCheckoutSessionResponse = EventpublicguestGuestCheckoutSessionResponses[keyof EventpublicguestGuestCheckoutSessionResponses];
+
+export type EventpublicguestquestionnaireListGuestQuestionnairesData = {
+    body?: never;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/events/{event_id}/questionnaires/public';
+};
+
+export type EventpublicguestquestionnaireListGuestQuestionnairesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type EventpublicguestquestionnaireListGuestQuestionnairesError = EventpublicguestquestionnaireListGuestQuestionnairesErrors[keyof EventpublicguestquestionnaireListGuestQuestionnairesErrors];
+
+export type EventpublicguestquestionnaireListGuestQuestionnairesResponses = {
+    /**
+     * OK
+     */
+    200: GuestQuestionnaireListSchema;
+};
+
+export type EventpublicguestquestionnaireListGuestQuestionnairesResponse = EventpublicguestquestionnaireListGuestQuestionnairesResponses[keyof EventpublicguestquestionnaireListGuestQuestionnairesResponses];
+
+export type EventpublicguestquestionnaireSubmitGuestQuestionnairesData = {
+    body: GuestQuestionnaireRequestSchema;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/events/{event_id}/questionnaires/public';
+};
+
+export type EventpublicguestquestionnaireSubmitGuestQuestionnairesErrors = {
+    /**
+     * Response
+     *
+     * Bad Request
+     */
+    400: GuestQuestionnaireErrorSchema | GuestActionErrorSchema | ErrorDetail;
+    /**
+     * Unauthorized
+     */
+    401: ErrorDetail;
+    /**
+     * Forbidden
+     */
+    403: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type EventpublicguestquestionnaireSubmitGuestQuestionnairesError = EventpublicguestquestionnaireSubmitGuestQuestionnairesErrors[keyof EventpublicguestquestionnaireSubmitGuestQuestionnairesErrors];
+
+export type EventpublicguestquestionnaireSubmitGuestQuestionnairesResponses = {
+    /**
+     * OK
+     */
+    200: GuestActionResponseSchema;
+};
+
+export type EventpublicguestquestionnaireSubmitGuestQuestionnairesResponse = EventpublicguestquestionnaireSubmitGuestQuestionnairesResponses[keyof EventpublicguestquestionnaireSubmitGuestQuestionnairesResponses];
+
+export type GuestquestionnairelinkConfirmGuestQuestionnairesData = {
+    body: GuestTokenSchema;
+    path?: never;
+    query?: never;
+    url: '/api/guest-questionnaires/confirm';
+};
+
+export type GuestquestionnairelinkConfirmGuestQuestionnairesErrors = {
+    /**
+     * Response
+     *
+     * Bad Request
+     */
+    400: GuestQuestionnaireErrorSchema | GuestActionErrorSchema | ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type GuestquestionnairelinkConfirmGuestQuestionnairesError = GuestquestionnairelinkConfirmGuestQuestionnairesErrors[keyof GuestquestionnairelinkConfirmGuestQuestionnairesErrors];
+
+export type GuestquestionnairelinkConfirmGuestQuestionnairesResponses = {
+    /**
+     * OK
+     */
+    200: GuestQuestionnaireConfirmedSchema;
+};
+
+export type GuestquestionnairelinkConfirmGuestQuestionnairesResponse = GuestquestionnairelinkConfirmGuestQuestionnairesResponses[keyof GuestquestionnairelinkConfirmGuestQuestionnairesResponses];
+
+export type GuestquestionnairelinkDeleteGuestAnswersData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Token
+         */
+        token: string;
+    };
+    url: '/api/guest-questionnaires/answers';
+};
+
+export type GuestquestionnairelinkDeleteGuestAnswersErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type GuestquestionnairelinkDeleteGuestAnswersError = GuestquestionnairelinkDeleteGuestAnswersErrors[keyof GuestquestionnairelinkDeleteGuestAnswersErrors];
+
+export type GuestquestionnairelinkDeleteGuestAnswersResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type GuestquestionnairelinkDeleteGuestAnswersResponse = GuestquestionnairelinkDeleteGuestAnswersResponses[keyof GuestquestionnairelinkDeleteGuestAnswersResponses];
+
+export type GuestquestionnairelinkGetGuestAnswersData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Token
+         */
+        token: string;
+    };
+    url: '/api/guest-questionnaires/answers';
+};
+
+export type GuestquestionnairelinkGetGuestAnswersErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: RequestValidationError;
+};
+
+export type GuestquestionnairelinkGetGuestAnswersError = GuestquestionnairelinkGetGuestAnswersErrors[keyof GuestquestionnairelinkGetGuestAnswersErrors];
+
+export type GuestquestionnairelinkGetGuestAnswersResponses = {
+    /**
+     * OK
+     */
+    200: GuestAnswersPageSchema;
+};
+
+export type GuestquestionnairelinkGetGuestAnswersResponse = GuestquestionnairelinkGetGuestAnswersResponses[keyof GuestquestionnairelinkGetGuestAnswersResponses];
 
 export type EventadmintokensDeleteEventTokenData = {
     body?: never;

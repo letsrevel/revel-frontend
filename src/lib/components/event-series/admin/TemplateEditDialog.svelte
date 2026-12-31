@@ -95,6 +95,7 @@
 		accept_invitation_requests: false,
 		accept_rsvp_notes: false,
 		can_attend_without_login: false,
+		accept_guest_questionnaires: false,
 		is_open_ended: false
 	});
 
@@ -158,6 +159,7 @@
 		flags.accept_invitation_requests = !!t.accept_invitation_requests;
 		flags.accept_rsvp_notes = !!t.accept_rsvp_notes;
 		flags.can_attend_without_login = !!t.can_attend_without_login;
+		flags.accept_guest_questionnaires = !!t.accept_guest_questionnaires;
 		flags.is_open_ended = !!t.is_open_ended;
 		visibilitySettings = resolveVisibilitySettings(t.visibility_settings);
 		checkboxList = checkboxRowsFrom(t.checkboxes);
@@ -597,7 +599,9 @@
 							</div>
 						</label>
 						{#each attendanceTogglesAfterPronoun as t (t.key)}
-							{@render toggleRow(t)}
+							{#if !t.requires || flags[t.requires]}
+								{@render toggleRow(t)}
+							{/if}
 						{/each}
 					</section>
 

@@ -417,3 +417,49 @@ describe('DetailsStep — accept notes switch', () => {
 		expect(onUpdate).toHaveBeenCalledWith({ accept_rsvp_notes: true });
 	});
 });
+
+describe('DetailsStep — guest questionnaires switch', () => {
+	const settingName = /Let guests answer the questionnaires/;
+
+	async function renderAdvanced(formData: object, onUpdate = vi.fn()) {
+		render(QueryClientTestWrapper, {
+			props: {
+				client: new QueryClient(),
+				component: DetailsStep,
+				componentProps: { formData, onUpdate, onUpdateImages: vi.fn() }
+			}
+		});
+		await fireEvent.click(screen.getByRole('button', { name: /Advanced/i }));
+		return onUpdate;
+	}
+
+	it('is hidden while guest attendance is off', async () => {
+		await renderAdvanced({
+			city_id: 1,
+			requires_ticket: false,
+			can_attend_without_login: false,
+			accept_guest_questionnaires: true
+		});
+		expect(screen.queryByRole('checkbox', { name: settingName })).toBeNull();
+	});
+
+	it('is shown under guest attendance and loads checked when the event has it', async () => {
+		await renderAdvanced({
+			city_id: 1,
+			requires_ticket: false,
+			can_attend_without_login: true,
+			accept_guest_questionnaires: true
+		});
+		expect(screen.getByRole('checkbox', { name: settingName })).toBeChecked();
+	});
+
+	it('saves the switch through onUpdate', async () => {
+		const onUpdate = await renderAdvanced({
+			city_id: 1,
+			requires_ticket: false,
+			can_attend_without_login: true
+		});
+		await fireEvent.click(screen.getByRole('checkbox', { name: settingName }));
+		expect(onUpdate).toHaveBeenCalledWith({ accept_guest_questionnaires: true });
+	});
+});

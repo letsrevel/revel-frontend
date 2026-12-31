@@ -31,10 +31,16 @@ const api = vi.hoisted(() => ({
 	eventpublicdetailsListResources: vi.fn(),
 	eventpublicticketsListTiers: vi.fn(),
 	eventpublicdiscoveryGetEventTokenDetails: vi.fn(),
-	userpreferencesGetGeneralPreferences: vi.fn()
+	userpreferencesGetGeneralPreferences: vi.fn(),
+	eventpublicguestquestionnaireListGuestQuestionnaires: vi.fn()
 }));
 vi.mock('$lib/api', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api')>()),
+	...api
+}));
+// The guest questionnaires of the event are loaded with this module directly.
+vi.mock('$lib/api/client', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/api/client')>()),
 	...api
 }));
 vi.mock('$lib/server/logger', () => ({
@@ -59,7 +65,8 @@ const stub = vi.hoisted(() => () => ({ default: () => undefined }));
 vi.mock('$lib/components/events/EventGuestSignInPrompt.svelte', stub);
 vi.mock('$lib/components/events/EventHeader.svelte', stub);
 vi.mock('$lib/components/events/EventDetails.svelte', stub);
-vi.mock('$lib/components/events/EventActionSidebar.svelte', stub);
+const actionSidebar = vi.hoisted(() => vi.fn());
+vi.mock('$lib/components/events/EventActionSidebar.svelte', () => ({ default: actionSidebar }));
 vi.mock('./EventSideCards.svelte', stub);
 const eventPageNav = vi.hoisted(() => vi.fn());
 vi.mock('$lib/components/events/EventPageNav.svelte', () => ({ default: eventPageNav }));
@@ -71,7 +78,8 @@ vi.mock('$lib/components/events/PotluckSection.svelte', stub);
 vi.mock('$lib/components/events/DietarySummary.svelte', stub);
 vi.mock('$lib/components/faq/FaqSection.svelte', stub);
 vi.mock('$lib/components/announcements/EventAnnouncements.svelte', stub);
-vi.mock('$lib/components/events/EventPurchaseDialogs.svelte', stub);
+const purchaseDialogs = vi.hoisted(() => vi.fn());
+vi.mock('$lib/components/events/EventPurchaseDialogs.svelte', () => ({ default: purchaseDialogs }));
 
 const GOLD: MembershipTierSchema = { id: 'gold', name: 'Gold', kind: 'free' };
 const SILVER: MembershipTierSchema = { id: 'silver', name: 'Silver', kind: 'free' };
@@ -609,5 +617,24 @@ describe('event page purchase rules: viewer stock (#1597)', () => {
 		await expectCanBuy('Entry');
 		expect(screen.getByText(m['cart.oneTicketOnly']())).toBeInTheDocument();
 		expect(addButton('Other')).not.toBeInTheDocument();
+	});
+});
+
+describe('event page: questionnaire link for guests', () => {
+	// With its invitation: the cookie can hold the one of another event by now.
+	it.each([
+		['no invitation', guest, ''],
+		['an invitation', linkHolder, '?et=link-1']
+	])('gives the sidebar and the dialogs the link, with %s', async (_name, viewer, query) => {
+		eventExtra = { accept_guest_questionnaires: true };
+		api.eventpublicguestquestionnaireListGuestQuestionnaires.mockResolvedValue({
+			data: { open: true, questionnaires: [{ id: 'q1' }] }
+		});
+		await visit({ viewer, guestCheckout: true, tiers: [tier('Entry')] });
+
+		const href = `/events/org/gig/questionnaire/q1${query}`;
+		expect(actionSidebar.mock.calls.at(-1)?.[1].guestQuestionnaireHref).toBe(href);
+		expect(purchaseDialogs.mock.calls.at(-1)?.[1].questionnaireHref).toBe(href);
+		eventExtra = {};
 	});
 });

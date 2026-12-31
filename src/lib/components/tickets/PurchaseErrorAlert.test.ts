@@ -255,3 +255,26 @@ describe('PurchaseErrorAlert', () => {
 		});
 	});
 });
+
+describe('PurchaseErrorAlert: questionnaire as a way out', () => {
+	const href = '/events/o/e/questionnaire/q1';
+	const refused = (nextStep: string) =>
+		new GuestAccountRequiredError('refused', { nextStep, cause: { next_step: nextStep } });
+	const cta = () => screen.queryByRole('link', { name: m['guestQuestionnaire.cardCta']() });
+
+	it('links to the questionnaire before the login link', () => {
+		renderAlert({ error: refused('complete_questionnaire'), questionnaireHref: href });
+		const login = screen.getByRole('link', { name: m['guestTicketDialog.logIn']() });
+		expect(cta()).toHaveAttribute('href', href);
+		expect(cta()?.compareDocumentPosition(login)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	});
+
+	it.each([
+		['the page has no questionnaire', refused('complete_questionnaire'), null],
+		['the next step is another one', refused('become_member'), href]
+	])('keeps only login and register when %s', (_name, error, questionnaireHref) => {
+		renderAlert({ error, questionnaireHref });
+		expect(cta()).toBeNull();
+		expect(screen.getByRole('link', { name: m['guestTicketDialog.logIn']() })).toBeInTheDocument();
+	});
+});

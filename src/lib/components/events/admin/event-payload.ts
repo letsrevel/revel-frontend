@@ -22,6 +22,16 @@ export type EventFormPayloadData = Partial<EventCreateSchema> & {
 };
 
 /**
+ * `accept_guest_questionnaires` to write. Guests can only answer questionnaires
+ * when they can attend without login, so the switch is always false otherwise.
+ */
+export function guestQuestionnairesForWrite(formData: EventFormPayloadData): boolean {
+	return formData.can_attend_without_login
+		? (formData.accept_guest_questionnaires ?? false)
+		: false;
+}
+
+/**
  * The `visibility_settings` value to write, or `undefined` to omit the field.
  *
  * Three rules from backend #825/#793, all satisfied by this one helper:
@@ -149,6 +159,7 @@ export function buildRecurringTemplateCreateData(
 		accept_rsvp_notes: formData.accept_rsvp_notes ?? false,
 		apply_before: toISOString(formData.apply_before),
 		can_attend_without_login: formData.can_attend_without_login ?? false,
+		accept_guest_questionnaires: guestQuestionnairesForWrite(formData),
 		require_ticket_names: formData.require_ticket_names ?? true,
 		requires_full_profile: formData.requires_full_profile ?? false,
 		// #830 (BE #869): full-replacement PUT + non-null backend defaults — omit
@@ -197,6 +208,7 @@ export function buildEditorUpdateData(
 		accept_rsvp_notes: formData.accept_rsvp_notes || false,
 		apply_before: toISOString(formData.apply_before),
 		can_attend_without_login: formData.can_attend_without_login || false,
+		accept_guest_questionnaires: guestQuestionnairesForWrite(formData),
 		// Backend default is `true` — `?? true` (never `|| false`), so an unset
 		// form field does not silently opt the event out of ticket-holder names.
 		require_ticket_names: formData.require_ticket_names ?? true,

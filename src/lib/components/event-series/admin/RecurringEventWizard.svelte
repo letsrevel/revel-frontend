@@ -108,6 +108,7 @@
 		accept_rsvp_notes: false,
 		apply_before: null,
 		can_attend_without_login: false,
+		accept_guest_questionnaires: false,
 		// Backend default is `true`.
 		require_ticket_names: true,
 		requires_full_profile: false,

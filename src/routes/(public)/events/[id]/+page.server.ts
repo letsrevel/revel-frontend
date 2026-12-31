@@ -19,6 +19,8 @@ import {
 	userpreferencesGetGeneralPreferences
 } from '$lib/api';
 import { startEventParentFaqs } from '$lib/server/faq';
+import { firstGuestQuestionnaireId } from '$lib/server/guest-questionnaires';
+import { eventTokenFrom } from '$lib/server/token-claim';
 import type { PageServerLoad } from './$types';
 import type {
 	PotluckItemRetrieveSchema,
@@ -54,7 +56,7 @@ export const load: PageServerLoad = async ({
 
 	try {
 		// Prepare headers with authentication if user is logged in
-		const headers: HeadersInit = {};
+		const headers: Record<string, string> = {};
 		if (locals.user?.accessToken) {
 			headers['Authorization'] = `Bearer ${locals.user.accessToken}`;
 		}
@@ -65,8 +67,7 @@ export const load: PageServerLoad = async ({
 		// header the tier listing silently falls back to public-only and an
 		// invited guest never sees their tier. A token for another event is
 		// ignored server-side (and its details are discarded below).
-		// `||`, not `??`: a bare `?et=` reads as '' and must not suppress the cookie.
-		const eventToken = url.searchParams.get('et') || cookies.get('pending_event_token') || null;
+		const eventToken = eventTokenFrom(url, cookies);
 		if (eventToken) {
 			headers['X-Event-Token'] = eventToken;
 		}
@@ -104,6 +105,11 @@ export const load: PageServerLoad = async ({
 
 		// Series and organization FAQs run in parallel with the loads below.
 		const parentFaqs = startEventParentFaqs({ fetch, headers, event });
+
+		// Started here to run in parallel too. Only for a guest on an event that asks.
+		const guestQuestionnaire = locals.user
+			? null
+			: firstGuestQuestionnaireId(fetch, event, headers);
 
 		// Compute SEO and soft-404 for past/cancelled events
 		const lang = resolveLang(request);
@@ -297,6 +303,7 @@ export const load: PageServerLoad = async ({
 			seriesFaq: await parentFaqs.seriesFaq,
 			organizationFaq: await parentFaqs.organizationFaq,
 			turnstileSiteKey: await turnstileSiteKeyPromise,
+			guestQuestionnaireId: await guestQuestionnaire,
 			// Explicitly pass authentication state to the page. The token
 			// itself is NOT shipped — the client reads it from authStore to
 			// avoid serializing the JWT into the SSR HTML.

@@ -10,9 +10,11 @@
 
 	interface Props {
 		evaluation: EvaluationResponseSchema | null;
+		/** No evaluation form on the page: hides the notes that point to it. */
+		readonly?: boolean;
 	}
 
-	const { evaluation }: Props = $props();
+	const { evaluation, readonly = false }: Props = $props();
 
 	// Determine if auto-evaluation is present
 	const hasAutoEval = $derived(
@@ -122,14 +124,16 @@
 					</div>
 				{/if}
 
-				<div
-					class="rounded-md border border-dashed bg-background/50 p-3 text-xs text-muted-foreground"
-				>
-					<p>
-						<strong>{m['autoEvalRecommendation.note']()}</strong>
-						{m['autoEvalRecommendation.automatedNoteBody']()}
-					</p>
-				</div>
+				{#if !readonly}
+					<div
+						class="rounded-md border border-dashed bg-background/50 p-3 text-xs text-muted-foreground"
+					>
+						<p>
+							<strong>{m['autoEvalRecommendation.note']()}</strong>
+							{m['autoEvalRecommendation.automatedNoteBody']()}
+						</p>
+					</div>
+				{/if}
 			</div>
 		</div>
 	</Card>
@@ -181,14 +185,16 @@
 					{/if}
 				</div>
 
-				<div
-					class="mt-4 rounded-md border border-dashed bg-background/50 p-3 text-xs text-muted-foreground"
-				>
-					<p>
-						<strong>{m['autoEvalRecommendation.note']()}</strong>
-						{m['autoEvalRecommendation.changeEvaluationNoteBody']()}
-					</p>
-				</div>
+				{#if !readonly}
+					<div
+						class="mt-4 rounded-md border border-dashed bg-background/50 p-3 text-xs text-muted-foreground"
+					>
+						<p>
+							<strong>{m['autoEvalRecommendation.note']()}</strong>
+							{m['autoEvalRecommendation.changeEvaluationNoteBody']()}
+						</p>
+					</div>
+				{/if}
 			</div>
 		</div>
 	</Card>

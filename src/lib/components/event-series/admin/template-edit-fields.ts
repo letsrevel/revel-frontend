@@ -36,12 +36,15 @@ export type TemplateFlagKey =
 	| 'accept_invitation_requests'
 	| 'accept_rsvp_notes'
 	| 'can_attend_without_login'
+	| 'accept_guest_questionnaires'
 	| 'is_open_ended';
 
 export interface TemplateToggleConfig {
 	key: TemplateFlagKey;
 	label: string;
 	testid: string;
+	/** Shown only while this flag is on (the dialog hides the row otherwise). */
+	requires?: TemplateFlagKey;
 }
 
 export interface PropagateOption {
@@ -107,6 +110,12 @@ export function buildAttendanceTogglesAfterPronoun(): TemplateToggleConfig[] {
 			key: 'can_attend_without_login',
 			label: m['recurringEvents.templateDialog.toggles.canAttendWithoutLogin'](),
 			testid: 'template-edit-can-attend-without-login'
+		},
+		{
+			key: 'accept_guest_questionnaires',
+			label: m['guestQuestionnaire.settingLabel'](),
+			testid: 'template-edit-accept-guest-questionnaires',
+			requires: 'can_attend_without_login'
 		},
 		{
 			key: 'is_open_ended',

@@ -69,6 +69,8 @@
 		initialDiscountCode?: string;
 		isProcessing: boolean;
 		purchaseError: unknown;
+		/** Forwarded to PurchaseErrorAlert. */
+		questionnaireHref?: string | null;
 		onConfirm: (opts: {
 			discountCode: string;
 			billingInfo: BuyerBillingInfoSchema | null;
@@ -119,6 +121,7 @@
 		initialDiscountCode = '',
 		isProcessing,
 		purchaseError,
+		questionnaireHref = null,
 		onConfirm,
 		chart = null,
 		registry,
@@ -595,6 +598,7 @@
 
 			<PurchaseErrorAlert
 				error={purchaseError}
+				{questionnaireHref}
 				tiers={cart.groups.map((group) => group.tier)}
 				{organizationSlug}
 				onSplitPurchase={() => (open = false)}

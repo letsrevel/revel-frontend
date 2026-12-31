@@ -23,11 +23,13 @@
 		open: boolean;
 		/** Address the confirmation link was sent to. */
 		email: string;
+		/** The link leads to the online payment. */
+		paid?: boolean;
 		/** Close/back affordance — the page clears its own "pending" state here. */
 		onClose: () => void;
 	}
 
-	let { open = $bindable(), email, onClose }: Props = $props();
+	let { open = $bindable(), email, paid = false, onClose }: Props = $props();
 </script>
 
 <Dialog bind:open>
@@ -38,7 +40,9 @@
 			</div>
 			<DialogTitle>{m['guest_attendance.ticket_email_sent_title']()}</DialogTitle>
 			<DialogDescription>
-				{m['guest_attendance.ticket_email_sent_body']({ email })}
+				{paid
+					? m['guest_attendance.paid_email_sent_body']({ email })
+					: m['guest_attendance.ticket_email_sent_body']({ email })}
 			</DialogDescription>
 		</DialogHeader>
 		<DialogFooter>

@@ -435,6 +435,64 @@ describe('TemplateEditDialog', () => {
 		expect(body).toEqual({ require_ticket_names: false });
 	});
 
+	// --- Guest questionnaires switch -------------------------------------------
+
+	const guestSwitch = () => screen.queryByTestId('template-edit-accept-guest-questionnaires');
+
+	it('hides the guest questionnaires switch while guest attendance is off', async () => {
+		renderDialog(
+			makeTemplateEvent({ can_attend_without_login: false, accept_guest_questionnaires: true })
+		);
+		await waitForLoaded();
+		expect(guestSwitch()).toBeNull();
+	});
+
+	it('loads the switch checked when the template has it on', async () => {
+		renderDialog(
+			makeTemplateEvent({ can_attend_without_login: true, accept_guest_questionnaires: true })
+		);
+		await waitForLoaded();
+		expect(guestSwitch()).toBeChecked();
+	});
+
+	it('sends the switch when the organizer turns it on', async () => {
+		const user = userEvent.setup();
+		renderDialog(
+			makeTemplateEvent({ can_attend_without_login: true, accept_guest_questionnaires: false })
+		);
+		await waitForLoaded();
+
+		await user.click(guestSwitch() as HTMLElement);
+		await user.click(screen.getByTestId('template-edit-continue'));
+		await user.click(screen.getByTestId('template-edit-apply'));
+
+		await waitFor(() =>
+			expect(organizationadminrecurringeventsUpdateTemplate).toHaveBeenCalledTimes(1)
+		);
+		expect(latestPatchBody()).toEqual({ accept_guest_questionnaires: true });
+	});
+
+	it('sends the switch as false when guest attendance goes off while the stored switch was on', async () => {
+		const user = userEvent.setup();
+		renderDialog(
+			makeTemplateEvent({ can_attend_without_login: true, accept_guest_questionnaires: true })
+		);
+		await waitForLoaded();
+
+		await user.click(screen.getByTestId('template-edit-can-attend-without-login'));
+		expect(guestSwitch()).toBeNull();
+		await user.click(screen.getByTestId('template-edit-continue'));
+		await user.click(screen.getByTestId('template-edit-apply'));
+
+		await waitFor(() =>
+			expect(organizationadminrecurringeventsUpdateTemplate).toHaveBeenCalledTimes(1)
+		);
+		expect(latestPatchBody()).toEqual({
+			can_attend_without_login: false,
+			accept_guest_questionnaires: false
+		});
+	});
+
 	// --- 5. No-op suppression --------------------------------------------------
 
 	it('disables Continue and never mutates when the dialog is applied without edits', async () => {

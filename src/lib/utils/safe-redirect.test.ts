@@ -155,6 +155,8 @@ describe('navLoginHref', () => {
 		expect(at('/account/confirm-email-change?token=abc')).toBe('/login');
 		expect(at('/org/acme/verify-contact-email?token=abc')).toBe('/login');
 		expect(at('/events/confirm-action?token=abc')).toBe('/login');
+		expect(at('/events/confirm-questionnaire?token=abc')).toBe('/login');
+		expect(at('/events/delete-answers?token=abc')).toBe('/login');
 		expect(at('/login/reset-password?token=abc')).toBe('/login');
 	});
 	it.each([

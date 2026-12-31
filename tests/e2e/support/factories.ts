@@ -297,10 +297,11 @@ export async function createOrgToken(
 /** API-create an invitation-granting token on an event owned by a seeded persona. */
 export async function createEventToken(
 	eventId: string,
-	options: { name?: string; maxUses?: number; owner?: PersonaName } = {}
+	options: { name?: string; maxUses?: number; owner?: PersonaName | ThrowawayUser } = {}
 ): Promise<{ id: string }> {
-	const persona = PERSONAS[options.owner ?? 'owner'];
-	const api = await ApiClient.login(persona.email, persona.password);
+	const { owner = 'owner' } = options;
+	const credentials = typeof owner === 'string' ? PERSONAS[owner] : owner;
+	const api = await ApiClient.login(credentials.email, credentials.password);
 	return api.post<{ id: string }>(`/api/event-admin/${eventId}/tokens`, {
 		name: options.name ?? uniqueName('EventToken'),
 		max_uses: options.maxUses ?? 5,
@@ -394,6 +395,48 @@ export async function attachQuestionnaire(
 	);
 	await api.post(`/api/questionnaires/${created.id}/events/${event.id}`);
 	return { id: created.id, name };
+}
+
+/**
+ * The id of the inner Questionnaire, which public URLs take. The id that the
+ * attach helpers return is the organization wrapper's.
+ */
+export async function getQuestionnaireId(
+	owner: Pick<ThrowawayUser, 'email' | 'password'>,
+	orgQuestionnaireId: string
+): Promise<string> {
+	const api = await ApiClient.login(owner.email, owner.password);
+	const wrapper = await api.get<{ questionnaire: { id: string } }>(
+		`/api/questionnaires/${orgQuestionnaireId}`
+	);
+	return wrapper.questionnaire.id;
+}
+
+/** The ids of the submissions that staff can see for a questionnaire. */
+export async function listSubmissionIds(
+	owner: Pick<ThrowawayUser, 'email' | 'password'>,
+	orgQuestionnaireId: string
+): Promise<string[]> {
+	const api = await ApiClient.login(owner.email, owner.password);
+	const page = await api.get<{ results: Array<{ id: string }> }>(
+		`/api/questionnaires/${orgQuestionnaireId}/submissions`
+	);
+	return page.results.map((submission) => submission.id);
+}
+
+/** Staff approve the only submission of a questionnaire. Throws when there is not exactly one. */
+export async function approveOnlySubmission(
+	owner: Pick<ThrowawayUser, 'email' | 'password'>,
+	orgQuestionnaireId: string
+): Promise<void> {
+	const ids = await listSubmissionIds(owner, orgQuestionnaireId);
+	if (ids.length !== 1) {
+		throw new Error(`Expected one submission of ${orgQuestionnaireId}, got ${ids.length}`);
+	}
+	const api = await ApiClient.login(owner.email, owner.password);
+	await api.post(`/api/questionnaires/${orgQuestionnaireId}/submissions/${ids[0]}/evaluate`, {
+		status: 'approved'
+	});
 }
 
 /** Look up a throwaway user's own id — admin on-behalf endpoints want a user_id. */
