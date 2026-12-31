@@ -13,6 +13,7 @@
 
 <Dialog open onOpenChange={onOuterOpenChange}>
 	<DialogContent data-testid="outer-dialog">
+		<!-- i18n-ignore -->
 		<DialogTitle>Settings</DialogTitle>
 		<ImageCropperModal {file} onSave={onCancel} {onCancel} />
 	</DialogContent>
