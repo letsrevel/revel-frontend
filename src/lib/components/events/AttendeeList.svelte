@@ -177,19 +177,28 @@
 	});
 
 	let list = $state<HTMLDivElement>();
+	let loadMoreButton = $state<HTMLButtonElement>();
+	// The button stays until both reads are done, so that it keeps the focus.
+	let loadingMore = $state(false);
+	const busy = $derived(loadingMore || attendeesQuery.isFetching);
 
 	async function loadMore() {
 		// The button stays focusable while it loads, so ignore a second press here.
-		if (!hasMore || attendeesQuery.isFetching) return;
+		if (!hasMore || busy) return;
 		const shownBefore = attendees.length;
+		loadingMore = true;
 		await attendeesQuery.fetchNextPage();
 		// The API gives no id per person, and people can move between the pages. Read all pages
 		// again, once. This also removes the button when the next page does not exist any more.
 		const { data } = await attendeesQuery.refetch();
+		// Do not take the focus from a person who moved on during the request.
+		const stayed = [loadMoreButton, document.body].some((el) => el === document.activeElement);
+		loadingMore = false;
 		// The last page removes the button, so move focus to the first new person.
-		if (data && !data.pages.at(-1)?.next) {
+		if (stayed && data && !data.pages.at(-1)?.next) {
 			await tick();
-			list?.querySelectorAll<HTMLElement>('[data-attendee]')[shownBefore]?.focus();
+			const rows = list?.querySelectorAll<HTMLElement>('[data-attendee]');
+			(rows?.[shownBefore] ?? rows?.[rows.length - 1])?.focus();
 		}
 	}
 </script>
@@ -283,14 +292,15 @@
 				{/if}
 
 				<!-- Load more button (for pagination) -->
-				{#if showAll && hasMore}
+				{#if showAll && (hasMore || loadingMore)}
 					<button
+						bind:this={loadMoreButton}
 						type="button"
 						class="flex w-full items-center justify-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50"
 						onclick={loadMore}
-						aria-disabled={attendeesQuery.isFetching}
+						aria-disabled={busy}
 					>
-						{#if attendeesQuery.isFetching}
+						{#if busy}
 							<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
 							<span>{m['attendeeList.loading']()}</span>
 						{:else}
