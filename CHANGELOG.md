@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.73.0] - 2026-12-31
+
 ### Added
 - **Hosts and staff in the guest list**: the guest list of an event shows "Host" next to the owner and "Staff" next to staff members of the organization. (#1649)
 - **A hint for hidden hosts and staff**: (#1650)
