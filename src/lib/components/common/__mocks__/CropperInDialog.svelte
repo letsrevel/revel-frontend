@@ -14,6 +14,6 @@
 <Dialog open onOpenChange={onOuterOpenChange}>
 	<DialogContent data-testid="outer-dialog">
 		<DialogTitle>Settings</DialogTitle>
-		<ImageCropperModal {file} onSave={() => {}} {onCancel} />
+		<ImageCropperModal {file} onSave={onCancel} {onCancel} />
 	</DialogContent>
 </Dialog>
