@@ -27,7 +27,8 @@ async function main() {
 			// Calculate the line number of the opening <img
 			const lineNumber = text.slice(0, match.index).split('\n').length;
 
-			if (!/\balt\s*=/.test(fullMatch)) {
+			// `{alt}` is the Svelte shorthand for `alt={alt}`.
+			if (!/\balt\s*=|\{\s*alt\s*\}/.test(fullMatch)) {
 				violations.push({
 					file,
 					line: lineNumber,
