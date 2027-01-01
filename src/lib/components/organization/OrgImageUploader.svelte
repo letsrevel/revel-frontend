@@ -179,7 +179,11 @@
 	async function processImageChanges(): Promise<boolean> {
 		errors = [];
 		if (!accessToken) {
-			return !(logoFile || coverFile || shouldDeleteLogo || shouldDeleteCover);
+			if (logoFile) fail(m['orgImageUploader.uploadLogoFailed']());
+			if (coverFile) fail(m['orgImageUploader.uploadCoverFailed']());
+			if (shouldDeleteLogo) fail(m['orgImageUploader.deleteLogoFailed']());
+			if (shouldDeleteCover) fail(m['orgImageUploader.deleteCoverFailed']());
+			return errors.length === 0;
 		}
 		const token = accessToken;
 		let stored = true;

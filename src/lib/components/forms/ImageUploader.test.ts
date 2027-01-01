@@ -400,12 +400,16 @@ describe('ImageUploader validation error and discardSelection', () => {
 		expect(screen.getByRole('img')).toHaveAttribute('src', 'data:image/png;base64,local');
 		onFileSelect.mockClear();
 
+		// jsdom keeps the value empty here, so watch the write that resets it.
+		const setValue = vi.fn();
+		const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+		Object.defineProperty(input, 'value', { configurable: true, get: () => 'pic', set: setValue });
 		screen.getByRole('button', { name: /remove image/i }).focus();
 		await component.discardSelection();
 
 		expect(screen.getByRole('img')).toHaveAttribute('src', STORED);
 		expect(screen.queryByText('pic.png')).not.toBeInTheDocument();
-		expect((document.querySelector('input[type="file"]') as HTMLInputElement).value).toBe('');
+		expect(setValue).toHaveBeenCalledWith('');
 		expect(onFileSelect).not.toHaveBeenCalled();
 		expect(screen.getByRole('group', { name: 'Logo' })).toHaveFocus();
 	});

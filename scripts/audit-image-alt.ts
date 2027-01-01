@@ -28,7 +28,7 @@ async function main() {
 			const lineNumber = text.slice(0, match.index).split('\n').length;
 
 			// `{alt}` is the Svelte shorthand for `alt={alt}`.
-			if (!/\balt\s*=|\{\s*alt\s*\}/.test(fullMatch)) {
+			if (!/\balt\s*=|\s\{\s*alt\s*\}/.test(fullMatch)) {
 				violations.push({
 					file,
 					line: lineNumber,

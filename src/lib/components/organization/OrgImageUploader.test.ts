@@ -89,11 +89,15 @@ describe('OrgImageUploader save result', () => {
 		await expect(setup({ accessToken: null }).save()).resolves.toBe(true);
 	});
 
-	it('is false without a token when a change is pending', async () => {
-		const { save, remove } = setup({ logoPath: '/a.png', accessToken: null });
+	it('reports every pending change when there is no token', async () => {
+		const { save, pick, remove } = setup({ coverArtPath: '/c.png', accessToken: null });
 		await remove();
+		await pick(0);
 		await expect(save()).resolves.toBe(false);
-		expect(deleteLogo).not.toHaveBeenCalled();
+		expect(messages()).toEqual(['Failed to upload logo', 'Failed to remove the cover art']);
+		expect(toastError).toHaveBeenCalledTimes(2);
+		expect(uploadLogo).not.toHaveBeenCalled();
+		expect(deleteCover).not.toHaveBeenCalled();
 	});
 });
 
