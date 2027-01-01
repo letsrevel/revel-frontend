@@ -3029,6 +3029,8 @@ export const organizationadminmembersRemoveStaff = <ThrowOnError extends boolean
  *
  * Add a staff member to an organization.
  *
+ * In an event override, an omitted right follows ``default``.
+ *
  * Refused (403) in an impersonated session. Refused (403) in a session issued on a custom domain.
  */
 export const organizationadminmembersAddStaff = <ThrowOnError extends boolean = false>(options: Options<OrganizationadminmembersAddStaffData, ThrowOnError>): RequestResult<OrganizationadminmembersAddStaffResponses, OrganizationadminmembersAddStaffErrors, ThrowOnError> => (options.client ?? client).post<OrganizationadminmembersAddStaffResponses, OrganizationadminmembersAddStaffErrors, ThrowOnError>({
@@ -3049,6 +3051,10 @@ export const organizationadminmembersAddStaff = <ThrowOnError extends boolean = 
  * Update Staff Permissions
  *
  * Update a staff member's permissions.
+ *
+ * If you omit ``default`` or ``event_overrides``, the stored value does not change.
+ * If you send one, also as ``{}``, it replaces the stored value. In a ``default`` that you send,
+ * an omitted right takes its schema default. In an event override, an omitted right follows ``default``.
  *
  * Refused (403) in an impersonated session. Refused (403) in a session issued on a custom domain.
  */

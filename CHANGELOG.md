@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Account deletion**: the text above the delete button now says that organizers' sales records are kept without your name, as described in the privacy policy. (#1661)
+
 ### Fixed
 - **Image cropper**: (#1655)
   - A round crop saved as a JPEG, such as a profile picture, has white corners instead of black ones.
@@ -16,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - "Load more" adds the next names below the names that are already there.
   - The list updates after you answer an RSVP.
 - **"Change response" after an RSVP**: it starts from your last saved answer and note. (#1652)
+- **Staff permissions for one event**: a right that the event settings do not name follows the staff member's general permissions, so the site no longer hides such an action. (#1661)
 
 ## [2.73.0] - 2026-12-31
 

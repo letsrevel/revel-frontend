@@ -7003,6 +7003,110 @@ export type MembershipTierUpdateSchema = {
 };
 
 /**
+ * EventPermissionOverrides
+ *
+ * The rights of a staff member that differ for one event. A right that is left out follows ``default``.
+ */
+export type EventPermissionOverrides = {
+    /**
+     * View Organization Details
+     */
+    view_organization_details?: boolean;
+    /**
+     * Create Event
+     */
+    create_event?: boolean;
+    /**
+     * Create Event Series
+     */
+    create_event_series?: boolean;
+    /**
+     * Edit Event Series
+     */
+    edit_event_series?: boolean;
+    /**
+     * Delete Event Series
+     */
+    delete_event_series?: boolean;
+    /**
+     * Edit Event
+     */
+    edit_event?: boolean;
+    /**
+     * Delete Event
+     */
+    delete_event?: boolean;
+    /**
+     * Open Event
+     */
+    open_event?: boolean;
+    /**
+     * Manage Tickets
+     */
+    manage_tickets?: boolean;
+    /**
+     * Close Event
+     */
+    close_event?: boolean;
+    /**
+     * Manage Event
+     */
+    manage_event?: boolean;
+    /**
+     * Check In Attendees
+     */
+    check_in_attendees?: boolean;
+    /**
+     * Invite To Event
+     */
+    invite_to_event?: boolean;
+    /**
+     * Edit Organization
+     */
+    edit_organization?: boolean;
+    /**
+     * Manage Members
+     */
+    manage_members?: boolean;
+    /**
+     * Manage Potluck
+     */
+    manage_potluck?: boolean;
+    /**
+     * Create Questionnaire
+     */
+    create_questionnaire?: boolean;
+    /**
+     * Edit Questionnaire
+     */
+    edit_questionnaire?: boolean;
+    /**
+     * Delete Questionnaire
+     */
+    delete_questionnaire?: boolean;
+    /**
+     * Evaluate Questionnaire
+     */
+    evaluate_questionnaire?: boolean;
+    /**
+     * Send Announcements
+     */
+    send_announcements?: boolean;
+    /**
+     * Manage Subscriptions
+     */
+    manage_subscriptions?: boolean;
+    /**
+     * Manage Polls
+     */
+    manage_polls?: boolean;
+    /**
+     * Manage Webhooks
+     */
+    manage_webhooks?: boolean;
+};
+
+/**
  * OrganizationStaffSchema
  */
 export type OrganizationStaffSchema = {
@@ -7147,7 +7251,7 @@ export type PermissionsSchema = {
      * Event Overrides
      */
     event_overrides?: {
-        [key: string]: PermissionMap;
+        [key: string]: EventPermissionOverrides;
     };
 };
 
