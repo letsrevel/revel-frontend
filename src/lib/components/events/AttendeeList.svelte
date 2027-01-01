@@ -187,13 +187,13 @@
 		if (!hasMore || busy) return;
 		const shownBefore = attendees.length;
 		loadingMore = true;
-		// A click or scroll elsewhere leaves the focus on the body too, so watch for it.
+		// A click, scroll or key press elsewhere can leave the focus on the body too, so watch for it.
 		let movedOn = false;
 		const watch = (event: Event) => {
 			if (!loadMoreButton?.contains(event.target as Node)) movedOn = true;
 		};
-		document.addEventListener('pointerdown', watch, true);
-		document.addEventListener('wheel', watch, true);
+		const signs = ['pointerdown', 'wheel', 'keydown'];
+		signs.forEach((sign) => document.addEventListener(sign, watch, true));
 		await attendeesQuery.fetchNextPage();
 		// The API gives no id per person, and people can move between the pages. Read all pages
 		// again, once. This also removes the button when the next page does not exist any more.
@@ -201,8 +201,7 @@
 		// Do not take the focus from a person who moved on during the request.
 		const stayed =
 			!movedOn && [loadMoreButton, document.body].some((el) => el === document.activeElement);
-		document.removeEventListener('pointerdown', watch, true);
-		document.removeEventListener('wheel', watch, true);
+		signs.forEach((sign) => document.removeEventListener(sign, watch, true));
 		loadingMore = false;
 		// The last page removes the button, so move focus to the first new person.
 		if (stayed && data && !data.pages.at(-1)?.next) {

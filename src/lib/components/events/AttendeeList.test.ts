@@ -314,7 +314,8 @@ describe('AttendeeList — more than one page (#1652)', () => {
 
 	it.each([
 		['clicks', (el: Element) => userEvent.click(el)],
-		['scrolls', (el: Element) => fireEvent.wheel(el)]
+		['scrolls', (el: Element) => fireEvent.wheel(el)],
+		['presses a key', (el: Element) => fireEvent.keyDown(el, { key: 'PageDown' })]
 	])('leaves the focus alone when the person %s elsewhere during the load', async (_, act) => {
 		mockPages(() => [['Ada'], ['Bob']]);
 		renderList({ totalAttendees: 2, isAuthenticated: true });
@@ -333,6 +334,22 @@ describe('AttendeeList — more than one page (#1652)', () => {
 		);
 		await new Promise((done) => setTimeout(done, 0));
 		expect(document.body).toHaveFocus();
+	});
+
+	it('moves focus to the new name when the clicked button never got the focus', async () => {
+		mockPages(() => [['Ada'], ['Bob']]);
+		renderList({ totalAttendees: 2, isAuthenticated: true });
+		await screen.findByText('Ada');
+		const release = holdReread();
+
+		await showAllThenLoadMore();
+		await screen.findByText('Bob');
+		(document.activeElement as HTMLElement).blur();
+		release();
+
+		await waitFor(() =>
+			expect(document.activeElement).toBe(screen.getByText('Bob').closest('[data-attendee]'))
+		);
 	});
 
 	it('keeps the names and the button when the next page fails', async () => {
