@@ -72,10 +72,10 @@
 	let showEmailModal = $state(false);
 
 	// Registered save callbacks from child components
-	let saveImageChanges: (() => Promise<void>) | null = $state(null);
+	let saveImageChanges: (() => Promise<boolean>) | null = $state(null);
 	let saveTagChanges: (() => Promise<boolean>) | null = $state(null);
-	// The last submit did not store the tags: do not claim that all is saved.
-	let tagSaveFailed = $state(false);
+	// The last submit did not store the tags or images: do not claim that all is saved.
+	let childSaveFailed = $state(false);
 
 	// Sync form state when data changes (after submission)
 	$effect(() => {
@@ -131,22 +131,16 @@
 		}
 	});
 
-	// Handle city selection
-	function handleCitySelect(city: CitySchema | null) {
-		selectedCity = city;
-	}
-
 	// Prepare the save of the tags and images of the organization on the page now. Call it at
 	// the submit: the page can show another organization before the form answer arrives.
-	// The save resolves to false when the tags are not saved.
-	function prepareChildSave(): () => Promise<boolean> {
+	// The save resolves to what is stored.
+	function prepareChildSave(): () => Promise<{ tags: boolean; images: boolean }> {
 		const saveTags = saveTagChanges;
 		const saveImages = saveImageChanges;
 		return async () => {
-			// Tags first: a stored image reloads the page, which would cut off the tag requests.
-			const tagsSaved = (await saveTags?.()) ?? true;
-			await saveImages?.();
-			return tagsSaved;
+			const tags = (await saveTags?.()) ?? true;
+			const images = (await saveImages?.()) ?? true;
+			return { tags, images };
 		};
 	}
 </script>
@@ -184,7 +178,7 @@
 	/>
 
 	<!-- Success Message -->
-	{#if form?.success && !tagSaveFailed}
+	{#if form?.success && !childSaveFailed}
 		<div
 			class="flex items-center gap-2 rounded-lg border border-success/40 bg-success/10 p-4 text-foreground"
 			role="alert"
@@ -306,6 +300,7 @@
 	{#key data.organization.slug}
 		<OrgImageUploader
 			slug={data.organization.slug}
+			orgName={data.organization.name}
 			logoPath={data.organization.logo}
 			coverArtPath={data.organization.cover_art}
 			{accessToken}
@@ -320,14 +315,18 @@
 		method="POST"
 		use:enhance={() => {
 			isSubmitting = true;
+			const slug = data.organization.slug;
 			const saveChildChanges = prepareChildSave();
 			return async ({ update }) => {
 				// Process image and tag changes
-				tagSaveFailed = !(await saveChildChanges());
+				const saved = await saveChildChanges();
 
-				// Submit form data (description, address, city, visibility)
-				await update();
-				if (tagSaveFailed) toast.error(m['eventEditor.saveTagsFailed']());
+				// update() applies the form answer. On another organization it would reset edits.
+				if (data.organization.slug === slug) {
+					childSaveFailed = !saved.tags || !saved.images;
+					await update();
+				}
+				if (!saved.tags) toast.error(m['eventEditor.saveTagsFailed']());
 				isSubmitting = false;
 			};
 		}}
@@ -352,7 +351,7 @@
 			<div>
 				<CityAutocomplete
 					value={selectedCity}
-					onSelect={handleCitySelect}
+					onSelect={(city) => (selectedCity = city)}
 					label={m['orgAdmin.settings.profile.cityLabel']()}
 					description=""
 				/>

@@ -21,12 +21,17 @@ const addTags = vi.hoisted(() => vi.fn());
 const removeTags = vi.hoisted(() => vi.fn());
 const deleteLogo = vi.hoisted(() => vi.fn());
 const deleteCover = vi.hoisted(() => vi.fn());
+const uploadLogo = vi.hoisted(() => vi.fn());
 vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
 	organizationadminmembersAddTags: addTags,
 	organizationadminmembersRemoveTags: removeTags,
 	organizationadmincoreDeleteLogo: deleteLogo,
-	organizationadmincoreDeleteCoverArt: deleteCover
+	organizationadmincoreDeleteCoverArt: deleteCover,
+	organizationadmincoreUploadLogo: uploadLogo
+}));
+vi.mock('$lib/components/common/ImageCropperModal.svelte', async () => ({
+	default: (await import('$lib/components/forms/__mocks__/CropperModalStub.svelte')).default
 }));
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock('svelte-sonner', () => ({ toast: { error: toastError, success: vi.fn() } }));
@@ -505,5 +510,98 @@ describe('org settings: tags of the right organization, before the images', () =
 		answer({});
 		await running;
 		expect(deleteLogo).toHaveBeenCalledOnce();
+	});
+});
+
+describe('org settings: image save failure', () => {
+	const banner = 'Your organization settings have been updated successfully.';
+	const A = { id: 'org-a', slug: 'a', name: 'Org A' };
+	const B = { id: 'org-b', slug: 'b', name: 'Org B' };
+
+	function mount(org: Record<string, unknown>) {
+		toastError.mockReset();
+		deleteLogo.mockReset().mockResolvedValue({});
+		uploadLogo.mockReset().mockResolvedValue({ data: { logo: '/new.png' } });
+		vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const props = (over: Record<string, unknown>, form: unknown) => ({
+			client,
+			component: Page,
+			componentProps: {
+				data: {
+					isOwner: false,
+					canEditOrganization: false,
+					organization: makeOrg(over),
+					membershipQuestionnaires: [],
+					warningCounts: COUNTS,
+					continueSetupHref: null
+				},
+				form
+			}
+		});
+		const user = userEvent.setup();
+		const { container, rerender } = render(QueryClientTestWrapper, { props: props(org, null) });
+		const update = vi.fn(() => rerender(props(org, { success: true })));
+		return {
+			user,
+			update,
+			load: (over: Record<string, unknown>) => rerender(props(over, null)),
+			submit: () => (forms.submit?.() as AfterSubmit)({ update }),
+			pickLogo: async () => {
+				const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+				await user.upload(
+					input as HTMLInputElement,
+					new File(['x'], 'me.png', { type: 'image/png' })
+				);
+				await user.click(await screen.findByRole('button', { name: 'save' }));
+			}
+		};
+	}
+
+	it('shows no success banner until a refused logo removal is stored', async () => {
+		const { user, submit } = mount({ ...A, logo: '/a.png' });
+		deleteLogo.mockResolvedValueOnce({ error: {} });
+		await user.click(screen.getByRole('button', { name: /remove image/i }));
+
+		await submit();
+		expect(screen.queryByText(banner)).not.toBeInTheDocument();
+		expect(screen.getByText('Failed to remove the logo')).toBeInTheDocument();
+		expect(toastError).toHaveBeenCalledExactlyOnceWith('Failed to remove the logo');
+
+		await submit();
+		expect(deleteLogo).toHaveBeenCalledTimes(2);
+		expect(screen.getByText(banner)).toBeInTheDocument();
+	});
+
+	it('shows no success banner until a refused upload is stored', async () => {
+		const { submit, pickLogo } = mount(A);
+		uploadLogo.mockResolvedValueOnce({ error: { detail: 'Too big' } });
+		await pickLogo();
+
+		await submit();
+		expect(screen.queryByText(banner)).not.toBeInTheDocument();
+		expect(screen.getByText('Failed to upload logo - Too big')).toBeInTheDocument();
+
+		await submit();
+		expect(uploadLogo).toHaveBeenCalledTimes(2);
+		expect(uploadLogo.mock.calls[1][0].body.logo).toBe(uploadLogo.mock.calls[0][0].body.logo);
+		expect(screen.getByText(banner)).toBeInTheDocument();
+	});
+
+	it('names the old organization and keeps the edits of the new one', async () => {
+		const { load, submit, pickLogo, update } = mount(A);
+		let answer!: (value: unknown) => void;
+		uploadLogo.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+		await pickLogo();
+		const running = submit();
+		await load(B);
+		answer({ error: { detail: 'Too big' } });
+		await running;
+
+		expect(toastError).toHaveBeenCalledExactlyOnceWith('Failed to upload logo - Too big', {
+			description: 'Org A'
+		});
+		expect(update).not.toHaveBeenCalled();
+		expect(screen.getByRole('button', { name: /save changes/i })).toBeEnabled();
 	});
 });

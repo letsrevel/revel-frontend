@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import * as m from '$lib/paraglide/messages.js';
 	import { AlertCircle } from '@lucide/svelte';
 	import ImageUploader from '$lib/components/forms/ImageUploader.svelte';
@@ -16,26 +17,34 @@
 
 	interface Props {
 		slug: string;
+		orgName: string;
 		logoPath: string | null | undefined;
 		coverArtPath: string | null | undefined;
 		accessToken: string | null;
-		onRegisterSave?: (saveFn: () => Promise<void>) => void;
+		/** The save resolves to true when every pending change is stored. It never rejects. */
+		onRegisterSave?: (saveFn: () => Promise<boolean>) => void;
 	}
 
-	const { slug, logoPath, coverArtPath, accessToken, onRegisterSave }: Props = $props();
+	const { slug, orgName, logoPath, coverArtPath, accessToken, onRegisterSave }: Props = $props();
 
 	// Fixed for this instance: a running save can outlive it, and the prop then reads as
 	// the next organization. The parent must key this component by slug.
 	const ownSlug = untrack(() => slug);
+	const ownName = untrack(() => orgName);
+
+	let destroyed = false;
+	onDestroy(() => (destroyed = true));
 
 	// Image upload state
 	let logoFile = $state<File | null>(null);
 	let coverFile = $state<File | null>(null);
 	let uploadingLogo = $state(false);
 	let uploadingCover = $state(false);
-	let uploadError = $state<string | null>(null);
-	let lastUploadedLogoName = $state<string | null>(null);
-	let lastUploadedCoverName = $state<string | null>(null);
+	let errors = $state<string[]>([]);
+
+	// What the server has. A save changes it before (or without) a reload of the page data.
+	let storedLogo = $derived(logoPath);
+	let storedCover = $derived(coverArtPath);
 
 	// Track if user wants to delete images. Set only when there is a stored image: the save
 	// must not read the path props, which can belong to the next organization by then.
@@ -49,68 +58,88 @@
 	}
 
 	// Computed full URLs for images (hide if marked for deletion)
-	const logoUrl = $derived(shouldDeleteLogo ? null : getImageUrl(logoPath));
-	const coverUrl = $derived(shouldDeleteCover ? null : getImageUrl(coverArtPath));
+	const logoUrl = $derived(shouldDeleteLogo ? null : getImageUrl(storedLogo));
+	const coverUrl = $derived(shouldDeleteCover ? null : getImageUrl(storedCover));
 
-	// Upload logo
-	async function uploadLogo(): Promise<void> {
-		if (!logoFile || !accessToken) return;
+	// A save can outlive this component. Then only the toast can tell, so it names the org.
+	function fail(text: string, refusal?: unknown): false {
+		const detail = backendMessage(refusal);
+		const message = detail ? `${text} - ${detail}` : text;
+		errors.push(message);
+		if (destroyed) toast.error(message, { description: ownName });
+		else toast.error(message);
+		return false;
+	}
 
+	async function uploadLogo(file: File, token: string): Promise<boolean> {
 		uploadingLogo = true;
-		uploadError = null;
-
 		try {
 			const response = await organizationadmincoreUploadLogo({
 				path: { slug: ownSlug },
-				body: { logo: logoFile },
-				headers: { Authorization: `Bearer ${accessToken}` }
+				body: { logo: file },
+				headers: { Authorization: `Bearer ${token}` }
 			});
 
 			if (response.error) {
-				const errorMsg = backendMessage(response.error) ?? JSON.stringify(response.error);
-				throw new Error(m['orgImageUploader.uploadFailedDetail']({ detail: errorMsg }));
+				console.error('[LOGO UPLOAD] Error:', response.error);
+				return fail(m['orgImageUploader.uploadLogoFailed'](), response.error);
 			}
+			if (!response.data) return fail(m['orgImageUploader.uploadLogoNoData']());
 
-			if (!response.data) {
-				throw new Error(m['orgImageUploader.uploadLogoNoData']());
-			}
-
-			window.location.reload();
+			storedLogo = response.data.logo;
+			// The user can pick another file while the upload runs: keep that one.
+			if (logoFile === file) logoFile = null;
+			return true;
 		} catch (err) {
 			console.error('[LOGO UPLOAD] Error:', err);
-			uploadError = err instanceof Error ? err.message : m['orgImageUploader.uploadLogoFailed']();
+			return fail(m['orgImageUploader.uploadLogoFailed']());
+		} finally {
 			uploadingLogo = false;
 		}
 	}
 
-	// Upload cover art
-	async function uploadCover(): Promise<void> {
-		if (!coverFile || !accessToken) return;
-
+	async function uploadCover(file: File, token: string): Promise<boolean> {
 		uploadingCover = true;
-		uploadError = null;
-
 		try {
 			const response = await organizationadmincoreUploadCoverArt({
 				path: { slug: ownSlug },
-				body: { cover_art: coverFile },
-				headers: { Authorization: `Bearer ${accessToken}` }
+				body: { cover_art: file },
+				headers: { Authorization: `Bearer ${token}` }
 			});
 
 			if (response.error) {
-				const errorMsg = backendMessage(response.error) ?? JSON.stringify(response.error);
-				throw new Error(m['orgImageUploader.uploadFailedDetail']({ detail: errorMsg }));
+				console.error('[COVER UPLOAD] Error:', response.error);
+				return fail(m['orgImageUploader.uploadCoverFailed'](), response.error);
 			}
+			if (!response.data) return fail(m['orgImageUploader.uploadCoverNoData']());
 
-			if (!response.data) {
-				throw new Error(m['orgImageUploader.uploadCoverNoData']());
-			}
-
-			window.location.reload();
+			storedCover = response.data.cover_art;
+			if (coverFile === file) coverFile = null;
+			return true;
 		} catch (err) {
 			console.error('[COVER UPLOAD] Error:', err);
-			uploadError = err instanceof Error ? err.message : m['orgImageUploader.uploadCoverFailed']();
+			return fail(m['orgImageUploader.uploadCoverFailed']());
+		} finally {
 			uploadingCover = false;
+		}
+	}
+
+	async function deleteImage(
+		request: typeof organizationadmincoreDeleteLogo | typeof organizationadmincoreDeleteCoverArt,
+		token: string,
+		failedMessage: string
+	): Promise<boolean> {
+		try {
+			const response = await request({
+				path: { slug: ownSlug },
+				headers: { Authorization: `Bearer ${token}` }
+			});
+			if (!response.error) return true;
+			console.error('[IMAGE DELETE] Failed:', response.error);
+			return fail(failedMessage, response.error);
+		} catch (err) {
+			console.error('[IMAGE DELETE] Failed:', err);
+			return fail(failedMessage);
 		}
 	}
 
@@ -133,59 +162,58 @@
 	// Handle logo removal
 	function handleRemoveLogo(): void {
 		logoFile = null;
-		shouldDeleteLogo = !!logoPath;
+		shouldDeleteLogo = !!storedLogo;
 	}
 
 	// Handle cover removal
 	function handleRemoveCover(): void {
 		coverFile = null;
-		shouldDeleteCover = !!coverArtPath;
+		shouldDeleteCover = !!storedCover;
 	}
 
 	/**
 	 * Process image uploads and deletions.
 	 * Called by the parent form on submission via registered callback.
+	 * A refused change stays pending, so the next save tries it again.
 	 */
-	async function processImageChanges(): Promise<void> {
-		if (!accessToken) return;
-
-		// Upload logo if a new file was selected
-		if (logoFile && logoFile.name !== lastUploadedLogoName) {
-			await uploadLogo();
-			lastUploadedLogoName = logoFile.name;
+	async function processImageChanges(): Promise<boolean> {
+		errors = [];
+		if (!accessToken) {
+			return !(logoFile || coverFile || shouldDeleteLogo || shouldDeleteCover);
 		}
+		const token = accessToken;
+		let stored = true;
 
-		// Upload cover if a new file was selected
-		if (coverFile && coverFile.name !== lastUploadedCoverName) {
-			await uploadCover();
-			lastUploadedCoverName = coverFile.name;
-		}
+		if (logoFile) stored = (await uploadLogo(logoFile, token)) && stored;
+		if (coverFile) stored = (await uploadCover(coverFile, token)) && stored;
 
-		// Delete logo if marked for deletion
 		if (shouldDeleteLogo) {
-			const response = await organizationadmincoreDeleteLogo({
-				path: { slug: ownSlug },
-				headers: { Authorization: `Bearer ${accessToken}` }
-			});
-			if (response.error) {
-				console.error('[LOGO] Delete failed:', response.error);
-			} else {
+			const deleted = await deleteImage(
+				organizationadmincoreDeleteLogo,
+				token,
+				m['orgImageUploader.deleteLogoFailed']()
+			);
+			if (deleted) {
+				storedLogo = null;
 				shouldDeleteLogo = false;
 			}
+			stored = deleted && stored;
 		}
 
-		// Delete cover if marked for deletion
 		if (shouldDeleteCover) {
-			const response = await organizationadmincoreDeleteCoverArt({
-				path: { slug: ownSlug },
-				headers: { Authorization: `Bearer ${accessToken}` }
-			});
-			if (response.error) {
-				console.error('[COVER] Delete failed:', response.error);
-			} else {
+			const deleted = await deleteImage(
+				organizationadmincoreDeleteCoverArt,
+				token,
+				m['orgImageUploader.deleteCoverFailed']()
+			);
+			if (deleted) {
+				storedCover = null;
 				shouldDeleteCover = false;
 			}
+			stored = deleted && stored;
 		}
+
+		return stored;
 	}
 
 	// Register the save function with the parent
@@ -197,7 +225,7 @@
 <section class="space-y-4 rounded-lg border border-border bg-card p-6 shadow-sm">
 	<SectionHeader title={m['orgAdmin.settings.branding.heading']()} />
 
-	{#if uploadError}
+	{#if errors.length > 0}
 		<!-- Icon carries the tone, not the body text (danger-framing rule). The
 		     icon's `text-destructive` is --destructive-text since #781: at worst
 		     7.20:1 light / 6.05:1 dark on this bg-destructive/10 composite —
@@ -210,7 +238,11 @@
 			role="alert"
 		>
 			<AlertCircle class="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
-			<p class="text-sm font-medium">{uploadError}</p>
+			<div class="space-y-1">
+				{#each errors as error, index (index)}
+					<p class="text-sm font-medium">{error}</p>
+				{/each}
+			</div>
 		</div>
 	{/if}
 
