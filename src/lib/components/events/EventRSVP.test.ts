@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
@@ -275,6 +275,98 @@ describe('EventRSVP', () => {
 			expect(screen.getByRole('button', { name: /yes/i })).toBeInTheDocument();
 		});
 	});
+
+	it('starts "Change response" from the saved answer, not from the first one (#1652)', async () => {
+		const user = userEvent.setup();
+		vi.mocked(eventpublicattendanceRsvpEvent).mockResolvedValue({
+			data: { event_id: 'event-123', status: 'yes' as const, note: 'new note' }
+		} as unknown as Awaited<ReturnType<typeof eventpublicattendanceRsvpEvent>>);
+
+		renderRSVP({
+			eventId: 'event-123',
+			eventName: 'Test Event',
+			userStatus: { event_id: 'event-123', status: 'no', note: 'old note' },
+			isAuthenticated: true,
+			requiresTicket: false,
+			event: { ...mockEvent, accept_rsvp_notes: true }
+		});
+
+		await user.click(screen.getByRole('button', { name: /yes/i }));
+		await user.click(await screen.findByRole('button', { name: /^RSVP Yes$/i }));
+		await user.click(await screen.findByRole('button', { name: /change response/i }));
+		await user.click(screen.getByRole('button', { name: /yes/i }));
+
+		expect(within(await screen.findByRole('dialog')).getByRole('textbox')).toHaveValue('new note');
+	});
+
+	it('keeps the last saved answer when a later save fails (#1652)', async () => {
+		const user = userEvent.setup();
+		const rsvp = vi.mocked(eventpublicattendanceRsvpEvent);
+		type Result = Awaited<ReturnType<typeof eventpublicattendanceRsvpEvent>>;
+		rsvp.mockResolvedValueOnce({
+			data: { event_id: 'event-123', status: 'yes' as const, note: 'saved note' }
+		} as unknown as Result);
+		rsvp.mockResolvedValue({ error: { detail: 'No luck' } } as unknown as Result);
+
+		renderRSVP({
+			eventId: 'event-123',
+			eventName: 'Test Event',
+			userStatus: { event_id: 'event-123', status: 'no', note: 'old note' },
+			isAuthenticated: true,
+			requiresTicket: false,
+			event: { ...mockEvent, accept_rsvp_notes: true }
+		});
+
+		await user.click(screen.getByRole('button', { name: /yes/i }));
+		await user.click(await screen.findByRole('button', { name: /^RSVP Yes$/i }));
+		await user.click(await screen.findByRole('button', { name: /change response/i }));
+		await user.click(screen.getByRole('button', { name: /maybe/i }));
+		await user.click(await screen.findByRole('button', { name: /^RSVP Maybe$/i }));
+		await screen.findByText('No luck');
+		await user.click(screen.getByRole('button', { name: /^cancel$/i }));
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+		expect(screen.getByRole('button', { name: /yes/i })).toHaveAttribute('aria-pressed', 'true');
+		await user.click(screen.getByRole('button', { name: /yes/i }));
+		expect(within(await screen.findByRole('dialog')).getByRole('textbox')).toHaveValue(
+			'saved note'
+		);
+	});
+
+	it('asks for the guest list again after an RSVP (#1652)', async () => {
+		const user = userEvent.setup();
+		const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+		vi.mocked(eventpublicattendanceRsvpEvent).mockResolvedValue({
+			data: { event_id: 'event-123', status: 'yes' as const }
+		} as unknown as Awaited<ReturnType<typeof eventpublicattendanceRsvpEvent>>);
+
+		const { unmount } = renderRSVP({
+			eventId: 'event-refresh',
+			eventName: 'Test Event',
+			userStatus: { allowed: true, next_step: 'rsvp' },
+			isAuthenticated: true,
+			requiresTicket: false
+		});
+		const listCalls = () =>
+			invalidate.mock.calls.filter(
+				([filters]) => filters?.queryKey?.join() === 'event-attendees,event-refresh'
+			);
+
+		await user.click(screen.getByRole('button', { name: /yes/i }));
+
+		await waitFor(() =>
+			expect(invalidate).toHaveBeenCalledWith({ queryKey: ['event-attendees', 'event-refresh'] })
+		);
+		expect(invalidate).toHaveBeenCalledWith({
+			queryKey: ['event-pronoun-distribution', 'event-refresh']
+		});
+
+		// The server rebuilds the list later, so it is asked for again, also after unmount.
+		expect(listCalls()).toHaveLength(1);
+		unmount();
+		await waitFor(() => expect(listCalls()).toHaveLength(2), { timeout: 4500 });
+		invalidate.mockRestore();
+	}, 10000);
 
 	it('is keyboard accessible', async () => {
 		const user = userEvent.setup();

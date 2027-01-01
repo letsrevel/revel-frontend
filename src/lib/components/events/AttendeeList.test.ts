@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
@@ -193,6 +193,208 @@ describe('AttendeeList — hint for hosts whom guests do not see', () => {
 		renderList({ ...props, eventId: 'e2' });
 		await screen.findByText('Ada Lovelace');
 		expect(screen.queryByTestId('hidden-from-guests-hint')).not.toBeInTheDocument();
+	});
+});
+
+describe('AttendeeList — more than one page (#1652)', () => {
+	beforeEach(() => vi.clearAllMocks());
+
+	type Response = ReturnType<typeof eventpublicdetailsGetEventAttendees>;
+
+	/** Serves `pages` by page number; `count` is the total at the time of the request. */
+	function mockPages(pages: () => string[][]) {
+		vi.mocked(eventpublicdetailsGetEventAttendees).mockImplementation(((options: {
+			query?: { page?: number };
+		}) => {
+			const all = pages();
+			const page = options.query?.page ?? 1;
+			if (page > all.length) return Promise.resolve({ error: { detail: 'Invalid page.' } });
+			return Promise.resolve({
+				data: {
+					count: all.flat().length,
+					next: page < all.length ? `?page=${page + 1}` : null,
+					results: all[page - 1].map((display_name) => ({ display_name }))
+				}
+			});
+		}) as unknown as () => Response);
+	}
+
+	async function showAllThenLoadMore() {
+		await userEvent.click(await screen.findByRole('button', { name: /show all/i }));
+		await userEvent.click(screen.getByRole('button', { name: /load more/i }));
+	}
+
+	const names = () =>
+		Array.from(document.querySelectorAll('section p.font-bold'), (p) => p.textContent);
+
+	/** Holds the second read of the pages, until the returned function is called. */
+	function holdReread() {
+		const serve = vi.mocked(eventpublicdetailsGetEventAttendees).getMockImplementation() as (
+			...args: unknown[]
+		) => Response;
+		let release: (() => void) | undefined;
+		let calls = 0;
+		vi.mocked(eventpublicdetailsGetEventAttendees).mockImplementation(((options: unknown) => {
+			if (++calls !== 2) return serve(options);
+			return new Promise((done) => (release = () => done(serve(options))));
+		}) as unknown as () => Response);
+		return () => release?.();
+	}
+
+	it('adds the next page below the first and moves focus to the first new name', async () => {
+		mockPages(() => [['Ada', 'Bob'], ['Cleo']]);
+		renderList({ totalAttendees: 3, isAuthenticated: true });
+
+		await showAllThenLoadMore();
+
+		await waitFor(() => expect(names()).toEqual(['Ada', 'Bob', 'Cleo']));
+		expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument();
+		await waitFor(() =>
+			expect(document.activeElement).toBe(screen.getByText('Cleo').closest('[data-attendee]'))
+		);
+	});
+
+	it('keeps focus on "Load more" while there are more pages', async () => {
+		mockPages(() => [['Ada'], ['Bob'], ['Cleo']]);
+		renderList({ totalAttendees: 3, isAuthenticated: true });
+		// One name per page: "Show all" is there because a next page exists.
+		await showAllThenLoadMore();
+
+		await waitFor(() => expect(names()).toEqual(['Ada', 'Bob']));
+		expect(screen.getByRole('button', { name: /load more/i })).toHaveFocus();
+	});
+
+	it('shows no person twice when people move and the total stays the same', async () => {
+		let pages = [['Bob', 'Cleo'], ['Dan']];
+		mockPages(() => pages);
+		renderList({ totalAttendees: 3, isAuthenticated: true });
+		await screen.findByText('Bob');
+
+		// Ada joins and Dan leaves before the second page is read.
+		pages = [['Ada', 'Bob'], ['Cleo']];
+		await showAllThenLoadMore();
+
+		await waitFor(() => expect(names()).toEqual(['Ada', 'Bob', 'Cleo']));
+	});
+
+	it('removes "Load more" when the next page does not exist any more', async () => {
+		let pages = [['Ada'], ['Bob']];
+		mockPages(() => pages);
+		renderList({ totalAttendees: 2, isAuthenticated: true });
+		await screen.findByText('Ada');
+
+		pages = [['Ada']];
+		await showAllThenLoadMore();
+
+		await waitFor(() =>
+			expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument()
+		);
+		expect(names()).toEqual(['Ada']);
+		// No new person, so the focus goes to the last one.
+		await waitFor(() =>
+			expect(document.activeElement).toBe(screen.getByText('Ada').closest('[data-attendee]'))
+		);
+	});
+
+	it('keeps the focus on the button until the pages are read again', async () => {
+		mockPages(() => [['Ada'], ['Bob']]);
+		renderList({ totalAttendees: 2, isAuthenticated: true });
+		await screen.findByText('Ada');
+		const release = holdReread();
+
+		await showAllThenLoadMore();
+
+		await waitFor(() => expect(screen.getByText('Bob')).toBeInTheDocument());
+		expect(screen.getByRole('button', { name: /loading|load more/i })).toHaveFocus();
+		release();
+		await waitFor(() =>
+			expect(document.activeElement).toBe(screen.getByText('Bob').closest('[data-attendee]'))
+		);
+	});
+
+	it.each([
+		['clicks', (el: Element) => userEvent.click(el)],
+		['scrolls', (el: Element) => fireEvent.wheel(el)],
+		['presses a key', (el: Element) => fireEvent.keyDown(el, { key: 'PageDown' })]
+	])('leaves the focus alone when the person %s elsewhere during the load', async (_, act) => {
+		mockPages(() => [['Ada'], ['Bob']]);
+		renderList({ totalAttendees: 2, isAuthenticated: true });
+		await screen.findByText('Ada');
+		const release = holdReread();
+
+		await showAllThenLoadMore();
+		await screen.findByText('Bob');
+		// A browser that does not focus a clicked button leaves the focus on the body.
+		(document.activeElement as HTMLElement).blur();
+		await act(screen.getByRole('heading', { name: /coming/i }));
+		release();
+
+		await waitFor(() =>
+			expect(screen.queryByRole('button', { name: /loading/i })).not.toBeInTheDocument()
+		);
+		await new Promise((done) => setTimeout(done, 0));
+		expect(document.body).toHaveFocus();
+	});
+
+	it('moves focus to the new name when the clicked button never got the focus', async () => {
+		mockPages(() => [['Ada'], ['Bob']]);
+		renderList({ totalAttendees: 2, isAuthenticated: true });
+		await screen.findByText('Ada');
+		const release = holdReread();
+
+		await showAllThenLoadMore();
+		await screen.findByText('Bob');
+		(document.activeElement as HTMLElement).blur();
+		release();
+
+		await waitFor(() =>
+			expect(document.activeElement).toBe(screen.getByText('Bob').closest('[data-attendee]'))
+		);
+	});
+
+	it('keeps the names and the button when the next page fails', async () => {
+		mockPages(() => [['Ada'], ['Bob']]);
+		renderList({ totalAttendees: 2, isAuthenticated: true });
+		await screen.findByText('Ada');
+		vi.mocked(eventpublicdetailsGetEventAttendees).mockResolvedValue({
+			error: {}
+		} as unknown as Awaited<Response>);
+
+		await showAllThenLoadMore();
+
+		await waitFor(() => expect(eventpublicdetailsGetEventAttendees).toHaveBeenCalledTimes(3));
+		expect(names()).toEqual(['Ada']);
+		expect(screen.queryByText(/failed to load/i)).not.toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /load more/i })).toBeInTheDocument();
+	});
+
+	it('reads again only once per "Load more" when the list keeps changing', async () => {
+		let calls = 0;
+		mockPages(() => [['Ada'], Array.from({ length: ++calls }, (_, i) => `Guest ${i}`)]);
+		renderList({ totalAttendees: 3, isAuthenticated: true });
+
+		await showAllThenLoadMore();
+
+		// First page, next page, then both pages one more time.
+		await waitFor(() => expect(eventpublicdetailsGetEventAttendees).toHaveBeenCalledTimes(4));
+		await new Promise((done) => setTimeout(done, 50));
+		expect(eventpublicdetailsGetEventAttendees).toHaveBeenCalledTimes(4);
+	});
+
+	it('reads every page again when the list moved between the pages', async () => {
+		let pages = [['Bob', 'Cleo'], ['Dan']];
+		mockPages(() => pages);
+		renderList({ totalAttendees: 3, isAuthenticated: true });
+		await screen.findByText('Bob');
+
+		// Ada answers before the second page is read, so Cleo moves to it.
+		pages = [
+			['Ada', 'Bob'],
+			['Cleo', 'Dan']
+		];
+		await showAllThenLoadMore();
+
+		await waitFor(() => expect(names()).toEqual(['Ada', 'Bob', 'Cleo', 'Dan']));
 	});
 });
 

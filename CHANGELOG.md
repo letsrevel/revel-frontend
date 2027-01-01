@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A round crop saved as a JPEG, such as a profile picture, has white corners instead of black ones.
   - A cropper that you close while it converts an iPhone (HEIC) photo releases the photo.
   - After Save, the keyboard focus returns to the image field that you changed, or to the Upload button of a profile picture.
+- **Guest list of an event**: (#1652)
+  - "Load more" adds the next names below the names that are already there.
+  - The list updates after you answer an RSVP.
+- **"Change response" after an RSVP**: it starts from your last saved answer and note. (#1652)
 
 ## [2.73.0] - 2026-12-31
 

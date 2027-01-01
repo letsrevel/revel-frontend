@@ -2,8 +2,8 @@
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages.js';
 	import { browser } from '$app/environment';
-	import { onMount } from 'svelte';
-	import { createQuery } from '@tanstack/svelte-query';
+	import { onMount, tick } from 'svelte';
+	import { createInfiniteQuery, createQuery } from '@tanstack/svelte-query';
 	import {
 		eventpublicdetailsGetEventAttendees,
 		eventpublicdetailsGetPronounDistribution
@@ -103,17 +103,17 @@
 
 	// Fetch attendees with a large page size to cover most cases
 	const PAGE_SIZE = 100;
-	let currentPage = $state(1);
 	let showAll = $state(false);
 	let pronounSectionExpanded = $state(false);
 
 	// Query for attendee list
-	const attendeesQuery = createQuery(() => ({
-		queryKey: ['event-attendees', eventId, currentPage],
-		queryFn: async () => {
+	const attendeesQuery = createInfiniteQuery(() => ({
+		queryKey: ['event-attendees', eventId],
+		initialPageParam: 1,
+		queryFn: async ({ pageParam }) => {
 			const response = await eventpublicdetailsGetEventAttendees({
 				path: { event_id: eventId },
-				query: { page: currentPage, page_size: PAGE_SIZE }
+				query: { page: pageParam, page_size: PAGE_SIZE }
 			});
 
 			if (!response.data) {
@@ -122,6 +122,8 @@
 
 			return response.data;
 		},
+		getNextPageParam: (lastPage, _pages, lastPageParam: number) =>
+			lastPage.next ? lastPageParam + 1 : undefined,
 		enabled: isAuthenticated && listDisclosed
 	}));
 
@@ -143,9 +145,9 @@
 	}));
 
 	// Derived state for attendees
-	const attendees = $derived(attendeesQuery.data?.results ?? []);
+	const attendees = $derived(attendeesQuery.data?.pages.flatMap((page) => page.results) ?? []);
 	const visibleCount = $derived(attendees.length);
-	const hasMore = $derived(!!attendeesQuery.data?.next);
+	const hasMore = $derived(attendeesQuery.hasNextPage);
 	// With the total withheld we cannot say how many are not shown; 0 suppresses
 	// every "+N more" affordance rather than inventing a difference.
 	const hiddenCount = $derived(totalAttendees == null ? 0 : totalAttendees - visibleCount);
@@ -174,10 +176,38 @@
 		};
 	});
 
-	// Load next page
-	function loadMore() {
-		if (hasMore) {
-			currentPage++;
+	let list = $state<HTMLDivElement>();
+	let loadMoreButton = $state<HTMLButtonElement>();
+	// The button stays until both reads are done, so that it keeps the focus.
+	let loadingMore = $state(false);
+	const busy = $derived(loadingMore || attendeesQuery.isFetching);
+
+	async function loadMore() {
+		// The button stays focusable while it loads, so ignore a second press here.
+		if (!hasMore || busy) return;
+		const shownBefore = attendees.length;
+		loadingMore = true;
+		// A click, scroll or key press elsewhere can leave the focus on the body too, so watch for it.
+		let movedOn = false;
+		const watch = (event: Event) => {
+			if (!loadMoreButton?.contains(event.target as Node)) movedOn = true;
+		};
+		const signs = ['pointerdown', 'wheel', 'keydown'];
+		signs.forEach((sign) => document.addEventListener(sign, watch, true));
+		await attendeesQuery.fetchNextPage();
+		// The API gives no id per person, and people can move between the pages. Read all pages
+		// again, once. This also removes the button when the next page does not exist any more.
+		const { data } = await attendeesQuery.refetch();
+		// Do not take the focus from a person who moved on during the request.
+		const stayed =
+			!movedOn && [loadMoreButton, document.body].some((el) => el === document.activeElement);
+		signs.forEach((sign) => document.removeEventListener(sign, watch, true));
+		loadingMore = false;
+		// The last page removes the button, so move focus to the first new person.
+		if (stayed && data && !data.pages.at(-1)?.next) {
+			await tick();
+			const rows = list?.querySelectorAll<HTMLElement>('[data-attendee]');
+			(rows?.[shownBefore] ?? rows?.[rows.length - 1])?.focus();
 		}
 	}
 </script>
@@ -203,7 +233,7 @@
 				<Loader2 class="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
 				<span class="sr-only">{m['attendeeList.loadingAttendees']()}</span>
 			</div>
-		{:else if attendeesQuery.isError}
+		{:else if attendeesQuery.isError && attendees.length === 0}
 			<div class="rounded-md bg-destructive/10 p-4 text-sm text-destructive">
 				<p>{m['attendeeList.failedToLoad']()}</p>
 			</div>
@@ -213,9 +243,13 @@
 			</p>
 		{:else}
 			<!-- Attendee list -->
-			<div class="space-y-3">
+			<div class="space-y-3" bind:this={list}>
 				{#each showAll ? attendees : attendees.slice(0, 10) as attendee, index (index)}
-					<div class="flex items-start gap-3">
+					<div
+						class="flex items-start gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						data-attendee
+						tabindex="-1"
+					>
 						<UserAvatar
 							profilePictureUrl={attendee.profile_picture_url}
 							previewUrl={attendee.profile_picture_preview_url}
@@ -267,14 +301,15 @@
 				{/if}
 
 				<!-- Load more button (for pagination) -->
-				{#if showAll && hasMore}
+				{#if showAll && (hasMore || loadingMore)}
 					<button
+						bind:this={loadMoreButton}
 						type="button"
-						class="flex w-full items-center justify-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+						class="flex w-full items-center justify-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-disabled:opacity-50"
 						onclick={loadMore}
-						disabled={attendeesQuery.isFetching}
+						aria-disabled={busy}
 					>
-						{#if attendeesQuery.isFetching}
+						{#if busy}
 							<Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
 							<span>{m['attendeeList.loading']()}</span>
 						{:else}
