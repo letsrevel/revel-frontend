@@ -8,9 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- **Cover images**: (#1665)
-  - The recommended size for organization, event and series covers is now 1200×630 px, the size that the crop frame keeps.
-  - In the crop window you can no longer zoom out past the point where the image fills the frame, so the saved image is the one in the frame.
+- **Cover images**: the recommended size for organization, event and series covers is now 1200×630 px, the size that the crop frame keeps. (#1665)
+- **Crop window** for covers, logos and profile pictures: (#1665)
+  - You can no longer zoom out past the point where the image fills the frame.
+  - The image stays over the whole frame when you zoom out with the slider or resize the window, so the saved image is the one in the frame.
 
 ## [2.74.0] - 2027-01-01
 

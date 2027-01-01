@@ -52,6 +52,17 @@ describe('ImageCropperModal', () => {
 		expect(await screen.findByTestId('cropper-stub')).toHaveAttribute('data-min-zoom', '1');
 	});
 
+	// The library's zoom effect does not move the image, so the frame could show a gap (#1665).
+	it('pulls the image back over the frame when the position is out of range', async () => {
+		stubImage();
+		const file = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
+		render(ImageCropperModal, { props: { file, onSave: vi.fn(), onCancel: vi.fn() } });
+		await userEvent.click(await screen.findByRole('button', { name: 'Stale position' }));
+		await waitFor(() =>
+			expect(screen.getByTestId('cropper-stub')).toHaveAttribute('data-crop', '50,-25')
+		);
+	});
+
 	async function openInDialog(): Promise<{
 		cropper: HTMLElement;
 		onCancel: ReturnType<typeof vi.fn>;
