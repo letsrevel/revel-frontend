@@ -98,6 +98,14 @@
 	let fileInput: HTMLInputElement;
 
 	let previewContainer = $state<HTMLDivElement>();
+	let uploadArea = $state<HTMLDivElement>();
+
+	// This component's own validation error. The `error` prop belongs to the parent.
+	let validationError = $state<string | null>(null);
+	const shownError = $derived(validationError ?? error);
+
+	// Bumped to make a FileReader that is still running stale.
+	let readToken = 0;
 
 	// Computed preview URL: selected file preview, or existing preview if not removed
 	const previewUrl = $derived(selectedFilePreview || (!previewRemoved && preview) || null);
@@ -137,9 +145,23 @@
 		return null;
 	}
 
+	// Read a file into the local preview, unless a later action replaced it.
+	function readPreview(file: File, onShown?: () => Promise<void>): void {
+		const token = ++readToken;
+		const reader = new FileReader();
+		reader.onloadend = () => {
+			if (token !== readToken) return;
+			selectedFilePreview = reader.result as string;
+			void onShown?.();
+		};
+		reader.readAsDataURL(file);
+	}
+
 	// Handle file selection
 	function handleFileSelect(file: File | null): void {
 		if (!file) {
+			readToken++;
+			validationError = null;
 			value = null;
 			selectedFilePreview = null;
 			previewRemoved = false;
@@ -148,11 +170,12 @@
 		}
 
 		// Validate file
-		const validationError = validateFile(file);
-		if (validationError) {
-			error = validationError;
+		const problem = validateFile(file);
+		if (problem) {
+			validationError = problem;
 			return;
 		}
+		validationError = null;
 
 		if (crop) {
 			fileToCrop = file;
@@ -163,13 +186,7 @@
 		value = file;
 		previewRemoved = false;
 		onFileSelect?.(file);
-
-		// Generate preview URL
-		const reader = new FileReader();
-		reader.onloadend = () => {
-			selectedFilePreview = reader.result as string;
-		};
-		reader.readAsDataURL(file);
+		readPreview(file);
 	}
 
 	function handleCropSave(blob: Blob) {
@@ -182,9 +199,9 @@
 
 		// Re-validate: cropping transcodes the file, so its MIME type and size can
 		// differ from the original that passed validation before the cropper opened.
-		const validationError = validateFile(cropped);
-		if (validationError) {
-			error = validationError;
+		const problem = validateFile(cropped);
+		if (problem) {
+			validationError = problem;
 			if (fileInput) fileInput.value = '';
 			return;
 		}
@@ -193,15 +210,12 @@
 		previewRemoved = false;
 		onFileSelect?.(cropped);
 
-		const reader = new FileReader();
-		reader.onloadend = async () => {
-			selectedFilePreview = reader.result as string;
+		readPreview(cropped, async () => {
 			// The preview replaces the upload area that opened the cropper. Focus the
 			// preview, not its remove button: a second Enter must not delete the image.
 			await tick();
 			previewContainer?.focus();
-		};
-		reader.readAsDataURL(cropped);
+		});
 	}
 
 	function handleCropCancel() {
@@ -251,8 +265,30 @@
 		handleFileSelect(file);
 	}
 
+	/**
+	 * Drop a picked file that the parent could not use, and show the stored `preview`
+	 * again. Does not call `onFileSelect`.
+	 */
+	export async function discardSelection(): Promise<void> {
+		const active = document.activeElement;
+		const moveFocus = active === document.body || !!previewContainer?.contains(active);
+
+		readToken++;
+		value = null;
+		selectedFilePreview = null;
+		previewRemoved = false;
+		if (fileInput) fileInput.value = '';
+
+		if (!moveFocus) return;
+		await tick();
+		const target = previewContainer?.isConnected ? previewContainer : uploadArea;
+		target?.focus();
+	}
+
 	// Remove selected image
 	function removeImage(): void {
+		readToken++;
+		validationError = null;
 		value = null;
 		selectedFilePreview = null;
 		previewRemoved = true;
@@ -333,6 +369,7 @@
 	{:else}
 		<!-- Upload Area -->
 		<div
+			bind:this={uploadArea}
 			role="button"
 			tabindex={disabled ? -1 : 0}
 			onclick={openFileBrowser}
@@ -342,14 +379,14 @@
 			ondragover={handleDragOver}
 			ondrop={handleDrop}
 			aria-label={m['imageUploader.uploadImage']()}
-			aria-describedby={error ? `${inputId}-error` : `${inputId}-hint`}
+			aria-describedby={shownError ? `${inputId}-error` : `${inputId}-hint`}
 			class={cn(
 				'flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed transition-colors',
 				compact ? 'p-3 text-center' : 'p-8',
 				'hover:border-primary hover:bg-muted/50',
 				'focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2',
 				isDragging && 'border-primary bg-primary/5',
-				error ? 'border-destructive' : 'border-input',
+				shownError ? 'border-destructive' : 'border-input',
 				disabled && 'cursor-not-allowed opacity-50 hover:border-input hover:bg-transparent'
 			)}
 		>
@@ -389,13 +426,13 @@
 		{required}
 		{disabled}
 		onchange={handleInputChange}
-		aria-invalid={!!error}
+		aria-invalid={!!shownError}
 		class="sr-only"
 	/>
 
-	{#if error}
+	{#if shownError}
 		<p id="{inputId}-error" class="text-sm text-destructive" role="alert">
-			{error}
+			{shownError}
 		</p>
 	{/if}
 </div>

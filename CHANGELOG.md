@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The event page shows their edit and delete buttons to owners and to staff with the "Manage potluck" permission, including the settings of one event.
   - Staff who can manage the event but not the potluck no longer see these buttons.
 - **Seating map**: the event page no longer offers or opens it while the event does not allow you to take part. (#1574)
+- **Profile picture**: a refused upload or removal shows its error and no success message. (#1658)
+- **Image fields**: (#1658)
+  - A valid file clears the error about the file before it.
+  - The keyboard focus stays on the logo field of a developer app after a failed upload.
 
 ## [2.74.0] - 2027-01-01
 

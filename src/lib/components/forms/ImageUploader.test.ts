@@ -317,3 +317,159 @@ describe('ImageUploader crop mode', () => {
 		expect(screen.getByRole('alert')).toBeInTheDocument();
 	});
 });
+
+describe('ImageUploader validation error and discardSelection', () => {
+	let readers: Array<() => void>;
+
+	// Readers finish only when the test says so.
+	beforeEach(() => {
+		readers = [];
+		global.FileReader = class {
+			onloadend: (() => void) | null = null;
+			result = 'data:image/png;base64,local';
+			readAsDataURL = vi.fn(() => {
+				readers.push(() => this.onloadend?.());
+			});
+		} as unknown as typeof FileReader;
+	});
+
+	const STORED = 'https://example.com/stored.jpg';
+
+	async function pick(type = 'image/png'): Promise<void> {
+		const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+		const file = new File(['x'], 'pic.png', { type });
+		Object.defineProperty(input, 'files', { value: [file], configurable: true });
+		await fireEvent.change(input);
+	}
+
+	async function finishReaders(): Promise<void> {
+		readers.splice(0).forEach((finish) => finish());
+		await tick();
+	}
+
+	it('clears its own validation error after a valid pick', async () => {
+		render(ImageUploader, { props: { label: 'Logo' } });
+		await pick('application/pdf');
+		expect(screen.getByRole('alert')).toBeInTheDocument();
+		await pick();
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('clears its own validation error before the cropper opens', async () => {
+		render(ImageUploader, { props: { label: 'Logo', crop: true } });
+		await pick('application/pdf');
+		expect(screen.getByRole('alert')).toBeInTheDocument();
+		await pick();
+		expect(await screen.findByTestId('cropper-modal-stub')).toBeInTheDocument();
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('clears its own validation error on removal and on a null selection', async () => {
+		render(ImageUploader, { props: { label: 'Logo', preview: STORED } });
+		await pick('application/pdf');
+		await fireEvent.click(screen.getByRole('button', { name: /remove image/i }));
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+		await pick('application/pdf');
+		const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+		Object.defineProperty(input, 'files', { value: [], configurable: true });
+		await fireEvent.change(input);
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('keeps the error of the parent after a valid pick and a removal', async () => {
+		render(ImageUploader, { props: { label: 'Logo', error: 'From the server' } });
+		await pick('application/pdf');
+		expect(screen.getByRole('alert')).not.toHaveTextContent('From the server');
+		await pick();
+		expect(screen.getByRole('alert')).toHaveTextContent('From the server');
+		await finishReaders();
+		await fireEvent.click(screen.getByRole('button', { name: /remove image/i }));
+		expect(screen.getByRole('alert')).toHaveTextContent('From the server');
+		expect(screen.getByRole('button', { name: /upload image/i })).toHaveClass('border-destructive');
+	});
+
+	it('discards the local pick and shows the stored preview again', async () => {
+		const onFileSelect = vi.fn();
+		const { component } = render(ImageUploader, {
+			props: { label: 'Logo', preview: STORED, onFileSelect }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: /remove image/i }));
+		await pick();
+		await finishReaders();
+		expect(screen.getByRole('img')).toHaveAttribute('src', 'data:image/png;base64,local');
+		onFileSelect.mockClear();
+
+		screen.getByRole('button', { name: /remove image/i }).focus();
+		await component.discardSelection();
+
+		expect(screen.getByRole('img')).toHaveAttribute('src', STORED);
+		expect(screen.queryByText('pic.png')).not.toBeInTheDocument();
+		expect((document.querySelector('input[type="file"]') as HTMLInputElement).value).toBe('');
+		expect(onFileSelect).not.toHaveBeenCalled();
+		expect(screen.getByRole('group', { name: 'Logo' })).toHaveFocus();
+	});
+
+	it('focuses the upload area when there is no stored preview', async () => {
+		const { component } = render(ImageUploader, { props: { label: 'Logo' } });
+		await pick();
+		await finishReaders();
+		screen.getByRole('group', { name: 'Logo' }).focus();
+		await component.discardSelection();
+		expect(screen.getByRole('button', { name: /upload image/i })).toHaveFocus();
+	});
+
+	it('does not move a focus that is elsewhere on the page', async () => {
+		const other = document.createElement('button');
+		document.body.appendChild(other);
+		const { component } = render(ImageUploader, { props: { label: 'Logo', preview: STORED } });
+		await pick();
+		await finishReaders();
+		other.focus();
+		await component.discardSelection();
+		expect(other).toHaveFocus();
+		other.remove();
+	});
+
+	it.each([
+		['a plain pick', false],
+		['a cropped pick', true]
+	])('ignores a reader that finishes after the discard (%s)', async (_, crop) => {
+		const { component } = render(ImageUploader, {
+			props: { label: 'Logo', preview: STORED, crop }
+		});
+		await pick();
+		if (crop) await fireEvent.click(await screen.findByTestId('cropper-save'));
+		expect(readers).toHaveLength(1);
+		await component.discardSelection();
+		await finishReaders();
+		expect(screen.getByRole('img')).toHaveAttribute('src', STORED);
+	});
+
+	it('ignores a reader that finishes after a removal', async () => {
+		render(ImageUploader, { props: { label: 'Logo', preview: STORED } });
+		await pick();
+		await fireEvent.click(screen.getByRole('button', { name: /remove image/i }));
+		await finishReaders();
+		expect(screen.queryByRole('img')).not.toBeInTheDocument();
+	});
+
+	it('ignores an older reader that finishes after a newer one', async () => {
+		const results = ['data:older', 'data:newer'];
+		global.FileReader = class {
+			onloadend: (() => void) | null = null;
+			result = results.shift();
+			readAsDataURL = vi.fn(() => {
+				readers.push(() => this.onloadend?.());
+			});
+		} as unknown as typeof FileReader;
+		render(ImageUploader, { props: { label: 'Logo', preview: STORED } });
+		await pick();
+		await pick();
+		const [older, newer] = readers;
+		newer();
+		older();
+		await tick();
+		expect(screen.getByRole('img')).toHaveAttribute('src', 'data:newer');
+	});
+});

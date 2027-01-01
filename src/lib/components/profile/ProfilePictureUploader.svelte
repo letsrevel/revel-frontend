@@ -4,6 +4,7 @@
 	import { cn } from '$lib/utils/cn';
 	import { accountUploadProfilePicture, accountDeleteProfilePicture } from '$lib/api/generated';
 	import type { RevelUserSchema } from '$lib/api/generated/types.gen';
+	import { backendMessage } from '$lib/utils/api-error-detail';
 	import UserAvatar from '$lib/components/common/UserAvatar.svelte';
 	import ImageCropperModal from '$lib/components/common/ImageCropperModal.svelte';
 	import { Upload, Trash2, Loader2 } from '@lucide/svelte';
@@ -140,6 +141,11 @@
 		selectedFile = null;
 	}
 
+	function showError(message: string) {
+		error = message;
+		toast.error(message);
+	}
+
 	async function handleCropperSave(blob: Blob) {
 		showCropper = false;
 		selectedFile = null;
@@ -158,15 +164,18 @@
 				}
 			});
 
-			if (response.data) {
-				const newUrl = response.data.profile_picture_url ?? null;
-				onUpdate?.(newUrl, response.data);
-				toast.success(m['profilePage.profilePicture_uploadSuccess']());
+			// The client returns refusals as `error`; it does not throw them.
+			if (response.error || !response.data) {
+				showError(backendMessage(response.error) ?? m['profilePage.profilePicture_uploadError']());
+				return;
 			}
+
+			const newUrl = response.data.profile_picture_url ?? null;
+			onUpdate?.(newUrl, response.data);
+			toast.success(m['profilePage.profilePicture_uploadSuccess']());
 		} catch (err) {
 			console.error('Failed to upload profile picture:', err);
-			error = m['profilePage.profilePicture_uploadError']();
-			toast.error(error);
+			showError(m['profilePage.profilePicture_uploadError']());
 		} finally {
 			isUploading = false;
 			// The button was disabled during the upload, so the browser dropped the focus.
@@ -182,18 +191,25 @@
 		}
 
 		isDeleting = true;
+		error = null;
 		try {
-			await accountDeleteProfilePicture({
+			const response = await accountDeleteProfilePicture({
 				headers: {
 					Authorization: `Bearer ${accessToken}`
 				}
 			});
 
+			// A successful delete is a 204 with no data, so check only `error`.
+			if (response.error) {
+				showError(backendMessage(response.error) ?? m['profilePage.profilePicture_deleteError']());
+				return;
+			}
+
 			onUpdate?.(null);
 			toast.success(m['profilePage.profilePicture_deleteSuccess']());
 		} catch (err) {
 			console.error('Failed to delete profile picture:', err);
-			toast.error(m['profilePage.profilePicture_deleteError']());
+			showError(m['profilePage.profilePicture_deleteError']());
 		} finally {
 			isDeleting = false;
 			showDeleteConfirm = false;
