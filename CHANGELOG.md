@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Crop window** for covers, logos and profile pictures: (#1665)
   - You can no longer zoom out past the point where the image fills the frame.
   - The image stays over the whole frame when you zoom out with the slider or resize the window, so the saved image is the one in the frame.
+- **Potluck items of other people**: (#1663)
+  - The event page shows their edit and delete buttons to owners and to staff with the "Manage potluck" permission, including the settings of one event.
+  - Staff who can manage the event but not the potluck no longer see these buttons.
+- **Seating map**: the event page no longer offers or opens it while the event does not allow you to take part. (#1574)
 
 ## [2.74.0] - 2027-01-01
 

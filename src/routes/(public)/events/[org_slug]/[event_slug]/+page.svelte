@@ -179,7 +179,7 @@
 	// event's country rules block card payment (#1001).
 	const mapTiers = $derived(withoutBlockedOnlineTiers(offeredTiers, event.compliance));
 	const hasSeatingMap = $derived(
-		!statusUnknown && eventHasSeatingMap(mapTiers, tierRemainingTickets)
+		!statusUnknown && eventHasSeatingMap(mapTiers, tierRemainingTickets, userStatus)
 	);
 
 	function openMyTicketModal() {

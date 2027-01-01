@@ -20,6 +20,8 @@ import type {
 	VenueChartSchema
 } from '$lib/api/generated/types.gen';
 import type { TierSchemaWithId } from '$lib/types/tickets';
+import type { UserEventStatus } from '$lib/utils/eligibility';
+import { eventAllowsViewer } from '$lib/utils/event-allows-viewer';
 import { hasTierId } from '$lib/types/tickets';
 import { tierPriceDisplay } from '$lib/components/tickets/tier-price-display';
 
@@ -227,15 +229,17 @@ export function tierMaxSelectable(
 }
 
 /**
- * Entry-point gate: show "View seating map" only when at least one purchasable
- * tier actually sells a venue sector (cheap tier-only check — the chart itself
- * is fetched lazily when the dialog opens).
+ * Entry-point gate: show "View seating map" only when the event allows the viewer
+ * and at least one purchasable tier actually sells a venue sector (cheap tier-only
+ * check — the chart itself is fetched lazily when the dialog opens).
  */
 export function eventHasSeatingMap(
 	tiers: TierSchemaWithId[],
 	remaining?: TierRemainingTicketsSchema[],
+	userStatus?: UserEventStatus | null,
 	now: Date = new Date()
 ): boolean {
+	if (!eventAllowsViewer(userStatus)) return false;
 	const remainingById = new Map((remaining ?? []).map((r) => [r.tier_id, r]));
 	return tiers.some(
 		(tier) => tier.sector?.id != null && isTierPurchasable(tier, remainingById.get(tier.id), now)

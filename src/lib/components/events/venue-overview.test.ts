@@ -290,16 +290,24 @@ describe('tierPriceLabel', () => {
 });
 
 describe('eventHasSeatingMap', () => {
+	it('is false while the event refuses the viewer (#1574)', () => {
+		const tiers = [sectorTier('platea')];
+		const refused = { allowed: false, event_id: 'event-1' };
+		expect(eventHasSeatingMap(tiers, undefined, refused, NOW)).toBe(false);
+		expect(eventHasSeatingMap(tiers, undefined, { ...refused, allowed: true }, NOW)).toBe(true);
+	});
+
 	it('is true only when a purchasable tier sells a sector', () => {
-		expect(eventHasSeatingMap([sectorTier('platea')], undefined, NOW)).toBe(true);
-		expect(eventHasSeatingMap([tier({ sector: null })], undefined, NOW)).toBe(false);
+		expect(eventHasSeatingMap([sectorTier('platea')], undefined, null, NOW)).toBe(true);
+		expect(eventHasSeatingMap([tier({ sector: null })], undefined, null, NOW)).toBe(false);
 		expect(
-			eventHasSeatingMap([sectorTier('platea', { can_purchase: false })], undefined, NOW)
+			eventHasSeatingMap([sectorTier('platea', { can_purchase: false })], undefined, null, NOW)
 		).toBe(false);
 		expect(
 			eventHasSeatingMap(
 				[sectorTier('platea', { id: 't-1' })],
 				[{ tier_id: 't-1', sold_out: true, remaining: 1 }],
+				null,
 				NOW
 			)
 		).toBe(false);
@@ -378,7 +386,7 @@ describe('a waived, sold-out seated tier on the map', () => {
 	const [waived] = viewerTiers([sectorTier('s1', { total_available: 0, capacity_waived: true })]);
 
 	it('is on offer and takes exactly one seat', () => {
-		expect(eventHasSeatingMap([waived], undefined, NOW)).toBe(true);
+		expect(eventHasSeatingMap([waived], undefined, null, NOW)).toBe(true);
 		expect(tierMaxSelectable(waived, undefined, 10)).toBe(1);
 	});
 });

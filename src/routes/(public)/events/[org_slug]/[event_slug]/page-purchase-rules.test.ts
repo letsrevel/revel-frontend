@@ -7,11 +7,13 @@
  */
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
+import { tick } from 'svelte';
 import { QueryClient } from '@tanstack/svelte-query';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import QueryClientTestWrapper from '$lib/test-utils/QueryClientTestWrapper.svelte';
 import * as m from '$lib/paraglide/messages.js';
 import { formatDate } from '$lib/utils/date';
+import { writeTierMapPref } from '$lib/components/tickets/seat-view-toggle';
 import type {
 	EventUserEligibility,
 	EventUserStatusResponse,
@@ -239,6 +241,7 @@ beforeEach(() => {
 	);
 });
 afterEach(() => {
+	sessionStorage.clear();
 	expect(fetch).not.toHaveBeenCalled();
 	vi.unstubAllGlobals();
 });
@@ -514,6 +517,47 @@ describe('event page purchase rules: seating map (18)', () => {
 		await visit({ viewer: user, tiers: [seated({ can_purchase: false })] });
 		expectRefused('Floor', notEligible());
 		expect(mapButton()).not.toBeInTheDocument();
+	});
+
+	const refusedByEvent: EventUserEligibility = {
+		allowed: false,
+		event_id: 'event-1',
+		next_step: 'complete_questionnaire'
+	};
+	const mapDialog = () =>
+		purchaseDialogs.mock.calls.at(-1)?.[1] as {
+			hasSeatingMap: boolean;
+			showVenueOverview: boolean;
+		};
+
+	// The map opens by itself when the viewer used it earlier in the session (#679).
+	it('neither offers nor opens the map while the event refuses the viewer (#1574)', async () => {
+		writeTierMapPref();
+		await visit({ viewer: { ...member(), status: refusedByEvent }, tiers: [seated()] });
+		await tick(); // let `onMount` run
+		expect(button(notEligible())).toBeDisabled();
+		expect(mapButton()).not.toBeInTheDocument();
+		expect(mapDialog().hasSeatingMap).toBe(false);
+		expect(mapDialog().showVenueOverview).toBe(false);
+	});
+
+	const holder: EventUserStatusResponse = {
+		tickets: [{ id: 'ticket-1', status: 'active', tier: seated() } as unknown as UserTicketSchema],
+		can_purchase_more: true,
+		remaining_tickets: [{ tier_id: 'Floor', remaining: 1, sold_out: false, can_purchase: true }]
+	};
+
+	// A holder lands on the ticket, so the map does not open by itself.
+	it.each<[string, Viewer, boolean]>([
+		['a ticket holder who may buy more', { ...member(), status: holder }, false],
+		['a signed-out visitor', guest, true]
+	])('still offers the map to %s', async (_name, viewer, opens) => {
+		writeTierMapPref();
+		await visit({ viewer, tiers: [tier('Floor', { sector })], guestCheckout: true });
+		await tick(); // let `onMount` run
+		expect(mapButton()).toBeEnabled();
+		expect(mapDialog().hasSeatingMap).toBe(true);
+		expect(mapDialog().showVenueOverview).toBe(opens);
 	});
 
 	it('does not offer the map when the sector tier quota is used up', async () => {

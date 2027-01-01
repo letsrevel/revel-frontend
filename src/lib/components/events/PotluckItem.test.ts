@@ -41,7 +41,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockItem,
-				hasManagePermission: false,
+				canManageItems: false,
 				canClaim: true,
 				onClaim: vi.fn(),
 				onUnclaim: vi.fn()
@@ -60,7 +60,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockOwnedItem,
-				hasManagePermission: false,
+				canManageItems: false,
 				canClaim: true,
 				onClaim: vi.fn(),
 				onUnclaim: vi.fn()
@@ -77,7 +77,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockClaimedByOther,
-				hasManagePermission: false,
+				canManageItems: false,
 				canClaim: true,
 				onClaim: vi.fn(),
 				onUnclaim: vi.fn()
@@ -99,7 +99,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockItem,
-				hasManagePermission: false,
+				canManageItems: false,
 				canClaim: true,
 				onClaim,
 				onUnclaim: vi.fn()
@@ -120,7 +120,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockOwnedItem,
-				hasManagePermission: false,
+				canManageItems: false,
 				canClaim: true,
 				onClaim: vi.fn(),
 				onUnclaim
@@ -138,7 +138,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockItem,
-				hasManagePermission: false,
+				canManageItems: false,
 				canClaim: false,
 				onClaim: vi.fn(),
 				onUnclaim: vi.fn()
@@ -154,7 +154,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockItem,
-				hasManagePermission: true,
+				canManageItems: true,
 				canClaim: true,
 				onClaim: vi.fn(),
 				onUnclaim: vi.fn(),
@@ -171,15 +171,34 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockItem,
-				hasManagePermission: false,
+				canManageItems: false,
 				canClaim: true,
 				onClaim: vi.fn(),
-				onUnclaim: vi.fn()
+				onUnclaim: vi.fn(),
+				onEdit: vi.fn(),
+				onDelete: vi.fn()
 			}
 		});
 
 		expect(screen.queryByRole('button', { name: /edit pasta salad/i })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: /delete pasta salad/i })).not.toBeInTheDocument();
+	});
+
+	it('offers edit/delete on an owned item without the manage permission', () => {
+		render(PotluckItem, {
+			props: {
+				item: mockOwnedItem,
+				canManageItems: false,
+				canClaim: true,
+				onClaim: vi.fn(),
+				onUnclaim: vi.fn(),
+				onEdit: vi.fn(),
+				onDelete: vi.fn()
+			}
+		});
+
+		expect(screen.getByRole('button', { name: /edit homemade brownies/i })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /delete homemade brownies/i })).toBeInTheDocument();
 	});
 
 	it('calls onEdit when edit button is clicked', async () => {
@@ -189,7 +208,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockItem,
-				hasManagePermission: true,
+				canManageItems: true,
 				canClaim: true,
 				onClaim: vi.fn(),
 				onUnclaim: vi.fn(),
@@ -212,7 +231,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockItem,
-				hasManagePermission: true,
+				canManageItems: true,
 				canClaim: true,
 				onClaim: vi.fn(),
 				onUnclaim: vi.fn(),
@@ -232,7 +251,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockItem,
-				hasManagePermission: false,
+				canManageItems: false,
 				canClaim: true,
 				onClaim: vi.fn(),
 				onUnclaim: vi.fn()
@@ -246,7 +265,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockClaimedByOther,
-				hasManagePermission: false,
+				canManageItems: false,
 				canClaim: true,
 				onClaim: vi.fn(),
 				onUnclaim: vi.fn()
@@ -272,7 +291,7 @@ describe('PotluckItem', () => {
 			const { unmount } = render(PotluckItem, {
 				props: {
 					item: { ...mockItem, item_type },
-					hasManagePermission: false,
+					canManageItems: false,
 					canClaim: true,
 					onClaim: vi.fn(),
 					onUnclaim: vi.fn()
@@ -291,7 +310,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockItem,
-				hasManagePermission: true,
+				canManageItems: true,
 				canClaim: true,
 				onClaim,
 				onUnclaim: vi.fn(),
@@ -328,7 +347,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockItem,
-				hasManagePermission: false,
+				canManageItems: false,
 				canClaim: true,
 				onClaim: vi.fn(),
 				onUnclaim: vi.fn()
@@ -343,7 +362,7 @@ describe('PotluckItem', () => {
 		render(PotluckItem, {
 			props: {
 				item: mockItem,
-				hasManagePermission: false,
+				canManageItems: false,
 				canClaim: true,
 				onClaim: vi.fn(),
 				onUnclaim: vi.fn(),

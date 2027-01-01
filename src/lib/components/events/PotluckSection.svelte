@@ -17,6 +17,7 @@
 		permissions: {
 			canCreate: boolean;
 			hasManagePermission: boolean;
+			canManageItems: boolean;
 		};
 		isAuthenticated: boolean;
 		hasRSVPd: boolean;
@@ -592,7 +593,7 @@
 									<PotluckItem
 										{item}
 										{canClaim}
-										hasManagePermission={permissions.hasManagePermission}
+										canManageItems={permissions.canManageItems}
 										onClaim={handleClaim}
 										onUnclaim={handleUnclaim}
 										onEdit={handleEdit}

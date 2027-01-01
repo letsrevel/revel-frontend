@@ -268,6 +268,8 @@ describe('event page: the status request failed', () => {
 		await visit(answer(403), true);
 		expect(failedTexts()).toHaveLength(0);
 		expect(retryButtons()).toHaveLength(0);
+		// A missing status is not a refusal by the event (#1574).
+		expect(seatMapOffered()).toBe(true);
 	});
 
 	it('shows no error when the status loads', async () => {
