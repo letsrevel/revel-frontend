@@ -43,6 +43,15 @@ describe('ImageCropperModal', () => {
 		expect(onCancel).toHaveBeenCalled();
 	});
 
+	// Below zoom 1 the image no longer fills the frame, and the saved crop differs from it (#1665).
+	it('does not zoom out past the point where the image fills the frame', async () => {
+		stubImage();
+		const file = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
+		render(ImageCropperModal, { props: { file, onSave: vi.fn(), onCancel: vi.fn() } });
+		expect(await screen.findByRole('slider', { name: 'Zoom' })).toHaveAttribute('min', '1');
+		expect(await screen.findByTestId('cropper-stub')).toHaveAttribute('data-min-zoom', '1');
+	});
+
 	async function openInDialog(): Promise<{
 		cropper: HTMLElement;
 		onCancel: ReturnType<typeof vi.fn>;

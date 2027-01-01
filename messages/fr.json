@@ -1158,7 +1158,7 @@
 		"eventLogo": "Logo de l'événement",
 		"logoHint": "Recommandé : image carrée, au moins 400x400px. Utilisé dans les métadonnées, les petits badges et comme solution de repli quand aucune image de couverture n'est définie. Reprend le logo de l'organisation si non défini.",
 		"coverArt": "Image de couverture",
-		"coverArtHint": "Recommandé : ratio 16:9, au moins 1200x675px. Visuel principal pour les cartes d'événements et les pages de détail. Le logo est utilisé en repli s'il n'est pas défini. Reprend la couverture de l'organisation si non définie.",
+		"coverArtHint": "Recommandé : ratio 1,91:1, au moins 1200x630px. Visuel principal pour les cartes d'événements et les pages de détail. Le logo est utilisé en repli s'il n'est pas défini. Reprend la couverture de l'organisation si non définie.",
 		"unlimitedCapacity": "Capacité illimitée",
 		"waitlistOpen": "Liste d'attente activée",
 		"enablePotluck": "Activer la coordination du repas partagé",
@@ -1979,7 +1979,7 @@
 		},
 		"coverArt": {
 			"title": "Image de couverture",
-			"description": "Télécharge une image de couverture pour ta série d'événements (recommandé : format 16:9, 1200x675px)",
+			"description": "Télécharge une image de couverture pour ta série d'événements (recommandé : format 1,91:1, 1200x630px)",
 			"uploadButton": "Télécharger une couverture",
 			"uploadingButton": "Téléchargement...",
 			"deleteButton": "Supprimer",
@@ -3994,7 +3994,7 @@
 				"logoLabel": "Logo de l'organisation",
 				"logoHelp": "Carré (400×400 px recommandé). Utilisé dans les métadonnées, les petits badges et comme solution de repli lorsqu'aucune image de couverture n'est définie.",
 				"coverLabel": "Image de couverture",
-				"coverHelp": "Large (1200×400 px recommandé). Visuel principal des cartes d'organisation. Le logo est utilisé comme solution de repli s'il n'est pas défini."
+				"coverHelp": "Large (1200×630 px recommandé). Visuel principal des cartes d'organisation. Le logo est utilisé comme solution de repli s'il n'est pas défini."
 			},
 			"profile": {
 				"heading": "Informations du profil",
@@ -6616,7 +6616,6 @@
 		"fixedFee": "Frais fixes par transaction",
 		"branding": "Identité visuelle",
 		"square": "Carré (400x400px recommandé)",
-		"wide": "Large (1200x400px recommandé)",
 		"profileInfo": "Informations du profil",
 		"visibility": "Visibilité",
 		"publicView": "Public - Tout le monde peut voir",

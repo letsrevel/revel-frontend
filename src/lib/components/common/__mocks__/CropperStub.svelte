@@ -1,7 +1,11 @@
 <script lang="ts">
 	const {
+		minZoom,
 		oncropcomplete
-	}: { oncropcomplete?: (e: { percent: unknown; pixels: unknown }) => void } = $props();
+	}: {
+		minZoom?: number;
+		oncropcomplete?: (e: { percent: unknown; pixels: unknown }) => void;
+	} = $props();
 	// Emit a deterministic crop rectangle once mounted.
 	$effect(() => {
 		oncropcomplete?.({
@@ -11,4 +15,4 @@
 	});
 </script>
 
-<div data-testid="cropper-stub"></div>
+<div data-testid="cropper-stub" data-min-zoom={minZoom}></div>

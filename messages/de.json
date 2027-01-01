@@ -1367,7 +1367,7 @@
 		"eventLogo": "Veranstaltungslogo",
 		"logoHint": "Empfohlen: Quadratisches Bild, mindestens 400x400px. Wird in Metadaten, kleinen Abzeichen und als Fallback verwendet, wenn kein Cover-Art vorhanden ist. Fällt auf Organisations-Logo zurück, falls nicht gesetzt.",
 		"coverArt": "Titelbild",
-		"coverArtHint": "Empfohlen: 16:9 Seitenverhältnis, mindestens 1200x675px. Hauptvisualisierung für Veranstaltungskarten und Detailseiten. Logo wird als Fallback verwendet, falls nicht gesetzt. Fällt auf Organisations-Cover zurück, falls nicht gesetzt.",
+		"coverArtHint": "Empfohlen: 1,91:1 Seitenverhältnis, mindestens 1200x630px. Hauptvisualisierung für Veranstaltungskarten und Detailseiten. Logo wird als Fallback verwendet, falls nicht gesetzt. Fällt auf Organisations-Cover zurück, falls nicht gesetzt.",
 		"unlimitedCapacity": "Unbegrenzte Kapazität",
 		"waitlistOpen": "Warteliste aktiviert",
 		"enablePotluck": "Potluck-Koordination aktivieren",
@@ -2188,7 +2188,7 @@
 		},
 		"coverArt": {
 			"title": "Titelbild",
-			"description": "Lade ein Titelbild für deine Veranstaltungsreihe hoch (empfohlen: 16:9 Seitenverhältnis, 1200x675px)",
+			"description": "Lade ein Titelbild für deine Veranstaltungsreihe hoch (empfohlen: 1,91:1 Seitenverhältnis, 1200x630px)",
 			"uploadButton": "Titelbild hochladen",
 			"uploadingButton": "Hochladen...",
 			"deleteButton": "Löschen",
@@ -4024,7 +4024,7 @@
 				"logoLabel": "Organisationslogo",
 				"logoHelp": "Quadratisch (400×400px empfohlen). Wird in Metadaten, kleinen Abzeichen und als Fallback verwendet, wenn kein Titelbild vorhanden ist.",
 				"coverLabel": "Titelbild",
-				"coverHelp": "Breit (1200×400px empfohlen). Hauptvisualisierung für Organisationskarten. Logo wird als Fallback verwendet, falls nicht gesetzt."
+				"coverHelp": "Breit (1200×630px empfohlen). Hauptvisualisierung für Organisationskarten. Logo wird als Fallback verwendet, falls nicht gesetzt."
 			},
 			"profile": {
 				"heading": "Profilinformationen",
@@ -6646,7 +6646,6 @@
 		"fixedFee": "Feste Gebühr pro Transaktion",
 		"branding": "Branding",
 		"square": "Quadratisch (400x400px empfohlen)",
-		"wide": "Breit (1200x400px empfohlen)",
 		"profileInfo": "Profilinformationen",
 		"visibility": "Sichtbarkeit",
 		"publicView": "Öffentlich - Jeder kann sehen",

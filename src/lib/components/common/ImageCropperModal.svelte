@@ -214,7 +214,9 @@
 	}
 
 	// Zoom controls
-	const MIN_ZOOM = 0.5;
+	// At zoom 1 the image fills the crop frame. Below that, the saved crop is not
+	// what the frame shows (#1665).
+	const MIN_ZOOM = 1;
 	const MAX_ZOOM = 5;
 
 	// Forces the Cropper to remount on reset so it re-emits a fresh crop
