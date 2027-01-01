@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A new crop of the same file is saved.
   - The page does not reload after a saved image, so unsaved tags and messages stay.
   - A save that ends after you open the settings of another organization keeps your edits there.
+  - A refused save of the settings shows its error also when you are on another page by then.
 - **Profile picture**: a refused upload or removal shows its error and no success message. (#1658)
 - **Image fields**: (#1658)
   - A valid file clears the error about the file before it.
