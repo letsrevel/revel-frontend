@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/svelte';
+import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
@@ -133,9 +133,22 @@ describe('OrgImageUploader uploads', () => {
 		const running = save();
 		await crop();
 		answer(ok(data));
-		await running;
-		await save();
+		await expect(running).resolves.toBe(false); // The new file is not stored yet.
+		await expect(save()).resolves.toBe(true);
 		expect(upload).toHaveBeenCalledTimes(2);
+	});
+
+	it('locks both fields for the whole save', async () => {
+		const { container, save, pick } = setup();
+		await pick(1);
+		let answer!: (value: never) => void;
+		uploadCover.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)) as never);
+		const running = save();
+		const inputs = [...container.querySelectorAll('input[type="file"]')];
+		await waitFor(() => inputs.forEach((input) => expect(input).toBeDisabled()));
+		answer(ok({ cover_art: '/new-cover.jpg' }));
+		await expect(running).resolves.toBe(true);
+		await waitFor(() => inputs.forEach((input) => expect(input).toBeEnabled()));
 	});
 
 	it('uploads the cover when the logo is refused', async () => {

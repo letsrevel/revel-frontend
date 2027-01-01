@@ -315,18 +315,19 @@
 		method="POST"
 		use:enhance={() => {
 			isSubmitting = true;
-			const slug = data.organization.slug;
+			const { slug, name } = data.organization;
 			const saveChildChanges = prepareChildSave();
-			return async ({ update }) => {
-				// Process image and tag changes
+			return async ({ result, update }) => {
 				const saved = await saveChildChanges();
+				if (!saved.tags) toast.error(m['eventEditor.saveTagsFailed']());
 
-				// update() applies the form answer. On another organization it would reset edits.
-				if (data.organization.slug === slug) {
+				// On another organization update() would reset edits. Other pages have no organization.
+				if (data.organization?.slug === slug) {
 					childSaveFailed = !saved.tags || !saved.images;
 					await update();
+				} else if (result.type !== 'success') {
+					toast.error(m['orgSettingsPage.toast_saveFailed'](), { description: name });
 				}
-				if (!saved.tags) toast.error(m['eventEditor.saveTagsFailed']());
 				isSubmitting = false;
 			};
 		}}

@@ -9,7 +9,11 @@ import Page from './+page.svelte';
 
 const pageData = vi.hoisted(() => ({ features: { telegram: true } as Record<string, boolean> }));
 vi.mock('$app/stores', () => ({ page: readable({ data: pageData }) }));
-type AfterSubmit = (result: { update: () => Promise<void> }) => Promise<void>;
+type AfterSubmit = (answer: {
+	result: { type: string };
+	update: () => Promise<void>;
+}) => Promise<void>;
+const result = { type: 'success' };
 const forms = vi.hoisted(() => ({ submit: undefined as undefined | (() => unknown) }));
 vi.mock('$app/forms', () => ({
 	enhance: (_form: HTMLFormElement, submit?: () => unknown) => {
@@ -307,7 +311,7 @@ describe('org settings: tag save failure', () => {
 		});
 		const { rerender } = render(QueryClientTestWrapper, { props: props(null) });
 		const update = vi.fn(() => rerender(props({ success: true })));
-		const submit = () => (forms.submit?.() as AfterSubmit)({ update });
+		const submit = () => (forms.submit?.() as AfterSubmit)({ result, update });
 		const banner = 'Your organization settings have been updated successfully.';
 
 		addTags.mockResolvedValueOnce({ error: { detail: 'no' } }).mockResolvedValue({});
@@ -350,7 +354,7 @@ describe('org settings: tags of the right organization, before the images', () =
 		return {
 			load: (over: Record<string, unknown>) => rerender(props(over)),
 			submit: () =>
-				(forms.submit?.() as AfterSubmit)({ update: vi.fn().mockResolvedValue(undefined) })
+				(forms.submit?.() as AfterSubmit)({ result, update: vi.fn().mockResolvedValue(undefined) })
 		};
 	}
 	const chip = (tag: string) => screen.queryByRole('button', { name: `Remove ${tag} tag` });
@@ -475,7 +479,7 @@ describe('org settings: tags of the right organization, before the images', () =
 		await user.type(screen.getByLabelText('Tags'), 'mine{Enter}');
 		const afterAnswer = forms.submit?.() as AfterSubmit;
 		await load({ ...B, tags: ['theirs'] });
-		await afterAnswer({ update: vi.fn().mockResolvedValue(undefined) });
+		await afterAnswer({ result, update: vi.fn().mockResolvedValue(undefined) });
 
 		expect(addTags).toHaveBeenCalledExactlyOnceWith(
 			expect.objectContaining({ path: { slug: 'a' }, body: { tags: ['mine'] } })
@@ -546,7 +550,7 @@ describe('org settings: image save failure', () => {
 			user,
 			update,
 			load: (over: Record<string, unknown>) => rerender(props(over, null)),
-			submit: () => (forms.submit?.() as AfterSubmit)({ update }),
+			submit: () => (forms.submit?.() as AfterSubmit)({ result, update }),
 			pickLogo: async () => {
 				const input = container.querySelector<HTMLInputElement>('input[type="file"]');
 				await user.upload(
@@ -603,5 +607,45 @@ describe('org settings: image save failure', () => {
 		});
 		expect(update).not.toHaveBeenCalled();
 		expect(screen.getByRole('button', { name: /save changes/i })).toBeEnabled();
+	});
+
+	it.each([
+		['failure', 1],
+		['error', 1],
+		['success', 0]
+	])('after a change of organization, a form answer "%s" gives %i toasts', async (type, count) => {
+		const { load, update } = mount(A);
+		const afterAnswer = forms.submit?.() as AfterSubmit;
+		await load(B);
+		await afterAnswer({ result: { type }, update });
+		expect(update).not.toHaveBeenCalled();
+		expect(toastError).toHaveBeenCalledTimes(count);
+		if (count) {
+			expect(toastError).toHaveBeenCalledWith(expect.any(String), { description: 'Org A' });
+		}
+	});
+
+	it('still reports unsaved tags when the user left the organization pages', async () => {
+		toastError.mockReset();
+		addTags.mockReset().mockResolvedValue({ error: { detail: 'no' } });
+		const data: Record<string, unknown> = {
+			isOwner: false,
+			canEditOrganization: false,
+			organization: makeOrg(A),
+			membershipQuestionnaires: [],
+			warningCounts: COUNTS,
+			continueSetupHref: null
+		};
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		render(QueryClientTestWrapper, {
+			props: { client, component: Page, componentProps: { data, form: null } }
+		});
+		await userEvent.setup().type(screen.getByLabelText('Tags'), 'mine{Enter}');
+		const afterAnswer = forms.submit?.() as AfterSubmit;
+		data.organization = undefined; // The `data` of a page such as /account/profile.
+		await afterAnswer({ result, update: vi.fn() });
+		expect(toastError).toHaveBeenCalledExactlyOnceWith(
+			'Failed to save the tags. Please try again.'
+		);
 	});
 });

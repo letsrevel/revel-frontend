@@ -38,8 +38,8 @@
 	// Image upload state
 	let logoFile = $state<File | null>(null);
 	let coverFile = $state<File | null>(null);
-	let uploadingLogo = $state(false);
-	let uploadingCover = $state(false);
+	// Locks both fields: a file picked after its step would not be in this save.
+	let saving = $state(false);
 	let errors = $state<string[]>([]);
 
 	// What the server has. A save changes it before (or without) a reload of the page data.
@@ -72,7 +72,6 @@
 	}
 
 	async function uploadLogo(file: File, token: string): Promise<boolean> {
-		uploadingLogo = true;
 		try {
 			const response = await organizationadmincoreUploadLogo({
 				path: { slug: ownSlug },
@@ -93,13 +92,10 @@
 		} catch (err) {
 			console.error('[LOGO UPLOAD] Error:', err);
 			return fail(m['orgImageUploader.uploadLogoFailed']());
-		} finally {
-			uploadingLogo = false;
 		}
 	}
 
 	async function uploadCover(file: File, token: string): Promise<boolean> {
-		uploadingCover = true;
 		try {
 			const response = await organizationadmincoreUploadCoverArt({
 				path: { slug: ownSlug },
@@ -119,8 +115,6 @@
 		} catch (err) {
 			console.error('[COVER UPLOAD] Error:', err);
 			return fail(m['orgImageUploader.uploadCoverFailed']());
-		} finally {
-			uploadingCover = false;
 		}
 	}
 
@@ -178,6 +172,15 @@
 	 */
 	async function processImageChanges(): Promise<boolean> {
 		errors = [];
+		saving = true;
+		try {
+			return await storeChanges();
+		} finally {
+			saving = false;
+		}
+	}
+
+	async function storeChanges(): Promise<boolean> {
 		if (!accessToken) {
 			if (logoFile) fail(m['orgImageUploader.uploadLogoFailed']());
 			if (coverFile) fail(m['orgImageUploader.uploadCoverFailed']());
@@ -217,7 +220,8 @@
 			stored = deleted && stored;
 		}
 
-		return stored;
+		// A cropper that was open at the start can still add a file: that one is not stored.
+		return stored && !logoFile && !coverFile;
 	}
 
 	// Register the save function with the parent
@@ -259,7 +263,7 @@
 			accept="image/*"
 			maxSize={5 * 1024 * 1024}
 			aspectRatio="square"
-			disabled={uploadingLogo}
+			disabled={saving}
 			crop
 			cropAspectRatio={LOGO_ASPECT_RATIO}
 			cropShape="rect"
@@ -283,7 +287,7 @@
 			label={m['orgAdmin.settings.branding.coverLabel']()}
 			accept="image/*"
 			maxSize={10 * 1024 * 1024}
-			disabled={uploadingCover}
+			disabled={saving}
 			crop
 			cropAspectRatio={COVER_ASPECT_RATIO}
 			cropShape="rect"
