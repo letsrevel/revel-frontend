@@ -30,6 +30,5 @@
 <div data-testid="cropper-stub" data-min-zoom={minZoom} data-crop="{crop.x},{crop.y}">
 	<img class="svelte-easy-crop-image" alt="" use:sizeImage />
 	<div data-testid="cropper" style="width: 100px; height: 50px"></div>
-	<button type="button" onclick={leaveStalePosition}>Stale position</button>
-	<!-- i18n-ignore: test stub -->
+	<button type="button" data-testid="stale-position" onclick={leaveStalePosition}></button>
 </div>

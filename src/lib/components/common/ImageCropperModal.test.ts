@@ -57,7 +57,7 @@ describe('ImageCropperModal', () => {
 		stubImage();
 		const file = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
 		render(ImageCropperModal, { props: { file, onSave: vi.fn(), onCancel: vi.fn() } });
-		await userEvent.click(await screen.findByRole('button', { name: 'Stale position' }));
+		await userEvent.click(await screen.findByTestId('stale-position'));
 		await waitFor(() =>
 			expect(screen.getByTestId('cropper-stub')).toHaveAttribute('data-crop', '50,-25')
 		);
