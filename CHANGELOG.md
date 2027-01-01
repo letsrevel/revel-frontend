@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Guest list of an event**: (#1652)
   - "Load more" adds the next names below the names that are already there.
   - The list updates after you answer an RSVP.
-- **"Change response" after an RSVP**: it starts from your last saved answer and note.
+- **"Change response" after an RSVP**: it starts from your last saved answer and note. (#1652)
 
 ## [2.73.0] - 2026-12-31
 

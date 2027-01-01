@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient } from '@tanstack/svelte-query';
@@ -227,6 +227,20 @@ describe('AttendeeList — more than one page (#1652)', () => {
 	const names = () =>
 		Array.from(document.querySelectorAll('section p.font-bold'), (p) => p.textContent);
 
+	/** Holds the second read of the pages, until the returned function is called. */
+	function holdReread() {
+		const serve = vi.mocked(eventpublicdetailsGetEventAttendees).getMockImplementation() as (
+			...args: unknown[]
+		) => Response;
+		let release: (() => void) | undefined;
+		let calls = 0;
+		vi.mocked(eventpublicdetailsGetEventAttendees).mockImplementation(((options: unknown) => {
+			if (++calls !== 2) return serve(options);
+			return new Promise((done) => (release = () => done(serve(options))));
+		}) as unknown as () => Response);
+		return () => release?.();
+	}
+
 	it('adds the next page below the first and moves focus to the first new name', async () => {
 		mockPages(() => [['Ada', 'Bob'], ['Cleo']]);
 		renderList({ totalAttendees: 3, isAuthenticated: true });
@@ -286,25 +300,39 @@ describe('AttendeeList — more than one page (#1652)', () => {
 		mockPages(() => [['Ada'], ['Bob']]);
 		renderList({ totalAttendees: 2, isAuthenticated: true });
 		await screen.findByText('Ada');
-		const serve = vi.mocked(eventpublicdetailsGetEventAttendees).getMockImplementation() as (
-			...args: unknown[]
-		) => Response;
-		let release: (() => void) | undefined;
-		let calls = 0;
-		vi.mocked(eventpublicdetailsGetEventAttendees).mockImplementation(((options: unknown) => {
-			// Hold the second read of the pages.
-			if (++calls !== 2) return serve(options);
-			return new Promise((done) => (release = () => done(serve(options))));
-		}) as unknown as () => Response);
+		const release = holdReread();
 
 		await showAllThenLoadMore();
 
 		await waitFor(() => expect(screen.getByText('Bob')).toBeInTheDocument());
 		expect(screen.getByRole('button', { name: /loading|load more/i })).toHaveFocus();
-		release?.();
+		release();
 		await waitFor(() =>
 			expect(document.activeElement).toBe(screen.getByText('Bob').closest('[data-attendee]'))
 		);
+	});
+
+	it.each([
+		['clicks', (el: Element) => userEvent.click(el)],
+		['scrolls', (el: Element) => fireEvent.wheel(el)]
+	])('leaves the focus alone when the person %s elsewhere during the load', async (_, act) => {
+		mockPages(() => [['Ada'], ['Bob']]);
+		renderList({ totalAttendees: 2, isAuthenticated: true });
+		await screen.findByText('Ada');
+		const release = holdReread();
+
+		await showAllThenLoadMore();
+		await screen.findByText('Bob');
+		// A browser that does not focus a clicked button leaves the focus on the body.
+		(document.activeElement as HTMLElement).blur();
+		await act(screen.getByRole('heading', { name: /coming/i }));
+		release();
+
+		await waitFor(() =>
+			expect(screen.queryByRole('button', { name: /loading/i })).not.toBeInTheDocument()
+		);
+		await new Promise((done) => setTimeout(done, 0));
+		expect(document.body).toHaveFocus();
 	});
 
 	it('keeps the names and the button when the next page fails', async () => {
