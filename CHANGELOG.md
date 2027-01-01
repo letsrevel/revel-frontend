@@ -17,7 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Staff who can manage the event but not the potluck no longer see these buttons.
 - **Seating map**: the event page no longer offers or opens it while the event does not allow you to take part. (#1574)
 - **Logo and cover in the organization settings**: (#1629)
-  - A refused upload or removal shows its error, and the page no longer says that all is saved. The next save tries it again.
+  - A refused upload or removal shows its error, and the page no longer says that all is saved.
+  - The next save tries a refused change again.
   - A new crop of the same file is saved.
   - The page does not reload after a saved image, so unsaved tags and messages stay.
   - A save that ends after you open the settings of another organization keeps your edits there.
@@ -26,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Image fields**: (#1658)
   - A valid file clears the error about the file before it.
   - The keyboard focus stays on the logo field of a developer app after a failed upload.
-- **Cover on the organization page**: the edges of the photo fade into the blurred background, so no hard line shows. The whole photo stays visible. (#1409)
+- **Cover on the organization page**: the edges of the photo fade into the blurred background, so no hard line shows and the whole photo stays visible. (#1409)
 
 ## [2.74.0] - 2027-01-01
 
