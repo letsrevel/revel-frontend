@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - "Load more" adds the next names below the names that are already there.
   - The list updates after you answer an RSVP.
 - **"Change response" after an RSVP**: it starts from your last saved answer and note. (#1652)
+- **Staff permissions for one event**: a right that the event settings do not name follows the staff member's general permissions. The site no longer hides such an action. (#1661)
 
 ## [2.73.0] - 2026-12-31
 

@@ -137,11 +137,34 @@ describe('Permission Utilities', () => {
 			);
 		});
 
-		it('should deny an action that a non-empty override does not list (#1512)', () => {
-			expect(canPerformActionOnEvent(mockPermissions, 'org-staff', 'event-1', 'create_event')).toBe(
-				false
-			);
-		});
+		// fe#1661: a right that the override names wins; a right that it leaves out follows the defaults.
+		it.each([
+			{ override: true, general: true, allowed: true },
+			{ override: true, general: false, allowed: true },
+			{ override: false, general: true, allowed: false },
+			{ override: false, general: false, allowed: false },
+			{ override: undefined, general: true, allowed: true },
+			{ override: undefined, general: false, allowed: false }
+		])(
+			'should resolve override=$override with general=$general to $allowed',
+			({ override, general, allowed }) => {
+				const permissions: OrganizationPermissionsSchema = {
+					organization_permissions: {
+						org: {
+							default: { edit_event: general },
+							event_overrides: {
+								// `delete_event` keeps the override non-empty when `edit_event` is left out
+								event: {
+									delete_event: true,
+									...(override === undefined ? {} : { edit_event: override })
+								}
+							}
+						}
+					}
+				};
+				expect(canPerformActionOnEvent(permissions, 'org', 'event', 'edit_event')).toBe(allowed);
+			}
+		);
 
 		it('should fall back to default when the override is empty', () => {
 			const permissions: OrganizationPermissionsSchema = {
@@ -150,6 +173,7 @@ describe('Permission Utilities', () => {
 				}
 			};
 			expect(canPerformActionOnEvent(permissions, 'org', 'empty', 'edit_event')).toBe(true);
+			expect(canPerformActionOnEvent(permissions, 'org', 'empty', 'delete_event')).toBe(false);
 		});
 
 		it('should return false for null permissions', () => {
