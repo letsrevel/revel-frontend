@@ -1367,7 +1367,7 @@
 		"eventLogo": "Event Logo",
 		"logoHint": "Recommended: Square image, at least 400x400px. Used in metadata, small badges, and as fallback when no cover art is set. Falls back to organization logo if not set.",
 		"coverArt": "Cover Art",
-		"coverArtHint": "Recommended: 16:9 aspect ratio, at least 1200x675px. Main visual for event cards and detail pages. Logo is used as fallback if not set. Falls back to organization cover if not set.",
+		"coverArtHint": "Recommended: 1.91:1 aspect ratio, at least 1200x630px. Main visual for event cards and detail pages. Logo is used as fallback if not set. Falls back to organization cover if not set.",
 		"unlimitedCapacity": "Unlimited capacity",
 		"waitlistOpen": "Waitlist enabled",
 		"enablePotluck": "Enable potluck coordination",
@@ -2188,7 +2188,7 @@
 		},
 		"coverArt": {
 			"title": "Cover Art",
-			"description": "Upload cover art for your event series (recommended: 16:9 aspect ratio, 1200x675px)",
+			"description": "Upload cover art for your event series (recommended: 1.91:1 aspect ratio, 1200x630px)",
 			"uploadButton": "Upload Cover Art",
 			"uploadingButton": "Uploading...",
 			"deleteButton": "Delete",
@@ -4024,7 +4024,7 @@
 				"logoLabel": "Organization Logo",
 				"logoHelp": "Square (400×400px recommended). Used in metadata, small badges, and as fallback when no cover image is set.",
 				"coverLabel": "Cover Image",
-				"coverHelp": "Wide (1200×400px recommended). Main visual for organization cards. Logo is used as fallback if not set."
+				"coverHelp": "Wide (1200×630px recommended). Main visual for organization cards. Logo is used as fallback if not set."
 			},
 			"profile": {
 				"heading": "Profile Information",
@@ -6646,7 +6646,6 @@
 		"fixedFee": "Fixed fee per transaction",
 		"branding": "Branding",
 		"square": "Square (400x400px recommended)",
-		"wide": "Wide (1200x400px recommended)",
 		"profileInfo": "Profile Information",
 		"visibility": "Visibility",
 		"publicView": "Public - Anyone can view",

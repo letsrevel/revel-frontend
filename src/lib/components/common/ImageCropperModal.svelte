@@ -2,7 +2,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import Cropper from 'svelte-easy-crop';
 	import { Dialog } from 'bits-ui';
-	import { computeCropOutputSize, type CropPixels } from '$lib/utils/image-crop';
+	import { clampCropPosition, computeCropOutputSize, type CropPixels } from '$lib/utils/image-crop';
 	import { X, ZoomIn, ZoomOut, Check, Loader2 } from '@lucide/svelte';
 	import * as m from '$lib/paraglide/messages.js';
 
@@ -211,10 +211,30 @@
 	// svelte-easy-crop reports the crop rectangle (percent + pixels) on every change
 	function handleCropComplete(event: { pixels: CropPixels }) {
 		croppedPixels = event.pixels;
+		keepImageOverFrame();
+	}
+
+	let cropArea = $state<HTMLDivElement>();
+
+	// After a slider zoom-out or a resize, svelte-easy-crop clamps the rectangle it
+	// reports but not the image it draws, so move the image too (#1665).
+	function keepImageOverFrame(): void {
+		const image = cropArea?.querySelector<HTMLImageElement>('.svelte-easy-crop-image');
+		const frame = cropArea?.querySelector<HTMLElement>('[data-testid="cropper"]');
+		if (!image || !frame) return;
+		const next = clampCropPosition(
+			crop,
+			{ width: image.offsetWidth, height: image.offsetHeight },
+			{ width: parseFloat(frame.style.width), height: parseFloat(frame.style.height) },
+			zoom
+		);
+		if (next.x !== crop.x || next.y !== crop.y) crop = next;
 	}
 
 	// Zoom controls
-	const MIN_ZOOM = 0.5;
+	// At zoom 1 the image fills the crop frame. Below that, the saved crop is not
+	// what the frame shows (#1665).
+	const MIN_ZOOM = 1;
 	const MAX_ZOOM = 5;
 
 	// Forces the Cropper to remount on reset so it re-emits a fresh crop
@@ -294,7 +314,7 @@
 							</button>
 						</div>
 					{:else if imageUrl}
-						<div class="relative h-80">
+						<div bind:this={cropArea} class="relative h-80">
 							{#key cropperKey}
 								<Cropper
 									image={imageUrl}

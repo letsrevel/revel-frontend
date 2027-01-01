@@ -1367,7 +1367,7 @@
 		"eventLogo": "Logo dell'evento",
 		"logoHint": "Consigliato: Immagine quadrata, almeno 400x400px. Usato nei metadati, badge piccoli e come fallback quando non è impostata la cover art. Usa il logo dell'organizzazione se non impostato.",
 		"coverArt": "Immagine di copertina",
-		"coverArtHint": "Consigliato: Rapporto 16:9, almeno 1200x675px. Visual principale per le card degli eventi e le pagine di dettaglio. Il logo viene usato come fallback se non impostata. Usa la cover dell'organizzazione se non impostata.",
+		"coverArtHint": "Consigliato: Rapporto 1,91:1, almeno 1200x630px. Visual principale per le card degli eventi e le pagine di dettaglio. Il logo viene usato come fallback se non impostata. Usa la cover dell'organizzazione se non impostata.",
 		"unlimitedCapacity": "Capacità illimitata",
 		"waitlistOpen": "Lista d'attesa attiva",
 		"enablePotluck": "Abilita coordinamento potluck",
@@ -2188,7 +2188,7 @@
 		},
 		"coverArt": {
 			"title": "Immagine di Copertina",
-			"description": "Carica un'immagine di copertina per la serie di eventi (consigliato: proporzioni 16:9, 1200x675px)",
+			"description": "Carica un'immagine di copertina per la serie di eventi (consigliato: proporzioni 1,91:1, 1200x630px)",
 			"uploadButton": "Carica Copertina",
 			"uploadingButton": "Caricamento...",
 			"deleteButton": "Elimina",
@@ -4024,7 +4024,7 @@
 				"logoLabel": "Logo Organizzazione",
 				"logoHelp": "Quadrato (400×400px consigliato). Usato nei metadati, badge piccoli e come fallback quando non è impostata alcuna immagine di copertina.",
 				"coverLabel": "Immagine di Copertina",
-				"coverHelp": "Largo (1200×400px consigliato). Visual principale per le card delle organizzazioni. Il logo viene usato come fallback se non impostata."
+				"coverHelp": "Largo (1200×630px consigliato). Visual principale per le card delle organizzazioni. Il logo viene usato come fallback se non impostata."
 			},
 			"profile": {
 				"heading": "Informazioni Profilo",
@@ -6646,7 +6646,6 @@
 		"fixedFee": "Commissione fissa per transazione",
 		"branding": "Branding",
 		"square": "Quadrato (400x400px consigliato)",
-		"wide": "Largo (1200x400px consigliato)",
 		"profileInfo": "Informazioni Profilo",
 		"visibility": "Visibilità",
 		"publicView": "Pubblico - Chiunque può visualizzare",

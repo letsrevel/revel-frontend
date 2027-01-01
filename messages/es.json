@@ -1367,7 +1367,7 @@
 		"eventLogo": "Logotipo del evento",
 		"logoHint": "Recomendado: imagen cuadrada, de al menos 400×400 px. Se usa en los metadatos, en distintivos pequeños y como alternativa cuando no hay imagen de portada. Si no se define, se usa el logotipo de la organización.",
 		"coverArt": "Imagen de portada",
-		"coverArtHint": "Recomendado: relación de aspecto 16:9, de al menos 1200×675 px. Imagen principal para las tarjetas de evento y las páginas de detalle. Si no se define, se usa el logotipo como alternativa. Si tampoco hay logotipo, se usa la portada de la organización.",
+		"coverArtHint": "Recomendado: relación de aspecto 1,91:1, de al menos 1200×630 px. Imagen principal para las tarjetas de evento y las páginas de detalle. Si no se define, se usa el logotipo como alternativa. Si tampoco hay logotipo, se usa la portada de la organización.",
 		"unlimitedCapacity": "Capacidad ilimitada",
 		"waitlistOpen": "Lista de espera activada",
 		"enablePotluck": "Activar coordinación de aportaciones",
@@ -2188,7 +2188,7 @@
 		},
 		"coverArt": {
 			"title": "Imagen de portada",
-			"description": "Sube una imagen de portada para tu serie de eventos (recomendado: proporción 16:9, 1200x675 px)",
+			"description": "Sube una imagen de portada para tu serie de eventos (recomendado: proporción 1,91:1, 1200x630 px)",
 			"uploadButton": "Subir imagen de portada",
 			"uploadingButton": "Subiendo...",
 			"deleteButton": "Eliminar",
@@ -4024,7 +4024,7 @@
 				"logoLabel": "Logo de la organización",
 				"logoHelp": "Cuadrado (400×400 px recomendado). Se usa en metadatos, insignias pequeñas y como opción de reserva cuando no hay imagen de portada.",
 				"coverLabel": "Imagen de portada",
-				"coverHelp": "Ancha (1200×400 px recomendado). Imagen principal de las tarjetas de organización. Si no se establece, se usa el logo como opción de reserva."
+				"coverHelp": "Ancha (1200×630 px recomendado). Imagen principal de las tarjetas de organización. Si no se establece, se usa el logo como opción de reserva."
 			},
 			"profile": {
 				"heading": "Información del perfil",
@@ -6646,7 +6646,6 @@
 		"fixedFee": "Comisión fija por transacción",
 		"branding": "Identidad visual",
 		"square": "Cuadrado (400x400 px recomendado)",
-		"wide": "Ancho (1200x400 px recomendado)",
 		"profileInfo": "Información del perfil",
 		"visibility": "Visibilidad",
 		"publicView": "Público - Cualquiera puede verlo",

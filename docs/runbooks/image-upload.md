@@ -13,7 +13,7 @@ need.
 | --- | --- |
 | `src/lib/components/forms/ImageUploader.svelte` | Drag-and-drop upload field with preview, size and type validation, and optional cropping |
 | `src/lib/components/common/ImageCropperModal.svelte` | Cropper dialog (`svelte-easy-crop`). `ImageUploader` opens it when `crop` is set. It also converts HEIC/HEIF photos. |
-| `src/lib/utils/image-crop.ts` | `COVER_ASPECT_RATIO` (1200/630), `LOGO_ASPECT_RATIO` (1), `computeCropOutputSize` |
+| `src/lib/utils/image-crop.ts` | `COVER_ASPECT_RATIO` (1200/630), `LOGO_ASPECT_RATIO` (1), `computeCropOutputSize`, `clampCropPosition` |
 
 ## `ImageUploader` props
 

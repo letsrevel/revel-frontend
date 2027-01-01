@@ -29,3 +29,23 @@ export function computeCropOutputSize(
 		height: Math.max(1, Math.round(pixels.height * scale))
 	};
 }
+
+/**
+ * The nearest position at which the scaled image still covers the crop frame.
+ * Same rule as svelte-easy-crop, which does not export it.
+ */
+export function clampCropPosition(
+	position: { x: number; y: number },
+	image: { width: number; height: number },
+	frame: { width: number; height: number },
+	zoom: number
+): { x: number; y: number } {
+	const clamp = (value: number, imageSize: number, frameSize: number): number => {
+		const max = Math.abs((imageSize * zoom) / 2 - frameSize / 2);
+		return Math.min(max, Math.max(value, -max));
+	};
+	return {
+		x: clamp(position.x, image.width, frame.width),
+		y: clamp(position.y, image.height, frame.height)
+	};
+}
