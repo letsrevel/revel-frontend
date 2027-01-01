@@ -28,6 +28,7 @@
 	import FaqSection from '$lib/components/faq/FaqSection.svelte';
 	import FollowButton from '$lib/components/common/FollowButton.svelte';
 	import AnnouncementMuteButton from '$lib/components/organization/AnnouncementMuteButton.svelte';
+	import EdgeFadeImage from '$lib/components/common/EdgeFadeImage.svelte';
 	import OrgIdentityBand from '$lib/components/organizations/OrgIdentityBand.svelte';
 	import SectionHeader from '$lib/components/common/SectionHeader.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
@@ -166,12 +167,7 @@
 					class="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-75"
 					loading="eager"
 				/>
-				<img
-					src={coverUrl}
-					alt="{organization.name} cover"
-					class="relative h-full w-full object-contain"
-					loading="eager"
-				/>
+				<EdgeFadeImage src={coverUrl} alt="{organization.name} cover" />
 				<!-- Gradient overlay -->
 				<div
 					class="absolute inset-0 bg-gradient-to-b from-transparent via-poster-ink/20 to-poster-ink/60"

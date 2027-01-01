@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Image fields**: (#1658)
   - A valid file clears the error about the file before it.
   - The keyboard focus stays on the logo field of a developer app after a failed upload.
+- **Cover on the organization page**: the edges of the photo fade into the blurred background, so no hard line shows. The whole photo stays visible. (#1409)
 
 ## [2.74.0] - 2027-01-01
 
