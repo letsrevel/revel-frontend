@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages.js';
 	import { enhance } from '$app/forms';
@@ -62,13 +63,11 @@
 	// Scheduled revenue-report delivery requires a billing email to send to.
 	const billingEmailMissing = $derived(!data.organization.billing_email?.trim());
 
-	// Social media state
 	let instagramUrl = $state(data.organization.instagram_url || '');
 	let facebookUrl = $state(data.organization.facebook_url || '');
 	let blueskyUrl = $state(data.organization.bluesky_url || '');
 	let telegramUrl = $state(data.organization.telegram_url || '');
 
-	// Email modal state
 	let showEmailModal = $state(false);
 
 	// Registered save callbacks from child components
@@ -76,6 +75,8 @@
 	let saveTagChanges: (() => Promise<boolean>) | null = $state(null);
 	// The last submit did not store the tags or images: do not claim that all is saved.
 	let childSaveFailed = $state(false);
+	let left = false;
+	onDestroy(() => (left = true));
 
 	// Sync form state when data changes (after submission)
 	$effect(() => {
@@ -120,7 +121,6 @@
 		form?.errors && 'visibility' in form.errors ? form.errors.visibility : undefined
 	);
 
-	// Show toast notification on form errors
 	$effect(() => {
 		if (form?.errors && 'form' in form.errors) {
 			toast.error(m['orgSettingsPage.toast_saveFailed'](), {
@@ -322,12 +322,12 @@
 				if (!saved.tags) toast.error(m['eventEditor.saveTagsFailed']());
 
 				// On another organization update() would reset edits. Other pages have no organization.
-				if (data.organization?.slug === slug) {
-					childSaveFailed = !saved.tags || !saved.images;
-					await update();
-				} else if (result.type !== 'success') {
+				const sameOrg = data.organization?.slug === slug;
+				childSaveFailed = sameOrg && (!saved.tags || !saved.images);
+				if (sameOrg) await update();
+				// A refusal shows only on this page, so tell it when the user is elsewhere.
+				if ((left || !sameOrg) && result.type !== 'success')
 					toast.error(m['orgSettingsPage.toast_saveFailed'](), { description: name });
-				}
 				isSubmitting = false;
 			};
 		}}

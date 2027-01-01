@@ -544,11 +544,14 @@ describe('org settings: image save failure', () => {
 			}
 		});
 		const user = userEvent.setup();
-		const { container, rerender } = render(QueryClientTestWrapper, { props: props(org, null) });
+		const { container, rerender, unmount } = render(QueryClientTestWrapper, {
+			props: props(org, null)
+		});
 		const update = vi.fn(() => rerender(props(org, { success: true })));
 		return {
 			user,
 			update,
+			unmount,
 			load: (over: Record<string, unknown>) => rerender(props(over, null)),
 			submit: () => (forms.submit?.() as AfterSubmit)({ result, update }),
 			pickLogo: async () => {
@@ -637,15 +640,30 @@ describe('org settings: image save failure', () => {
 			continueSetupHref: null
 		};
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-		render(QueryClientTestWrapper, {
+		const { unmount } = render(QueryClientTestWrapper, {
 			props: { client, component: Page, componentProps: { data, form: null } }
 		});
 		await userEvent.setup().type(screen.getByLabelText('Tags'), 'mine{Enter}');
 		const afterAnswer = forms.submit?.() as AfterSubmit;
+		unmount();
 		data.organization = undefined; // The `data` of a page such as /account/profile.
 		await afterAnswer({ result, update: vi.fn() });
 		expect(toastError).toHaveBeenCalledExactlyOnceWith(
 			'Failed to save the tags. Please try again.'
 		);
+	});
+
+	it.each([
+		['failure', 1],
+		['success', 0]
+	])('on another page of the same organization, "%s" gives %i toasts', async (type, count) => {
+		const { update, unmount } = mount(A);
+		const afterAnswer = forms.submit?.() as AfterSubmit;
+		unmount();
+		update.mockImplementation(async () => undefined);
+		await afterAnswer({ result: { type }, update });
+		// update() reloads the data of the organization after a success.
+		expect(update).toHaveBeenCalledOnce();
+		expect(toastError).toHaveBeenCalledTimes(count);
 	});
 });

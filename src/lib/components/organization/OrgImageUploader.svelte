@@ -220,8 +220,8 @@
 			stored = deleted && stored;
 		}
 
-		// A cropper that was open at the start can still add a file: that one is not stored.
-		return stored && !logoFile && !coverFile;
+		// A cropper that was open at the start can add a file during the save: store it too.
+		return stored && (logoFile || coverFile) ? storeChanges() : stored;
 	}
 
 	// Register the save function with the parent

@@ -124,19 +124,23 @@ describe('OrgImageUploader uploads', () => {
 	it.each([
 		[0, uploadLogo, { logo: '/new-logo.png' }],
 		[1, uploadCover, { cover_art: '/new-cover.jpg' }]
-	])('keeps a file picked while the last one uploads (field %i)', async (index, upload, data) => {
-		const { save, choose, crop, pick } = setup();
-		await pick(index);
-		let answer!: (value: never) => void;
-		upload.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)) as never);
-		await choose(index); // The cropper is open before the save starts.
-		const running = save();
-		await crop();
-		answer(ok(data));
-		await expect(running).resolves.toBe(false); // The new file is not stored yet.
-		await expect(save()).resolves.toBe(true);
-		expect(upload).toHaveBeenCalledTimes(2);
-	});
+	])(
+		'also stores a file that is cropped during the save (field %i)',
+		async (index, upload, data) => {
+			const { save, choose, crop, pick } = setup();
+			await pick(index);
+			let answer!: (value: never) => void;
+			upload.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)) as never);
+			await choose(index); // The cropper is open before the save starts.
+			const running = save();
+			await crop();
+			answer(ok(data));
+			await expect(running).resolves.toBe(true);
+			expect(upload).toHaveBeenCalledTimes(2);
+			await save();
+			expect(upload).toHaveBeenCalledTimes(2);
+		}
+	);
 
 	it('locks both fields for the whole save', async () => {
 		const { container, save, pick } = setup();
