@@ -159,12 +159,14 @@
 		<!-- Cover Image or Gradient -->
 		<div class="relative h-48 w-full md:h-64 lg:h-80">
 			{#if coverUrl}
-				<!-- Blurred backdrop fills the ultra-wide strip; the real image is never cropped -->
+				<!-- Blurred backdrop fills the ultra-wide strip; the real image is never cropped.
+				     It reaches 7.5rem (3x the blur radius) past the clipped box: a blurred
+				     image is half transparent at its own edge. -->
 				<img
 					src={coverUrl}
 					alt=""
 					aria-hidden="true"
-					class="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-75"
+					class="absolute -inset-[7.5rem] h-[calc(100%+15rem)] w-[calc(100%+15rem)] max-w-none object-cover blur-2xl brightness-75"
 					loading="eager"
 				/>
 				<EdgeFadeImage src={coverUrl} alt="{organization.name} cover" />
