@@ -221,6 +221,7 @@ export function getPotluckPermissions(
 ): {
 	canCreate: boolean;
 	hasManagePermission: boolean;
+	canManageItems: boolean;
 } {
 	const hasManagePermission = canPerformActionOnEvent(permissions, orgId, eventId, 'manage_event');
 
@@ -229,9 +230,13 @@ export function getPotluckPermissions(
 	// 2. They RSVP'd AND potluck is open
 	const canCreate = hasManagePermission || (hasRSVPd && potluckOpen);
 
+	// As in the backend: edit and delete of other people's items need `manage_potluck` (#1663).
+	const canManageItems = canPerformActionOnEvent(permissions, orgId, eventId, 'manage_potluck');
+
 	return {
 		canCreate,
-		hasManagePermission
+		hasManagePermission,
+		canManageItems
 	};
 }
 
@@ -239,22 +244,22 @@ export function getPotluckPermissions(
  * Check if user can edit a specific potluck item
  *
  * @param isOwned - Whether the user owns the item (is_owned from API)
- * @param hasManagePermission - Whether the user has manage_event permission
+ * @param canManageItems - Whether the user has manage_potluck permission
  * @returns true if user can edit this item
  */
-export function canEditPotluckItem(isOwned: boolean, hasManagePermission: boolean): boolean {
-	return isOwned || hasManagePermission;
+export function canEditPotluckItem(isOwned: boolean, canManageItems: boolean): boolean {
+	return isOwned || canManageItems;
 }
 
 /**
  * Check if user can delete a specific potluck item
  *
  * @param isOwned - Whether the user owns the item (is_owned from API)
- * @param hasManagePermission - Whether the user has manage_event permission
+ * @param canManageItems - Whether the user has manage_potluck permission
  * @returns true if user can delete this item
  */
-export function canDeletePotluckItem(isOwned: boolean, hasManagePermission: boolean): boolean {
-	return isOwned || hasManagePermission;
+export function canDeletePotluckItem(isOwned: boolean, canManageItems: boolean): boolean {
+	return isOwned || canManageItems;
 }
 
 /**

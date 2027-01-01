@@ -8,7 +8,7 @@
 
 	interface Props {
 		item: PotluckItemRetrieveSchema;
-		hasManagePermission: boolean; // User has manage_event permission
+		canManageItems: boolean; // User has manage_potluck permission
 		canClaim: boolean; // User is authenticated and RSVP'd "yes"
 		onClaim: (id: string) => void;
 		onUnclaim: (id: string) => void;
@@ -19,7 +19,7 @@
 
 	const {
 		item,
-		hasManagePermission,
+		canManageItems,
 		canClaim,
 		onClaim,
 		onUnclaim,
@@ -30,8 +30,8 @@
 
 	// Compute permissions for this specific item
 	// is_owned is optional and should only be true if explicitly true
-	const canEdit = $derived(canEditPotluckItem(item.is_owned === true, hasManagePermission));
-	const canDelete = $derived(canDeletePotluckItem(item.is_owned === true, hasManagePermission));
+	const canEdit = $derived(canEditPotluckItem(item.is_owned === true, canManageItems));
+	const canDelete = $derived(canDeletePotluckItem(item.is_owned === true, canManageItems));
 
 	// Item type display names mapping
 	const ITEM_TYPE_LABELS: Record<string, () => string> = {

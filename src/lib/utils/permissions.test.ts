@@ -7,7 +7,8 @@ import {
 	getAllowedActions,
 	hasAnyAdminPermission,
 	getPermissionDeniedMessage,
-	canRunVereinPreset
+	canRunVereinPreset,
+	getPotluckPermissions
 } from './permissions';
 import type { OrganizationPermissionsSchema } from '$lib/types/auth';
 
@@ -178,6 +179,41 @@ describe('Permission Utilities', () => {
 
 		it('should return false for null permissions', () => {
 			expect(canPerformActionOnEvent(null, 'org-staff', 'event-1', 'edit_event')).toBe(false);
+		});
+	});
+
+	describe('getPotluckPermissions', () => {
+		type StaffRights = { default: object; event_overrides?: object };
+		const rightsOf = (entry: 'owner' | StaffRights) =>
+			getPotluckPermissions(
+				{ organization_permissions: { org: entry } } as OrganizationPermissionsSchema,
+				'org',
+				'event',
+				false,
+				false
+			);
+
+		it.each<[string, 'owner' | StaffRights, boolean, boolean]>([
+			['owner', 'owner', true, true],
+			['manage_event only', { default: { manage_event: true } }, false, true],
+			['manage_potluck only', { default: { manage_potluck: true } }, true, false],
+			[
+				'event override grants manage_potluck',
+				{ default: {}, event_overrides: { event: { manage_potluck: true } } },
+				true,
+				false
+			],
+			[
+				'event override removes manage_potluck',
+				{
+					default: { manage_potluck: true },
+					event_overrides: { event: { manage_potluck: false } }
+				},
+				false,
+				false
+			]
+		])('%s', (_name, entry, canManageItems, hasManagePermission) => {
+			expect(rightsOf(entry)).toMatchObject({ canManageItems, hasManagePermission });
 		});
 	});
 

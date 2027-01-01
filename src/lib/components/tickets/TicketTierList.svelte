@@ -11,6 +11,7 @@
 		TierRemainingTicketsSchema
 	} from '$lib/api/generated/types.gen';
 	import { isEligibility } from '$lib/utils/eligibility';
+	import { eventAllowsViewer } from '$lib/utils/event-allows-viewer';
 	import { isReservationOnly } from '$lib/utils/compliance';
 	import type { EventCart } from './cart.svelte';
 	import { quickBuyEligible } from './cart.svelte';
@@ -145,11 +146,7 @@
 	);
 
 	// Check if user is eligible to purchase tickets
-	const isEligible = $derived.by(() => {
-		if (!userStatus) return true; // If no status, assume eligible (default behavior)
-		if (!isEligibility(userStatus)) return true; // If not eligibility check, assume eligible
-		return userStatus.allowed;
-	});
+	const isEligible = $derived(eventAllowsViewer(userStatus));
 </script>
 
 {#if hasTiers}
