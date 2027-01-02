@@ -61,6 +61,14 @@ describe('access guide', () => {
 		expect(document.body.textContent).not.toMatch(/\{\w+\}|undefined/);
 	});
 
+	it('says what a guest needs to go over the capacity', () => {
+		renderGuide('owner');
+		const invitations = screen.getByRole('region', { name: 'Invitations' });
+		expect(invitations).toHaveTextContent(
+			'A guest needs an invitation link with this permission. With a personal invitation only, they must log in or create an account first.'
+		);
+	});
+
 	it('links the owner to each page', () => {
 		renderGuide('owner');
 		const page = (id: string) => where(id).getByRole('link').getAttribute('href');
