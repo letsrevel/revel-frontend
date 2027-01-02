@@ -9,7 +9,11 @@ import Page from './+page.svelte';
 
 const pageData = vi.hoisted(() => ({ features: { telegram: true } as Record<string, boolean> }));
 vi.mock('$app/stores', () => ({ page: readable({ data: pageData }) }));
-type AfterSubmit = (result: { update: () => Promise<void> }) => Promise<void>;
+type AfterSubmit = (answer: {
+	result: { type: string };
+	update: () => Promise<void>;
+}) => Promise<void>;
+const result = { type: 'success' };
 const forms = vi.hoisted(() => ({ submit: undefined as undefined | (() => unknown) }));
 vi.mock('$app/forms', () => ({
 	enhance: (_form: HTMLFormElement, submit?: () => unknown) => {
@@ -21,12 +25,17 @@ const addTags = vi.hoisted(() => vi.fn());
 const removeTags = vi.hoisted(() => vi.fn());
 const deleteLogo = vi.hoisted(() => vi.fn());
 const deleteCover = vi.hoisted(() => vi.fn());
+const uploadLogo = vi.hoisted(() => vi.fn());
 vi.mock('$lib/api/generated/sdk.gen', async (importOriginal) => ({
 	...(await importOriginal<typeof import('$lib/api/generated/sdk.gen')>()),
 	organizationadminmembersAddTags: addTags,
 	organizationadminmembersRemoveTags: removeTags,
 	organizationadmincoreDeleteLogo: deleteLogo,
-	organizationadmincoreDeleteCoverArt: deleteCover
+	organizationadmincoreDeleteCoverArt: deleteCover,
+	organizationadmincoreUploadLogo: uploadLogo
+}));
+vi.mock('$lib/components/common/ImageCropperModal.svelte', async () => ({
+	default: (await import('$lib/components/forms/__mocks__/CropperModalStub.svelte')).default
 }));
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock('svelte-sonner', () => ({ toast: { error: toastError, success: vi.fn() } }));
@@ -302,7 +311,7 @@ describe('org settings: tag save failure', () => {
 		});
 		const { rerender } = render(QueryClientTestWrapper, { props: props(null) });
 		const update = vi.fn(() => rerender(props({ success: true })));
-		const submit = () => (forms.submit?.() as AfterSubmit)({ update });
+		const submit = () => (forms.submit?.() as AfterSubmit)({ result, update });
 		const banner = 'Your organization settings have been updated successfully.';
 
 		addTags.mockResolvedValueOnce({ error: { detail: 'no' } }).mockResolvedValue({});
@@ -345,7 +354,7 @@ describe('org settings: tags of the right organization, before the images', () =
 		return {
 			load: (over: Record<string, unknown>) => rerender(props(over)),
 			submit: () =>
-				(forms.submit?.() as AfterSubmit)({ update: vi.fn().mockResolvedValue(undefined) })
+				(forms.submit?.() as AfterSubmit)({ result, update: vi.fn().mockResolvedValue(undefined) })
 		};
 	}
 	const chip = (tag: string) => screen.queryByRole('button', { name: `Remove ${tag} tag` });
@@ -470,7 +479,7 @@ describe('org settings: tags of the right organization, before the images', () =
 		await user.type(screen.getByLabelText('Tags'), 'mine{Enter}');
 		const afterAnswer = forms.submit?.() as AfterSubmit;
 		await load({ ...B, tags: ['theirs'] });
-		await afterAnswer({ update: vi.fn().mockResolvedValue(undefined) });
+		await afterAnswer({ result, update: vi.fn().mockResolvedValue(undefined) });
 
 		expect(addTags).toHaveBeenCalledExactlyOnceWith(
 			expect.objectContaining({ path: { slug: 'a' }, body: { tags: ['mine'] } })
@@ -505,5 +514,156 @@ describe('org settings: tags of the right organization, before the images', () =
 		answer({});
 		await running;
 		expect(deleteLogo).toHaveBeenCalledOnce();
+	});
+});
+
+describe('org settings: image save failure', () => {
+	const banner = 'Your organization settings have been updated successfully.';
+	const A = { id: 'org-a', slug: 'a', name: 'Org A' };
+	const B = { id: 'org-b', slug: 'b', name: 'Org B' };
+
+	function mount(org: Record<string, unknown>) {
+		toastError.mockReset();
+		deleteLogo.mockReset().mockResolvedValue({});
+		uploadLogo.mockReset().mockResolvedValue({ data: { logo: '/new.png' } });
+		vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const props = (over: Record<string, unknown>, form: unknown) => ({
+			client,
+			component: Page,
+			componentProps: {
+				data: {
+					isOwner: false,
+					canEditOrganization: false,
+					organization: makeOrg(over),
+					membershipQuestionnaires: [],
+					warningCounts: COUNTS,
+					continueSetupHref: null
+				},
+				form
+			}
+		});
+		const user = userEvent.setup();
+		const { container, rerender, unmount } = render(QueryClientTestWrapper, {
+			props: props(org, null)
+		});
+		const update = vi.fn(() => rerender(props(org, { success: true })));
+		return {
+			user,
+			update,
+			unmount,
+			load: (over: Record<string, unknown>) => rerender(props(over, null)),
+			submit: () => (forms.submit?.() as AfterSubmit)({ result, update }),
+			pickLogo: async () => {
+				const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+				await user.upload(
+					input as HTMLInputElement,
+					new File(['x'], 'me.png', { type: 'image/png' })
+				);
+				await user.click(await screen.findByRole('button', { name: 'save' }));
+			}
+		};
+	}
+
+	it('shows no success banner until a refused logo removal is stored', async () => {
+		const { user, submit } = mount({ ...A, logo: '/a.png' });
+		deleteLogo.mockResolvedValueOnce({ error: {} });
+		await user.click(screen.getByRole('button', { name: /remove image/i }));
+
+		await submit();
+		expect(screen.queryByText(banner)).not.toBeInTheDocument();
+		expect(screen.getByText('Failed to remove the logo')).toBeInTheDocument();
+		expect(toastError).toHaveBeenCalledExactlyOnceWith('Failed to remove the logo');
+
+		await submit();
+		expect(deleteLogo).toHaveBeenCalledTimes(2);
+		expect(screen.getByText(banner)).toBeInTheDocument();
+	});
+
+	it('shows no success banner until a refused upload is stored', async () => {
+		const { submit, pickLogo } = mount(A);
+		uploadLogo.mockResolvedValueOnce({ error: { detail: 'Too big' } });
+		await pickLogo();
+
+		await submit();
+		expect(screen.queryByText(banner)).not.toBeInTheDocument();
+		expect(screen.getByText('Failed to upload logo - Too big')).toBeInTheDocument();
+
+		await submit();
+		expect(uploadLogo).toHaveBeenCalledTimes(2);
+		expect(uploadLogo.mock.calls[1][0].body.logo).toBe(uploadLogo.mock.calls[0][0].body.logo);
+		expect(screen.getByText(banner)).toBeInTheDocument();
+	});
+
+	it('names the old organization and keeps the edits of the new one', async () => {
+		const { load, submit, pickLogo, update } = mount(A);
+		let answer!: (value: unknown) => void;
+		uploadLogo.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+		await pickLogo();
+		const running = submit();
+		await load(B);
+		answer({ error: { detail: 'Too big' } });
+		await running;
+
+		expect(toastError).toHaveBeenCalledExactlyOnceWith('Failed to upload logo - Too big', {
+			description: 'Org A'
+		});
+		expect(update).not.toHaveBeenCalled();
+		expect(screen.getByRole('button', { name: /save changes/i })).toBeEnabled();
+	});
+
+	it.each([
+		['failure', 1],
+		['error', 1],
+		['success', 0]
+	])('after a change of organization, a form answer "%s" gives %i toasts', async (type, count) => {
+		const { load, update } = mount(A);
+		const afterAnswer = forms.submit?.() as AfterSubmit;
+		await load(B);
+		await afterAnswer({ result: { type }, update });
+		expect(update).not.toHaveBeenCalled();
+		expect(toastError).toHaveBeenCalledTimes(count);
+		if (count) {
+			expect(toastError).toHaveBeenCalledWith(expect.any(String), { description: 'Org A' });
+		}
+	});
+
+	it('still reports unsaved tags when the user left the organization pages', async () => {
+		toastError.mockReset();
+		addTags.mockReset().mockResolvedValue({ error: { detail: 'no' } });
+		const data: Record<string, unknown> = {
+			isOwner: false,
+			canEditOrganization: false,
+			organization: makeOrg(A),
+			membershipQuestionnaires: [],
+			warningCounts: COUNTS,
+			continueSetupHref: null
+		};
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const { unmount } = render(QueryClientTestWrapper, {
+			props: { client, component: Page, componentProps: { data, form: null } }
+		});
+		await userEvent.setup().type(screen.getByLabelText('Tags'), 'mine{Enter}');
+		const afterAnswer = forms.submit?.() as AfterSubmit;
+		unmount();
+		data.organization = undefined; // The `data` of a page such as /account/profile.
+		await afterAnswer({ result, update: vi.fn() });
+		expect(toastError).toHaveBeenCalledExactlyOnceWith(
+			'Failed to save the tags. Please try again.'
+		);
+	});
+
+	it.each([
+		['failure', 1],
+		['success', 0]
+	])('on another page of the same organization, "%s" gives %i toasts', async (type, count) => {
+		const { update, unmount } = mount(A);
+		const afterAnswer = forms.submit?.() as AfterSubmit;
+		unmount();
+		update.mockImplementation(async () => undefined);
+		await afterAnswer({ result: { type }, update });
+		// update() reloads the data of the organization after a success.
+		expect(update).toHaveBeenCalledOnce();
+		expect(toastError).toHaveBeenCalledTimes(count);
 	});
 });

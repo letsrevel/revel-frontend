@@ -27,7 +27,10 @@ async function main() {
 			// Calculate the line number of the opening <img
 			const lineNumber = text.slice(0, match.index).split('\n').length;
 
-			if (!/\balt\s*=/.test(fullMatch)) {
+			// `{alt}` is the Svelte shorthand for `alt={alt}`. Blank the quoted values first:
+			// `title="Photo of {alt}"` is not an alt attribute.
+			const attributes = fullMatch.replace(/"[^"]*"|'[^']*'/g, '""');
+			if (!/\balt\s*=|\s\{\s*alt\s*\}/.test(attributes)) {
 				violations.push({
 					file,
 					line: lineNumber,

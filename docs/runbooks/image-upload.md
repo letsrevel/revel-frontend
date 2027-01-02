@@ -32,6 +32,10 @@ need.
 | `cropShape` | `'rect'` | `'rect'` or `'round'` |
 | `cropOutputFormat` | `'image/jpeg'` | `'image/jpeg'` or `'image/png'` |
 
+To drop a file that the server refused, call the exported `discardSelection()` on the component
+instance. It shows `preview` again and keeps the focus on the field. `DeveloperAppLogo.svelte`
+does this.
+
 ## Usage examples
 
 ### Cover art (landscape)

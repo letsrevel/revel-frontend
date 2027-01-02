@@ -28,6 +28,7 @@
 	import FaqSection from '$lib/components/faq/FaqSection.svelte';
 	import FollowButton from '$lib/components/common/FollowButton.svelte';
 	import AnnouncementMuteButton from '$lib/components/organization/AnnouncementMuteButton.svelte';
+	import EdgeFadeImage from '$lib/components/common/EdgeFadeImage.svelte';
 	import OrgIdentityBand from '$lib/components/organizations/OrgIdentityBand.svelte';
 	import SectionHeader from '$lib/components/common/SectionHeader.svelte';
 	import EmptyState from '$lib/components/common/EmptyState.svelte';
@@ -158,20 +159,17 @@
 		<!-- Cover Image or Gradient -->
 		<div class="relative h-48 w-full md:h-64 lg:h-80">
 			{#if coverUrl}
-				<!-- Blurred backdrop fills the ultra-wide strip; the real image is never cropped -->
+				<!-- Blurred backdrop fills the ultra-wide strip; the real image is never cropped.
+				     It reaches 7.5rem (3x the blur radius) past the clipped box: a blurred
+				     image is half transparent at its own edge. -->
 				<img
 					src={coverUrl}
 					alt=""
 					aria-hidden="true"
-					class="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-75"
+					class="absolute -inset-[7.5rem] h-[calc(100%+15rem)] w-[calc(100%+15rem)] max-w-none object-cover blur-2xl brightness-75"
 					loading="eager"
 				/>
-				<img
-					src={coverUrl}
-					alt="{organization.name} cover"
-					class="relative h-full w-full object-contain"
-					loading="eager"
-				/>
+				<EdgeFadeImage src={coverUrl} alt="{organization.name} cover" />
 				<!-- Gradient overlay -->
 				<div
 					class="absolute inset-0 bg-gradient-to-b from-transparent via-poster-ink/20 to-poster-ink/60"

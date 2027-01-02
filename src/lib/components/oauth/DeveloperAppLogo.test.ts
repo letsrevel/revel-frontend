@@ -73,4 +73,40 @@ describe('DeveloperAppLogo', () => {
 		expect(screen.getByRole('alert')).toHaveTextContent('Nope');
 		expect(screen.getByRole('status')).toBeInTheDocument();
 	});
+
+	describe('after a failed upload', () => {
+		beforeEach(() => {
+			global.FileReader = class {
+				onloadend: (() => void) | null = null;
+				result = 'data:image/png;base64,local';
+				readAsDataURL = vi.fn(() => setTimeout(() => this.onloadend?.(), 0));
+			} as unknown as typeof FileReader;
+		});
+
+		async function cropAndFail(logoUrl: string | null) {
+			const props = { app: app({ logo_url: logoUrl }), onUpload: vi.fn() };
+			const { rerender } = render(DeveloperAppLogo, { props });
+			selectFile();
+			(await screen.findByTestId('cropper-save')).click();
+			await vi.waitFor(() => expect(screen.getByRole('group', { name: 'Logo' })).toHaveFocus());
+			await rerender({ ...props, uploading: true, error: null });
+			await rerender({ ...props, uploading: false, error: 'Nope' });
+		}
+
+		it('shows the stored logo again and focuses the preview', async () => {
+			await cropAndFail('https://api.example.com/logo.png');
+			await vi.waitFor(() =>
+				expect(screen.getByRole('img')).toHaveAttribute('src', 'https://api.example.com/logo.png')
+			);
+			await vi.waitFor(() => expect(screen.getByRole('group', { name: 'Logo' })).toHaveFocus());
+		});
+
+		it('focuses the upload area when there is no stored logo', async () => {
+			await cropAndFail(null);
+			await vi.waitFor(() =>
+				expect(screen.getByRole('button', { name: /upload image/i })).toHaveFocus()
+			);
+			expect(screen.queryByRole('img')).not.toBeInTheDocument();
+		});
+	});
 });
