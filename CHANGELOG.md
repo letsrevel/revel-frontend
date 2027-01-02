@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Access guide**: the text for "May exceed capacity" now says that a guest needs an invitation link with this permission. (#1673)
 - **Cover images**: the recommended size for organization, event and series covers is now 1200×630 px, the size that the crop frame keeps. (#1665)
 - **Crop window** for covers, logos and profile pictures: (#1665)
   - You can no longer zoom out past the point where the image fills the frame.
